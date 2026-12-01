@@ -29,7 +29,7 @@ LLM-Assisted Legacy Java Modernization* by S. Alqahtani and A. Ghoneim (submitte
 
 ## Not included
 - Source trees of Apache Ant, JFreeChart, and the four AI4RSE systems (obtain them from their public repositories at the versions in the paper).
-- Build and test logs of those projects; API keys.
+- Baseline build logs of those projects, files over 20 MB, and API keys.
 
 ## Reproducing the tables
 Inside a folder containing the runs: `QWEN_IN=0.35 QWEN_OUT=1.50 python3 analyze_models.py`,
