@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794692579-rQfiyueEueMR1Ybf95ol",
+ "object": "chat.completion",
+ "created": 1794692579,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     CategoryItemRendererState state,\n                     Rectangle2D dataArea,\n                     CategoryPlot plot,\n                     CategoryAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     CategoryDataset dataset,\n                     int row,\n                     int column,\n                     int pass) {\n\n    // Calculate running totals\n    double previous = calculatePreviousValue(state, dataset, column);\n    double current = calculateCurrentValue(previous, dataset, row, column);\n    state.setSeriesRunningTotal(current);\n\n    // Get chart dimensions and orientation\n    int categoryCount = getColumnCount();\n    PlotOrientation orientation = plot.getOrientation();\n    RectangleEdge rangeAxisLocation = plot.getRangeAxisEdge();\n\n    // Calculate bar coordinates and dimensions\n    BarCoordinates barCoords = calculateBarCoordinates(rangeAxis, dataArea, \n        rangeAxisLocation, previous, current, state, domainAxis, \n        dataset, row, column, orientation);\n\n    // Create bar rectangle\n    Rectangle2D bar = new Rectangle2D.Double(barCoords.x, barCoords.y, \n        barCoords.width, barCoords.height);\n\n    // Determine bar color\n    Paint seriesPaint = determineBarPaint(column, categoryCount, \n        current - previous, bar);\n\n    // Apply gradient transformation if needed\n    seriesPaint = applyGradientTransform(seriesPaint, bar);\n\n    // Draw the bar\n    g2.setPaint(seriesPaint);\n    g2.fill(bar);\n\n    // Draw bar outline\n    drawBarOutline(g2, state, row, column, bar);\n\n    // Draw item labels\n    drawItemLabels(g2, dataset, row, column, plot, bar, current - previous);\n\n    // Add entity collection\n    addEntityCollection(state, dataset, row, column, bar);\n}\n\nprivate double calculatePreviousValue(CategoryItemRendererState state, \n                                      CategoryDataset dataset, int column) {\n    if (column == dataset.getColumnCount() - 1) {\n        return 0.0;\n    }\n    return state.getSeriesRunningTotal();\n}\n\nprivate double calculateCurrentValue(double previous, CategoryDataset dataset, \n                                     int row, int column) {\n    double current = 0.0;\n    Number n = dataset.getValue(row, column);\n    if (n != null) {\n        current = previous + n.doubleValue();\n    }\n    return current;\n}\n\nprivate BarCoordinates calculateBarCoordinates(ValueAxis rangeAxis, \n                                               Rectangle2D dataArea,\n                                               RectangleEdge rangeAxisLocation,\n                                               double previous, \n                                               double current,\n                                               CategoryItemRendererState state,\n                                               CategoryAxis domainAxis,\n                                               CategoryDataset dataset,\n                                               int row, \n                                               int column,\n                                               PlotOrientation orientation) {\n    \n    // Calculate Y coordinates\n    double j2dy0 = rangeAxis.valueToJava2D(previous, dataArea, rangeAxisLocation);\n    double j2dy1 = rangeAxis.valueToJava2D(current, dataArea, rangeAxisLocation);\n    \n    if (j2dy1 < j2dy0) {\n        double temp = j2dy1;\n        j2dy1 = j2dy0;\n        j2dy0 = temp;\n    }\n\n    double rectWidth = state.getBarWidth();\n    double rectHeight = Math.max(getMinimumBarLength(), Math.abs(j2dy1 - j2dy0));\n    \n    Comparable seriesKey = dataset.getRowKey(row);\n    Comparable categoryKey = dataset.getColumnKey(column);\n    \n    double rectX = 0.0;\n    double rectY = 0.0;\n\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        rectY = domainAxis.getCategorySeriesMiddle(categoryKey, seriesKey,\n                dataset, getItemMargin(), dataArea, RectangleEdge.LEFT);\n        rectX = j2dy0;\n        rectHeight = state.getBarWidth();\n        rectY = rectY - rectHeight / 2.0;\n        rectWidth = Math.max(getMinimumBarLength(), Math.abs(j2dy1 - j2dy0));\n    } else if (orientation == PlotOrientation.VERTICAL) {\n        rectX = domainAxis.getCategorySeriesMiddle(categoryKey, seriesKey,\n                dataset, getItemMargin(), dataArea, RectangleEdge.TOP);\n        rectX = rectX - rectWidth / 2.0;\n        rectY = j2dy0;\n    }\n    \n    return new BarCoordinates(rectX, rectY, rectWidth, rectHeight);\n}\n\nprivate Paint determineBarPaint(int column, int categoryCount, \n                                double valDiff, Rectangle2D bar) {\n    Paint seriesPaint;\n    \n    if (column == 0) {\n        seriesPaint = getFirstBarPaint();\n    } else if (column == categoryCount - 1) {\n        seriesPaint = getLastBarPaint();\n    } else {\n        if (valDiff < 0.0) {\n            seriesPaint = getNegativeBarPaint();\n        } else if (valDiff > 0.0) {\n            seriesPaint = getPositiveBarPaint();\n        } else {\n            seriesPaint = getLastBarPaint();\n        }\n    }\n    \n    return seriesPaint;\n}\n\nprivate Paint applyGradientTransform(Paint seriesPaint, Rectangle2D bar) {\n    if (getGradientPaintTransformer() != null \n            && seriesPaint instanceof GradientPaint) {\n        GradientPaint gp = (GradientPaint) seriesPaint;\n        return getGradientPaintTransformer().transform(gp, bar);\n    }\n    return seriesPaint;\n}\n\nprivate void drawBarOutline(Graphics2D g2, CategoryItemRendererState state, \n                            int row, int column, Rectangle2D bar) {\n    if (isDrawBarOutline() \n            && state.getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {\n        Stroke stroke = getItemOutlineStroke(row, column);\n        Paint paint = getItemOutlinePaint(row, column);\n        if (stroke != null && paint != null) {\n            g2.setStroke(stroke);\n            g2.setPaint(paint);\n            g2.draw(bar);\n        }\n    }\n}\n\nprivate void drawItemLabels(Graphics2D g2, CategoryDataset dataset, \n                            int row, int column, CategoryPlot plot, \n                            Rectangle2D bar, double valDiff) {\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar, \n                (valDiff < 0.0));\n    }\n}\n\nprivate void addEntityCollection(CategoryItemRendererState state, \n                                 CategoryDataset dataset, \n                                 int row, int column, Rectangle2D bar) {\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n\n// Helper class to encapsulate bar coordinates\nprivate static class BarCoordinates {\n    final double x, y, width, height;\n    \n    BarCoordinates(double x, double y, double width, double height) {\n        this.x = x;\n        this.y = y;\n        this.width = width;\n        this.height = height;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1015,
+  "completion_tokens": 1460,
+  "total_tokens": 2475,
+  "cost": 0.00254525,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00254525,
+   "upstream_inference_prompt_cost": 0.00035525,
+   "upstream_inference_completions_cost": 0.00219
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

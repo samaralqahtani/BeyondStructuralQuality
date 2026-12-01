@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh1HrZpWLPKYX4S1LZ3DpJW6i8Gxa",
+ "object": "chat.completion",
+ "created": 1793921759,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic String toString() {\n    configureOutputFormat();\n\n    switch (output) {\n        case Prism:\n            return generatePrismModel();\n        case Promela:\n            return generatePromelaModel();\n        default:\n            return generateDefaultModel();\n    }\n}\n\nprivate void configureOutputFormat() {\n    if (config.containsKey(\"ajpf.target_modelchecker\")) {\n        String targetModelChecker = config.getProperty(\"ajpf.target_modelchecker\");\n        if (\"spin\".equals(targetModelChecker)) {\n            output = OutputFormat.Promela;\n        } else if (\"prism\".equals(targetModelChecker)) {\n            output = OutputFormat.Prism;\n        }\n    }\n}\n\nprivate String generatePrismModel() {\n    StringBuilder sb = new StringBuilder();\n    sb.append(\"dtmc\\n\\nmodule jpfModel\\n\");\n    sb.append(\"state : [0 ..\").append(states_by_num.size() - 1).append(\"] init 0;\\n\");\n\n    higheststatenum = states_by_num.size() - 1;\n\n    appendPrismProperties(sb);\n    appendPrismTransitions(sb);\n\n    sb.append(\"endmodule\");\n    return sb.toString();\n}\n\nprivate void appendPrismProperties(StringBuilder sb) {\n    if (!props.isEmpty()) {\n        ModelState init = states_by_num.get(0);\n        for (Proposition p : props) {\n            String pstring = convertPropForSpin(p.toString());\n            sb.append(pstring).append(\": bool init \")\n              .append(init.getProps().contains(p) ? \"true\" : \"false\").append(\";\\n\");\n        }\n    }\n}\n\nprivate void appendPrismTransitions(StringBuilder sb) {\n    for (ModelState state : states_by_num.values()) {\n        int num = state.getNum();\n        Set<Integer> edges = model_edges.get(num);\n        if (edges != null) {\n            sb.append(\"[] state = \").append(num).append(\" -> \");\n            appendPrismEdges(sb, num, edges);\n            sb.append(\";\\n\");\n        }\n    }\n}\n\nprivate void appendPrismEdges(StringBuilder sb, int from, Set<Integer> edges) {\n    boolean initialEdge = true;\n    for (int to : edges) {\n        if (!initialEdge) {\n            sb.append(\" + \");\n        } else {\n            initialEdge = false;\n        }\n        sb.append(printEdge(from, to, output));\n        appendPrismEdgeProperties(sb, to);\n    }\n}\n\nprivate void appendPrismEdgeProperties(StringBuilder sb, int to) {\n    for (Proposition p : props) {\n        ModelState toState = states_by_num.get(to);\n        String pstring = convertPropForSpin(p.toString());\n        sb.append(\" & (\").append(pstring).append(\"'= \")\n          .append(toState.getProps().contains(p) ? \"true\" : \"false\").append(\")\");\n    }\n}\n\nprivate String generatePromelaModel() {\n    StringBuilder sb = new StringBuilder();\n    HashMap<Proposition, String> propStringMap = new HashMap<>();\n\n    appendPromelaProperties(sb, propStringMap);\n    appendPromelaStates(sb, propStringMap);\n\n    return sb.toString();\n}\n\nprivate void appendPromelaProperties(StringBuilder sb, HashMap<Proposition, String> propStringMap) {\n    if (!props.isEmpty()) {\n        sb.append(\"bool \");\n        int i = 1;\n        for (Proposition p : props) {\n            String pstring = convertPropForSpin(p.toString());\n            sb.append(pstring);\n            if (i < props.size()) {\n                sb.append(\", \");\n                i++;\n            }\n            propStringMap.put(p, pstring);\n        }\n        sb.append(\"\\n\\n\");\n    }\n}\n\nprivate void appendPromelaStates(StringBuilder sb, HashMap<Proposition, String> propStringMap) {\n    sb.append(\"active proctype JPFModel()\\n{\\n\");\n    for (ModelState state : states_by_num.values()) {\n        appendPromelaState(sb, state, propStringMap);\n    }\n    sb.append(\"}\");\n}\n\nprivate void appendPromelaState(StringBuilder sb, ModelState state, HashMap<Proposition, String> propStringMap) {\n    int num = state.getNum();\n    sb.append(num < 0 ? \"end_state\" + Math.abs(num) : \"state\" + num).append(\":\\n\");\n\n    appendPromelaStateProperties(sb, state, propStringMap);\n    appendPromelaStateTransitions(sb, num);\n}\n\nprivate void appendPromelaStateProperties(StringBuilder sb, ModelState state, HashMap<Proposition, String> propStringMap) {\n    for (Proposition p : props) {\n        String pstring = propStringMap.get(p);\n        sb.append(\"\\t\").append(pstring).append(\" = \")\n          .append(state.getProps().contains(p) ? \"true\" : \"false\").append(\";\\n\");\n    }\n}\n\nprivate void appendPromelaStateTransitions(StringBuilder sb, int num) {\n    Set<Integer> edges = model_edges.get(num);\n    if (edges != null) {\n        if (edges.size() > 1) {\n            sb.append(\"\\tif\\n\");\n            for (int to : edges) {\n                sb.append(\"\\t:: goto \").append(to < 0 ? \"end_state\" + Math.abs(to) : \"state\" + to).append(\";\\n\");\n            }\n            sb.append(\"\\tfi;\\n\");\n        } else {\n            for (int to : edges) {\n                sb.append(\"\\tgoto \").append(to < 0 ? \"end_state\" + Math.abs(to) : \"state\" + to).append(\";\\n\");\n            }\n        }\n    } else {\n        sb.append(\"\\tprintf(\\\"end state\\\\n\\\");\\n\");\n    }\n}\n\nprivate String generateDefaultModel() {\n    StringBuilder sb = new StringBuilder();\n    sb.append(\"MODEL PRODUCED BY AJPF\\n\")\n      .append(\"Model States:\\n=============\\n\\n\");\n\n    appendDefaultStates(sb);\n    appendDefaultEdges(sb);\n\n    return sb.toString();\n}\n\nprivate void appendDefaultStates(StringBuilder sb) {\n    for (ModelState state : states_by_num.values()) {\n        sb.append(state.toVerboseString()).append(\"\\n\");\n        for (Proposition p : props) {\n            sb.append(\"\\t\").append(p.toString()).append(\" = \")\n              .append(state.getProps().contains(p) ? \"true\" : \"false\").append(\";\\n\");\n        }\n    }\n}\n\nprivate void appendDefaultEdges(StringBuilder sb) {\n    sb.append(\"\\nModel Edges:\\n=============\\n\\n\");\n    for (int from : model_edges.keySet()) {\n        for (int to : model_edges.get(from)) {\n            sb.append(printEdge(from, to, output));\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1320,
+  "completion_tokens": 1420,
+  "total_tokens": 2740,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_b2dbe7165f"
+}

@@ -1,0 +1,79 @@
+{
+ "case": "Ant_FTP_execute_0",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 2887,
+   "completion_tokens": 1359,
+   "seconds": 9.81,
+   "timestamp_utc": "2026-11-19T23:50:42.504624+00:00",
+   "request_sha": "acf6053137aea8cd",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 35.167396020578934,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 3.0,
+    "loc": 22.0,
+    "cc": 47,
+    "SR": 9.44,
+    "SQ_pre": 52.22986425339367,
+    "dsq_as_run": 35.167396020578934,
+    "dsq_per_system": 14.234389140271489
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C2 placeholders: comment-only method body: configureConnection"
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C2 placeholders: comment-only method body: configureConnection\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void execute() throws BuildException {\n    checkAttributes();\n\n    FTPClient ftp = null;\n\n    try {\n        ftp = establishConnection();\n        \n        configureConnection(ftp);\n        \n        performAuthentication(ftp);\n        \n        setTransferMode(ftp);\n        \n        handlePassiveMode(ftp);\n        \n        executeInitialCommands(ftp);\n        \n        executeAction(ftp);\n\n    } catch (IOException ex) {\n        throw new BuildException(\"error during FTP transfer: \" + ex, ex);\n    } finally {\n        disconnectSafely(ftp);\n    }\n}\n\nprivate FTPClient establishConnection() throws BuildException {\n    log(\"Opening FTP connection to \" + server, Project.MSG_VERBOSE);\n    \n    FTPClient ftp = new FTPClient();\n    if (this.isConfigurationSet) {\n        ftp = FTPConfigurator.configure(ftp, this);\n    }\n    \n    ftp.setRemoteVerificationEnabled(enableRemoteVerification);\n    \n    try {\n        ftp.connect(server, port);\n        if (!FTPReply.isPositiveCompletion(ftp.getReplyCode())) {\n            throw new BuildException(\"FTP connection failed: \"\n                                     + ftp.getReplyString());\n        }\n        log(\"connected\", Project.MSG_VERBOSE);\n    } catch (IOException e) {\n        throw new BuildException(\"Could not connect to FTP server\", e);\n    }\n    \n    return ftp;\n}\n\nprivate void performAuthentication(FTPClient ftp) throws BuildException {\n    log(\"logging in to FTP server\", Project.MSG_VERBOSE);\n    \n    boolean loginSuccess;\n    try {\n        if (this.account != null) {\n            loginSuccess = ftp.login(userid, password, account);\n        } else {\n            loginSuccess = ftp.login(userid, password);\n        }\n    } catch (IOException e) {\n        throw new BuildException(\"Could not login to FTP server\", e);\n    }\n    \n    if (!loginSuccess) {\n        throw new BuildException(\"Could not login to FTP server\");\n    }\n    \n    log(\"login succeeded\", Project.MSG_VERBOSE);\n}\n\nprivate void setTransferMode(FTPClient ftp) throws BuildException {\n    try {\n        if (binary) {\n            ftp.setFileType(org.apache.commons.net.ftp.FTP.BINARY_FILE_TYPE);\n        } else {\n            ftp.setFileType(org.apache.commons.net.ftp.FTP.ASCII_FILE_TYPE);\n        }\n        \n        if (!FTPReply.isPositiveCompletion(ftp.getReplyCode())) {\n            throw new BuildException(\"could not set transfer type: \"\n                                     + ftp.getReplyString());\n        }\n    } catch (IOException e) {\n        throw new BuildException(\"could not set transfer type\", e);\n    }\n}\n\nprivate void handlePassiveMode(FTPClient ftp) throws BuildException {\n    if (passive) {\n        log(\"entering passive mode\", Project.MSG_VERBOSE);\n        try {\n            ftp.enterLocalPassiveMode();\n            if (!FTPReply.isPositiveCompletion(ftp.getReplyCode())) {\n                throw new BuildException(\"could not enter into passive \"\n                                         + \"mode: \" + ftp.getReplyString());\n            }\n        } catch (IOException e) {\n            throw new BuildException(\"could not enter passive mode\", e);\n        }\n    }\n}\n\nprivate void executeInitialCommands(FTPClient ftp) throws IOException {\n    // If an initial command was configured then send it.\n    if (this.initialSiteCommand != null) {\n        RetryHandler h = new RetryHandler(this.retriesAllowed, this);\n        final FTPClient lftp = ftp;\n        executeRetryable(h, new Retryable() {\n                public void execute() throws IOException {\n                    doSiteCommand(lftp, FTP.this.initialSiteCommand);\n                }\n            }, \"initial site command: \" + this.initialSiteCommand);\n    }\n\n    // For a unix ftp server you can set the default mask for all files\n    // created.\n    if (umask != null) {\n        RetryHandler h = new RetryHandler(this.retriesAllowed, this);\n        final FTPClient lftp = ftp;\n        executeRetryable(h, new Retryable() {\n                public void execute() throws IOException {\n                    doSiteCommand(lftp, \"umask \" + umask);\n                }\n            }, \"umask \" + umask);\n    }\n}\n\nprivate void executeAction(FTPClient ftp) throws IOException, BuildException {\n    if (action == MK_DIR) {\n        RetryHandler h = new RetryHandler(this.retriesAllowed, this);\n        final FTPClient lftp = ftp;\n        executeRetryable(h, new Retryable() {\n                public void execute() throws IOException {\n                    makeRemoteDir(lftp, remotedir);\n                }\n            }, remotedir);\n    } else if (action == SITE_CMD) {\n        RetryHandler h = new RetryHandler(this.retriesAllowed, this);\n        final FTPClient lftp = ftp;\n        executeRetryable(h, new Retryable() {\n                public void execute() throws IOException {\n                    doSiteCommand(lftp, FTP.this.siteCommand);\n                }\n            }, \"Site Command: \" + this.siteCommand);\n    } else {\n        changeToRemoteDirectory(ftp);\n        handleTimeDifference(ftp);\n        log(ACTION_STRS[action] + \" \" + ACTION_TARGET_STRS[action]);\n        transferFiles(ftp);\n    }\n}\n\nprivate void changeToRemoteDirectory(FTPClient ftp) throws BuildException {\n    if (remotedir != null) {\n        log(\"changing the remote directory to \" + remotedir,\n            Project.MSG_VERBOSE);\n        try {\n            ftp.changeWorkingDirectory(remotedir);\n            if (!FTPReply.isPositiveCompletion(ftp.getReplyCode())) {\n                throw new BuildException(\"could not change remote \"\n                                         + \"directory: \" + ftp.getReplyString());\n            }\n        } catch (IOException e) {\n            throw new BuildException(\"could not change remote directory\", e);\n        }\n    }\n}\n\nprivate void handleTimeDifference(FTPClient ftp) throws IOException {\n    if (newerOnly && timeDiffAuto) {\n        // in this case we want to find how much time span there is between local\n        // and remote\n        timeDiffMillis = getTimeDiff(ftp);\n    }\n}\n\nprivate void disconnectSafely(FTPClient ftp) {\n    if (ftp != null && ftp.isConnected()) {\n        try {\n            log(\"disconnecting\", Project.MSG_VERBOSE);\n            ftp.logout();\n            ftp.disconnect();\n        } catch (IOException ex) {\n            // ignore it\n        }\n    }\n}\n\nprivate void configureConnection(FTPClient ftp) throws BuildException {\n    // Configuration is handled during connection establishment\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 4256,
+   "completion_tokens": 1309,
+   "seconds": 9.53,
+   "timestamp_utc": "2026-11-19T23:50:55.037029+00:00",
+   "request_sha": "50f16fa07bd47b34",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 35.44136862331865,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 2.0,
+    "loc": 19.0,
+    "cc": 46,
+    "SR": 8.38,
+    "SQ_pre": 52.22986425339367,
+    "dsq_as_run": 35.44136862331865,
+    "dsq_per_system": 15.638009049773729
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 1637,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 35.44136862331865,
+  "dsq_per_system": 15.638009049773729,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

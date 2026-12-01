@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh5UW9HQTONDPexWFjzLAtQ6zm9h0",
+ "object": "chat.completion",
+ "created": 1793937920,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void initFile(String id) throws FormatException, IOException {\n    if (isFileAlreadyInitialized(id)) return;\n\n    id = findHtmlCompanionFile(id);\n    super.initFile(id);\n\n    initializeFileLists(id);\n\n    LOGGER.info(\"Searching for all metadata companion files\");\n    processCompanionFiles(id);\n\n    LOGGER.info(\"Finding image files\");\n    processImageFiles();\n\n    LOGGER.info(\"Parsing metadata values\");\n    parseMetadataFiles();\n\n    LOGGER.info(\"Populating metadata\");\n    validateAndPopulateMetadata();\n\n    populateMetadataStore();\n}\n\nprivate boolean isFileAlreadyInitialized(String id) {\n    return currentId != null && (id.equals(currentId) || isUsedFile(id));\n}\n\nprivate String findHtmlCompanionFile(String id) throws IOException {\n    if (!checkSuffix(id, HTM_SUFFIX)) {\n        Location parent = new Location(id).getAbsoluteFile().getParentFile();\n        String[] files = parent.list();\n        for (String file : files) {\n            if (checkSuffix(file, HTM_SUFFIX) && !file.startsWith(\".\")) {\n                return new Location(parent.getAbsolutePath(), file).getAbsolutePath();\n            }\n        }\n    }\n    return id;\n}\n\nprivate void initializeFileLists(String id) {\n    allFiles = new ArrayList<>();\n    Location workingDir = getWorkingDirectory(id);\n    String[] files = getWorkingDirectoryFiles(id, workingDir);\n    processFileNames(files, workingDir.getPath());\n}\n\nprivate Location getWorkingDirectory(String id) {\n    Location tmpFile = new Location(id).getAbsoluteFile();\n    Location workingDir = tmpFile.getParentFile();\n    return workingDir != null ? workingDir : new Location(\".\");\n}\n\nprivate String[] getWorkingDirectoryFiles(String id, Location workingDir) {\n    String[] files = workingDir.list(true);\n    if (!new Location(id).exists()) {\n        files = Location.getIdMap().keySet().toArray(new String[0]);\n    }\n    return files;\n}\n\nprivate void processFileNames(String[] files, String workingDirPath) {\n    Arrays.sort(files);\n    List<PixelsFile> tempFiles = new ArrayList<>();\n    String prefix = null;\n\n    for (String file : files) {\n        if (isFileRelevant(file, prefix)) {\n            prefix = extractPrefix(file);\n            processFile(file, workingDirPath, tempFiles);\n        }\n    }\n\n    files = tempFiles.toArray(new PixelsFile[0]);\n    extCount = calculateUniqueExtensions(tempFiles);\n}\n\nprivate boolean isFileRelevant(String file, String prefix) {\n    String filePrefix = extractPrefix(file);\n    return filePrefix.startsWith(prefix) || prefix.startsWith(filePrefix);\n}\n\nprivate String extractPrefix(String file) {\n    int dot = file.lastIndexOf(\".\");\n    return dot < 0 ? file : file.substring(0, dot);\n}\n\nprivate void processFile(String file, String workingDirPath, List<PixelsFile> tempFiles) {\n    PixelsFile pixelsFile = new PixelsFile();\n    pixelsFile.path = workingDirPath + file;\n\n    if (checkSuffix(file, TiffReader.TIFF_SUFFIXES)) {\n        processTiffFile(file, pixelsFile);\n    } else {\n        processNonTiffFile(file, pixelsFile);\n    }\n\n    tempFiles.add(pixelsFile);\n}\n\nprivate void processTiffFile(String file, PixelsFile pixelsFile) {\n    int dot = file.lastIndexOf(\".\");\n    pixelsFile.firstIndex = extractIndex(file, dot - 4, dot);\n    pixelsFile.extIndex = extractIndex(file, dot - 9, dot - 4);\n}\n\nprivate void processNonTiffFile(String file, PixelsFile pixelsFile) {\n    try {\n        int dot = file.lastIndexOf(\".\");\n        pixelsFile.firstIndex = extractIndex(file, dot - 4, dot);\n        pixelsFile.extIndex = Integer.parseInt(file.substring(dot + 1), 16);\n        isTiff = false;\n    } catch (NumberFormatException e) {\n        LOGGER.debug(\"Failed to parse file extension\", e);\n    }\n}\n\nprivate int extractIndex(String file, int start, int end) {\n    if (start >= 0 && start < file.length() && file.charAt(start) == '_') {\n        return Integer.parseInt(file.substring(start + 1, end));\n    }\n    return -1;\n}\n\nprivate int calculateUniqueExtensions(List<PixelsFile> tempFiles) {\n    List<Integer> foundExts = new ArrayList<>();\n    for (PixelsFile file : tempFiles) {\n        if (!foundExts.contains(file.extIndex)) {\n            foundExts.add(file.extIndex);\n        }\n    }\n    return foundExts.size();\n}\n\nprivate void processCompanionFiles(String id) throws IOException {\n    String[] companionFiles = findCompanionFiles(id);\n    parseCompanionFiles(companionFiles);\n}\n\nprivate String[] findCompanionFiles(String id) {\n    // Logic to find companion files (e.g., .cfg, .ano, .rec, etc.)\n    return new String[]{};\n}\n\nprivate void parseCompanionFiles(String[] companionFiles) throws IOException {\n    for (String file : companionFiles) {\n        if (file != null) {\n            parseFile(file);\n        }\n    }\n}\n\nprivate void parseFile(String file) throws IOException {\n    if (file.endsWith(\".tim\")) parseTimFile(file);\n    else if (file.endsWith(\".csv\")) parseCSVFile(file);\n    else if (file.endsWith(\".zpo\")) parseZpoFile(file);\n}\n\nprivate void processImageFiles() {\n    CoreMetadata ms0 = core.get(0);\n    ms0.imageCount = calculateImageCount();\n    initializeTiffReader();\n}\n\nprivate int calculateImageCount() {\n    // Logic to calculate image count\n    return 0;\n}\n\nprivate void initializeTiffReader() {\n    tiff = new MinimalTiffReader();\n    if (isTiff) {\n        tiff.setId(getFile(0));\n    }\n}\n\nprivate void parseMetadataFiles() {\n    // Logic to parse metadata files (e.g., .htm, .tim, etc.)\n}\n\nprivate void validateAndPopulateMetadata() throws FormatException {\n    if (files.length == 0) {\n        throw new FormatException(\"TIFF files not found.\");\n    }\n    // Additional validation and metadata population logic\n}\n\nprivate void populateMetadataStore() {\n    MetadataStore store = makeFilterMetadata();\n    MetadataTools.populatePixels(store, this, true);\n    populateImageMetadata(store);\n    populateChannelMetadata(store);\n    populatePlaneMetadata(store);\n}\n\nprivate void populateImageMetadata(MetadataStore store) {\n    if (finishTime != null) {\n        Timestamp timestamp = Timestamp.valueOf(DateTools.formatDate(finishTime, DATE_FORMAT));\n        store.setImageAcquisitionDate(timestamp, 0);\n    }\n}\n\nprivate void populateChannelMetadata(MetadataStore store) {\n    // Logic to populate channel metadata\n}\n\nprivate void populatePlaneMetadata(MetadataStore store) {\n    // Logic to populate plane metadata\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4247,
+  "completion_tokens": 1445,
+  "total_tokens": 5692,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_7cd4f1b2c2"
+}

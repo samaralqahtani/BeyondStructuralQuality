@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794565338-kv4c6c7KrkJNrJ78mA4R",
+ "object": "chat.completion",
+ "created": 1794565338,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Rescales the axis to ensure that all data is visible.\n */\npublic void autoAdjustRange() {\n    Plot plot = getPlot();\n    if (plot == null) {\n        return;  // no plot, no data.\n    }\n\n    if (plot instanceof ValueAxisPlot) {\n        ValueAxisPlot vap = (ValueAxisPlot) plot;\n        Range dataRange = vap.getDataRange(this);\n        \n        AutoRangeBounds bounds = calculateAutoRangeBounds(dataRange);\n        applyMarginsToBounds(bounds);\n        adjustBoundsForLogScale(bounds);\n        enforceMinimumRangeSize(bounds);\n        \n        setRange(new Range(bounds.lower, bounds.upper), false, false);\n        setupSmallLogFlag();\n    }\n}\n\nprivate AutoRangeBounds calculateAutoRangeBounds(Range dataRange) {\n    AutoRangeBounds bounds = new AutoRangeBounds();\n    \n    if (dataRange == null) {\n        // no real data present\n        Range defaultRange = getDefaultAutoRange();\n        bounds.lower = defaultRange.getLowerBound();\n        bounds.upper = defaultRange.getUpperBound();\n    } else {\n        // actual data is present\n        bounds.lower = dataRange.getLowerBound();\n        bounds.upper = dataRange.getUpperBound();\n        \n        if (this.strictValuesFlag && !this.allowNegativesFlag && bounds.lower <= 0.0) {\n            throw new RuntimeException(\"Values less than or equal to \"\n                    + \"zero not allowed with logarithmic axis\");\n        }\n    }\n    \n    return bounds;\n}\n\nprivate void applyMarginsToBounds(AutoRangeBounds bounds) {\n    bounds.lower = applyLowerMargin(bounds.lower);\n    bounds.upper = applyUpperMargin(bounds.upper);\n}\n\nprivate double applyLowerMargin(double lower) {\n    final double lowerMargin;\n    if (lower > 0.0 && (lowerMargin = getLowerMargin()) > 0.0) {\n        final double logLower = (Math.log(lower) / LOG10_VALUE);\n        double logAbs = Math.abs(logLower);\n        if (logAbs < 1.0) {\n            logAbs = 1.0;\n        }\n        return Math.pow(10, (logLower - (logAbs * lowerMargin)));\n    }\n    return lower;\n}\n\nprivate double applyUpperMargin(double upper) {\n    final double upperMargin;\n    if (upper > 0.0 && (upperMargin = getUpperMargin()) > 0.0) {\n        final double logUpper = (Math.log(upper) / LOG10_VALUE);\n        double logAbs = Math.abs(logUpper);\n        if (logAbs < 1.0) {\n            logAbs = 1.0;\n        }\n        return Math.pow(10, (logUpper + (logAbs * upperMargin)));\n    }\n    return upper;\n}\n\nprivate void adjustBoundsForLogScale(AutoRangeBounds bounds) {\n    if (this.autoRangeNextLogFlag) {\n        bounds.lower = computeLogFloor(bounds.lower);\n    }\n\n    if (!this.allowNegativesFlag && bounds.lower >= 0.0 && bounds.lower < SMALL_LOG_VALUE) {\n        // negatives not allowed and lower range bound is zero\n        // use data range bound instead - handled in caller\n    }\n\n    if (!this.allowNegativesFlag && bounds.upper < 1.0 && bounds.upper > 0.0 && bounds.lower > 0.0) {\n        bounds.upper = roundUpToSignificantDigit(bounds.upper);\n    } else {\n        bounds.upper = (this.autoRangeNextLogFlag) ? computeLogCeil(bounds.upper) : Math.ceil(bounds.upper);\n    }\n}\n\nprivate double roundUpToSignificantDigit(double value) {\n    double expVal = Math.log(value) / LOG10_VALUE;\n    expVal = Math.ceil(-expVal + 0.001);\n    expVal = Math.pow(10, expVal);\n    return (expVal > 0.0) ? Math.ceil(value * expVal) / expVal : Math.ceil(value);\n}\n\nprivate void enforceMinimumRangeSize(AutoRangeBounds bounds) {\n    double minRange = getAutoRangeMinimumSize();\n    if (bounds.upper - bounds.lower < minRange) {\n        double midpoint = (bounds.upper + bounds.lower) / 2;\n        bounds.upper = midpoint + minRange / 2;\n        bounds.lower = midpoint - minRange / 2;\n        \n        // if autorange still below minimum then adjust by 1%\n        if (bounds.upper - bounds.lower < minRange) {\n            double absUpper = Math.abs(bounds.upper);\n            double adjVal = (absUpper > SMALL_LOG_VALUE) ? absUpper / 100.0 : 0.01;\n            double newMidpoint = (bounds.upper + bounds.lower) / 2;\n            bounds.upper = newMidpoint + adjVal / 2;\n            bounds.lower = newMidpoint - adjVal / 2;\n        }\n    }\n}\n\nprivate static class AutoRangeBounds {\n    double lower;\n    double upper;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1232,
+  "completion_tokens": 1037,
+  "total_tokens": 2269,
+  "cost": 0.0019867,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0019867,
+   "upstream_inference_prompt_cost": 0.0004312,
+   "upstream_inference_completions_cost": 0.0015555
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

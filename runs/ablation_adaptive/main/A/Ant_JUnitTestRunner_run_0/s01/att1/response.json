@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eb2Vs4qpwJvyFoenNX0SnK6ugte1b",
+ "object": "chat.completion",
+ "created": 1792496504,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "The provided code is quite complex and has a lot of nested conditions and loops. Here is a refactored version of the code, where I've tried to break down the complex parts into separate methods to improve readability and maintainability.\n\n```java\npublic void run() {\n    res = new TestResult();\n    addListenersToResult();\n    setupIOStreams();\n\n    Test suite = null;\n    Throwable exception = null;\n    boolean startTestSuiteSuccess = false;\n\n    try {\n        suite = getTestSuite();\n    } catch (Throwable e) {\n        retCode = ERRORS;\n        exception = e;\n    }\n\n    long start = System.currentTimeMillis();\n    startTestSuite(startTestSuiteSuccess, exception, suite);\n    endTestSuite(start, suite);\n}\n\nprivate void addListenersToResult() {\n    res.addListener(wrapListener(this));\n    for (Object formatter : formatters) {\n        res.addListener(wrapListener((TestListener) formatter));\n    }\n}\n\nprivate void setupIOStreams() {\n    ByteArrayOutputStream errStrm = new ByteArrayOutputStream();\n    ByteArrayOutputStream outStrm = new ByteArrayOutputStream();\n    setupIOStreams(outStrm, errStrm);\n}\n\nprivate Test getTestSuite() throws Exception {\n    Class testClass = getTestClass();\n    Method suiteMethod = getSuiteMethod(testClass);\n\n    if (suiteMethod != null) {\n        return (Test) suiteMethod.invoke(null, new Class[0]);\n    } else {\n        return getTestSuiteForClass(testClass);\n    }\n}\n\nprivate Class getTestClass() throws ClassNotFoundException {\n    if (loader == null) {\n        return Class.forName(junitTest.getName());\n    } else {\n        return Class.forName(junitTest.getName(), true, loader);\n    }\n}\n\nprivate Method getSuiteMethod(Class testClass) {\n    if (methods == null) {\n        try {\n            return testClass.getMethod(\"suite\", new Class[0]);\n        } catch (NoSuchMethodException e) {\n            // no appropriate suite method found. We don't report any\n            // error here since it might be perfectly normal.\n        }\n    }\n    return null;\n}\n\nprivate Test getTestSuiteForClass(Class testClass) throws Exception {\n    if (junit.framework.TestCase.class.isAssignableFrom(testClass)) {\n        return getJUnit3TestSuite(testClass);\n    } else {\n        return getJUnit4TestSuite(testClass);\n    }\n}\n\nprivate Test getJUnit3TestSuite(Class testClass) {\n    if (methods == null) {\n        return new TestSuite(testClass);\n    } else if (methods.length == 1) {\n        return TestSuite.createTest(testClass, methods[0]);\n    } else {\n        return createTestSuiteForMethods(testClass);\n    }\n}\n\nprivate Test createTestSuiteForMethods(Class testClass) {\n    TestSuite testSuite = new TestSuite(testClass.getName());\n    for (String method : methods) {\n        testSuite.addTest(TestSuite.createTest(testClass, method));\n    }\n    return testSuite;\n}\n\nprivate Test getJUnit4TestSuite(Class testClass) throws Exception {\n    Class junit4TestAdapterClass = getJUnit4TestAdapterClass();\n    junit4 = junit4TestAdapterClass != null;\n\n    if (junit4) {\n        return createJUnit4TestSuite(testClass, junit4TestAdapterClass);\n    } else {\n        return getJUnit3TestSuite(testClass);\n    }\n}\n\nprivate Class getJUnit4TestAdapterClass() {\n    try {\n        Class.forName(\"java.lang.annotation.Annotation\");\n        if (loader == null) {\n            return Class.forName(JUNIT_4_TEST_ADAPTER);\n        } else {\n            return Class.forName(JUNIT_4_TEST_ADAPTER, true, loader);\n        }\n    } catch (ClassNotFoundException e) {\n        // OK, fall back to JUnit 3.\n        return null;\n    }\n}\n\nprivate Test createJUnit4TestSuite(Class testClass, Class junit4TestAdapterClass) throws Exception {\n    Class[] formalParams;\n    Object[] actualParams;\n    if (methods != null) {\n        formalParams = new Class[]{Class.class, String[].class};\n        actualParams = new Object[]{testClass, methods};\n    } else {\n        formalParams = new Class[]{Class.class};\n        actualParams = new Object[]{testClass};\n    }\n    return (Test) junit4TestAdapterClass.getConstructor(formalParams).newInstance(actualParams);\n}\n\nprivate void startTestSuite(boolean startTestSuiteSuccess, Throwable exception, Test suite) {\n    fireStartTestSuite();\n    startTestSuiteSuccess = true;\n    if (exception != null) {\n        handleSuiteConstructionException(exception);\n    } else {\n        runTestSuite(suite);\n    }\n}\n\nprivate void handleSuiteConstructionException(Throwable exception) {\n    for (Object formatter : formatters) {\n        ((TestListener) formatter).addError(null, exception);\n    }\n    junitTest.setCounts(1, 0, 1);\n    junitTest.setRunTime(0);\n}\n\nprivate void runTestSuite(Test suite) {\n    try {\n        logTestListenerEvent(\"tests to run: \" + suite.countTestCases());\n        suite.run(res);\n    } finally {\n        if (junit4 || suite.getClass().getName().equals(JUNIT_4_TEST_ADAPTER)) {\n            int[] cnts = findJUnit4FailureErrorCount(res);\n            junitTest.setCounts(res.runCount(), cnts[0], cnts[1]);\n        } else {\n            junitTest.setCounts(res.runCount(), res.failureCount(), res.errorCount());\n        }\n    }\n}\n\nprivate void endTestSuite(long start, Test suite) {\n    junitTest.setRunTime(System.currentTimeMillis() - start);\n    fireEndTestSuite();\n\n    if (retCode != SUCCESS || junitTest.errorCount() != 0) {\n        retCode = ERRORS;\n    } else if (junitTest.failureCount() != 0) {\n        retCode = FAILURES;\n    }\n}\n```\n\nThis refactoring breaks down the complex `run` method into smaller, more manageable methods. Each method has a single responsibility, which makes the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1665,
+  "completion_tokens": 1246,
+  "total_tokens": 2911,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiNk9gQw7yFfOO2gp7faxgdqABjdY",
+ "object": "chat.completion",
+ "created": 1794246409,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private TestResultHolder executeInVM(JUnitTest arg) throws BuildException {\n    ensureDelegateInitialized();\n\n    JUnitTest test = prepareTest(arg);\n    logIgnoredInVmConfiguration();\n\n    CommandlineJava.SysProperties sysProperties =\n            getCommandline().getSystemProperties();\n    applySystemProperties(sysProperties);\n\n    try {\n        log(\"Using System properties \" + System.getProperties(),\n                Project.MSG_VERBOSE);\n\n        configureClassLoader();\n        createRunner(test);\n        addSummaryFormatter();\n        addConfiguredFormatters(test);\n\n        runner.run();\n        return createResultHolder();\n    } finally {\n        restoreSystemProperties(sysProperties);\n        resetContextClassLoader();\n    }\n}\n\nprivate void ensureDelegateInitialized() {\n    if (delegate == null) {\n        setupJUnitDelegate();\n    }\n}\n\nprivate JUnitTest prepareTest(JUnitTest original) {\n    JUnitTest test = (JUnitTest) original.clone();\n    test.setProperties(getProject().getProperties());\n    return test;\n}\n\nprivate void logIgnoredInVmConfiguration() {\n    if (dir != null) {\n        log(\"dir attribute ignored if running in the same VM\",\n                Project.MSG_WARN);\n    }\n\n    if (newEnvironment || env.getVariables() != null) {\n        log(\"Changes to environment variables are ignored if running in \"\n                        + \"the same VM.\",\n                Project.MSG_WARN);\n    }\n\n    if (getCommandline().getBootclasspath() != null) {\n        log(\"bootclasspath is ignored if running in the same VM.\",\n                Project.MSG_WARN);\n    }\n}\n\nprivate void applySystemProperties(\n        CommandlineJava.SysProperties sysProperties) {\n    if (sysProperties != null) {\n        sysProperties.setSystem();\n    }\n}\n\nprivate void configureClassLoader() {\n    if (splitJunit) {\n        classLoader = (AntClassLoader) delegate.getClass().getClassLoader();\n    } else {\n        createClassLoader();\n    }\n\n    if (classLoader != null) {\n        classLoader.setThreadContextLoader();\n    }\n}\n\nprivate void createRunner(JUnitTest test) {\n    runner = delegate.newJUnitTestRunner(\n            test,\n            test.getMethods(),\n            test.getHaltonerror(),\n            test.getFiltertrace(),\n            test.getHaltonfailure(),\n            false,\n            getEnableTestListenerEvents(),\n            classLoader);\n    runner.setPermissions(perm);\n}\n\nprivate void addSummaryFormatter() {\n    if (!summary) {\n        return;\n    }\n\n    JUnitTaskMirror.SummaryJUnitResultFormatterMirror formatter =\n            delegate.newSummaryJUnitResultFormatter();\n    formatter.setWithOutAndErr(equalsWithOutAndErr(summaryValue));\n    formatter.setOutput(getDefaultOutput());\n    runner.addFormatter(formatter);\n}\n\nprivate void addConfiguredFormatters(JUnitTest test) {\n    FormatterElement[] formatters = mergeFormatters(test);\n    for (int i = 0; i < formatters.length; i++) {\n        addFormatterIfEnabled(formatters[i], test);\n    }\n}\n\nprivate void addFormatterIfEnabled(FormatterElement formatter,\n                                   JUnitTest test) {\n    if (!formatter.shouldUse(this)) {\n        return;\n    }\n\n    File outputFile = getOutput(formatter, test);\n    if (outputFile != null) {\n        formatter.setOutfile(outputFile);\n    } else {\n        formatter.setOutput(getDefaultOutput());\n    }\n\n    runner.addFormatter(formatter.createFormatter(classLoader));\n}\n\nprivate TestResultHolder createResultHolder() {\n    TestResultHolder result = new TestResultHolder();\n    result.exitCode = runner.getRetCode();\n    return result;\n}\n\nprivate void restoreSystemProperties(\n        CommandlineJava.SysProperties sysProperties) {\n    if (sysProperties != null) {\n        sysProperties.restoreSystem();\n    }\n}\n\nprivate void resetContextClassLoader() {\n    if (classLoader != null) {\n        classLoader.resetThreadContextLoader();\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 652,
+  "completion_tokens": 1073,
+  "total_tokens": 1725,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 274,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbQ8lz5j3mTHje3X1ujudTvoRZQWF",
+ "object": "chat.completion",
+ "created": 1792587327,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored code:\n\n```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    double x = dataset.getXValue(series, item);\n    if (!domainAxis.getRange().contains(x)) {\n        return;    // the x value is not within the axis range\n    }\n    double xx = domainAxis.valueToJava2D(x, dataArea, plot.getDomainAxisEdge());\n\n    // setup for collecting optional entity info...\n    Shape entityArea = null;\n    EntityCollection entities = null;\n    if (info != null) {\n        entities = info.getOwner().getEntityCollection();\n    }\n\n    PlotOrientation orientation = plot.getOrientation();\n    RectangleEdge location = plot.getRangeAxisEdge();\n\n    Paint itemPaint = getItemPaint(series, item);\n    Stroke itemStroke = getItemStroke(series, item);\n    g2.setPaint(itemPaint);\n    g2.setStroke(itemStroke);\n\n    if (dataset instanceof OHLCDataset) {\n        drawOHLCDataset(g2, dataArea, plot, domainAxis, rangeAxis, (OHLCDataset) dataset, series, item, orientation, location, itemPaint, entities);\n    } else {\n        drawNonOHLCDataset(g2, dataArea, plot, domainAxis, rangeAxis, dataset, series, item, orientation, location, entities);\n    }\n\n    if (entities != null) {\n        addEntity(entities, entityArea, dataset, series, item, 0.0, 0.0);\n    }\n}\n\nprivate void drawOHLCDataset(Graphics2D g2, Rectangle2D dataArea, XYPlot plot, ValueAxis domainAxis, ValueAxis rangeAxis, OHLCDataset hld, int series, int item, PlotOrientation orientation, RectangleEdge location, Paint itemPaint, EntityCollection entities) {\n    drawHighLow(g2, dataArea, rangeAxis, hld, series, item, orientation, location);\n    if (getDrawOpenTicks()) {\n        drawOpenTicks(g2, dataArea, rangeAxis, hld, series, item, orientation, location, itemPaint);\n    }\n    if (getDrawCloseTicks()) {\n        drawCloseTicks(g2, dataArea, rangeAxis, hld, series, item, orientation, location, itemPaint);\n    }\n}\n\nprivate void drawNonOHLCDataset(Graphics2D g2, Rectangle2D dataArea, XYPlot plot, ValueAxis domainAxis, ValueAxis rangeAxis, XYDataset dataset, int series, int item, PlotOrientation orientation, RectangleEdge location, EntityCollection entities) {\n    if (item > 0) {\n        double x0 = dataset.getXValue(series, item - 1);\n        double y0 = dataset.getYValue(series, item - 1);\n        double y = dataset.getYValue(series, item);\n        if (!Double.isNaN(x0) && !Double.isNaN(y0) && !Double.isNaN(y)) {\n            double xx0 = domainAxis.valueToJava2D(x0, dataArea, plot.getDomainAxisEdge());\n            double yy0 = rangeAxis.valueToJava2D(y0, dataArea, location);\n            double yy = rangeAxis.valueToJava2D(y, dataArea, location);\n            drawLine(g2, xx0, yy0, yy, orientation);\n        }\n    }\n}\n\nprivate void drawHighLow(Graphics2D g2, Rectangle2D dataArea, ValueAxis rangeAxis, OHLCDataset hld, int series, int item, PlotOrientation orientation, RectangleEdge location) {\n    double yHigh = hld.getHighValue(series, item);\n    double yLow = hld.getLowValue(series, item);\n    if (!Double.isNaN(yHigh) && !Double.isNaN(yLow)) {\n        double yyHigh = rangeAxis.valueToJava2D(yHigh, dataArea, location);\n        double yyLow = rangeAxis.valueToJava2D(yLow, dataArea, location);\n        drawLine(g2, yyLow, yyHigh, orientation);\n    }\n}\n\nprivate void drawOpenTicks(Graphics2D g2, Rectangle2D dataArea, ValueAxis rangeAxis, OHLCDataset hld, int series, int item, PlotOrientation orientation, RectangleEdge location, Paint itemPaint) {\n    double yOpen = hld.getOpenValue(series, item);\n    if (!Double.isNaN(yOpen)) {\n        double yyOpen = rangeAxis.valueToJava2D(yOpen, dataArea, location);\n        if (this.openTickPaint != null) {\n            g2.setPaint(this.openTickPaint);\n        } else {\n            g2.setPaint(itemPaint);\n        }\n        drawLine(g2, yyOpen, orientation, getTickLength(), domainAxis.isInverted());\n    }\n}\n\nprivate void drawCloseTicks(Graphics2D g2, Rectangle2D dataArea, ValueAxis rangeAxis, OHLCDataset hld, int series, int item, PlotOrientation orientation, RectangleEdge location, Paint itemPaint) {\n    double yClose = hld.getCloseValue(series, item);\n    if (!Double.isNaN(yClose)) {\n        double yyClose = rangeAxis.valueToJava2D(yClose, dataArea, location);\n        if (this.closeTickPaint != null) {\n            g2.setPaint(this.closeTickPaint);\n        } else {\n            g2.setPaint(itemPaint);\n        }\n        drawLine(g2, yyClose, orientation, -getTickLength(), domainAxis.isInverted());\n    }\n}\n\nprivate void drawLine(Graphics2D g2, double start, double end, PlotOrientation orientation) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        g2.draw(new Line2D.Double(start, end, start, end));\n    } else if (orientation == PlotOrientation.VERTICAL) {\n        g2.draw(new Line2D.Double(end, start, end, start));\n    }\n}\n\nprivate void drawLine(Graphics2D g2, double start, double end, double delta, PlotOrientation orientation) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        g2.draw(new Line2D.Double(start, end + delta, start, end));\n    } else if (orientation == PlotOrientation.VERTICAL) {\n        g2.draw(new Line2D.Double(end - delta, start, end, start));\n    }\n}\n```\n\nThe original method was too long and complex. It was doing too many things. So, I broke it down into smaller, more manageable methods. Each new method does one thing and does it well. This makes the code easier to understand, test, and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1198,
+  "completion_tokens": 1424,
+  "total_tokens": 2622,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbOey5Rfh1qaln67jqa56QEYVu1MG",
+ "object": "chat.completion",
+ "created": 1792581636,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored version of the method. I have extracted the repeated code into a separate method and simplified the control flow to make it easier to understand.\n\n```java\nprotected List refreshVerticalTicks(Graphics2D g2, Rectangle2D dataArea, RectangleEdge edge) {\n    List result = new ArrayList();\n\n    g2.setFont(getTickLabelFont());\n    if (isAutoTickUnitSelection()) {\n        selectAutoTickUnit(g2, dataArea, edge);\n    }\n\n    double unit = getTickUnit().getSize();\n    double cycleBound = getCycleBound();\n    double currentTickValue = Math.ceil(cycleBound / unit) * unit;\n    double upperValue = getRange().getUpperBound();\n    boolean cycled = false;\n\n    boolean boundMapping = this.boundMappedToLastCycle;\n    this.boundMappedToLastCycle = true;\n\n    NumberTick lastTick = null;\n    float lastY = 0.0f;\n\n    if (upperValue == cycleBound) {\n        currentTickValue = calculateLowestVisibleTickValue();\n        cycled = true;\n        this.boundMappedToLastCycle = true;\n    }\n\n    while (currentTickValue <= upperValue) {\n        boolean cyclenow = (currentTickValue + unit > upperValue) && !cycled;\n\n        double yy = valueToJava2D(currentTickValue, dataArea, edge);\n        String tickLabel = getTickLabel(currentTickValue);\n\n        float y = (float) yy;\n        TextAnchor anchor = null;\n        TextAnchor rotationAnchor = null;\n        double angle = 0.0;\n\n        if (isVerticalTickLabels()) {\n            anchor = getVerticalTickLabelAnchor(edge, lastTick, lastY, currentTickValue, cycleBound);\n            rotationAnchor = anchor;\n            angle = (edge == RectangleEdge.LEFT) ? -Math.PI / 2.0 : Math.PI / 2.0;\n        } else {\n            anchor = getHorizontalTickLabelAnchor(edge, lastTick, lastY, currentTickValue, cycleBound);\n            rotationAnchor = anchor;\n        }\n\n        CycleBoundTick tick = new CycleBoundTick(this.boundMappedToLastCycle, new Double(currentTickValue),\n                tickLabel, anchor, rotationAnchor, angle);\n        if (currentTickValue == cycleBound) {\n            this.internalMarkerCycleBoundTick = tick;\n        }\n        result.add(tick);\n        lastTick = tick;\n        lastY = y;\n\n        currentTickValue += unit;\n\n        if (cyclenow) {\n            currentTickValue = calculateLowestVisibleTickValue();\n            upperValue = cycleBound;\n            cycled = true;\n            this.boundMappedToLastCycle = false;\n        }\n    }\n    this.boundMappedToLastCycle = boundMapping;\n    return result;\n}\n\nprivate String getTickLabel(double currentTickValue) {\n    NumberFormat formatter = getNumberFormatOverride();\n    return (formatter != null) ? formatter.format(currentTickValue) : getTickUnit().valueToString(currentTickValue);\n}\n\nprivate TextAnchor getVerticalTickLabelAnchor(RectangleEdge edge, NumberTick lastTick, float lastY, double currentTickValue, double cycleBound) {\n    TextAnchor anchor = TextAnchor.BOTTOM_CENTER;\n    if ((lastTick != null) && (lastY == lastY) && (currentTickValue != cycleBound)) {\n        anchor = isInverted() ? TextAnchor.BOTTOM_LEFT : TextAnchor.BOTTOM_RIGHT;\n        updateLastTick(anchor, lastTick);\n        anchor = isInverted() ? TextAnchor.BOTTOM_RIGHT : TextAnchor.BOTTOM_LEFT;\n    }\n    return anchor;\n}\n\nprivate TextAnchor getHorizontalTickLabelAnchor(RectangleEdge edge, NumberTick lastTick, float lastY, double currentTickValue, double cycleBound) {\n    TextAnchor anchor = (edge == RectangleEdge.LEFT) ? TextAnchor.CENTER_RIGHT : TextAnchor.CENTER_LEFT;\n    if ((lastTick != null) && (lastY == lastY) && (currentTickValue != cycleBound)) {\n        anchor = isInverted() ? ((edge == RectangleEdge.LEFT) ? TextAnchor.BOTTOM_RIGHT : TextAnchor.BOTTOM_LEFT)\n                : ((edge == RectangleEdge.LEFT) ? TextAnchor.TOP_RIGHT : TextAnchor.TOP_LEFT);\n        updateLastTick(anchor, lastTick);\n        anchor = isInverted() ? ((edge == RectangleEdge.LEFT) ? TextAnchor.TOP_RIGHT : TextAnchor.TOP_LEFT)\n                : ((edge == RectangleEdge.LEFT) ? TextAnchor.BOTTOM_RIGHT : TextAnchor.BOTTOM_LEFT);\n    }\n    return anchor;\n}\n\nprivate void updateLastTick(TextAnchor anchor, NumberTick lastTick) {\n    removeLastTick();\n    addNewCycleBoundTick(anchor, lastTick);\n    this.internalMarkerWhenTicksOverlap = true;\n}\n\nprivate void removeLastTick() {\n    result.remove(result.size() - 1);\n}\n\nprivate void addNewCycleBoundTick(TextAnchor anchor, NumberTick lastTick) {\n    result.add(new CycleBoundTick(this.boundMappedToLastCycle, lastTick.getNumber(),\n            lastTick.getText(), anchor, anchor, lastTick.getAngle()));\n}\n```\nThis refactoring reduces the complexity of the original method by extracting repeated code into separate methods. It also improves maintainability by making the code easier to understand and modify.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3085,
+  "completion_tokens": 1080,
+  "total_tokens": 4165,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

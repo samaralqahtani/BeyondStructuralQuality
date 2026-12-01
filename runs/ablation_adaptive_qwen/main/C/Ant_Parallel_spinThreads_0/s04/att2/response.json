@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794605367-X51T6CAZ8tCBM0c3P3OP",
+ "object": "chat.completion",
+ "created": 1794605367,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate void spinThreads() throws BuildException {\n    final int numTasks = nestedTasks.size();\n    TaskRunnable[] runnables = new TaskRunnable[numTasks];\n    stillRunning = true;\n    timedOut = false;\n    boolean interrupted = false;\n\n    int threadNumber = 0;\n    for (Enumeration e = nestedTasks.elements(); e.hasMoreElements();\n         threadNumber++) {\n        Task nestedTask = (Task) e.nextElement();\n        runnables[threadNumber]\n            = new TaskRunnable(nestedTask);\n    }\n\n    final int maxRunning = numTasks < numThreads ? numTasks : numThreads;\n    TaskRunnable[] running = new TaskRunnable[maxRunning];\n\n    threadNumber = 0;\n    ThreadGroup group = new ThreadGroup(\"parallel\");\n\n    TaskRunnable[] daemons = null;\n    if (daemonTasks != null && daemonTasks.tasks.size() != 0) {\n        daemons = new TaskRunnable[daemonTasks.tasks.size()];\n    }\n\n    synchronized (semaphore) {\n        // When we leave this block we can be sure all data is really\n        // stored in main memory before the new threads start, the new\n        // threads will for sure load the data from main memory.\n        //\n        // This probably is slightly paranoid.\n    }\n\n    synchronized (semaphore) {\n        // start any daemon threads\n        if (daemons != null) {\n            for (int i = 0; i < daemons.length; ++i) {\n                daemons[i] = new TaskRunnable((Task) daemonTasks.tasks.get(i));\n                Thread daemonThread =  new Thread(group, daemons[i]);\n                daemonThread.setDaemon(true);\n                daemonThread.start();\n            }\n        }\n\n        // now run main threads in limited numbers...\n        // start initial batch of threads\n        for (int i = 0; i < maxRunning; ++i) {\n            running[i] = runnables[threadNumber++];\n            Thread thread =  new Thread(group, running[i]);\n            thread.start();\n        }\n\n        if (timeout != 0) {\n            // start the timeout thread\n            Thread timeoutThread = new Thread() {\n                public synchronized void run() {\n                    try {\n                        wait(timeout);\n                        synchronized (semaphore) {\n                            stillRunning = false;\n                            timedOut = true;\n                            semaphore.notifyAll();\n                        }\n                    } catch (InterruptedException e) {\n                        // ignore\n                    }\n                }\n            };\n            timeoutThread.start();\n        }\n\n        try {\n            // now find available running slots for the remaining threads\n            outer: while (threadNumber < numTasks && stillRunning) {\n                for (int i = 0; i < maxRunning; i++) {\n                    if (running[i] == null || running[i].isFinished()) {\n                        running[i] = runnables[threadNumber++];\n                        Thread thread = new Thread(group, running[i]);\n                        thread.start();\n                        // continue on outer while loop to get another\n                        // available slot\n                        continue outer;\n                    }\n                }\n\n                // if we got here all slots in use, so sleep until\n                // something happens\n                semaphore.wait();\n            }\n\n            // are all threads finished\n            outer2: while (stillRunning) {\n                for (int i = 0; i < maxRunning; ++i) {\n                    if (running[i] != null && !running[i].isFinished()) {\n                        // System.out.println(\"Thread \" + i + \" is still\n                        // alive \");\n                        // still running - wait for it\n                        semaphore.wait();\n                        continue outer2;\n                    }\n                }\n                stillRunning = false;\n            }\n        } catch (InterruptedException ie) {\n            interrupted = true;\n        }\n\n        if (!timedOut && !failOnAny) {\n            // https://issues.apache.org/bugzilla/show_bug.cgi?id=49527\n            killAll(running);\n        }\n    }\n\n    if (interrupted) {\n        throw new BuildException(\"Parallel execution interrupted.\");\n    }\n    if (timedOut) {\n        throw new BuildException(\"Parallel execution timed out\");\n    }\n\n    // now did any of the threads throw an exception\n    exceptionMessage = new StringBuffer();\n    numExceptions = 0;\n    firstException = null;\n    firstLocation = Location.UNKNOWN_LOCATION;\n    processExceptions(daemons);\n    processExceptions(runnables);\n\n    if (numExceptions == 1) {\n        if (firstException instanceof BuildException) {\n            throw (BuildException) firstException;\n        } else {\n            throw new BuildException(firstException);\n        }\n    } else if (numExceptions > 1) {\n        throw new BuildException(exceptionMessage.toString(),\n                                 firstLocation);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2881,
+  "completion_tokens": 973,
+  "total_tokens": 3854,
+  "cost": 0.00194209,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1696,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00194209,
+   "upstream_inference_prompt_cost": 0.00048259,
+   "upstream_inference_completions_cost": 0.0014595
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

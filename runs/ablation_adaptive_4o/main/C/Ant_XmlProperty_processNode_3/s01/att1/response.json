@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Efp1NJbzaXLYcISwlruC10hp7299f",
+ "object": "chat.completion",
+ "created": 1793636281,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Object processNode(Node node, String prefix, Object container) {\n    Object addedPath = null;\n    String id = extractIdAttribute(node);\n\n    if (node.hasAttributes()) {\n        processAttributes(node, prefix, container, id);\n    }\n\n    String nodeText = extractNodeText(node);\n    boolean emptyNode = isEmptyNode(node, nodeText);\n\n    if (nodeText != null) {\n        id = updateIdForSemanticAttributes(container, id);\n        if (nodeText.trim().length() != 0 || emptyNode) {\n            addProperty(prefix, nodeText, id);\n        }\n    }\n\n    return (addedPath != null ? addedPath : id);\n}\n\nprivate String extractIdAttribute(Node node) {\n    if (!semanticAttributes || !node.hasAttributes()) {\n        return null;\n    }\n    Node idNode = node.getAttributes().getNamedItem(ID);\n    return idNode != null ? idNode.getNodeValue() : null;\n}\n\nprivate void processAttributes(Node node, String prefix, Object container, String id) {\n    NamedNodeMap nodeAttributes = node.getAttributes();\n    for (int i = 0; i < nodeAttributes.getLength(); i++) {\n        Node attributeNode = nodeAttributes.item(i);\n        String nodeName = attributeNode.getNodeName();\n        String attributeValue = getAttributeValue(attributeNode);\n\n        if (!semanticAttributes) {\n            addProperty(prefix + getAttributeName(attributeNode), attributeValue, null);\n        } else {\n            handleSemanticAttributes(nodeName, attributeValue, container, prefix, id);\n        }\n    }\n}\n\nprivate void handleSemanticAttributes(String nodeName, String attributeValue, Object container, String prefix, String id) {\n    if (nodeName.equals(ID)) {\n        return; // ID is already processed\n    }\n\n    if (container instanceof Path) {\n        handlePathAttributes(nodeName, attributeValue, (Path) container);\n    } else if (nodeName.equals(PATHID)) {\n        handlePathIdAttribute(attributeValue);\n    } else {\n        addProperty(prefix + getAttributeName(nodeName), attributeValue, id);\n    }\n}\n\nprivate void handlePathAttributes(String nodeName, String attributeValue, Path containingPath) {\n    if (nodeName.equals(PATH)) {\n        containingPath.setPath(attributeValue);\n    } else if (nodeName.equals(REF_ID)) {\n        containingPath.setPath(attributeValue);\n    } else if (nodeName.equals(LOCATION)) {\n        containingPath.setLocation(resolveFile(attributeValue));\n    }\n}\n\nprivate void handlePathIdAttribute(String attributeValue) {\n    if (addedPath != null) {\n        throw new BuildException(\"XmlProperty does not support nested paths\");\n    }\n    addedPath = new Path(getProject());\n    getProject().addReference(attributeValue, addedPath);\n}\n\nprivate String extractNodeText(Node node) {\n    if (node.getNodeType() == Node.TEXT_NODE) {\n        return getAttributeValue(node);\n    }\n\n    if (node.getNodeType() == Node.ELEMENT_NODE) {\n        if (node.getChildNodes().getLength() == 1) {\n            Node childNode = node.getFirstChild();\n            if (childNode.getNodeType() == Node.CDATA_SECTION_NODE) {\n                return childNode.getNodeValue();\n            } else if (childNode.getNodeType() == Node.TEXT_NODE) {\n                return childNode.getNodeValue();\n            }\n        }\n    }\n\n    return null;\n}\n\nprivate boolean isEmptyNode(Node node, String nodeText) {\n    if (nodeText == null) {\n        return false;\n    }\n\n    if (node.getNodeType() == Node.ELEMENT_NODE) {\n        boolean semanticEmptyOverride = hasSemanticAttributes(node);\n        if (node.getChildNodes().getLength() == 0 && !semanticEmptyOverride) {\n            return true;\n        }\n        if (node.getChildNodes().getLength() == 1 && \"\".equals(nodeText) && !semanticEmptyOverride) {\n            return true;\n        }\n    }\n\n    return false;\n}\n\nprivate boolean hasSemanticAttributes(Node node) {\n    if (!semanticAttributes || !node.hasAttributes()) {\n        return false;\n    }\n\n    NamedNodeMap attributes = node.getAttributes();\n    return attributes.getNamedItem(VALUE) != null ||\n           attributes.getNamedItem(LOCATION) != null ||\n           attributes.getNamedItem(REF_ID) != null ||\n           attributes.getNamedItem(PATH) != null ||\n           attributes.getNamedItem(PATHID) != null;\n}\n\nprivate String updateIdForSemanticAttributes(Object container, String id) {\n    if (semanticAttributes && id == null && container instanceof String) {\n        return (String) container;\n    }\n    return id;\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1843,
+  "completion_tokens": 969,
+  "total_tokens": 2812,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

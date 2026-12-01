@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgMa8TbSYfc96nMiuven4iKQMX1uR",
+ "object": "chat.completion",
+ "created": 1793765288,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected final void addResources(FileSet fileset, Resource[] resources, ZipOutputStream zOut) throws IOException {\n    ArchiveFileSet zfs = initializeArchiveFileSet(fileset);\n    String prefix = getPrefix(zfs);\n    String fullpath = getFullpath(zfs);\n    int dirMode = getDirMode(zfs);\n    int fileMode = getFileMode(zfs);\n\n    validateFileSetAttributes(prefix, fullpath, resources);\n\n    if (!prefix.isEmpty()) {\n        prefix = ensureTrailingSlash(prefix);\n        addParentDirs(null, prefix, zOut, \"\", dirMode);\n    }\n\n    try (ZipFile zf = initializeZipFile(zfs)) {\n        processResources(fileset, resources, zOut, zfs, prefix, fullpath, dirMode, fileMode, zf);\n    }\n}\n\nprivate ArchiveFileSet initializeArchiveFileSet(FileSet fileset) {\n    return (fileset instanceof ArchiveFileSet) ? (ArchiveFileSet) fileset : null;\n}\n\nprivate String getPrefix(ArchiveFileSet zfs) {\n    return (zfs != null) ? zfs.getPrefix(getProject()) : \"\";\n}\n\nprivate String getFullpath(ArchiveFileSet zfs) {\n    return (zfs != null) ? zfs.getFullpath(getProject()) : \"\";\n}\n\nprivate int getDirMode(ArchiveFileSet zfs) {\n    return (zfs != null) ? zfs.getDirMode(getProject()) : ArchiveFileSet.DEFAULT_DIR_MODE;\n}\n\nprivate int getFileMode(ArchiveFileSet zfs) {\n    return (zfs != null) ? zfs.getFileMode(getProject()) : ArchiveFileSet.DEFAULT_FILE_MODE;\n}\n\nprivate void validateFileSetAttributes(String prefix, String fullpath, Resource[] resources) {\n    if (!prefix.isEmpty() && !fullpath.isEmpty()) {\n        throw new BuildException(\"Both prefix and fullpath attributes must not be set on the same fileset.\");\n    }\n    if (resources.length != 1 && !fullpath.isEmpty()) {\n        throw new BuildException(\"fullpath attribute may only be specified for filesets that specify a single file.\");\n    }\n}\n\nprivate String ensureTrailingSlash(String prefix) {\n    return (!prefix.endsWith(\"/\") && !prefix.endsWith(\"\\\\\")) ? prefix + \"/\" : prefix;\n}\n\nprivate ZipFile initializeZipFile(ArchiveFileSet zfs) throws IOException {\n    return (zfs != null && zfs.getSrc(getProject()) != null && zfs instanceof ZipFileSet)\n            ? new ZipFile(zfs.getSrc(getProject()), encoding)\n            : null;\n}\n\nprivate void processResources(FileSet fileset, Resource[] resources, ZipOutputStream zOut, ArchiveFileSet zfs,\n                              String prefix, String fullpath, int dirMode, int fileMode, ZipFile zf) throws IOException {\n    boolean dealingWithFiles = (zfs == null || zfs.getSrc(getProject()) == null);\n    File base = dealingWithFiles ? fileset.getDir(getProject()) : null;\n\n    for (Resource resource : resources) {\n        String name = determineResourceName(resource, fullpath);\n        if (name.isEmpty()) continue;\n\n        if (resource.isDirectory()) {\n            processDirectoryResource(resource, name, prefix, base, zOut, dirMode, zfs, zf);\n        } else {\n            processFileResource(resource, name, prefix, base, zOut, fileMode, zfs, zf, dealingWithFiles);\n        }\n    }\n}\n\nprivate String determineResourceName(Resource resource, String fullpath) {\n    return (fullpath.isEmpty() ? resource.getName() : fullpath).replace(File.separatorChar, '/');\n}\n\nprivate void processDirectoryResource(Resource resource, String name, String prefix, File base, ZipOutputStream zOut,\n                                      int dirMode, ArchiveFileSet zfs, ZipFile zf) throws IOException {\n    if (doFilesonly) return;\n\n    int thisDirMode = (zfs != null && zfs.hasDirModeBeenSet()) ? dirMode : getUnixMode(resource, zf, dirMode);\n    addDirectoryResource(resource, name, prefix, base, zOut, dirMode, thisDirMode);\n}\n\nprivate void processFileResource(Resource resource, String name, String prefix, File base, ZipOutputStream zOut,\n                                 int fileMode, ArchiveFileSet zfs, ZipFile zf, boolean dealingWithFiles) throws IOException {\n    addParentDirs(base, name, zOut, prefix, fileMode);\n\n    if (dealingWithFiles) {\n        File file = FILE_UTILS.resolveFile(base, resource.getName());\n        zipFile(file, zOut, prefix + name, fileMode);\n    } else {\n        int thisFileMode = (zfs != null && zfs.hasFileModeBeenSet()) ? fileMode : getUnixMode(resource, zf, fileMode);\n        addResource(resource, name, prefix, zOut, thisFileMode, zf, (zfs == null) ? null : zfs.getSrc(getProject()));\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 798,
+  "completion_tokens": 1056,
+  "total_tokens": 1854,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

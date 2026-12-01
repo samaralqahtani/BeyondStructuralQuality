@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795326223-gTyDWhyohaC9ODBdNWVL",
+ "object": "chat.completion",
+ "created": 1795326223,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n\tprivate Term runID3( ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values ) {\n\t\tMap<Term, ListTerm> partitions = this.partition(examples, labelIdx, values.get(labelIdx));\n\t\tPartitionInfo partitionInfo = getPartitionInfo(partitions);\n\t\t\n\t\tif (shouldReturnLeaf(attributes, partitionInfo.maxCount, examples.size())) {\n\t\t\treturn createLeafValue(partitionInfo, examples);\n\t\t}\n\n\t\tint bestAttributeIndex = selectBestAttribute(attributes, examples, labelIdx, values);\n\t\treturn buildDecisionTree(bestAttributeIndex, examples, labelIdx, attributes, attNames, values, partitionInfo.mostCommon, partitionInfo.leftovers);\n\t}\n\t\n\tprivate PartitionInfo getPartitionInfo(Map<Term, ListTerm> partitions) {\n\t\tSet<Term> leftovers = new LinkedHashSet<>();\n\t\tint maxCount = 0;\n\t\tTerm mostCommon = null;\n\t\t\n\t\tfor (Map.Entry<Term, ListTerm> entry : partitions.entrySet()) {\n\t\t\tListTerm partition = entry.getValue();\n\t\t\tint size = partition.size();\n\t\t\t\n\t\t\tif (size > maxCount) {\n\t\t\t\tmaxCount = size;\n\t\t\t\tmostCommon = entry.getKey();\n\t\t\t}\n\t\t\t\n\t\t\tif (size > 0) {\n\t\t\t\tleftovers.add(entry.getKey());\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn new PartitionInfo(leftovers, mostCommon, maxCount);\n\t}\n\t\n\tprivate boolean shouldReturnLeaf(List<Integer> attributes, int maxCount, int examplesSize) {\n\t\treturn attributes.isEmpty() || maxCount == examplesSize;\n\t}\n\t\n\tprivate Term createLeafValue(PartitionInfo partitionInfo, ListTerm examples) {\n\t\tif (includeAllLeafes && partitionInfo.leftovers.size() > 1) {\n\t\t\treturn Term.set(partitionInfo.leftovers);\n\t\t}\n\t\treturn partitionInfo.mostCommon;\n\t}\n\t\n\tprivate int selectBestAttribute(List<Integer> attributes, ListTerm examples, int labelIdx, List<List<Term>> values) {\n\t\tdouble maxGain = -1.0;\n\t\tint bestAttributeIndex = -1;\n\t\t\n\t\tfor (Integer attIdx : attributes) {\n\t\t\tdouble gain = information_gain(examples, attIdx, labelIdx, values.get(attIdx));\n\t\t\tif (gain > maxGain) {\n\t\t\t\tmaxGain = gain;\n\t\t\t\tbestAttributeIndex = attIdx;\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn bestAttributeIndex;\n\t}\n\t\n\tprivate Term buildDecisionTree(int bestAttributeIndex, ListTerm examples, int labelIdx, \n\t\t\t\t\t\t\t\t  List<Integer> attributes, List<Term> attNames, \n\t\t\t\t\t\t\t\t  List<List<Term>> values, Term mostCommon, Set<Term> leftovers) {\n\t\tList<TupleTerm> children = new ArrayList<>();\n\t\tMap<Term, ListTerm> attPartitions = partition(examples, bestAttributeIndex, values.get(bestAttributeIndex));\n\t\t\n\t\tfor (Term value : values.get(bestAttributeIndex)) {\n\t\t\tTerm condition = Term.tuple(Term.sym(\"=\"), attNames.get(bestAttributeIndex), value);\n\t\t\tListTerm partition = attPartitions.get(value);\n\t\t\t\n\t\t\tif (partition.size() == 0) {\n\t\t\t\thandleEmptyPartition(children, condition, mostCommon, leftovers);\n\t\t\t} else {\n\t\t\t\thandleNonEmptyPartition(children, condition, bestAttributeIndex, attributes, \n\t\t\t\t\t\t\t\t\t   partition, labelIdx, attNames, values);\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn Term.list(children);\n\t}\n\t\n\tprivate void handleEmptyPartition(List<TupleTerm> children, Term condition, Term mostCommon, Set<Term> leftovers) {\n\t\tTerm leafValue = (includeAllLeafes && leftovers.size() > 1) ? Term.set(leftovers) : mostCommon;\n\t\tchildren.add(Term.tuple(condition, leafValue));\n\t}\n\t\n\tprivate void handleNonEmptyPartition(List<TupleTerm> children, Term condition, \n\t\t\t\t\t\t\t\t\t   int bestAttributeIndex, List<Integer> attributes,\n\t\t\t\t\t\t\t\t\t   ListTerm partitionData, int labelIdx, \n\t\t\t\t\t\t\t\t\t   List<Term> attNames, List<List<Term>> values) {\n\t\tList<Integer> remainingAttributes = new ArrayList<>();\n\t\tfor (Integer idx : attributes) {\n\t\t\tif (idx != bestAttributeIndex) {\n\t\t\t\tremainingAttributes.add(idx);\n\t\t\t}\n\t\t}\n\t\t\n\t\tTerm subTree = runID3(partitionData, labelIdx, remainingAttributes, attNames, values);\n\t\tchildren.add(Term.tuple(condition, subTree));\n\t}\n\t\n\tprivate static class PartitionInfo {\n\t\tfinal Set<Term> leftovers;\n\t\tfinal Term mostCommon;\n\t\tfinal int maxCount;\n\t\t\n\t\tPartitionInfo(Set<Term> leftovers, Term mostCommon, int maxCount) {\n\t\t\tthis.leftovers = leftovers;\n\t\t\tthis.mostCommon = mostCommon;\n\t\t\tthis.maxCount = maxCount;\n\t\t}\n\t}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1972,
+  "completion_tokens": 1001,
+  "total_tokens": 2973,
+  "cost": 0.00185938,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1072,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00185938,
+   "upstream_inference_prompt_cost": 0.00035788,
+   "upstream_inference_completions_cost": 0.0015015
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9IXPiBLYNPzKDgJzUfC6FkEVvnx",
+ "object": "chat.completion",
+ "created": 1794429209,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private static final Term MIN = Term.sym(\"min\");\nprivate static final Term MAX = Term.sym(\"max\");\nprivate static final Term RESOURCE = Term.sym(\"resource\");\nprivate static final Term INCREASE = Term.sym(\"+\");\nprivate static final Term DECREASE = Term.sym(\"-\");\nprivate static final Term ASSIGN = Term.sym(\"=\");\n\npublic Term apply(Term args) {\n\tCollectionTerm initialResources = args.get(0).asCollection();\n\tListTerm plan = args.get(1).asList();\n\tTerm constraints = args.get(2);\n\tSetTerm operators = args.get(3).asSet();\n\n\tResourceState state = initializeState(initialResources, constraints);\n\n\tint step = 0;\n\tfor (Term action : plan) {\n\t\tstep++;\n\t\tTerm operator = findMatchingOperator(action, operators);\n\t\tif (operator != null) {\n\t\t\tapplyResourceChanges(operator, state);\n\t\t\tadvanceUnusedResources(state, step);\n\t\t}\n\t}\n\n\tlogResult(initialResources, constraints, state);\n\treturn Term.bool(state.consistent);\n}\n\nprivate ResourceState initializeState(CollectionTerm initialResources, Term constraints) {\n\tResourceState state = new ResourceState();\n\n\tfor (Term entry : initialResources) {\n\t\tif (verbose) {\n\t\t\tLogger.msg(name, \"Setting initial resource state: \" + entry);\n\t\t}\n\n\t\tTerm resource = entry.getKey();\n\t\tLinkedList<NumericalTerm> profile = new LinkedList<>();\n\t\tprofile.add(entry.getValue().asNum());\n\n\t\tstate.profiles.put(resource, profile);\n\t\tstate.minimumValues.put(resource, constraints.get(resource).get(MIN).asNum());\n\t\tstate.maximumValues.put(resource, constraints.get(resource).get(MAX).asNum());\n\t}\n\n\treturn state;\n}\n\nprivate Term findMatchingOperator(Term action, SetTerm operators) {\n\tfor (Term operator : operators) {\n\t\tSubstitution substitution = operator.get(PlanningTerm.Name).match(action);\n\t\tif (substitution != null) {\n\t\t\treturn operator.substitute(substitution);\n\t\t}\n\t}\n\treturn null;\n}\n\nprivate void applyResourceChanges(Term operator, ResourceState state) {\n\tCollectionTerm resourceUsages =\n\t\t\toperator.getOrDefault(RESOURCE, Term.set()).asCollection();\n\n\tfor (Term usage : resourceUsages) {\n\t\tTerm resource = usage.getKey();\n\t\tTerm change = usage.getValue();\n\n\t\tLinkedList<NumericalTerm> profile = state.profiles.get(resource);\n\t\tif (profile == null) {\n\t\t\tthrow new IllegalArgumentException(\n\t\t\t\t\t\"Resource \" + resource + \" used in action:\\n\"\n\t\t\t\t\t\t\t+ operator\n\t\t\t\t\t\t\t+ \"\\nnot part of initial resource setting.\");\n\t\t}\n\n\t\tNumericalTerm updatedValue = applyChange(profile.getLast(), change);\n\t\tprofile.addLast(updatedValue);\n\n\t\tif (isOutsideBounds(resource, updatedValue, state)) {\n\t\t\tstate.consistent = false;\n\t\t}\n\t}\n}\n\nprivate NumericalTerm applyChange(NumericalTerm currentValue, Term change) {\n\tTerm operation = change.get(0);\n\tNumericalTerm operand = change.get(1).asNum();\n\n\tif (INCREASE.equals(operation)) {\n\t\treturn currentValue.add(operand);\n\t}\n\tif (DECREASE.equals(operation)) {\n\t\treturn currentValue.sub(operand);\n\t}\n\tif (ASSIGN.equals(operation)) {\n\t\treturn operand;\n\t}\n\n\tthrow new IllegalArgumentException(\n\t\t\t\"Unsupported resource change \" + change + \".\\n\"\n\t\t\t\t\t+ \"\\tUse (= n), (+ n), or (- n) to set, increase, \"\n\t\t\t\t\t+ \"or decrease current value to/by numerical n.\");\n}\n\nprivate boolean isOutsideBounds(\n\t\tTerm resource,\n\t\tNumericalTerm value,\n\t\tResourceState state) {\n\treturn value.greaterThan(state.maximumValues.get(resource))\n\t\t\t|| value.lessThan(state.minimumValues.get(resource));\n}\n\nprivate void advanceUnusedResources(ResourceState state, int step) {\n\tfor (LinkedList<NumericalTerm> profile : state.profiles.values()) {\n\t\tif (profile.size() < step + 1) {\n\t\t\tprofile.addLast(profile.getLast());\n\t\t}\n\t}\n}\n\nprivate void logResult(\n\t\tCollectionTerm initialResources,\n\t\tTerm constraints,\n\t\tResourceState state) {\n\tif (!verbose) {\n\t\treturn;\n\t}\n\n\tLogger.msg(name, \"Profile consistent? \" + state.consistent);\n\tLogger.incDepth();\n\ttry {\n\t\tfor (Term entry : initialResources) {\n\t\t\tTerm resource = entry.getKey();\n\t\t\tLogger.msg(\n\t\t\t\t\tname,\n\t\t\t\t\tresource + \" \" + constraints.get(resource)\n\t\t\t\t\t\t\t+ state.profiles.get(resource));\n\t\t}\n\t} finally {\n\t\tLogger.decDepth();\n\t}\n}\n\nprivate static final class ResourceState {\n\tprivate final Map<Term, LinkedList<NumericalTerm>> profiles =\n\t\t\tnew HashMap<>();\n\tprivate final Map<Term, NumericalTerm> minimumValues = new HashMap<>();\n\tprivate final Map<Term, NumericalTerm> maximumValues = new HashMap<>();\n\tprivate boolean consistent = true;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1095,
+  "completion_tokens": 1477,
+  "total_tokens": 2572,
+  "prompt_tokens_details": {
+   "cached_tokens": 1092,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 450,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

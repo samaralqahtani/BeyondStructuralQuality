@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795272048-9bYuSijSsJNXx9jkjdH8",
+ "object": "chat.completion",
+ "created": 1795272048,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    Unifier u = new Unifier();\n    \n    switch (act.getFunctor()) {\n        case \"move_to\":\n            handleMoveTo(agName, act);\n            break;\n        case \"lift_rubble\":\n            handleLiftRubble(agName);\n            break;\n        case \"drop\":\n            handleDrop(agName);\n            break;\n    }\n    \n    super.executeAction(agName, act);\n    \n    logMessages();\n    \n    return u;\n}\n\nprivate void handleMoveTo(String agName, Action act) throws AILexception {\n    double x = ((NumberTerm) act.getTerm(0)).solve();\n    double y = ((NumberTerm) act.getTerm(1)).solve();\n    \n    updateRobotPosition(agName, x, y);\n    \n    checkAndAddRubblePercepts(agName);\n    checkAndHandleWarningPercepts(agName);\n}\n\nprivate void updateRobotPosition(String agName, double x, double y) {\n    Predicate oldPos = createAtPredicate(robot_x, robot_y);\n    removePercept(agName, oldPos);\n    \n    Predicate newPos = createAtPredicate(x, y);\n    addPercept(agName, newPos);\n    \n    robot_x = x;\n    robot_y = y;\n}\n\nprivate Predicate createAtPredicate(double x, double y) {\n    Predicate at = new Predicate(\"at\");\n    at.addTerm(new NumberTermImpl(x));\n    at.addTerm(new NumberTermImpl(y));\n    return at;\n}\n\nprivate void checkAndAddRubblePercepts(String agName) {\n    if (!robot_rubble1 && robotAtRubble(robot_x, robot_y, rubble1_x, rubble1_y)) {\n        addRubblePercept(agName, rubble1_x, rubble1_y);\n    }\n    \n    if (!robot_rubble2 && robotAtRubble(robot_x, robot_y, rubble2_x, rubble2_y)) {\n        addRubblePercept(agName, rubble2_x, rubble2_y);\n    }\n    \n    if (!robot_rubble3 && robotAtRubble(robot_x, robot_y, rubble3_x, rubble3_y)) {\n        addRubblePercept(agName, rubble3_x, rubble3_y);\n    }\n}\n\nprivate boolean robotAtRubble(double robotX, double robotY, double rubbleX, double rubbleY) {\n    return robotX == rubbleX && robotY == rubbleY;\n}\n\nprivate void addRubblePercept(String agName, double x, double y) {\n    Predicate rubble = new Predicate(\"rubble\");\n    rubble.addTerm(new NumberTermImpl(x));\n    rubble.addTerm(new NumberTermImpl(y));\n    addPercept(agName, rubble);\n}\n\nprivate void checkAndHandleWarningPercepts(String agName) {\n    if (robot_x == siren_x && robot_y == siren_y) {\n        Predicate warning = new Predicate(\"warning\");\n        warning_message = true;\n        addPercept(agName, warning);\n    }\n    \n    if (robot_x == allclear_x && robot_y == allclear_y) {\n        Predicate warning = new Predicate(\"warning\");\n        nowarning_message = true;\n        removePercept(agName, warning);\n    }\n}\n\nprivate void handleLiftRubble(String agName) {\n    Rubble[] rubbles = {\n        new Rubble(rubble1_x, rubble1_y, () -> robot_rubble1, (v) -> robot_rubble1 = v),\n        new Rubble(rubble2_x, rubble2_y, () -> robot_rubble2, (v) -> robot_rubble2 = v),\n        new Rubble(rubble3_x, rubble3_y, () -> robot_rubble3, (v) -> robot_rubble3 = v)\n    };\n    \n    for (Rubble rubble : rubbles) {\n        if (robotAtRubble(robot_x, robot_y, rubble.x, rubble.y) && !rubble.getFlag()) {\n            processRubbleLift(agName, rubble);\n            break;\n        }\n    }\n}\n\nprivate void processRubbleLift(String agName, Rubble rubble) {\n    Predicate rubblePred = new Predicate(\"rubble\");\n    rubblePred.addTerm(new NumberTermImpl(rubble.x));\n    rubblePred.addTerm(new NumberTermImpl(rubble.y));\n    removePercept(agName, rubblePred);\n    \n    Predicate holding = new Predicate(\"holding\");\n    holding.addTerm(new Predicate(\"rubble\"));\n    addPercept(agName, holding);\n    \n    rubble.setFlag(true);\n}\n\nprivate void handleDrop(String agName) {\n    Rubble[] rubbles = {\n        new Rubble(rubble1_x, rubble1_y, () -> robot_rubble1, (v) -> robot_rubble1 = v),\n        new Rubble(rubble2_x, rubble2_y, () -> robot_rubble2, (v) -> robot_rubble2 = v),\n        new Rubble(rubble3_x, rubble3_y, () -> robot_rubble3, (v) -> robot_rubble3 = v)\n    };\n    \n    for (Rubble rubble : rubbles) {\n        if (rubble.getFlag()) {\n            dropRubble(agName, rubble);\n            break;\n        }\n    }\n}\n\nprivate void dropRubble(String agName, Rubble rubble) {\n    rubble.setFlag(false);\n    \n    double x = robot_x;\n    double y = robot_y;\n    \n    Predicate holding = new Predicate(\"holding\");\n    holding.addTerm(new Predicate(\"rubble\"));\n    removePercept(agName, holding);\n    \n    Predicate rubblePred = new Predicate(\"rubble\");\n    rubblePred.addTerm(new NumberTermImpl(x));\n    rubblePred.addTerm(new NumberTermImpl(y));\n    addPercept(agName, rubblePred);\n    \n    // Update the rubble coordinates\n    if (rubble == getRubble(1)) rubble1_x = x; rubble1_y = y;\n    if (rubble == getRubble(2)) rubble2_x = x; rubble2_y = y;\n    if (rubble == getRubble(3)) rubble3_x = x; rubble3_y = y;\n}\n\nprivate Rubble getRubble(int index) {\n    switch (index) {\n        case 1: return new Rubble(rubble1_x, rubble1_y, () -> robot_rubble1, (v) -> robot_rubble1 = v);\n        case 2: return new Rubble(rubble2_x, rubble2_y, () -> robot_rubble2, (v) -> robot_rubble2 = v);\n        case 3: return new Rubble(rubble3_x, rubble3_y, () -> robot_rubble3, (v) -> robot_rubble3 = v);\n        default: return null;\n    }\n}\n\nprivate void logMessages() {\n    if (warning_message) {\n        AJPFLogger.info(logname, \"Warning is Sounding\");\n        warning_message = false;\n    }\n    \n    if (nowarning_message) {\n        AJPFLogger.info(logname, \"Warning Ceases\");\n        nowarning_message = false;\n    }\n}\n\nprivate static class Rubble {\n    final double x;\n    final double y;\n    final java.util.function.Supplier<Boolean> getter;\n    final java.util.function.Consumer<Boolean> setter;\n    \n    Rubble(double x, double y, java.util.function.Supplier<Boolean> getter, java.util.function.Consumer<Boolean> setter) {\n        this.x = x;\n        this.y = y;\n        this.getter = getter;\n        this.setter = setter;\n    }\n    \n    boolean getFlag() {\n        return getter.get();\n    }\n    \n    void setFlag(boolean value) {\n        setter.accept(value);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2671,
+  "completion_tokens": 1610,
+  "total_tokens": 4281,
+  "cost": 0.00253145,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 2640,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00253145,
+   "upstream_inference_prompt_cost": 0.00011645,
+   "upstream_inference_completions_cost": 0.002415
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

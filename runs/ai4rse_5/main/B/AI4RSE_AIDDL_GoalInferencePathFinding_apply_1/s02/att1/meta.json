@@ -1,0 +1,25 @@
+{
+ "att": 1,
+ "model_returned": "gpt-5.6-sol",
+ "finish_reason": "stop",
+ "prompt_tokens": 1027,
+ "completion_tokens": 1187,
+ "seconds": 14.01,
+ "timestamp_utc": "2026-11-11T20:42:36.669780+00:00",
+ "request_sha": "f311879940ce64d0",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 4.1387278918099355,
+ "metrics": {
+  "wmc": 6.0,
+  "cbo": 5.0,
+  "loc": 15.0,
+  "cc": 19,
+  "SR": 16.3,
+  "SQ_pre": 88.1986294790099,
+  "dsq_as_run": 8.48193728147021,
+  "dsq_per_system": 4.1387278918099355
+ },
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=19, CBO=5.0). Please improve further.\nPrevious attempt:\n```java\npublic Term apply(Term args) {\n\tSetTerm goals = args.get(PlanningTerm.Goal).asSet();\n\tSetTerm queries = args.get(Term.sym(\"query\")).asSet();\n\tTupleTerm ontology = args.get(Term.sym(\"ontology\")).asTuple();\n\n\tSetTerm newGoals = goals;\n\tboolean satisfiable = true;\n\n\tfor (Term query : queries) {\n\t\tlogQuery(query);\n\n\t\tTerm goal = query.get(0);\n\t\tTerm signature = query.get(1);\n\t\tTerm inferredGoal;\n\n\t\ttry {\n\t\t\tinferredGoal = inferGoal(goal, signature, ontology);\n\t\t} finally {\n\t\t\tif (verbose >= 1) {\n\t\t\t\tLogger.decDepth();\n\t\t\t}\n\t\t}\n\n\t\tif (inferredGoal == null) {\n\t\t\tsatisfiable = false;\n\t\t\tlogUnreachableGoal(goal);\n\t\t\tcontinue;\n\t\t}\n\n\t\tif (verbose >= 1) {\n\t\t\tLogger.msg(name, \"Usable goal: \" + inferredGoal);\n\t\t}\n\t\tnewGoals = (SetTerm) newGoals.remove(goal).add(inferredGoal);\n\t}\n\n\tif (verbose >= 1) {\n\t\tLogger.msg(name, \"New set of goals: \" + newGoals);\n\t}\n\n\tLockableList result = new LockableList();\n\tresult.add(Term.keyVal(LogicTerm.SAT, Term.bool(satisfiable)));\n\tresult.add(Term.keyVal(PlanningTerm.Goal, newGoals));\n\treturn Term.list(result);\n}\n\nprivate Term inferGoal(Term goal, Term signature, TupleTerm ontology) {\n\tboolean keyValueGoal = goal instanceof KeyValueTerm;\n\tTupleTerm goalTuple = keyValueGoal\n\t\t\t? goal.getKey().asTuple()\n\t\t\t: goal.asTuple();\n\tTupleTerm signatureTuple = keyValueGoal\n\t\t\t? signature.getKey().asTuple()\n\t\t\t: signature.asTuple();\n\n\tList<Term> inferredElements = inferTuple(\n\t\t\tgoalTuple,\n\t\t\tsignatureTuple,\n\t\t\tontology);\n\n\tif (inferredElements == null) {\n\t\treturn null;\n\t}\n\n\tTerm inferredTuple = Term.tuple(inferredElements);\n\tif (!keyValueGoal) {\n\t\treturn inferredTuple;\n\t}\n\n\tTerm inferredValue = infer(\n\t\t\tgoal.getValue(),\n\t\t\tsignature.getValue(),\n\t\t\tontology);\n\n\treturn inferredValue == null\n\t\t\t? null\n\t\t\t: Term.keyVal(inferredTuple, inferredValue);\n}\n\nprivate List<Term> inferTuple(\n\t\tTupleTerm goal,\n\t\tTupleTerm signature,\n\t\tTupleTerm ontology) {\n\tList<Term> result = new ArrayList<>();\n\n\tfor (int i = 0; i < goal.size(); i++) {\n\t\tTerm inferredTerm = infer(goal.get(i), signature.get(i), ontology);\n\t\tif (inferredTerm == null) {\n\t\t\treturn null;\n\t\t}\n\t\tresult.add(inferredTerm);\n\t}\n\n\treturn result;\n}\n\nprivate void logQuery(Term query) {\n\tif (verbose >= 1) {\n\t\tLogger.msg(name, \"Query: \" + query);\n\t\tLogger.incDepth();\n\t}\n}\n\nprivate void logUnreachableGoal(Term goal) {\n\tif (verbose >= 1) {\n\t\tLogger.msg(name, \"Goal unreachable: \" + goal);\n\t}\n}\n```"
+}

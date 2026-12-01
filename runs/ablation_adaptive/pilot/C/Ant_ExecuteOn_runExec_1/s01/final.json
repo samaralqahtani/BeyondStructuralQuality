@@ -1,0 +1,78 @@
+{
+ "case": "Ant_ExecuteOn_runExec_1",
+ "cond": "C",
+ "sample": 1,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 2675,
+   "completion_tokens": 1260,
+   "seconds": 45.87,
+   "timestamp_utc": "2026-10-20T06:09:06.777763+00:00",
+   "request_sha": "fc7ec0acd91bcba0",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 68.46804686047231,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 3.0,
+    "loc": 10.0,
+    "cc": 44,
+    "SR": 8.2,
+    "SQ_pre": 19.751131221719458,
+    "dsq_as_run": 68.46804686047231,
+    "dsq_per_system": 49.4316742081448
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nExecuteOn.java:353: error: generics are not supported in -source 1.4\n        Vector<String> fileNames = new Vector<>();\n              ^\n  (use -source 5 or higher to enable generics)\nExecuteOn.java:353: error: diamond operator is not supported in -source 1.4\n        Vector<String> fileNames = new Vector<>();\n                                              ^\n  (use -source 7 or higher to enable diamond operator)\nExecuteOn.java:355: error: enhanced for loops are not supported in -source 1.4\n        for (AbstractFileSet fs : filesets) {\n                                ^\n  (use -source 5 or higher to enable for-each loops)\nPlease fix these problems.\nPrevious attempt:\n```java\nprotected void runExec(Execute exe) throws BuildException {\n    int totalFiles = 0;\n    int totalDirs = 0;\n    boolean haveExecuted = false;\n    try {\n        Vector<String> fileNames = new Vector<>();\n        Vector<File> baseDirs = new Vector<>();\n        for (AbstractFileSet fs : filesets) {\n            String currentType = determineCurrentType(fs);\n            File base = fs.getDir(getProject());\n            DirectoryScanner ds = fs.getDirectoryScanner(getProject());\n            totalFiles += processFiles(currentType, base, ds, fileNames, baseDirs);\n            totalDirs += processDirs(currentType, base, ds, fileNames, baseDirs);\n            if (fileNames.size() == 0 && skipEmpty) {\n                logSkippingFileset(currentType, ds, base);\n                continue;\n            }\n            if (!parallel) {\n                haveExecuted = executeNonParallel(exe, fileNames, baseDirs, haveExecuted);\n            }\n        }\n        if (resources != null) {\n            haveExecuted = processResources(exe, totalFiles, totalDirs, haveExecuted);\n        }\n        if (parallel && (fileNames.size() > 0 || !skipEmpty)) {\n            runParallel(exe, fileNames, baseDirs);\n            haveExecuted = true;\n        }\n        if (haveExecuted) {\n            logAppliedMessage(totalFiles, totalDirs);\n        }\n    } catch (IOException e) {\n        throw new BuildException(\"Execute failed: \" + e, e, getLocation());\n    } finally {\n        logFlush();\n        redirector.setAppendProperties(false);\n        redirector.setProperties();\n    }\n}\n\nprivate String determineCurrentType(AbstractFileSet fs) {\n    String currentType = type;\n    if (fs instanceof DirSet && !FileDirBoth.DIR.equals(type)) {\n        log(\"Found a nested dirset but type is \" + type + \". \"\n                + \"Temporarily switching to type=\\\"dir\\\" on the\"\n                + \" assumption that you really did mean\"\n                + \" <dirset> not <fileset>.\", Project.MSG_DEBUG);\n        currentType = FileDirBoth.DIR;\n    }\n    return currentType;\n}\n\nprivate int processFiles(String currentType, File base, DirectoryScanner ds, Vector<String> fileNames, Vector<File> baseDirs) {\n    int totalFiles = 0;\n    if (!FileDirBoth.DIR.equals(currentType)) {\n        String[] s = getFiles(base, ds);\n        totalFiles += s.length;\n        fileNames.addAll(Arrays.asList(s));\n        baseDirs.addAll(Collections.nCopies(s.length, base));\n    }\n    return totalFiles;\n}\n\nprivate int processDirs(String currentType, File base, DirectoryScanner ds, Vector<String> fileNames, Vector<File> baseDirs) {\n    int totalDirs = 0;\n    if (!FileDirBoth.FILE.equals(currentType)) {\n        String[] s = getDirs(base, ds);\n        totalDirs += s.length;\n        fileNames.addAll(Arrays.asList(s));\n        baseDirs.addAll(Collections.nCopies(s.length, base));\n    }\n    return totalDirs;\n}\n\nprivate boolean executeNonParallel(Execute exe, Vector<String> fileNames, Vector<File> baseDirs, boolean haveExecuted) throws IOException {\n    for (String fileName : fileNames) {\n        String[] command = getCommandline(fileName, baseDirs.firstElement());\n        log(Commandline.describeCommand(command), Project.MSG_VERBOSE);\n        exe.setCommandline(command);\n        if (redirectorElement != null) {\n            setupRedirector();\n            redirectorElement.configure(redirector, fileName);\n        }\n        if (redirectorElement != null || haveExecuted) {\n            exe.setStreamHandler(redirector.createHandler());\n        }\n        runExecute(exe);\n        haveExecuted = true;\n    }\n    fileNames.removeAllElements();\n    baseDirs.removeAllElements();\n    return haveExecuted;\n}\n\nprivate boolean processResources(Execute exe, int totalFiles, int totalDirs, boolean haveExecuted) throws IOException {\n    for (Resource res : resources) {\n        if (!res.isExists() && ignoreMissing) {\n            continue;\n        }\n        File base = null;\n        String name = res.getName();\n        FileProvider fp = (FileProvider) res.as(FileProvider.class);\n        if (fp != null) {\n            FileResource fr = ResourceUtils.asFileResource(fp);\n            base = fr.getBaseDir();\n            if (base == null) {\n                name = fr.getFile().getAbsolutePath();\n            }\n        }\n        if (restrict(new String[]{name}, base).length == 0) {\n            continue;\n        }\n        if ((!res.isDirectory() || !res.isExists()) && !FileDirBoth.DIR.equals(type)) {\n            totalFiles++;\n        } else if (res.isDirectory() && !FileDirBoth.FILE.equals(type)) {\n            totalDirs++;\n        } else {\n            continue;\n        }\n        haveExecuted = executeResource(exe, base, name, haveExecuted);\n    }\n    return haveExecuted;\n}\n\nprivate boolean executeResource(Execute exe, File base, String name, boolean haveExecuted) throws IOException {\n    String[] command = getCommandline(name, base);\n    log(Commandline.describeCommand(command), Project.MSG_VERBOSE);\n    exe.setCommandline(command);\n    if (redirectorElement != null) {\n        setupRedirector();\n        redirectorElement.configure(redirector, name);\n    }\n    if (redirectorElement != null || haveExecuted) {\n        exe.setStreamHandler(redirector.createHandler());\n    }\n    runExecute(exe);\n    return true;\n}\n\nprivate void logAppliedMessage(int totalFiles, int totalDirs) {\n    log(\"Applied \" + cmdl.getExecutable() + \" to \"\n            + totalFiles + \" file\"\n            + (totalFiles != 1 ? \"s\" : \"\") + \" and \"\n            + totalDirs + \" director\"\n            + (totalDirs != 1 ? \"ies\" : \"y\") + \".\",\n            verbose ? Project.MSG_INFO : Project.MSG_VERBOSE);\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 4097,
+   "completion_tokens": 1100,
+   "seconds": 24.44,
+   "timestamp_utc": "2026-10-20T06:09:36.459009+00:00",
+   "request_sha": "9cc60ab9fde53f59",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 60.372251359191026,
+   "metrics": {
+    "wmc": 39.0,
+    "cbo": 10.0,
+    "loc": 121.0,
+    "cc": 40,
+    "SR": 61.42,
+    "SQ_pre": 19.751131221719458,
+    "dsq_as_run": 60.372251359191026,
+    "dsq_per_system": 10.846153846153829
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 1637,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 60.372251359191026,
+  "dsq_per_system": 10.846153846153829,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

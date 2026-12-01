@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794810174-gAvWoVDFNlPVS51q7t2p",
+ "object": "chat.completion",
+ "created": 1794810174,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate void get() {\n    logFineCheckingUnification();\n    current = null;\n    \n    if (shouldReturnDueToCut()) {\n        return;\n    }\n    \n    if (handleTrueGBelief()) {\n        return;\n    }\n    \n    if (so == AILAgent.SelectionOrder.RANDOM) {\n        handleRandomSelection();\n    } else {\n        handleLinearSelection();\n    }\n}\n\nprivate boolean shouldReturnDueToCut() {\n    if (have_been_cut) {\n        return true;\n    }\n    \n    if (ruleC != null && \n        (ruleC.getBody() instanceof LogExpr) && \n        !((LogExpr) ruleC.getBody()).uncut()) {\n        have_been_cut = true;\n        return true;\n    }\n    \n    return false;\n}\n\nprivate void logFineCheckingUnification() {\n    if (AJPFLogger.ltFine(\"ail.syntax.EvaluationAndRuleBaseIterator\")) {\n        AJPFLogger.fine(\"ail.syntax.EvaluationAndRuleBaseIterator\", \n            \"Checking unification of \" + logical_term + \" with unifier \" + un);\n    }\n}\n\nprivate boolean handleTrueGBelief() {\n    if (logical_term instanceof GBelief) {\n        GBelief gb = (GBelief) logical_term;\n        if (gb.isTrue()) {\n            current = new Unifier();\n            return true;\n        }\n    }\n    return false;\n}\n\nprivate void handleRandomSelection() {\n    if (random_depth > 0) {\n        processRandomDepthGreaterThanZero();\n    }\n    \n    if (cit != null && cit.hasNext()) {\n        current = cit.next();\n    }\n}\n\nprivate void processRandomDepthGreaterThanZero() {\n    processRuleIteratorForRandom();\n    processIlForRandom();\n    processRlForRandom();\n    \n    if (random_depth == 1) {\n        finalizeRandomSelection();\n    }\n}\n\nprivate void processRuleIteratorForRandom() {\n    while (ruleIt != null && ruleIt.hasNext()) {\n        Unifier ruleUn = ruleIt.next();\n        currents.add(ruleUn);\n        logRuleMatch();\n    }\n}\n\nprivate void processIlForRandom() {\n    if (il == null) {\n        return;\n    }\n    \n    while (il.hasNext()) {\n        Tuple<PredicateTerm, String> t = il.next();\n        Unifier unC = (Unifier) un.clone();\n        \n        logUnificationCheck(t);\n        \n        PredicateTerm u = t.getLeft();\n        Unifiable h2 = logical_term.clone();\n        boolean incurrents = false;\n        \n        if (h2 instanceof EBCompare<?>) {\n            if (((EBCompare<PredicateTerm>) h2).unifieswith(u, unC, t.getRight())) {\n                current = unC;\n                currents.add(unC);\n                incurrents = true;\n            }\n        }\n        \n        if (!incurrents && h2.unifies(u, unC)) {\n            currents.add(unC);\n            logUnifierFound(t, unC);\n        }\n    }\n}\n\nprivate void processRlForRandom() {\n    if (rl == null) {\n        return;\n    }\n    \n    while (rl.hasNext()) {\n        Unifier unC = (Unifier) un.clone();\n        rule = rl.next();\n        ruleC = rule.clone();\n        Unifiable h = logical_term.clone();\n        ruleC.standardise_apart(h, unC, varnames);\n        \n        logRuleMatchingAttempt();\n        \n        if (ruleC.unifies(h, unC)) {\n            handleRuleUnificationForRandom(unC);\n        }\n    }\n}\n\nprivate void handleRuleUnificationForRandom(Unifier unC) {\n    if (ruleC.getBody() != null) {\n        ruleIt = ruleC.getBody().logicalConsequence(\n            eb, rb, unC, varnames, AILAgent.SelectionOrder.LINEAR);\n        random_depth++;\n        get();\n        random_depth--;\n        \n        if (current != null && isRuleWithCut()) {\n            have_been_cut = true;\n            logRuleInstantiated();\n        }\n    } else {\n        current = unC;\n        logUnifierFound(rule, unC);\n    }\n}\n\nprivate void finalizeRandomSelection() {\n    if (currents.size() > 1) {\n        AJPFCollections.shuffle(currents);\n    }\n    cit = currents.iterator();\n    random_depth = 0;\n}\n\nprivate void handleLinearSelection() {\n    if (processRuleIteratorForLinear()) {\n        return;\n    }\n    \n    if (shouldReturnDueToCut()) {\n        return;\n    }\n    \n    if (processIlForLinear()) {\n        return;\n    }\n    \n    processRlForLinear();\n}\n\nprivate boolean processRuleIteratorForLinear() {\n    while (ruleIt != null && ruleIt.hasNext()) {\n        if (isRuleCut()) {\n            have_been_cut = true;\n            return true;\n        }\n        \n        Unifier ruleUn = ruleIt.next();\n        current = ruleUn;\n        logRuleMatch();\n        return true;\n    }\n    return false;\n}\n\nprivate boolean processIlForLinear() {\n    if (il == null) {\n        return false;\n    }\n    \n    while (il.hasNext()) {\n        Tuple<PredicateTerm, String> t = il.next();\n        Unifier unC = (Unifier) un.clone();\n        \n        logUnificationCheck(t);\n        \n        PredicateTerm u = t.getLeft();\n        Unifiable h2 = logical_term.clone();\n        \n        if (h2 instanceof EBCompare<?>) {\n            if (((EBCompare<PredicateTerm>) h2).unifieswith(u, unC, t.getRight())) {\n                current = unC;\n                logUnifierFound(t, unC);\n                return true;\n            }\n        }\n        \n        if (h2.unifies(u, unC)) {\n            current = unC;\n            logUnifierFound(t, unC);\n            return true;\n        }\n    }\n    return false;\n}\n\nprivate void processRlForLinear() {\n    if (rl == null) {\n        return;\n    }\n    \n    while (rl.hasNext() && !have_been_cut) {\n        Unifier unC = (Unifier) un.clone();\n        rule = rl.next();\n        ruleC = rule.clone();\n        Unifiable h = logical_term.clone();\n        \n        standardizeRuleApart(h, unC);\n        logRuleMatchingAttempt();\n        \n        if (ruleC.unifies(h, unC)) {\n            handleRuleUnificationForLinear(unC);\n        }\n    }\n}\n\nprivate void standardizeRuleApart(Unifiable h, Unifier unC) {\n    Set<String> newvarnames = new HashSet<>(varnames);\n    newvarnames.addAll(unC.getVarNames());\n    ruleC.standardise_apart(h, new Unifier(), newvarnames);\n}\n\nprivate void handleRuleUnificationForLinear(Unifier unC) {\n    if (ruleC.getBody() != null) {\n        ruleIt = ruleC.getBody().logicalConsequence(eb, rb, unC, varnames, so);\n        get();\n        \n        if (current != null && isRuleWithCut()) {\n            have_been_cut = true;\n        }\n    } else {\n        current = unC;\n        logUnifierFound(rule, unC);\n    }\n    \n    if (current != null) {\n        logRuleInstantiated();\n    }\n}\n\nprivate boolean isRuleCut() {\n    return ruleC != null && \n           (ruleC.getBody() instanceof LogExpr) && \n           !((LogExpr) ruleC.getBody()).uncut();\n}\n\nprivate boolean isRuleWithCut() {\n    return ruleC.getBody() instanceof LogExpr && \n           !((LogExpr) ruleC.getBody()).uncut();\n}\n\nprivate void logRuleMatch() {\n    if (AJPFLogger.ltFine(\"ail.syntax.EvaluationAndRuleBaseIterator\")) {\n        AJPFLogger.fine(\"ail.syntax.EvaluationAndRuleBaseIterator\", \n            logical_term + \" matches the head of a rule.\");\n    }\n}\n\nprivate void logUnificationCheck(Tuple<PredicateTerm, String> t) {\n    if (AJPFLogger.ltFine(\"ail.syntax.EvaluationAndRuleBaseIterator\")) {\n        AJPFLogger.fine(\"ail.syntax.EvaluationAndRuleBaseIterator\", \n            \"Checking unification of \" + logical_term + \" and \" + t);\n    }\n}\n\nprivate void logRuleMatchingAttempt() {\n    if (AJPFLogger.ltFine(\"ail.syntax.EvaluationAndRuleBaseIterator\")) {\n        AJPFLogger.fine(\"ail.syntax.EvaluationAndRuleBaseIterator\", \n            \"Looking for a rule match for \" + ruleC + \" and \" + logical_term);\n    }\n}\n\nprivate void logUnifierFound(Object term, Unifier unifier) {\n    if (AJPFLogger.ltFine(\"ail.syntax.EvaluationAndRuleBaseIterator\")) {\n        AJPFLogger.fine(\"ail.syntax.EvaluationAndRuleBaseIterator\", \n            \"Unifier for \" + logical_term + \" and \" + term + \" is \" + unifier);\n    }\n}\n\nprivate void logRuleInstantiated() {\n    if (AJPFLogger.ltFine(logname)) {\n        AJPFLogger.fine(logname, \"Rule instantiated with \" + current);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4111,
+  "completion_tokens": 1910,
+  "total_tokens": 6021,
+  "cost": 0.00359457,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 2288,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00359457,
+   "upstream_inference_prompt_cost": 0.00072957,
+   "upstream_inference_completions_cost": 0.002865
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

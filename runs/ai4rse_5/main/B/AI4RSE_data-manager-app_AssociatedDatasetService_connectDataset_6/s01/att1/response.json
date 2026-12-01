@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjASHMWvw7VSZC6RT8aoM6BRrbCIC",
+ "object": "chat.completion",
+ "created": 1794433657,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Result<AssociatedDatasetId, ConnectDatasetError> connectDataset(\n    ProjectId projectId,\n    SourceType sourceType,\n    String instanceId,\n    String externalHandleValue,\n    @Nullable ExperimentId experimentId,\n    String connectedByUserId) {\n\n  Objects.requireNonNull(projectId, \"projectId must not be null\");\n  Objects.requireNonNull(sourceType, \"sourceType must not be null\");\n  Objects.requireNonNull(externalHandleValue, \"externalHandleValue must not be null\");\n  Objects.requireNonNull(connectedByUserId, \"connectedByUserId must not be null\");\n\n  try {\n    return Result.fromValue(performConnection(\n        projectId,\n        sourceType,\n        instanceId,\n        externalHandleValue,\n        experimentId,\n        connectedByUserId));\n  } catch (ConnectDatasetFailure failure) {\n    return Result.fromError(failure.error());\n  }\n}\n\nprivate AssociatedDatasetId performConnection(\n    ProjectId projectId,\n    SourceType sourceType,\n    String instanceId,\n    String externalHandleValue,\n    @Nullable ExperimentId experimentId,\n    String connectedByUserId) throws ConnectDatasetFailure {\n\n  InstanceConfig config = requireInstanceConfig(instanceId);\n  ResourceMetadata metadata =\n      requireMetadata(externalHandleValue, config, instanceId, connectedByUserId);\n\n  ensureNotAlreadyConnected(projectId, metadata);\n\n  List<DomainEvent> domainEvents = initializeEventCollection();\n  AssociatedDataset dataset = createDataset(\n      projectId,\n      sourceType,\n      externalHandleValue,\n      metadata,\n      connectedByUserId,\n      experimentId);\n\n  persistDataset(dataset, projectId);\n  dispatchEvents(domainEvents, projectId);\n\n  log.info(\"Dataset %s connected to project %s by user %s\"\n      .formatted(dataset.id(), projectId, connectedByUserId));\n\n  return dataset.id();\n}\n\nprivate InstanceConfig requireInstanceConfig(String instanceId)\n    throws ConnectDatasetFailure {\n\n  try {\n    return resolveInstanceConfig(instanceId);\n  } catch (DatasetSourceNotFoundException e) {\n    log.error(\"Instance not found: %s\".formatted(instanceId));\n    throw new ConnectDatasetFailure(ConnectDatasetError.INSTANCE_NOT_FOUND);\n  }\n}\n\nprivate ResourceMetadata requireMetadata(\n    String externalHandleValue,\n    InstanceConfig config,\n    String instanceId,\n    String connectedByUserId) throws ConnectDatasetFailure {\n\n  Optional<ResourceMetadata> metadata;\n\n  try {\n    metadata = datasetSource.resolveMetadata(\n        externalHandleValue, config, connectedByUserId);\n  } catch (DatasetResolveException e) {\n    log.error(\n        \"Failed to resolve metadata for record %s on instance %s\"\n            .formatted(externalHandleValue, instanceId),\n        e);\n    throw new ConnectDatasetFailure(ConnectDatasetError.CONNECT_FAILED);\n  } catch (Exception e) {\n    log.error(\n        \"Unexpected error resolving metadata for record %s on instance %s\"\n            .formatted(externalHandleValue, instanceId),\n        e);\n    throw new ConnectDatasetFailure(ConnectDatasetError.RECORD_NOT_FOUND);\n  }\n\n  return metadata.orElseThrow(() -> {\n    log.warn(\"Record %s not found on instance %s\"\n        .formatted(externalHandleValue, instanceId));\n    return new ConnectDatasetFailure(ConnectDatasetError.RECORD_NOT_FOUND);\n  });\n}\n\nprivate void ensureNotAlreadyConnected(\n    ProjectId projectId,\n    ResourceMetadata metadata) throws ConnectDatasetFailure {\n\n  boolean alreadyConnected;\n\n  try {\n    alreadyConnected = associatedDatasetRepository.isActiveConnectionPresent(\n        projectId, metadata.pid());\n  } catch (Exception e) {\n    log.error(\n        \"Duplicate-check query failed for project %s / PID %s\"\n            .formatted(projectId, metadata.pid()),\n        e);\n    throw new ConnectDatasetFailure(ConnectDatasetError.CONNECT_FAILED);\n  }\n\n  if (alreadyConnected) {\n    log.info(\n        \"Dataset with PID %s is already connected to project %s — skipping\"\n            .formatted(metadata.pid(), projectId));\n    throw new ConnectDatasetFailure(ConnectDatasetError.ALREADY_CONNECTED);\n  }\n}\n\nprivate List<DomainEvent> initializeEventCollection() {\n  List<DomainEvent> domainEvents = new ArrayList<>();\n  LocalDomainEventDispatcher dispatcher = LocalDomainEventDispatcher.instance();\n\n  dispatcher.reset();\n  dispatcher.subscribe(new ConnectedEventCollectorSubscriber(domainEvents));\n\n  return domainEvents;\n}\n\nprivate AssociatedDataset createDataset(\n    ProjectId projectId,\n    SourceType sourceType,\n    String externalHandleValue,\n    ResourceMetadata metadata,\n    String connectedByUserId,\n    @Nullable ExperimentId experimentId) throws ConnectDatasetFailure {\n\n  try {\n    return AssociatedDataset.connect(\n        projectId,\n        sourceType,\n        new ExternalHandle(externalHandleValue),\n        metadata,\n        connectedByUserId,\n        experimentId);\n  } catch (Exception e) {\n    log.error(\"Failed to create associated dataset aggregate\", e);\n    throw new ConnectDatasetFailure(ConnectDatasetError.CONNECT_FAILED);\n  }\n}\n\nprivate void persistDataset(\n    AssociatedDataset dataset,\n    ProjectId projectId) throws ConnectDatasetFailure {\n\n  try {\n    associatedDatasetRepository.save(dataset);\n  } catch (Exception e) {\n    log.error(\n        \"Failed to persist associated dataset for project %s\".formatted(projectId),\n        e);\n    throw new ConnectDatasetFailure(ConnectDatasetError.CONNECT_FAILED);\n  }\n}\n\nprivate void dispatchEvents(\n    List<DomainEvent> domainEvents,\n    ProjectId projectId) {\n\n  try {\n    DomainEventDispatcher dispatcher = DomainEventDispatcher.instance();\n    domainEvents.forEach(dispatcher::dispatch);\n  } catch (Exception e) {\n    log.warn(\n        \"Event dispatch failed while forwarding domain event after dataset \"\n            + \"connection on project %s; the connection itself succeeded, \"\n                .formatted(projectId)\n            + \"but collaborators may not have been notified: %s\"\n                .formatted(e.getMessage()));\n  }\n}\n\nprivate static final class ConnectDatasetFailure extends Exception {\n\n  private static final long serialVersionUID = 1L;\n\n  private final ConnectDatasetError error;\n\n  private ConnectDatasetFailure(ConnectDatasetError error) {\n    super(error.name());\n    this.error = error;\n  }\n\n  private ConnectDatasetError error() {\n    return error;\n  }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1241,
+  "completion_tokens": 2230,
+  "total_tokens": 3471,
+  "prompt_tokens_details": {
+   "cached_tokens": 1238,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 929,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

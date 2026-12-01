@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794747297-i5drThSj2uWeNZMnq0ku",
+ "object": "chat.completion",
+ "created": 1794747297,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected List refreshTicksHorizontal(Graphics2D g2,\n                                      Rectangle2D dataArea,\n                                      RectangleEdge edge)\n{\n\n    List result = new java.util.ArrayList();\n\n    Font tickLabelFont = getTickLabelFont();\n    g2.setFont(tickLabelFont);\n\n    if (isAutoTickUnitSelection()) {\n        selectAutoTickUnit(g2, dataArea, edge);\n    }\n\n    double unit = getTickUnit().getSize();\n    double cycleBound = getCycleBound();\n    double currentTickValue = Math.ceil(cycleBound / unit) * unit;\n    double upperValue = getRange().getUpperBound();\n    boolean cycled = false;\n\n    boolean boundMapping = this.boundMappedToLastCycle;\n    this.boundMappedToLastCycle = false;\n\n    CycleBoundTick lastTick = null;\n    float lastX = 0.0f;\n\n    if (upperValue == cycleBound) {\n        currentTickValue = calculateLowestVisibleTickValue();\n        cycled = true;\n        this.boundMappedToLastCycle = true;\n    }\n\n    while (currentTickValue <= upperValue) {\n\n        // Cycle when necessary\n        boolean cyclenow = false;\n        if ((currentTickValue + unit > upperValue) && !cycled) {\n            cyclenow = true;\n        }\n\n        double xx = valueToJava2D(currentTickValue, dataArea, edge);\n        String tickLabel = formatTickLabel(currentTickValue);\n        float x = (float) xx;\n        \n        TickAnchors anchors = calculateTextAnchors(edge, lastTick, lastX, x, currentTickValue, cycleBound);\n        if (anchors.tickOverlap) {\n            handleOverlappingTicks(result, lastTick, anchors);\n        }\n\n        CycleBoundTick tick = createCycleBoundTick(currentTickValue, tickLabel, anchors.anchor, anchors.rotationAnchor);\n        if (currentTickValue == cycleBound) {\n            this.internalMarkerCycleBoundTick = tick;\n        }\n        result.add(tick);\n        lastTick = tick;\n        lastX = x;\n\n        currentTickValue += unit;\n\n        if (cyclenow) {\n            currentTickValue = calculateLowestVisibleTickValue();\n            upperValue = cycleBound;\n            cycled = true;\n            this.boundMappedToLastCycle = true;\n        }\n\n    }\n    this.boundMappedToLastCycle = boundMapping;\n    return result;\n\n}\n\nprivate String formatTickLabel(double value) {\n    NumberFormat formatter = getNumberFormatOverride();\n    if (formatter != null) {\n        return formatter.format(value);\n    }\n    else {\n        return getTickUnit().valueToString(value);\n    }\n}\n\nprivate TickAnchors calculateTextAnchors(RectangleEdge edge, CycleBoundTick lastTick, \n                                       float lastX, float x, double currentTickValue, double cycleBound) {\n    TickAnchors anchors = new TickAnchors();\n    \n    if (isVerticalTickLabels()) {\n        anchors.angle = (edge == RectangleEdge.TOP) ? Math.PI / 2.0 : -Math.PI / 2.0;\n        anchors.anchor = TextAnchor.CENTER_RIGHT;\n        anchors.rotationAnchor = anchors.anchor;\n        \n        if (hasTickOverlap(lastTick, lastX, x, currentTickValue, cycleBound)) {\n            anchors.tickOverlap = true;\n            if (isInverted()) {\n                anchors.anchor = TextAnchor.TOP_RIGHT;\n                anchors.overlapAnchor = TextAnchor.BOTTOM_RIGHT;\n            } else {\n                anchors.anchor = TextAnchor.BOTTOM_RIGHT;\n                anchors.overlapAnchor = TextAnchor.TOP_RIGHT;\n            }\n        }\n    }\n    else {\n        if (edge == RectangleEdge.TOP) {\n            anchors.anchor = TextAnchor.BOTTOM_CENTER;\n            anchors.rotationAnchor = anchors.anchor;\n            \n            if (hasTickOverlap(lastTick, lastX, x, currentTickValue, cycleBound)) {\n                anchors.tickOverlap = true;\n                if (isInverted()) {\n                    anchors.anchor = TextAnchor.BOTTOM_LEFT;\n                    anchors.overlapAnchor = TextAnchor.BOTTOM_RIGHT;\n                } else {\n                    anchors.anchor = TextAnchor.BOTTOM_RIGHT;\n                    anchors.overlapAnchor = TextAnchor.BOTTOM_LEFT;\n                }\n            }\n        }\n        else {\n            anchors.anchor = TextAnchor.TOP_CENTER;\n            anchors.rotationAnchor = anchors.anchor;\n            \n            if (hasTickOverlap(lastTick, lastX, x, currentTickValue, cycleBound)) {\n                anchors.tickOverlap = true;\n                if (isInverted()) {\n                    anchors.anchor = TextAnchor.TOP_LEFT;\n                    anchors.overlapAnchor = TextAnchor.TOP_RIGHT;\n                } else {\n                    anchors.anchor = TextAnchor.TOP_RIGHT;\n                    anchors.overlapAnchor = TextAnchor.TOP_LEFT;\n                }\n            }\n        }\n    }\n    \n    return anchors;\n}\n\nprivate boolean hasTickOverlap(CycleBoundTick lastTick, float lastX, float x, \n                              double currentTickValue, double cycleBound) {\n    return (lastTick != null) && (lastX == x) && (currentTickValue != cycleBound);\n}\n\nprivate void handleOverlappingTicks(List result, CycleBoundTick lastTick, TickAnchors anchors) {\n    result.remove(result.size() - 1);\n    result.add(new CycleBoundTick(\n        this.boundMappedToLastCycle, lastTick.getNumber(),\n        lastTick.getText(), anchors.overlapAnchor, anchors.overlapAnchor,\n        lastTick.getAngle())\n    );\n    this.internalMarkerWhenTicksOverlap = true;\n}\n\nprivate CycleBoundTick createCycleBoundTick(double value, String label, \n                                           TextAnchor anchor, TextAnchor rotationAnchor) {\n    return new CycleBoundTick(\n        this.boundMappedToLastCycle,\n        new Double(value), label, anchor,\n        rotationAnchor, 0.0\n    );\n}\n\n// Helper class to encapsulate anchor information\nprivate static class TickAnchors {\n    TextAnchor anchor;\n    TextAnchor rotationAnchor;\n    TextAnchor overlapAnchor;\n    double angle;\n    boolean tickOverlap = false;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2942,
+  "completion_tokens": 1237,
+  "total_tokens": 4179,
+  "cost": 0.00287032,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 48,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00287032,
+   "upstream_inference_prompt_cost": 0.00101482,
+   "upstream_inference_completions_cost": 0.0018555
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

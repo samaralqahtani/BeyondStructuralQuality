@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EicB76o1xDLxAKMgb2vfYjfEUujNM",
+ "object": "chat.completion",
+ "created": 1794301897,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void draw(Graphics2D g2,\n                 Rectangle2D area,\n                 Point2D anchor,\n                 PlotState parentState,\n                 PlotRenderingInfo info) {\n\n    RectangleInsets insets = getInsets();\n    insets.trim(area);\n    drawBackground(g2, area);\n    drawOutline(g2, area);\n\n    if (DatasetUtilities.isEmptyOrNull(this.dataset)) {\n        drawNoDataMessage(g2, area);\n        return;\n    }\n\n    int pieCount = getPieCount();\n    GridDimensions grid = calculateGridDimensions(pieCount, area);\n\n    prefetchSectionPaints();\n    drawPies(g2, area, info, pieCount, grid);\n}\n\nprivate int getPieCount() {\n    return this.dataExtractOrder == TableOrder.BY_ROW\n            ? this.dataset.getRowCount()\n            : this.dataset.getColumnCount();\n}\n\nprivate GridDimensions calculateGridDimensions(int pieCount,\n                                               Rectangle2D area) {\n    int columns = (int) Math.ceil(Math.sqrt(pieCount));\n    int rows = (int) Math.ceil((double) pieCount / columns);\n\n    if (columns > rows && area.getWidth() < area.getHeight()) {\n        int temporary = columns;\n        columns = rows;\n        rows = temporary;\n    }\n\n    return new GridDimensions(rows, columns);\n}\n\nprivate void drawPies(Graphics2D g2,\n                      Rectangle2D area,\n                      PlotRenderingInfo info,\n                      int pieCount,\n                      GridDimensions grid) {\n\n    int x = (int) area.getX();\n    int y = (int) area.getY();\n    int cellWidth = (int) area.getWidth() / grid.columns;\n    int cellHeight = (int) area.getHeight() / grid.rows;\n    int unusedCells = grid.rows * grid.columns - pieCount;\n\n    Rectangle pieArea = new Rectangle();\n\n    for (int pieIndex = 0; pieIndex < pieCount; pieIndex++) {\n        int row = pieIndex / grid.columns;\n        int column = pieIndex % grid.columns;\n        int xOffset = calculateLastRowOffset(\n                row, grid.rows, unusedCells, cellWidth);\n\n        pieArea.setBounds(\n                x + xOffset + cellWidth * column,\n                y + cellHeight * row,\n                cellWidth,\n                cellHeight);\n\n        preparePieChart(pieIndex);\n        drawPieChart(g2, pieArea, info);\n    }\n}\n\nprivate int calculateLastRowOffset(int row,\n                                   int rowCount,\n                                   int unusedCells,\n                                   int cellWidth) {\n    if (row == rowCount - 1 && unusedCells > 0) {\n        return unusedCells * cellWidth / 2;\n    }\n    return 0;\n}\n\nprivate void preparePieChart(int pieIndex) {\n    this.pieChart.setTitle(getPieTitle(pieIndex));\n\n    PieDataset pieDataset = createPieDataset(pieIndex);\n    PiePlot piePlot = (PiePlot) this.pieChart.getPlot();\n\n    piePlot.setDataset(pieDataset);\n    piePlot.setPieIndex(pieIndex);\n    applySectionPaints(piePlot, pieDataset);\n}\n\nprivate String getPieTitle(int pieIndex) {\n    Comparable key = this.dataExtractOrder == TableOrder.BY_ROW\n            ? this.dataset.getRowKey(pieIndex)\n            : this.dataset.getColumnKey(pieIndex);\n    return key.toString();\n}\n\nprivate PieDataset createPieDataset(int pieIndex) {\n    PieDataset pieDataset = new CategoryToPieDataset(\n            this.dataset, this.dataExtractOrder, pieIndex);\n\n    if (this.limit <= 0.0) {\n        return pieDataset;\n    }\n\n    return DatasetUtilities.createConsolidatedPieDataset(\n            pieDataset, this.aggregatedItemsKey, this.limit);\n}\n\nprivate void applySectionPaints(PiePlot piePlot, PieDataset pieDataset) {\n    for (int itemIndex = 0;\n         itemIndex < pieDataset.getItemCount();\n         itemIndex++) {\n\n        Comparable key = pieDataset.getKey(itemIndex);\n        Paint paint = key.equals(this.aggregatedItemsKey)\n                ? this.aggregatedItemsPaint\n                : (Paint) this.sectionPaints.get(key);\n\n        piePlot.setSectionPaint(key, paint);\n    }\n}\n\nprivate void drawPieChart(Graphics2D g2,\n                          Rectangle pieArea,\n                          PlotRenderingInfo info) {\n    ChartRenderingInfo subInfo = info == null\n            ? null\n            : new ChartRenderingInfo();\n\n    this.pieChart.draw(g2, pieArea, subInfo);\n\n    if (info != null) {\n        info.getOwner()\n                .getEntityCollection()\n                .addAll(subInfo.getEntityCollection());\n        info.addSubplotInfo(subInfo.getPlotInfo());\n    }\n}\n\nprivate static final class GridDimensions {\n\n    private final int rows;\n    private final int columns;\n\n    private GridDimensions(int rows, int columns) {\n        this.rows = rows;\n        this.columns = columns;\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 927,
+  "completion_tokens": 1540,
+  "total_tokens": 2467,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 500,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

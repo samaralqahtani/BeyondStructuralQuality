@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795328887-5bn0H1HYa5Qi9k9IjEiQ",
+ "object": "chat.completion",
+ "created": 1795328887,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic CompletableFuture<Void> updateSamples(\n      Collection<SampleMetadata> sampleMetadata,\n      ProjectId projectId,\n      BatchId batchId,\n      String batchLabel,\n      boolean isPilot,\n      ExperimentReference experiment)\n      throws RegistrationException {\n\n    Batch batch = batchRepository.find(batchId)\n        .orElseThrow(() -> new RegistrationException(\"Batch not found.\"));\n    batch.setLabel(batchLabel);\n    batch.setPilot(isPilot);\n\n    Map<String, Sample> sampleBySampleCode = findExistingSamples(sampleMetadata);\n    Map<Sample, SampleMetadata> updatedSamples = updateSamples(sampleBySampleCode, sampleMetadata);\n    \n    sampleRepository.updateAll(projectId, updatedSamples.keySet());\n    updateConfoundingVariables(projectId, experiment, updatedSamples);\n    \n    List<SampleId> sampleIds = sampleMetadata.stream()\n        .map(SampleMetadata::sampleId)\n        .toList();\n    batchRegistrationService.addSamplesToBatch(sampleIds, batchId, projectId);\n    batchRepository.update(batch);\n    \n    return CompletableFuture.completedFuture(null);\n  }\n\n  private Map<String, Sample> findExistingSamples(Collection<SampleMetadata> sampleMetadata) {\n    List<SampleId> sampleIds = sampleMetadata.stream()\n        .map(SampleMetadata::sampleId)\n        .toList();\n    Collection<Sample> samples = sampleRepository.findSamplesBySampleId(sampleIds);\n    return samples.stream()\n        .collect(Collectors.toMap(sample -> sample.sampleCode().code(), Function.identity()));\n  }\n\n  private void updateConfoundingVariables(ProjectId projectId, \n                                         ExperimentReference experiment, \n                                         Map<Sample, SampleMetadata> updatedSamples) {\n    updatedSamples.forEach((sample, metadata) -> {\n      Map<VariableReference, String> levels = metadata.confoundingVariables();\n      SampleReference sampleReference = new SampleReference(sample.sampleId().value());\n      confoundingVariableService.setVariableLevelsForSample(\n          projectId.value(), experiment, sampleReference, levels);\n    });\n  }\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1542,
+  "completion_tokens": 401,
+  "total_tokens": 1943,
+  "cost": 0.0011412,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0011412,
+   "upstream_inference_prompt_cost": 0.0005397,
+   "upstream_inference_completions_cost": 0.0006015
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

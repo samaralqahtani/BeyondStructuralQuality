@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjB2bVcgXbmaV8Jkg5cBzVT4sVZrR",
+ "object": "chat.completion",
+ "created": 1794435909,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private void onEditBatchClicked(EditBatchEvent event) {\n  ProjectId projectId = context.projectId().orElseThrow();\n  ExperimentId experimentId = context.experimentId().orElseThrow();\n\n  Experiment experiment = experimentInformationService\n      .find(projectId.value(), experimentId)\n      .orElseThrow();\n\n  if (noExperimentGroupsInExperiment(experiment)) {\n    return;\n  }\n\n  ProjectOverview projectOverview = projectInformationService.findOverview(projectId)\n      .orElseThrow();\n  BatchId batchId = event.batchPreview().batchId();\n\n  var dialog = new EditSampleBatchDialog(\n      asyncProjectService,\n      messageFactory,\n      batchId,\n      event.batchPreview().batchLabel(),\n      experimentId.value(),\n      projectId.value(),\n      projectOverview.projectCode(),\n      sampleValidationService,\n      uploadConfiguration);\n\n  UI ui = UI.getCurrent();\n\n  dialog.addConfirmListener(confirmEvent -> {\n    String batchName = confirmEvent.batchName();\n    var sampleMetadata = new ArrayList<>(confirmEvent.validatedSampleMetadata());\n    confirmEvent.getSource().close();\n\n    var pendingToast = notificationFactory.pendingTaskToast(\n        \"task.in-progress\",\n        new Object[]{\"Update for batch %s\".formatted(batchName)},\n        getLocale());\n\n    ui.access(pendingToast::open);\n\n    sampleRegistrationServiceV2.updateSamples(\n            sampleMetadata,\n            projectId,\n            batchId,\n            batchName,\n            false,\n            new ExperimentReference(experimentId.value()))\n        .orTimeout(5, TimeUnit.MINUTES)\n        .whenComplete((unused, failure) -> ui.access(() -> {\n          pendingToast.close();\n\n          if (failure != null) {\n            log.error(\"Updating batch '%s' failed\".formatted(batchName), failure);\n            notificationFactory.toast(\n                    \"task.failed\",\n                    new String[]{\"Update of batch '%s'\".formatted(batchName)},\n                    getLocale())\n                .open();\n            return;\n          }\n\n          setBatchAndSampleInformation();\n          displayUpdateSuccess(batchName);\n        }));\n  });\n\n  dialog.addCancelListener(\n      cancelEvent -> showCancelConfirmationDialog(cancelEvent.getSource()));\n  dialog.setEscAction(() -> showCancelConfirmationDialog(dialog));\n  dialog.open();\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1771,
+  "completion_tokens": 974,
+  "total_tokens": 2745,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1768,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 512,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

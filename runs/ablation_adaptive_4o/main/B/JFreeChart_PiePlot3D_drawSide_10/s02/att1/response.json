@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EfRh0MqUd1kPRqn7M8vIOUjgtfNft",
+ "object": "chat.completion",
+ "created": 1793546606,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawSide(Graphics2D g2,\n                        Rectangle2D plotArea,\n                        Arc2D arc,\n                        Area front,\n                        Area back,\n                        Paint paint,\n                        Paint outlinePaint,\n                        Stroke outlineStroke,\n                        boolean drawFront,\n                        boolean drawBack) {\n\n    if (getDarkerSides() && paint instanceof Color) {\n        paint = ((Color) paint).darker();\n    }\n\n    double start = arc.getAngleStart();\n    double extent = arc.getAngleExtent();\n    double end = start + extent;\n\n    g2.setStroke(outlineStroke);\n\n    if (extent < 0.0) {\n        handleClockwise(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, start, end, extent);\n    } else if (extent > 0.0) {\n        handleAntiClockwise(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, start, end, extent);\n    }\n}\n\nprivate void handleClockwise(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back,\n                             Paint paint, Paint outlinePaint, boolean drawFront, boolean drawBack,\n                             double start, double end, double extent) {\n\n    if (isAngleAtFront(start)) {\n        if (!isAngleAtBack(end)) {\n            if (extent > -180.0) {\n                drawSideSegment(g2, plotArea, arc, front, paint, outlinePaint, drawFront, true);\n            } else {\n                drawWrappedSegment(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, true);\n            }\n        } else {\n            drawSplitSegment(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, true);\n        }\n    } else {\n        if (!isAngleAtFront(end)) {\n            if (extent > -180.0) {\n                drawSideSegment(g2, plotArea, arc, back, paint, outlinePaint, drawBack, false);\n            } else {\n                drawWrappedSegment(g2, plotArea, arc, back, front, paint, outlinePaint, drawBack, drawFront, false);\n            }\n        } else {\n            drawSplitSegment(g2, plotArea, arc, back, front, paint, outlinePaint, drawBack, drawFront, false);\n        }\n    }\n}\n\nprivate void handleAntiClockwise(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back,\n                                 Paint paint, Paint outlinePaint, boolean drawFront, boolean drawBack,\n                                 double start, double end, double extent) {\n\n    if (isAngleAtFront(start)) {\n        if (!isAngleAtBack(end)) {\n            if (extent < 180.0) {\n                drawSideSegment(g2, plotArea, arc, front, paint, outlinePaint, drawFront, true);\n            } else {\n                drawWrappedSegment(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, true);\n            }\n        } else {\n            drawSplitSegment(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, true);\n        }\n    } else {\n        if (!isAngleAtFront(end)) {\n            if (extent < 180.0) {\n                drawSideSegment(g2, plotArea, arc, back, paint, outlinePaint, drawBack, false);\n            } else {\n                drawWrappedSegment(g2, plotArea, arc, back, front, paint, outlinePaint, drawBack, drawFront, false);\n            }\n        } else {\n            drawSplitSegment(g2, plotArea, arc, back, front, paint, outlinePaint, drawBack, drawFront, false);\n        }\n    }\n}\n\nprivate void drawSideSegment(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area area,\n                             Paint paint, Paint outlinePaint, boolean draw, boolean isFront) {\n    if (draw) {\n        Area side = createSideArea(plotArea, arc, isFront);\n        side.intersect(area);\n        g2.setPaint(paint);\n        g2.fill(side);\n        g2.setPaint(outlinePaint);\n        g2.draw(side);\n    }\n}\n\nprivate void drawWrappedSegment(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area primaryArea, Area secondaryArea,\n                                Paint paint, Paint outlinePaint, boolean drawPrimary, boolean drawSecondary, boolean isFront) {\n    Area side1 = createSideArea(plotArea, arc, isFront);\n    side1.intersect(primaryArea);\n\n    Area side2 = createSideArea(plotArea, arc, !isFront);\n    side2.intersect(primaryArea);\n\n    g2.setPaint(paint);\n    if (drawPrimary) {\n        g2.fill(side1);\n        g2.fill(side2);\n    }\n\n    if (drawSecondary) {\n        g2.fill(secondaryArea);\n    }\n\n    g2.setPaint(outlinePaint);\n    if (drawPrimary) {\n        g2.draw(side1);\n        g2.draw(side2);\n    }\n\n    if (drawSecondary) {\n        g2.draw(secondaryArea);\n    }\n}\n\nprivate void drawSplitSegment(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area primaryArea, Area secondaryArea,\n                              Paint paint, Paint outlinePaint, boolean drawPrimary, boolean drawSecondary, boolean isFront) {\n    if (drawSecondary) {\n        Area side2 = createSideArea(plotArea, arc, !isFront);\n        side2.intersect(secondaryArea);\n        g2.setPaint(paint);\n        g2.fill(side2);\n        g2.setPaint(outlinePaint);\n        g2.draw(side2);\n    }\n\n    if (drawPrimary) {\n        Area side1 = createSideArea(plotArea, arc, isFront);\n        side1.intersect(primaryArea);\n        g2.setPaint(paint);\n        g2.fill(side1);\n        g2.setPaint(outlinePaint);\n        g2.draw(side1);\n    }\n}\n\nprivate Area createSideArea(Rectangle2D plotArea, Arc2D arc, boolean isFront) {\n    double x1 = isFront ? arc.getStartPoint().getX() : arc.getEndPoint().getX();\n    double x2 = isFront ? arc.getEndPoint().getX() : arc.getStartPoint().getX();\n    return new Area(new Rectangle2D.Double(x1, plotArea.getY(), x2 - x1, plotArea.getHeight()));\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4426,
+  "completion_tokens": 1402,
+  "total_tokens": 5828,
+  "prompt_tokens_details": {
+   "cached_tokens": 4224,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_4066e8bf11"
+}

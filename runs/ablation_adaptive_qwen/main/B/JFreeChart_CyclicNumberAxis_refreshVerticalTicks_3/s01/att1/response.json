@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794659589-9K9GYV4V8HVwFlcohnoK",
+ "object": "chat.completion",
+ "created": 1794659589,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected List refreshVerticalTicks(Graphics2D g2,\n                                    Rectangle2D dataArea,\n                                    RectangleEdge edge)\n{\n    List result = new java.util.ArrayList();\n    result.clear();\n\n    Font tickLabelFont = getTickLabelFont();\n    g2.setFont(tickLabelFont);\n    if (isAutoTickUnitSelection()) {\n        selectAutoTickUnit(g2, dataArea, edge);\n    }\n\n    double unit = getTickUnit().getSize();\n    double cycleBound = getCycleBound();\n    double currentTickValue = Math.ceil(cycleBound / unit) * unit;\n    double upperValue = getRange().getUpperBound();\n    boolean cycled = false;\n\n    boolean boundMapping = this.boundMappedToLastCycle;\n    this.boundMappedToLastCycle = true;\n\n    NumberTick lastTick = null;\n    float lastY = 0.0f;\n\n    if (upperValue == cycleBound) {\n        currentTickValue = calculateLowestVisibleTickValue();\n        cycled = true;\n        this.boundMappedToLastCycle = true;\n    }\n\n    while (currentTickValue <= upperValue) {\n        boolean cyclenow = shouldCycleNow(currentTickValue, unit, upperValue, cycled);\n        double yy = valueToJava2D(currentTickValue, dataArea, edge);\n        \n        String tickLabel = formatTickLabel(currentTickValue);\n        float y = (float) yy;\n        \n        TickAnchors anchors = calculateTickAnchors(edge, lastTick, lastY, currentTickValue, cycleBound, y);\n        \n        CycleBoundTick tick = createCycleBoundTick(currentTickValue, tickLabel, anchors, yy);\n        \n        handleOverlappingTicks(result, lastTick, lastY, currentTickValue, cycleBound, tick, anchors);\n        \n        if (currentTickValue == cycleBound) {\n            this.internalMarkerCycleBoundTick = tick;\n        }\n        \n        result.add(tick);\n        lastTick = tick;\n        lastY = y;\n\n        currentTickValue += unit;\n\n        if (cyclenow) {\n            currentTickValue = calculateLowestVisibleTickValue();\n            upperValue = cycleBound;\n            cycled = true;\n            this.boundMappedToLastCycle = false;\n        }\n    }\n    \n    this.boundMappedToLastCycle = boundMapping;\n    return result;\n}\n\nprivate boolean shouldCycleNow(double currentTickValue, double unit, double upperValue, boolean cycled) {\n    return (currentTickValue + unit > upperValue) && !cycled;\n}\n\nprivate String formatTickLabel(double currentTickValue) {\n    NumberFormat formatter = getNumberFormatOverride();\n    if (formatter != null) {\n        return formatter.format(currentTickValue);\n    } else {\n        return getTickUnit().valueToString(currentTickValue);\n    }\n}\n\nprivate TickAnchors calculateTickAnchors(RectangleEdge edge, NumberTick lastTick, float lastY, \n                                       double currentTickValue, double cycleBound, float y) {\n    TextAnchor anchor = null;\n    TextAnchor rotationAnchor = null;\n    double angle = 0.0;\n    \n    if (isVerticalTickLabels()) {\n        if (edge == RectangleEdge.LEFT) {\n            anchor = calculateLeftEdgeVerticalAnchor(lastTick, lastY, currentTickValue, cycleBound);\n            angle = -Math.PI / 2.0;\n        } else {\n            anchor = calculateRightEdgeVerticalAnchor(lastTick, lastY, currentTickValue, cycleBound);\n            angle = Math.PI / 2.0;\n        }\n        rotationAnchor = anchor;\n    } else {\n        if (edge == RectangleEdge.LEFT) {\n            anchor = calculateLeftEdgeHorizontalAnchor(lastTick, lastY, currentTickValue, cycleBound);\n        } else {\n            anchor = calculateRightEdgeHorizontalAnchor(lastTick, lastY, currentTickValue, cycleBound);\n        }\n        rotationAnchor = anchor;\n    }\n    \n    return new TickAnchors(anchor, rotationAnchor, angle);\n}\n\nprivate TextAnchor calculateLeftEdgeVerticalAnchor(NumberTick lastTick, float lastY, \n                                                   double currentTickValue, double cycleBound) {\n    TextAnchor anchor = TextAnchor.BOTTOM_CENTER;\n    if ((lastTick != null) && (lastY == (float)valueToJava2D(currentTickValue, \n         new Rectangle2D.Double(), RectangleEdge.LEFT)) && (currentTickValue != cycleBound)) {\n        anchor = isInverted() ? TextAnchor.BOTTOM_LEFT : TextAnchor.BOTTOM_RIGHT;\n    }\n    return anchor;\n}\n\nprivate TextAnchor calculateRightEdgeVerticalAnchor(NumberTick lastTick, float lastY, \n                                                    double currentTickValue, double cycleBound) {\n    TextAnchor anchor = TextAnchor.BOTTOM_CENTER;\n    if ((lastTick != null) && (lastY == (float)valueToJava2D(currentTickValue, \n         new Rectangle2D.Double(), RectangleEdge.RIGHT)) && (currentTickValue != cycleBound)) {\n        anchor = isInverted() ? TextAnchor.BOTTOM_RIGHT : TextAnchor.BOTTOM_LEFT;\n    }\n    return anchor;\n}\n\nprivate TextAnchor calculateLeftEdgeHorizontalAnchor(NumberTick lastTick, float lastY, \n                                                     double currentTickValue, double cycleBound) {\n    TextAnchor anchor = TextAnchor.CENTER_RIGHT;\n    if ((lastTick != null) && (lastY == (float)valueToJava2D(currentTickValue, \n         new Rectangle2D.Double(), RectangleEdge.LEFT)) && (currentTickValue != cycleBound)) {\n        anchor = isInverted() ? TextAnchor.BOTTOM_RIGHT : TextAnchor.TOP_RIGHT;\n    }\n    return anchor;\n}\n\nprivate TextAnchor calculateRightEdgeHorizontalAnchor(NumberTick lastTick, float lastY, \n                                                      double currentTickValue, double cycleBound) {\n    TextAnchor anchor = TextAnchor.CENTER_LEFT;\n    if ((lastTick != null) && (lastY == (float)valueToJava2D(currentTickValue, \n         new Rectangle2D.Double(), RectangleEdge.RIGHT)) && (currentTickValue != cycleBound)) {\n        anchor = isInverted() ? TextAnchor.BOTTOM_LEFT : TextAnchor.TOP_LEFT;\n    }\n    return anchor;\n}\n\nprivate CycleBoundTick createCycleBoundTick(double currentTickValue, String tickLabel, \n                                           TickAnchors anchors, double yy) {\n    return new CycleBoundTick(\n        this.boundMappedToLastCycle, \n        new Double(currentTickValue),\n        tickLabel, \n        anchors.anchor, \n        anchors.rotationAnchor, \n        anchors.angle\n    );\n}\n\nprivate void handleOverlappingTicks(List result, NumberTick lastTick, float lastY, \n                                   double currentTickValue, double cycleBound, \n                                   CycleBoundTick tick, TickAnchors anchors) {\n    if ((lastTick != null) && (lastY == (float)valueToJava2D(currentTickValue, \n         new Rectangle2D.Double(), RectangleEdge.LEFT)) && (currentTickValue != cycleBound)) {\n        \n        TextAnchor adjustedAnchor = adjustAnchorForOverlap(anchors.anchor);\n        \n        result.remove(result.size() - 1);\n        result.add(new CycleBoundTick(\n            this.boundMappedToLastCycle, \n            lastTick.getNumber(),\n            lastTick.getText(), \n            adjustedAnchor, \n            adjustedAnchor,\n            lastTick.getAngle())\n        );\n        \n        this.internalMarkerWhenTicksOverlap = true;\n    }\n}\n\nprivate TextAnchor adjustAnchorForOverlap(TextAnchor originalAnchor) {\n    if (isVerticalTickLabels()) {\n        if (isInverted()) {\n            return originalAnchor == TextAnchor.BOTTOM_LEFT ? \n                   TextAnchor.BOTTOM_RIGHT : TextAnchor.BOTTOM_LEFT;\n        } else {\n            return originalAnchor == TextAnchor.BOTTOM_RIGHT ? \n                   TextAnchor.BOTTOM_LEFT : TextAnchor.BOTTOM_RIGHT;\n        }\n    } else {\n        if (isInverted()) {\n            return originalAnchor == TextAnchor.BOTTOM_RIGHT ? \n                   TextAnchor.TOP_RIGHT : TextAnchor.BOTTOM_LEFT;\n        } else {\n            return originalAnchor == TextAnchor.TOP_RIGHT ? \n                   TextAnchor.BOTTOM_RIGHT : TextAnchor.TOP_LEFT;\n        }\n    }\n}\n\nprivate static class TickAnchors {\n    final TextAnchor anchor;\n    final TextAnchor rotationAnchor;\n    final double angle;\n    \n    TickAnchors(TextAnchor anchor, TextAnchor rotationAnchor, double angle) {\n        this.anchor = anchor;\n        this.rotationAnchor = rotationAnchor;\n        this.angle = angle;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3090,
+  "completion_tokens": 1733,
+  "total_tokens": 4823,
+  "cost": 0.003681,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.003681,
+   "upstream_inference_prompt_cost": 0.0010815,
+   "upstream_inference_completions_cost": 0.0025995
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

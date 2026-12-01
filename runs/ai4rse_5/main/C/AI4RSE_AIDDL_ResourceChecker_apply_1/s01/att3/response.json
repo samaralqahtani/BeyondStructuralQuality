@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9J5s2JcBoUGLLwgvyn8JtaeIDzK",
+ "object": "chat.completion",
+ "created": 1794429243,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private static final Term RESOURCE = Term.sym(\"resource\");\nprivate static final Term MIN = Term.sym(\"min\");\nprivate static final Term MAX = Term.sym(\"max\");\nprivate static final Term ADD = Term.sym(\"+\");\nprivate static final Term SUBTRACT = Term.sym(\"-\");\nprivate static final Term ASSIGN = Term.sym(\"=\");\n\nprivate static final Map<Term, ResourceChange> RESOURCE_CHANGES =\n\t\tcreateResourceChanges();\n\n@Override\npublic Term apply(Term args) {\n\tCollectionTerm initialResources = args.get(0).asCollection();\n\tListTerm plan = args.get(1).asList();\n\tTerm constraints = args.get(2);\n\tSetTerm operators = args.get(3).asSet();\n\n\tPlanEvaluation evaluation =\n\t\t\tnew PlanEvaluation(initialResources, constraints, operators);\n\treturn Term.bool(evaluation.evaluate(plan));\n}\n\nprivate static Map<Term, ResourceChange> createResourceChanges() {\n\tMap<Term, ResourceChange> changes = new HashMap<>();\n\tchanges.put(ADD, (current, value) -> current.add(value));\n\tchanges.put(SUBTRACT, (current, value) -> current.sub(value));\n\tchanges.put(ASSIGN, (current, value) -> value);\n\treturn changes;\n}\n\nprivate static NumericalTerm applyResourceChange(\n\t\tNumericalTerm current,\n\t\tTerm change) {\n\n\tResourceChange operation = RESOURCE_CHANGES.get(change.get(0));\n\tif (operation == null) {\n\t\tthrow new IllegalArgumentException(\n\t\t\t\t\"Unsupported resource change \" + change + \".\\n\"\n\t\t\t\t+ \"\\tUse (= n), (+ n), or (- n) to set, increase, or \"\n\t\t\t\t+ \"decrease current value to/by numerical n.\");\n\t}\n\treturn operation.apply(current, change.get(1).asNum());\n}\n\nprivate interface ResourceChange {\n\tNumericalTerm apply(NumericalTerm current, NumericalTerm value);\n}\n\nprivate static final class ResourceState {\n\tprivate final NumericalTerm minimum;\n\tprivate final NumericalTerm maximum;\n\tprivate final LinkedList<NumericalTerm> profile = new LinkedList<>();\n\n\tprivate ResourceState(\n\t\t\tNumericalTerm initialValue,\n\t\t\tNumericalTerm minimum,\n\t\t\tNumericalTerm maximum) {\n\n\t\tthis.minimum = minimum;\n\t\tthis.maximum = maximum;\n\t\tprofile.add(initialValue);\n\t}\n}\n\nprivate final class PlanEvaluation {\n\tprivate final CollectionTerm initialResources;\n\tprivate final Term constraints;\n\tprivate final SetTerm operators;\n\tprivate final Map<Term, ResourceState> resources = new HashMap<>();\n\n\tprivate boolean consistent = true;\n\tprivate int step;\n\n\tprivate PlanEvaluation(\n\t\t\tCollectionTerm initialResources,\n\t\t\tTerm constraints,\n\t\t\tSetTerm operators) {\n\n\t\tthis.initialResources = initialResources;\n\t\tthis.constraints = constraints;\n\t\tthis.operators = operators;\n\n\t\tjava.util.stream.StreamSupport\n\t\t\t\t.stream(initialResources.spliterator(), false)\n\t\t\t\t.forEach(this::initializeResource);\n\t}\n\n\tprivate void initializeResource(Term entry) {\n\t\tif (verbose) {\n\t\t\tLogger.msg(name, \"Setting initial resource state: \" + entry);\n\t\t}\n\n\t\tTerm resource = entry.getKey();\n\t\tTerm bounds = constraints.get(resource);\n\t\tresources.put(\n\t\t\t\tresource,\n\t\t\t\tnew ResourceState(\n\t\t\t\t\t\tentry.getValue().asNum(),\n\t\t\t\t\t\tbounds.get(MIN).asNum(),\n\t\t\t\t\t\tbounds.get(MAX).asNum()));\n\t}\n\n\tprivate boolean evaluate(ListTerm plan) {\n\t\tjava.util.stream.StreamSupport\n\t\t\t\t.stream(plan.spliterator(), false)\n\t\t\t\t.forEach(this::applyAction);\n\n\t\tlogResult();\n\t\treturn consistent;\n\t}\n\n\tprivate void applyAction(Term action) {\n\t\tstep++;\n\n\t\tjava.util.stream.StreamSupport\n\t\t\t\t.stream(operators.spliterator(), false)\n\t\t\t\t.flatMap(operator -> match(operator, action))\n\t\t\t\t.findFirst()\n\t\t\t\t.ifPresent(this::applyOperator);\n\t}\n\n\tprivate java.util.stream.Stream<Term> match(Term operator, Term action) {\n\t\tSubstitution substitution =\n\t\t\t\toperator.get(PlanningTerm.Name).match(action);\n\n\t\treturn substitution == null\n\t\t\t\t? java.util.stream.Stream.empty()\n\t\t\t\t: java.util.stream.Stream.of(operator.substitute(substitution));\n\t}\n\n\tprivate void applyOperator(Term operator) {\n\t\tCollectionTerm usages = operator\n\t\t\t\t.getOrDefault(RESOURCE, Term.set())\n\t\t\t\t.asCollection();\n\n\t\tjava.util.stream.StreamSupport\n\t\t\t\t.stream(usages.spliterator(), false)\n\t\t\t\t.forEach(usage -> applyUsage(operator, usage));\n\n\t\tresources.values().forEach(this::advanceResource);\n\t}\n\n\tprivate void applyUsage(Term operator, Term usage) {\n\t\tTerm resource = usage.getKey();\n\t\tResourceState state = resources.get(resource);\n\n\t\tif (state == null) {\n\t\t\tthrow new IllegalArgumentException(\n\t\t\t\t\t\"Resource \" + resource + \" used in action:\\n\"\n\t\t\t\t\t+ operator\n\t\t\t\t\t+ \"\\nnot part of initial resource setting.\");\n\t\t}\n\n\t\tNumericalTerm current = applyResourceChange(\n\t\t\t\tstate.profile.getLast(),\n\t\t\t\tusage.getValue());\n\n\t\tstate.profile.addLast(current);\n\t\tconsistent &= !current.greaterThan(state.maximum)\n\t\t\t\t&& !current.lessThan(state.minimum);\n\t}\n\n\tprivate void advanceResource(ResourceState state) {\n\t\tif (state.profile.size() < step + 1) {\n\t\t\tstate.profile.addLast(state.profile.getLast());\n\t\t}\n\t}\n\n\tprivate void logResult() {\n\t\tif (!verbose) {\n\t\t\treturn;\n\t\t}\n\n\t\tLogger.msg(name, \"Profile consistent? \" + consistent);\n\t\tLogger.incDepth();\n\t\ttry {\n\t\t\tjava.util.stream.StreamSupport\n\t\t\t\t\t.stream(initialResources.spliterator(), false)\n\t\t\t\t\t.forEach(this::logResource);\n\t\t} finally {\n\t\t\tLogger.decDepth();\n\t\t}\n\t}\n\n\tprivate void logResource(Term entry) {\n\t\tTerm resource = entry.getKey();\n\t\tLogger.msg(\n\t\t\t\tname,\n\t\t\t\tresource + \" \"\n\t\t\t\t+ constraints.get(resource)\n\t\t\t\t+ resources.get(resource).profile);\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2320,
+  "completion_tokens": 4848,
+  "total_tokens": 7168,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2317,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3584,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

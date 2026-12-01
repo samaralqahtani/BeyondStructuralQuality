@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eg2QfSE6bJ2ImgBPauiknBtpcR05L",
+ "object": "chat.completion",
+ "created": 1793687821,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Executes the task.\n *\n * @throws BuildException on error\n */\npublic void execute() throws BuildException {\n    validateAttributes();\n\n    Vector savedFileSets = (Vector) filesets.clone();\n    try {\n        prepareFileSets();\n\n        if (isUpToDate()) {\n            log(\"Nothing to do: \" + tarFile.getAbsolutePath() + \" is up to date.\", Project.MSG_INFO);\n            return;\n        }\n\n        createParentDirectory();\n\n        log(\"Building tar: \" + tarFile.getAbsolutePath(), Project.MSG_INFO);\n        try (TarOutputStream tOut = createTarOutputStream()) {\n            processFileSets(tOut);\n            processResourceCollections(tOut);\n        } catch (IOException ioe) {\n            throw new BuildException(\"Problem creating TAR: \" + ioe.getMessage(), ioe, getLocation());\n        }\n    } finally {\n        filesets = savedFileSets;\n    }\n}\n\nprivate void validateAttributes() throws BuildException {\n    if (tarFile == null) {\n        throw new BuildException(\"tarfile attribute must be set!\", getLocation());\n    }\n\n    if (tarFile.exists()) {\n        if (tarFile.isDirectory()) {\n            throw new BuildException(\"tarfile is a directory!\", getLocation());\n        }\n        if (!tarFile.canWrite()) {\n            throw new BuildException(\"Cannot write to the specified tarfile!\", getLocation());\n        }\n    }\n}\n\nprivate void prepareFileSets() throws BuildException {\n    if (baseDir != null) {\n        if (!baseDir.exists()) {\n            throw new BuildException(\"basedir does not exist!\", getLocation());\n        }\n\n        TarFileSet mainFileSet = new TarFileSet(fileset);\n        mainFileSet.setDir(baseDir);\n        filesets.addElement(mainFileSet);\n    }\n\n    if (filesets.isEmpty() && resourceCollections.isEmpty()) {\n        throw new BuildException(\"You must supply either a basedir attribute or some nested resource collections.\", getLocation());\n    }\n}\n\nprivate boolean isUpToDate() {\n    boolean upToDate = true;\n\n    for (Enumeration e = filesets.elements(); e.hasMoreElements();) {\n        upToDate &= check((TarFileSet) e.nextElement());\n    }\n\n    for (Enumeration e = resourceCollections.elements(); e.hasMoreElements();) {\n        upToDate &= check((ResourceCollection) e.nextElement());\n    }\n\n    return upToDate;\n}\n\nprivate void createParentDirectory() throws BuildException {\n    File parent = tarFile.getParentFile();\n    if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {\n        throw new BuildException(\"Failed to create missing parent directory for \" + tarFile);\n    }\n}\n\nprivate TarOutputStream createTarOutputStream() throws IOException {\n    TarOutputStream tOut = new TarOutputStream(\n        compression.compress(new BufferedOutputStream(new FileOutputStream(tarFile))));\n    tOut.setDebug(true);\n\n    if (longFileMode.isTruncateMode()) {\n        tOut.setLongFileMode(TarOutputStream.LONGFILE_TRUNCATE);\n    } else if (longFileMode.isFailMode() || longFileMode.isOmitMode()) {\n        tOut.setLongFileMode(TarOutputStream.LONGFILE_ERROR);\n    } else {\n        tOut.setLongFileMode(TarOutputStream.LONGFILE_GNU);\n    }\n\n    longWarningGiven = false;\n    return tOut;\n}\n\nprivate void processFileSets(TarOutputStream tOut) throws IOException {\n    for (Enumeration e = filesets.elements(); e.hasMoreElements();) {\n        tar((TarFileSet) e.nextElement(), tOut);\n    }\n}\n\nprivate void processResourceCollections(TarOutputStream tOut) throws IOException {\n    for (Enumeration e = resourceCollections.elements(); e.hasMoreElements();) {\n        tar((ResourceCollection) e.nextElement(), tOut);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2123,
+  "completion_tokens": 804,
+  "total_tokens": 2927,
+  "prompt_tokens_details": {
+   "cached_tokens": 1920,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_7cd4f1b2c2"
+}

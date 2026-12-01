@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjAKE5OZ5CJyF5JWVjLx1RILeARwF",
+ "object": "chat.completion",
+ "created": 1794433158,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void toggleNamespaces(boolean flag) {\n    Map<Term, Substitution> substitutions = collectNamespaceSubstitutions(flag);\n\n    forEachModuleInReverse(module -> {\n        Substitution moduleSubstitution = new Substitution(true);\n        getNamespaceEntries(module).forEach(namespace ->\n                mergeNamespace(module, namespace, substitutions, moduleSubstitution));\n        module.substitute(moduleSubstitution);\n    });\n}\n\nprivate Map<Term, Substitution> collectNamespaceSubstitutions(boolean enabled) {\n    Map<Term, Substitution> substitutions = new HashMap<>();\n\n    forEachModuleInReverse(module -> {\n        Substitution substitution = module.getNamespaceSubstitution();\n        substitutions.put(\n                module.getName(),\n                enabled ? substitution : substitution.inverse()\n        );\n    });\n\n    return substitutions;\n}\n\nprivate void forEachModuleInReverse(\n        java.util.function.Consumer<Module> action) {\n\n    for (int i = moduleList.size() - 1; i >= 0; i--) {\n        action.accept(moduleList.get(i));\n    }\n}\n\nprivate Collection<Entry> getNamespaceEntries(Module module) {\n    Collection<Entry> entries = getMatchingEntries(\n            module.getName(),\n            Term.sym(\"#namespace\"),\n            null\n    );\n    entries.addAll(getMatchingEntries(\n            module.getName(),\n            Term.sym(\"#nms\"),\n            null\n    ));\n    return entries;\n}\n\nprivate void mergeNamespace(\n        Module module,\n        Entry namespace,\n        Map<Term, Substitution> moduleSubstitutions,\n        Substitution target) {\n\n    Substitution candidate = createNamespaceSubstitution(\n            module,\n            namespace,\n            moduleSubstitutions\n    );\n\n    if (!target.add(candidate)) {\n        System.err.println(\"Namespace: \" + namespace);\n        System.err.println(\"Substitution before: \" + target);\n        System.err.println(\"Substitution failed: \" + candidate);\n        throw namespaceConflict(module, namespace);\n    }\n}\n\nprivate Substitution createNamespaceSubstitution(\n        Module module,\n        Entry namespace,\n        Map<Term, Substitution> moduleSubstitutions) {\n\n    Term namespaceTerm = namespace.getValue();\n\n    if (namespaceTerm instanceof TupleTerm) {\n        return createTableSubstitution(namespaceTerm);\n    }\n\n    if (namespaceTerm instanceof SymbolicTerm) {\n        return getDeprecatedNamespaceSubstitution(\n                module,\n                namespace,\n                moduleSubstitutions\n        );\n    }\n\n    return new Substitution(namespaceTerm.resolve(this));\n}\n\nprivate Substitution createTableSubstitution(Term namespaceTerm) {\n    Term namespaceName = namespaceTerm.get(0);\n    Term namespaceTable = resolveReference(namespaceTerm.get(1).asRef());\n    Substitution substitution = new Substitution();\n\n    namespaceTable.asCollection().forEach(entry ->\n            substitution.add(entry.get(namespaceName), entry.get(0))\n    );\n\n    return substitution;\n}\n\nprivate Substitution getDeprecatedNamespaceSubstitution(\n        Module module,\n        Entry namespace,\n        Map<Term, Substitution> moduleSubstitutions) {\n\n    System.out.println(\n            \"[Warning] Deprecated #nms/#namespace usage: \"\n                    + namespace\n                    + \". Use (reference to) set of key-values instead.\"\n    );\n\n    Term moduleName = resolveModuleAlias(\n            module.getName(),\n            namespace.getName()\n    );\n    return moduleSubstitutions.get(moduleName);\n}\n\nprivate IllegalStateException namespaceConflict(\n        Module module,\n        Entry namespace) {\n\n    return new IllegalStateException(\n            \"Name space \" + namespace.getName()\n                    + \" creates conflict in module: \" + module.getName()\n                    + \"\\nConsider using #req instead of #namespace and use \"\n                    + \"references or a different namespace.\"\n    );\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1742,
+  "completion_tokens": 1726,
+  "total_tokens": 3468,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1739,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 963,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

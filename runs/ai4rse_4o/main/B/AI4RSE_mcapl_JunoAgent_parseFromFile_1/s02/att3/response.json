@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh1w2RTi27uyHNAzcXN75q8LlpWnm",
+ "object": "chat.completion",
+ "created": 1793924250,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void parseFromFile(String file) {\n    JSONParser parser = new JSONParser();\n    try {\n        String absFilename = MCAPLcontroller.getFilename(file);\n        JSONObject model = (JSONObject) parser.parse(new FileReader(absFilename));\n\n        parseActions(model);\n        parseOptionalEntries(model);\n        parseContextSpecificEntries(model);\n\n    } catch (Exception e) {\n        System.err.println(\"Error parsing file: \" + e.getMessage());\n    }\n}\n\nprivate void parseActions(JSONObject model) {\n    JSONArray actions = (JSONArray) model.get(\"actions\");\n    if (actions != null) {\n        JSONArraytoArrayListString(actions, this.actions);\n    }\n}\n\nprivate void parseOptionalEntries(JSONObject model) {\n    parseJSONObject(model, \"utilities\", this::parseUtilities);\n    parseJSONArray(model, \"patients\", this.patients);\n    parseJSONArray(model, \"consequences\", this.consequences);\n    parseJSONObject(model, \"mechanisms\", this::parseMechanisms);\n    parseJSONArrayWithPostProcessing(model, \"goalbase\", this.goalbase, () -> default_goals = new ArrayList<>(this.goalbase));\n    parseJSONObject(model, \"affects\", this::parseAffects);\n}\n\nprivate void parseContextSpecificEntries(JSONObject model) {\n    parseJSONObject(model, \"context_background\", this::parseContextBackground);\n    parseJSONObject(model, \"context_utilities\", this::parseContextUtilities);\n    parseJSONObject(model, \"context_affects\", this::parseContextAffects);\n    parseJSONObject(model, \"context_goals\", this::parseContextGoals);\n}\n\nprivate void parseUtilities(JSONObject utilities) {\n    JSONObjecttoHashDouble(utilities, this.utilities);\n    default_utilities = new HashMap<>(this.utilities);\n}\n\nprivate void parseMechanisms(JSONObject mechanisms) {\n    mechanisms.forEach((key, value) -> {\n        String formulaString = (String) value;\n        this.mechanisms.put((String) key, new FormulaString(\"tmp\").fromString(formulaString));\n    });\n}\n\nprivate void parseAffects(JSONObject affects) {\n    affects.forEach((key, value) -> {\n        JSONArray list = (JSONArray) value;\n        ArrayList<Tuple<String, String>> tuples = parseTupleList(list);\n        this.affects.put((String) key, tuples);\n    });\n    default_affects = new HashMap<>(this.affects);\n}\n\nprivate void parseContextBackground(JSONObject contextBackground) {\n    contextBackground.forEach((key, value) -> {\n        String formulaString = (String) value;\n        this.context_background.add(new Tuple<>(\n                new FormulaString(\"tmp\").fromString((String) key),\n                new FormulaString(\"tmp\").fromString(formulaString)\n        ));\n    });\n}\n\nprivate void parseContextUtilities(JSONObject contextUtilities) {\n    contextUtilities.forEach((key, value) -> {\n        VerifyMap<String, Double> utilitiesForContext = new VerifyMap<>();\n        JSONObjecttoVerifyHashDouble((JSONObject) value, utilitiesForContext);\n        this.context_utilities.put(\n                new FormulaString(\"tmp\").fromString((String) key),\n                utilitiesForContext\n        );\n    });\n}\n\nprivate void parseContextAffects(JSONObject contextAffects) {\n    contextAffects.forEach((key, value) -> {\n        VerifyMap<String, ArrayList<Tuple<String, String>>> affectsForContext = new VerifyMap<>();\n        JSONObject affects = (JSONObject) value;\n        affects.forEach((subKey, subValue) -> {\n            JSONArray list = (JSONArray) subValue;\n            ArrayList<Tuple<String, String>> tuples = parseTupleList(list);\n            affectsForContext.put((String) subKey, tuples);\n        });\n        this.context_affects.put(\n                new FormulaString(\"tmp\").fromString((String) key),\n                affectsForContext\n        );\n    });\n}\n\nprivate void parseContextGoals(JSONObject contextGoals) {\n    contextGoals.forEach((key, value) -> {\n        JSONArray values = (JSONArray) value;\n        ArrayList<String> goals = new ArrayList<>();\n        JSONArraytoArrayListString(values, goals);\n        this.context_goals.put(\n                new FormulaString(\"tmp\").fromString((String) key),\n                goals\n        );\n    });\n}\n\nprivate ArrayList<Tuple<String, String>> parseTupleList(JSONArray list) {\n    ArrayList<Tuple<String, String>> tuples = new ArrayList<>();\n    list.forEach(item -> {\n        JSONArray tuple = (JSONArray) item;\n        tuples.add(new Tuple<>((String) tuple.get(0), (String) tuple.get(1)));\n    });\n    return tuples;\n}\n\nprivate void parseJSONArray(JSONObject model, String key, ArrayList<String> target) {\n    parseJSONArrayWithPostProcessing(model, key, target, null);\n}\n\nprivate void parseJSONArrayWithPostProcessing(JSONObject model, String key, ArrayList<String> target, Runnable postProcessing) {\n    try {\n        JSONArray array = (JSONArray) model.get(key);\n        if (array != null) {\n            JSONArraytoArrayListString(array, target);\n            if (postProcessing != null) {\n                postProcessing.run();\n            }\n        }\n    } catch (Exception ignored) {\n    }\n}\n\nprivate void parseJSONObject(JSONObject model, String key, Consumer<JSONObject> parser) {\n    try {\n        JSONObject object = (JSONObject) model.get(key);\n        if (object != null) {\n            parser.accept(object);\n        }\n    } catch (Exception ignored) {\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4381,
+  "completion_tokens": 1108,
+  "total_tokens": 5489,
+  "prompt_tokens_details": {
+   "cached_tokens": 2944,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgM3eidvg7nVUc43FVMJJUw5GKwbE",
+ "object": "chat.completion",
+ "created": 1793763274,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored method that adheres to Java 1.4 compatibility while improving maintainability and reducing complexity:\n\n```java\nprotected final void addResources(FileSet fileset, Resource[] resources, ZipOutputStream zOut) throws IOException {\n    ArchiveFileSet zfs = getArchiveFileSet(fileset);\n    String prefix = getPrefix(zfs);\n    String fullpath = getFullpath(zfs);\n    int dirMode = getDirMode(zfs);\n    int fileMode = getFileMode(zfs);\n\n    validateAttributes(prefix, fullpath, resources);\n\n    if (!prefix.equals(\"\")) {\n        prefix = ensureTrailingSlash(prefix);\n        addParentDirs(null, prefix, zOut, \"\", dirMode);\n    }\n\n    ZipFile zf = null;\n    try {\n        File base = getBaseDirectory(fileset, zfs);\n        boolean dealingWithFiles = (zfs == null || zfs.getSrc(getProject()) == null);\n\n        if (!dealingWithFiles && zfs instanceof ZipFileSet) {\n            zf = new ZipFile(zfs.getSrc(getProject()), encoding);\n        }\n\n        for (int i = 0; i < resources.length; i++) {\n            processResource(resources[i], fullpath, prefix, base, zOut, dirMode, fileMode, zfs, zf, dealingWithFiles);\n        }\n    } finally {\n        if (zf != null) {\n            zf.close();\n        }\n    }\n}\n\nprivate ArchiveFileSet getArchiveFileSet(FileSet fileset) {\n    return (fileset instanceof ArchiveFileSet) ? (ArchiveFileSet) fileset : null;\n}\n\nprivate String getPrefix(ArchiveFileSet zfs) {\n    return (zfs != null) ? zfs.getPrefix(getProject()) : \"\";\n}\n\nprivate String getFullpath(ArchiveFileSet zfs) {\n    return (zfs != null) ? zfs.getFullpath(getProject()) : \"\";\n}\n\nprivate int getDirMode(ArchiveFileSet zfs) {\n    return (zfs != null) ? zfs.getDirMode(getProject()) : ArchiveFileSet.DEFAULT_DIR_MODE;\n}\n\nprivate int getFileMode(ArchiveFileSet zfs) {\n    return (zfs != null) ? zfs.getFileMode(getProject()) : ArchiveFileSet.DEFAULT_FILE_MODE;\n}\n\nprivate void validateAttributes(String prefix, String fullpath, Resource[] resources) {\n    if (!prefix.equals(\"\") && !fullpath.equals(\"\")) {\n        throw new BuildException(\"Both prefix and fullpath attributes must not be set on the same fileset.\");\n    }\n    if (resources.length != 1 && !fullpath.equals(\"\")) {\n        throw new BuildException(\"fullpath attribute may only be specified for filesets that specify a single file.\");\n    }\n}\n\nprivate String ensureTrailingSlash(String prefix) {\n    return (!prefix.endsWith(\"/\") && !prefix.endsWith(\"\\\\\")) ? prefix + \"/\" : prefix;\n}\n\nprivate File getBaseDirectory(FileSet fileset, ArchiveFileSet zfs) {\n    return (zfs == null || zfs.getSrc(getProject()) == null) ? fileset.getDir(getProject()) : null;\n}\n\nprivate void processResource(Resource resource, String fullpath, String prefix, File base, ZipOutputStream zOut,\n                             int dirMode, int fileMode, ArchiveFileSet zfs, ZipFile zf, boolean dealingWithFiles) throws IOException {\n    String name = getResourceName(resource, fullpath);\n    if (name.equals(\"\")) {\n        return;\n    }\n\n    if (resource.isDirectory()) {\n        processDirectoryResource(resource, name, prefix, base, zOut, dirMode, zfs, zf);\n    } else {\n        processFileResource(resource, name, prefix, base, zOut, dirMode, fileMode, zfs, zf, dealingWithFiles);\n    }\n}\n\nprivate String getResourceName(Resource resource, String fullpath) {\n    return fullpath.equals(\"\") ? resource.getName().replace(File.separatorChar, '/') : fullpath;\n}\n\nprivate void processDirectoryResource(Resource resource, String name, String prefix, File base, ZipOutputStream zOut,\n                                      int dirMode, ArchiveFileSet zfs, ZipFile zf) throws IOException {\n    if (doFilesonly) {\n        return;\n    }\n    int thisDirMode = (zfs != null && zfs.hasDirModeBeenSet()) ? dirMode : getUnixMode(resource, zf, dirMode);\n    addDirectoryResource(resource, name, prefix, base, zOut, dirMode, thisDirMode);\n}\n\nprivate void processFileResource(Resource resource, String name, String prefix, File base, ZipOutputStream zOut,\n                                 int dirMode, int fileMode, ArchiveFileSet zfs, ZipFile zf, boolean dealingWithFiles) throws IOException {\n    addParentDirs(base, name, zOut, prefix, dirMode);\n\n    if (dealingWithFiles) {\n        File file = FILE_UTILS.resolveFile(base, resource.getName());\n        zipFile(file, zOut, prefix + name, fileMode);\n    } else {\n        int thisFileMode = (zfs != null && zfs.hasFileModeBeenSet()) ? fileMode : getUnixMode(resource, zf, fileMode);\n        addResource(resource, name, prefix, zOut, thisFileMode, zf, (zfs != null) ? zfs.getSrc(getProject()) : null);\n    }\n}\n```\n\n### Key Changes:\n1. **Removed `try-with-resources`**: Replaced it with a `try-finally` block to close `ZipFile` explicitly, ensuring compatibility with Java 1.4.\n2. **Replaced enhanced for-loop**: Used a traditional `for` loop to iterate over the `resources` array.\n3. **Extracted helper methods**: Simplified the main method by delegating specific tasks (e.g., `getArchiveFileSet`, `validateAttributes`, `processResource`) to smaller, focused methods.\n4. **Improved readability**: Reduced the nesting and complexity by breaking down logic into smaller methods.\n\nThis refactored code adheres to Java 1.4 constraints while improving maintainability and readability.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3878,
+  "completion_tokens": 1286,
+  "total_tokens": 5164,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

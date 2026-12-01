@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794767085-4Wf73CAVULtHx6ZSL1m7",
+ "object": "chat.completion",
+ "created": 1794767085,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected List refreshTicksVertical(Graphics2D g2,\n                                    Rectangle2D dataArea,\n                                    RectangleEdge edge)\n{\n    List ticks = new java.util.ArrayList();\n    \n    double lowerBoundVal = getRange().getLowerBound();\n    if (this.smallLogFlag && lowerBoundVal < SMALL_LOG_VALUE) {\n        lowerBoundVal = SMALL_LOG_VALUE;\n    }\n    \n    double upperBoundVal = getRange().getUpperBound();\n    int iBegCount = (int) Math.rint(switchedLog10(lowerBoundVal));\n    int iEndCount = (int) Math.rint(switchedLog10(upperBoundVal));\n\n    if (shouldAdjustBounds(iBegCount, iEndCount, lowerBoundVal)) {\n        --iBegCount;\n    }\n\n    boolean zeroTickFlag = false;\n    for (int i = iBegCount; i <= iEndCount; i++) {\n        int jEndCount = (i == iEndCount) ? 1 : 10;\n        \n        for (int j = 0; j < jEndCount; j++) {\n            TickGenerationResult result = generateTick(this.smallLogFlag, \n                                                       zeroTickFlag, \n                                                       i, j, iBegCount, \n                                                       iEndCount, \n                                                       lowerBoundVal, \n                                                       upperBoundVal);\n            \n            if (result.shouldExit()) {\n                return ticks;\n            }\n            \n            zeroTickFlag = result.isZeroTickFlag();\n            \n            if (result.getTickVal() >= lowerBoundVal - SMALL_LOG_VALUE) {\n                TickVisualProperties visualProps = createTickVisualProperties(edge);\n                ticks.add(new NumberTick(new Double(result.getTickVal()), \n                                         result.getTickLabel(),\n                                         visualProps.anchor, \n                                         visualProps.rotationAnchor, \n                                         visualProps.angle));\n            }\n        }\n    }\n    return ticks;\n}\n\nprivate boolean shouldAdjustBounds(int iBegCount, int iEndCount, double lowerBoundVal) {\n    return iBegCount == iEndCount && iBegCount > 0\n            && Math.pow(10, iBegCount) > lowerBoundVal;\n}\n\nprivate TickVisualProperties createTickVisualProperties(RectangleEdge edge) {\n    TextAnchor anchor = null;\n    TextAnchor rotationAnchor = null;\n    double angle = 0.0;\n    \n    if (isVerticalTickLabels()) {\n        anchor = TextAnchor.BOTTOM_CENTER;\n        rotationAnchor = TextAnchor.BOTTOM_CENTER;\n        angle = (edge == RectangleEdge.LEFT) ? -Math.PI / 2.0 : Math.PI / 2.0;\n    } else {\n        if (edge == RectangleEdge.LEFT) {\n            anchor = TextAnchor.CENTER_RIGHT;\n            rotationAnchor = TextAnchor.CENTER_RIGHT;\n        } else {\n            anchor = TextAnchor.CENTER_LEFT;\n            rotationAnchor = TextAnchor.CENTER_LEFT;\n        }\n    }\n    \n    return new TickVisualProperties(anchor, rotationAnchor, angle);\n}\n\nprivate TickGenerationResult generateTick(boolean smallLogFlag, \n                                          boolean zeroTickFlag,\n                                          int i, int j, \n                                          int iBegCount, int iEndCount,\n                                          double lowerBoundVal, \n                                          double upperBoundVal) {\n    double tickVal;\n    String tickLabel = \"\";\n    boolean newZeroTickFlag = zeroTickFlag;\n    \n    if (smallLogFlag) {\n        tickVal = Math.pow(10, i) + (Math.pow(10, i) * j);\n        if (j == 0) {\n            tickLabel = createSmallLogTickLabel(i, tickVal);\n        }\n    } else {\n        if (zeroTickFlag) {\n            --j;\n        }\n        tickVal = (i >= 0) ? Math.pow(10, i) + (Math.pow(10, i) * j)\n                 : -(Math.pow(10, -i) - (Math.pow(10, -i - 1) * j));\n        \n        TickLabelResult labelResult = createRegularTickLabel(j, zeroTickFlag, \n                                                             i, iBegCount, \n                                                             iEndCount, \n                                                             tickVal);\n        tickLabel = labelResult.label;\n        newZeroTickFlag = labelResult.zeroTickFlag;\n    }\n\n    boolean shouldExit = tickVal > upperBoundVal;\n    return new TickGenerationResult(tickVal, tickLabel, newZeroTickFlag, shouldExit);\n}\n\nprivate String createSmallLogTickLabel(int i, double tickVal) {\n    if (this.log10TickLabelsFlag) {\n        return \"10^\" + i;\n    } else if (this.expTickLabelsFlag) {\n        return \"1e\" + i;\n    } else {\n        return formatTickValue(i, tickVal);\n    }\n}\n\nprivate String formatTickValue(int i, double tickVal) {\n    NumberFormat format = getNumberFormatOverride();\n    if (format != null) {\n        return format.format(tickVal);\n    } else if (i >= 0) {\n        return Long.toString((long) Math.rint(tickVal));\n    } else {\n        this.numberFormatterObj.setMaximumFractionDigits(-i);\n        return this.numberFormatterObj.format(tickVal);\n    }\n}\n\nprivate TickLabelResult createRegularTickLabel(int j, boolean zeroTickFlag,\n                                               int i, int iBegCount, int iEndCount,\n                                               double tickVal) {\n    String tickLabel = \"\";\n    boolean newZeroTickFlag = false;\n    \n    if (j == 0) {\n        if (!zeroTickFlag) {\n            if (i > iBegCount && i < iEndCount && Math.abs(tickVal - 1.0) < 0.0001) {\n                return new TickLabelResult(\"0\", true);\n            } else {\n                tickLabel = createNonZeroTickLabel(i);\n            }\n        }\n    } else {\n        newZeroTickFlag = false;\n    }\n    \n    return new TickLabelResult(tickLabel, newZeroTickFlag);\n}\n\nprivate String createNonZeroTickLabel(int i) {\n    if (this.log10TickLabelsFlag) {\n        return (((i < 0) ? \"-\" : \"\") + \"10^\" + Math.abs(i));\n    } else if (this.expTickLabelsFlag) {\n        return (((i < 0) ? \"-\" : \"\") + \"1e\" + Math.abs(i));\n    } else {\n        NumberFormat format = getNumberFormatOverride();\n        if (format != null) {\n            return format.format(tickVal);\n        } else {\n            return Long.toString((long) Math.rint(tickVal));\n        }\n    }\n}\n\n// Helper classes to encapsulate related data\nprivate static class TickVisualProperties {\n    final TextAnchor anchor;\n    final TextAnchor rotationAnchor;\n    final double angle;\n    \n    TickVisualProperties(TextAnchor anchor, TextAnchor rotationAnchor, double angle) {\n        this.anchor = anchor;\n        this.rotationAnchor = rotationAnchor;\n        this.angle = angle;\n    }\n}\n\nprivate static class TickGenerationResult {\n    private final double tickVal;\n    private final String tickLabel;\n    private final boolean zeroTickFlag;\n    private final boolean shouldExit;\n    \n    TickGenerationResult(double tickVal, String tickLabel, boolean zeroTickFlag, boolean shouldExit) {\n        this.tickVal = tickVal;\n        this.tickLabel = tickLabel;\n        this.zeroTickFlag = zeroTickFlag;\n        this.shouldExit = shouldExit;\n    }\n    \n    public double getTickVal() { return tickVal; }\n    public String getTickLabel() { return tickLabel; }\n    public boolean isZeroTickFlag() { return zeroTickFlag; }\n    public boolean shouldExit() { return shouldExit; }\n}\n\nprivate static class TickLabelResult {\n    final String label;\n    final boolean zeroTickFlag;\n    \n    TickLabelResult(String label, boolean zeroTickFlag) {\n        this.label = label;\n        this.zeroTickFlag = zeroTickFlag;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1629,
+  "completion_tokens": 1669,
+  "total_tokens": 3298,
+  "cost": 0.00307365,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00307365,
+   "upstream_inference_prompt_cost": 0.00057015,
+   "upstream_inference_completions_cost": 0.0025035
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

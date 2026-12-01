@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiUwxcvVe0pMlZjejB2nAULE45ZP6",
+ "object": "chat.completion",
+ "created": 1794274111,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "/**\n * Configures the command-line switches for javac.\n *\n * @param cmd the command line to configure\n * @param useDebugLevel whether to include the configured debug level\n * @return the configured command line\n */\nprotected Commandline setupJavacCommandlineSwitches(Commandline cmd,\n                                                     boolean useDebugLevel) {\n    boolean java11 = assumeJava11();\n    Path sourcepath = compileSourcepath != null ? compileSourcepath : src;\n\n    addMemoryArguments(cmd, java11);\n    addGeneralArguments(cmd);\n    addClasspathArguments(cmd, getCompileClasspath(), sourcepath, java11);\n    addEncodingArgument(cmd);\n    addDebugArgument(cmd, useDebugLevel, java11);\n    addOptimizationArgument(cmd);\n    addDependencyArgument(cmd, java11);\n\n    if (verbose) {\n        addArgument(cmd, \"-verbose\");\n    }\n\n    addCurrentCompilerArgs(cmd);\n    return cmd;\n}\n\nprivate void addMemoryArguments(Commandline cmd, boolean java11) {\n    String prefix = java11 ? \"-J-\" : \"-J-X\";\n    addMemoryArgument(cmd, prefix, \"ms\", memoryInitialSize,\n                      \"memoryInitialSize\");\n    addMemoryArgument(cmd, prefix, \"mx\", memoryMaximumSize,\n                      \"memoryMaximumSize\");\n}\n\nprivate void addMemoryArgument(Commandline cmd, String prefix, String option,\n                               String value, String settingName) {\n    if (value == null) {\n        return;\n    }\n\n    if (!attributes.isForkedJavac()) {\n        attributes.log(\"Since fork is false, ignoring \"\n                       + settingName + \" setting.\", Project.MSG_WARN);\n        return;\n    }\n\n    addArgument(cmd, prefix + option + value);\n}\n\nprivate void addGeneralArguments(Commandline cmd) {\n    if (attributes.getNowarn()) {\n        addArgument(cmd, \"-nowarn\");\n    }\n\n    if (deprecation) {\n        addArgument(cmd, \"-deprecation\");\n    }\n\n    if (destDir != null) {\n        addArgument(cmd, \"-d\");\n        cmd.createArgument().setFile(destDir);\n    }\n}\n\nprivate void addClasspathArguments(Commandline cmd, Path classpath,\n                                   Path sourcepath, boolean java11) {\n    addArgument(cmd, \"-classpath\");\n\n    if (java11) {\n        cmd.createArgument().setPath(\n            createJava11Classpath(classpath, sourcepath));\n        return;\n    }\n\n    cmd.createArgument().setPath(classpath);\n    addModernPathArguments(cmd, sourcepath);\n}\n\nprivate Path createJava11Classpath(Path classpath, Path sourcepath) {\n    Path combinedClasspath = new Path(project);\n    Path bootClasspath = getBootClassPath();\n\n    if (bootClasspath.size() > 0) {\n        combinedClasspath.append(bootClasspath);\n    }\n    if (extdirs != null) {\n        combinedClasspath.addExtdirs(extdirs);\n    }\n\n    combinedClasspath.append(classpath);\n    combinedClasspath.append(sourcepath);\n    return combinedClasspath;\n}\n\nprivate void addModernPathArguments(Commandline cmd, Path sourcepath) {\n    if (sourcepath.size() > 0) {\n        addPathArgument(cmd, \"-sourcepath\", sourcepath);\n    }\n\n    if (target != null) {\n        addValueArgument(cmd, \"-target\", target);\n    }\n\n    Path bootClasspath = getBootClassPath();\n    if (bootClasspath.size() > 0) {\n        addPathArgument(cmd, \"-bootclasspath\", bootClasspath);\n    }\n\n    if (extdirs != null && extdirs.size() > 0) {\n        addPathArgument(cmd, \"-extdirs\", extdirs);\n    }\n}\n\nprivate void addEncodingArgument(Commandline cmd) {\n    if (encoding != null) {\n        addValueArgument(cmd, \"-encoding\", encoding);\n    }\n}\n\nprivate void addDebugArgument(Commandline cmd, boolean useDebugLevel,\n                              boolean java11) {\n    if (!debug) {\n        String noDebugArgument = getNoDebugArgument();\n        if (noDebugArgument != null) {\n            addArgument(cmd, noDebugArgument);\n        }\n        return;\n    }\n\n    if (!useDebugLevel || java11) {\n        addArgument(cmd, \"-g\");\n        return;\n    }\n\n    String debugLevel = attributes.getDebugLevel();\n    addArgument(cmd, debugLevel == null ? \"-g\" : \"-g:\" + debugLevel);\n}\n\nprivate void addOptimizationArgument(Commandline cmd) {\n    if (optimize) {\n        addArgument(cmd, \"-O\");\n    }\n}\n\nprivate void addDependencyArgument(Commandline cmd, boolean java11) {\n    if (!depend) {\n        return;\n    }\n\n    if (java11) {\n        addArgument(cmd, \"-depend\");\n    } else if (assumeJava12()) {\n        addArgument(cmd, \"-Xdepend\");\n    } else {\n        attributes.log(\"depend attribute is not supported by the \"\n                       + \"modern compiler\", Project.MSG_WARN);\n    }\n}\n\nprivate void addValueArgument(Commandline cmd, String option, String value) {\n    addArgument(cmd, option);\n    addArgument(cmd, value);\n}\n\nprivate void addPathArgument(Commandline cmd, String option, Path path) {\n    addArgument(cmd, option);\n    cmd.createArgument().setPath(path);\n}\n\nprivate void addArgument(Commandline cmd, String value) {\n    cmd.createArgument().setValue(value);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1003,
+  "completion_tokens": 1196,
+  "total_tokens": 2199,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 95,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

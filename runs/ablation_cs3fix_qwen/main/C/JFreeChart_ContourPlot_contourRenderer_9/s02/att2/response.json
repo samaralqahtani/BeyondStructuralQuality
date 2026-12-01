@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795196867-kBDWAbzt5bFuFulbsY7b",
+ "object": "chat.completion",
+ "created": 1795196867,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void contourRenderer(Graphics2D g2,\n                            Rectangle2D dataArea,\n                            PlotRenderingInfo info,\n                            ContourPlot plot,\n                            ValueAxis horizontalAxis,\n                            ValueAxis verticalAxis,\n                            ColorBar colorBar,\n                            ContourDataset data,\n                            CrosshairState crosshairState) {\n\n    // setup for collecting optional entity info...\n    EntityCollection entities = null;\n    if (info != null) {\n        entities = info.getOwner().getEntityCollection();\n    }\n\n    Rectangle2D.Double rect = new Rectangle2D.Double();\n\n    // turn off anti-aliasing when filling rectangles\n    Object antiAlias = g2.getRenderingHint(RenderingHints.KEY_ANTIALIASING);\n    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,\n            RenderingHints.VALUE_ANTIALIAS_OFF);\n\n    // get the data points\n    Number[] xNumber = data.getXValues();\n    Number[] yNumber = data.getYValues();\n    Number[] zNumber = data.getZValues();\n\n    double[] x = new double[xNumber.length];\n    double[] y = new double[yNumber.length];\n\n    for (int i = 0; i < x.length; i++) {\n        x[i] = xNumber[i].doubleValue();\n        y[i] = yNumber[i].doubleValue();\n    }\n\n    int[] xIndex = data.indexX();\n    int[] indexX = data.getXIndices();\n    boolean vertInverted = ((NumberAxis) verticalAxis).isInverted();\n    boolean horizInverted = false;\n    if (horizontalAxis instanceof NumberAxis) {\n        horizInverted = ((NumberAxis) horizontalAxis).isInverted();\n    }\n    \n    double transX = 0.0;\n    double transXm1 = 0.0;\n    double transXp1 = 0.0;\n    double transDXm1 = 0.0;\n    double transDXp1 = 0.0;\n    double transY = 0.0;\n    double transYm1 = 0.0;\n    double transYp1 = 0.0;\n    double transDYm1 = 0.0;\n    double transDYp1 = 0.0;\n    int iMax = indexX.length - 1;\n    \n    for (int k = 0; k < x.length; k++) {\n        int i = xIndex[k];\n        \n        // Handle horizontal transformations\n        if (indexX[i] == k) { // this is a new column\n            if (i == 0) {\n                transX = horizontalAxis.valueToJava2D(x[k], dataArea,\n                        RectangleEdge.BOTTOM);\n                transXm1 = transX;\n                transXp1 = horizontalAxis.valueToJava2D(\n                        x[indexX[i + 1]], dataArea, RectangleEdge.BOTTOM);\n                transDXm1 = Math.abs(0.5 * (transX - transXm1));\n                transDXp1 = Math.abs(0.5 * (transX - transXp1));\n            }\n            else if (i == iMax) {\n                transX = horizontalAxis.valueToJava2D(x[k], dataArea,\n                        RectangleEdge.BOTTOM);\n                transXm1 = horizontalAxis.valueToJava2D(x[indexX[i - 1]],\n                        dataArea, RectangleEdge.BOTTOM);\n                transXp1 = transX;\n                transDXm1 = Math.abs(0.5 * (transX - transXm1));\n                transDXp1 = Math.abs(0.5 * (transX - transXp1));\n            }\n            else {\n                transX = horizontalAxis.valueToJava2D(x[k], dataArea,\n                        RectangleEdge.BOTTOM);\n                transXp1 = horizontalAxis.valueToJava2D(x[indexX[i + 1]],\n                        dataArea, RectangleEdge.BOTTOM);\n                transDXm1 = transDXp1;\n                transDXp1 = Math.abs(0.5 * (transX - transXp1));\n            }\n\n            if (horizInverted) {\n                transX -= transDXp1;\n            }\n            else {\n                transX -= transDXm1;\n            }\n        }\n        \n        double transDX = transDXm1 + transDXp1;\n\n        // Handle vertical transformations\n        transY = verticalAxis.valueToJava2D(y[k], dataArea,\n                RectangleEdge.LEFT);\n        \n        if ((k > 0 && indexX[i] == k) || k == x.length - 1) {\n            // start or end of column\n            transYm1 = verticalAxis.valueToJava2D(y[k > 0 ? k - 1 : k], dataArea,\n                    RectangleEdge.LEFT);\n            transYp1 = transY;\n            transDYm1 = Math.abs(0.5 * (transY - transYm1));\n            transDYp1 = Math.abs(0.5 * (transY - transYp1));\n        }\n        else if (k + 1 < y.length) {\n            // middle of column\n            transYp1 = verticalAxis.valueToJava2D(y[k + 1], dataArea,\n                    RectangleEdge.LEFT);\n            transDYm1 = transDYp1;\n            transDYp1 = Math.abs(0.5 * (transY - transYp1));\n        }\n        \n        if (vertInverted) {\n            transY -= transDYm1;\n        }\n        else {\n            transY -= transDYp1;\n        }\n        \n        double transDY = transDYm1 + transDYp1;\n\n        // Render the cell\n        rect.setRect(transX, transY, transDX, transDY);\n        if (zNumber[k] != null) {\n            g2.setPaint(colorBar.getPaint(zNumber[k].doubleValue()));\n            g2.fill(rect);\n        }\n        else if (this.missingPaint != null) {\n            g2.setPaint(this.missingPaint);\n            g2.fill(rect);\n        }\n\n        // add an entity for the item...\n        if (entities != null) {\n            String tip = \"\";\n            if (getToolTipGenerator() != null) {\n                tip = this.toolTipGenerator.generateToolTip(data, k);\n            }\n            String url = null;\n            ContourEntity entity = new ContourEntity(\n                    (Rectangle2D.Double) rect.clone(), tip, url);\n            entity.setIndex(k);\n            entities.add(entity);\n        }\n\n        // update crosshair values\n        if (plot.isDomainCrosshairLockedOnData()) {\n            if (plot.isRangeCrosshairLockedOnData()) {\n                // both axes\n                crosshairState.updateCrosshairPoint(x[k], y[k], transX,\n                        transY, PlotOrientation.VERTICAL);\n            }\n            else {\n                // just the horizontal axis...\n                crosshairState.updateCrosshairX(transX);\n            }\n        }\n        else {\n            if (plot.isRangeCrosshairLockedOnData()) {\n                // just the vertical axis...\n                crosshairState.updateCrosshairY(transY);\n            }\n        }\n    }\n\n    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, antiAlias);\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 6400,
+  "completion_tokens": 1509,
+  "total_tokens": 7909,
+  "cost": 0.00337758,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 3632,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00337758,
+   "upstream_inference_prompt_cost": 0.00111408,
+   "upstream_inference_completions_cost": 0.0022635
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

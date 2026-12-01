@@ -1,0 +1,78 @@
+{
+ "case": "JFreeChart_CategoryPlot_draw_5",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 3534,
+   "completion_tokens": 1739,
+   "seconds": 8.84,
+   "timestamp_utc": "2026-11-02T23:14:44.840658+00:00",
+   "request_sha": "0eaf979241b3d439",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 36.60105310790242,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 3.0,
+    "loc": 8.0,
+    "cc": 39,
+    "SR": 8.16,
+    "SQ_pre": 52.987987987987985,
+    "dsq_as_run": 36.60105310790242,
+    "dsq_per_system": 13.503503503503573
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nCategoryPlot.java:3686: error: method drawBackground(Graphics2D,Rectangle2D) is already defined in class CategoryPlot\n    public void drawBackground(Graphics2D g2, Rectangle2D area) {\n                ^\nCategoryPlot.java:3548: error: drawBackground(Graphics2D,Rectangle2D) in CategoryPlot cannot override drawBackground(Graphics2D,Rectangle2D) in Plot\nprivate void drawBackground(Graphics2D g2, Rectangle2D dataArea) {\n             ^\n  attempting to assign weaker access privileges; was public\nCategoryPlot.java:3666: error: drawOutline(Graphics2D,Rectangle2D) in CategoryPlot cannot override drawOutline(Graphics2D,Rectangle2D) in Plot\nprivate void drawOutline(Graphics2D g2, Rectangle2D dataArea) {\n             ^\n  attempting to assign weaker access privileges; was public\nAbstractCategoryItemRenderer.java:679: error: drawBackground(Graphics2D,Rectangle2D) has private access in CategoryPlot\n        plot.drawBackground(g2, dataArea);\n            ^\nAbstractCategoryItemRenderer.java:696: error: drawOutline(Graphics2D,Rectangle2D) has private access in CategoryPlot\n        plot.drawOutline(g2, dataArea);\n            ^\nNote: Some input files use or override a deprecated API.\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void draw(Graphics2D g2, Rectangle2D area, Point2D anchor, PlotState parentState, PlotRenderingInfo state) {\n    if (isPlotAreaTooSmall(area)) {\n        return;\n    }\n\n    state = initializePlotRenderingInfo(state, area);\n    Rectangle2D dataArea = calculateDataArea(g2, area, state);\n\n    drawBackground(g2, dataArea);\n    Map axisStateMap = drawAxes(g2, area, dataArea, state);\n\n    CategoryCrosshairState crosshairState = setupCrosshairState(anchor, dataArea);\n    setupCrosshairAnchor(crosshairState, anchor, dataArea);\n\n    Shape savedClip = g2.getClip();\n    g2.clip(dataArea);\n\n    drawGridlinesAndMarkers(g2, dataArea, axisStateMap, parentState);\n\n    boolean foundData = renderDataItems(g2, dataArea, state, crosshairState);\n\n    drawForegroundMarkers(g2, dataArea);\n    drawAnnotations(g2, dataArea);\n\n    g2.setClip(savedClip);\n    restoreGraphicsComposite(g2);\n\n    if (!foundData) {\n        drawNoDataMessage(g2, dataArea);\n    }\n\n    updateCrosshairState(crosshairState);\n    drawCrosshairs(g2, dataArea, crosshairState, anchor);\n\n    drawOutline(g2, dataArea);\n}\n\nprivate boolean isPlotAreaTooSmall(Rectangle2D area) {\n    return area.getWidth() <= MINIMUM_WIDTH_TO_DRAW || area.getHeight() <= MINIMUM_HEIGHT_TO_DRAW;\n}\n\nprivate PlotRenderingInfo initializePlotRenderingInfo(PlotRenderingInfo state, Rectangle2D area) {\n    if (state == null) {\n        state = new PlotRenderingInfo(null);\n    }\n    state.setPlotArea(area);\n    return state;\n}\n\nprivate Rectangle2D calculateDataArea(Graphics2D g2, Rectangle2D area, PlotRenderingInfo state) {\n    RectangleInsets insets = getInsets();\n    insets.trim(area);\n\n    AxisSpace space = calculateAxisSpace(g2, area);\n    Rectangle2D dataArea = space.shrink(area, null);\n    this.axisOffset.trim(dataArea);\n\n    state.setDataArea(dataArea);\n    createAndAddEntity((Rectangle2D) dataArea.clone(), state, null, null);\n    return dataArea;\n}\n\nprivate void drawBackground(Graphics2D g2, Rectangle2D dataArea) {\n    if (getRenderer() != null) {\n        getRenderer().drawBackground(g2, this, dataArea);\n    } else {\n        drawBackground(g2, dataArea);\n    }\n}\n\nprivate CategoryCrosshairState setupCrosshairState(Point2D anchor, Rectangle2D dataArea) {\n    CategoryCrosshairState crosshairState = new CategoryCrosshairState();\n    crosshairState.setCrosshairDistance(Double.POSITIVE_INFINITY);\n    crosshairState.setAnchor(anchor);\n\n    if (anchor != null && !dataArea.contains(anchor)) {\n        anchor = ShapeUtilities.getPointInRectangle(anchor.getX(), anchor.getY(), dataArea);\n    }\n\n    crosshairState.setAnchorX(Double.NaN);\n    crosshairState.setAnchorY(Double.NaN);\n    return crosshairState;\n}\n\nprivate void setupCrosshairAnchor(CategoryCrosshairState crosshairState, Point2D anchor, Rectangle2D dataArea) {\n    if (anchor != null) {\n        ValueAxis rangeAxis = getRangeAxis();\n        if (rangeAxis != null) {\n            double y = getOrientation() == PlotOrientation.VERTICAL\n                    ? rangeAxis.java2DToValue(anchor.getY(), dataArea, getRangeAxisEdge())\n                    : rangeAxis.java2DToValue(anchor.getX(), dataArea, getRangeAxisEdge());\n            crosshairState.setAnchorY(y);\n        }\n    }\n    crosshairState.setRowKey(getDomainCrosshairRowKey());\n    crosshairState.setColumnKey(getDomainCrosshairColumnKey());\n    crosshairState.setCrosshairY(getRangeCrosshairValue());\n}\n\nprivate void drawGridlinesAndMarkers(Graphics2D g2, Rectangle2D dataArea, Map axisStateMap, PlotState parentState) {\n    drawDomainGridlines(g2, dataArea);\n\n    AxisState rangeAxisState = (AxisState) axisStateMap.get(getRangeAxis());\n    if (rangeAxisState == null && parentState != null) {\n        rangeAxisState = (AxisState) parentState.getSharedAxisStates().get(getRangeAxis());\n    }\n\n    if (rangeAxisState != null) {\n        drawRangeGridlines(g2, dataArea, rangeAxisState.getTicks());\n        drawZeroRangeBaseline(g2, dataArea);\n    }\n\n    for (int i = 0; i < this.renderers.size(); i++) {\n        drawDomainMarkers(g2, dataArea, i, Layer.BACKGROUND);\n        drawRangeMarkers(g2, dataArea, i, Layer.BACKGROUND);\n    }\n}\n\nprivate boolean renderDataItems(Graphics2D g2, Rectangle2D dataArea, PlotRenderingInfo state, CategoryCrosshairState crosshairState) {\n    boolean foundData = false;\n    Composite originalComposite = g2.getComposite();\n    g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, getForegroundAlpha()));\n\n    DatasetRenderingOrder order = getDatasetRenderingOrder();\n    if (order == DatasetRenderingOrder.FORWARD) {\n        for (int i = 0; i < this.datasets.size(); i++) {\n            foundData = render(g2, dataArea, i, state, crosshairState) || foundData;\n        }\n    } else {\n        for (int i = this.datasets.size() - 1; i >= 0; i--) {\n            foundData = render(g2, dataArea, i, state, crosshairState) || foundData;\n        }\n    }\n\n    g2.setComposite(originalComposite);\n    return foundData;\n}\n\nprivate void drawForegroundMarkers(Graphics2D g2, Rectangle2D dataArea) {\n    for (int i = 0; i < this.renderers.size(); i++) {\n        drawDomainMarkers(g2, dataArea, i, Layer.FOREGROUND);\n        drawRangeMarkers(g2, dataArea, i, Layer.FOREGROUND);\n    }\n}\n\nprivate void restoreGraphicsComposite(Graphics2D g2) {\n    g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1.0f));\n}\n\nprivate void updateCrosshairState(CategoryCrosshairState crosshairState) {\n    int datasetIndex = crosshairState.getDatasetIndex();\n    setCrosshairDatasetIndex(datasetIndex, false);\n\n    setDomainCrosshairRowKey(crosshairState.getRowKey(), false);\n    setDomainCrosshairColumnKey(crosshairState.getColumnKey(), false);\n}\n\nprivate void drawCrosshairs(Graphics2D g2, Rectangle2D dataArea, CategoryCrosshairState crosshairState, Point2D anchor) {\n    if (isDomainCrosshairVisible() && crosshairState.getColumnKey() != null) {\n        drawDomainCrosshair(g2, dataArea, this.orientation, crosshairState.getDatasetIndex(),\n                crosshairState.getRowKey(), crosshairState.getColumnKey(),\n                getDomainCrosshairStroke(), getDomainCrosshairPaint());\n    }\n\n    if (isRangeCrosshairVisible()) {\n        ValueAxis yAxis = getRangeAxisForDataset(crosshairState.getDatasetIndex());\n        RectangleEdge yAxisEdge = getRangeAxisEdge();\n\n        if (!this.rangeCrosshairLockedOnData && anchor != null) {\n            double y = getOrientation() == PlotOrientation.VERTICAL\n                    ? yAxis.java2DToValue(anchor.getY(), dataArea, yAxisEdge)\n                    : yAxis.java2DToValue(anchor.getX(), dataArea, yAxisEdge);\n            crosshairState.setCrosshairY(y);\n        }\n\n        drawRangeCrosshair(g2, dataArea, getOrientation(), crosshairState.getCrosshairY(),\n                yAxis, getRangeCrosshairStroke(), getRangeCrosshairPaint());\n    }\n}\n\nprivate void drawOutline(Graphics2D g2, Rectangle2D dataArea) {\n    if (isOutlineVisible()) {\n        if (getRenderer() != null) {\n            getRenderer().drawOutline(g2, this, dataArea);\n        } else {\n            drawOutline(g2, dataArea);\n        }\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 5562,
+   "completion_tokens": 1937,
+   "seconds": 10.83,
+   "timestamp_utc": "2026-11-02T23:15:04.919555+00:00",
+   "request_sha": "768db963ae4f9787",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 36.60105310790242,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 3.0,
+    "loc": 11.0,
+    "cc": 39,
+    "SR": 9.22,
+    "SQ_pre": 52.987987987987985,
+    "dsq_as_run": 36.60105310790242,
+    "dsq_per_system": 12.707707707707776
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 36.60105310790242,
+  "dsq_per_system": 12.707707707707776,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eb1i5t4gr5UwEOaOuenLS6jP0vpoq",
+ "object": "chat.completion",
+ "created": 1792493417,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here's the refactored code:\n\n```java\npublic void execute() throws org.apache.tools.ant.BuildException {\n    validateRepository();\n    Commandline commandLine = buildCommandLine();\n    File[] tempFiles = createTempFiles();\n    try {\n        executeCommand(commandLine, tempFiles[0]);\n        createFolders(tempFiles[0]);\n        massagePCLI(tempFiles[0], tempFiles[1]);\n        executeGetCommand(commandLine, tempFiles[1]);\n    } catch (FileNotFoundException | IOException | ParseException e) {\n        throw new BuildException(\"Failed executing: \" + commandLine.toString() + \". Exception: \" + e.getMessage(), getLocation());\n    } finally {\n        deleteTempFiles(tempFiles);\n    }\n}\n\nprivate void validateRepository() {\n    if (repository == null || repository.trim().isEmpty()) {\n        throw new BuildException(\"Required argument repository not specified\");\n    }\n}\n\nprivate Commandline buildCommandLine() {\n    Commandline commandLine = new Commandline();\n    commandLine.setExecutable(getExecutable(PCLI_EXE));\n    addArgumentsToCommandLine(commandLine);\n    return commandLine;\n}\n\nprivate void addArgumentsToCommandLine(Commandline commandLine) {\n    commandLine.createArgument().setValue(\"lvf\");\n    commandLine.createArgument().setValue(\"-z\");\n    commandLine.createArgument().setValue(\"-aw\");\n    if (getWorkspace() != null) {\n        commandLine.createArgument().setValue(\"-sp\" + getWorkspace());\n    }\n    commandLine.createArgument().setValue(\"-pr\" + getRepository());\n    addUserIdToCommandLine(commandLine);\n    addPvcsProjectToCommandLine(commandLine);\n}\n\nprivate void addUserIdToCommandLine(Commandline commandLine) {\n    String uid = getUserId();\n    if (uid != null) {\n        commandLine.createArgument().setValue(\"-id\" + uid);\n    }\n}\n\nprivate void addPvcsProjectToCommandLine(Commandline commandLine) {\n    if (getPvcsproject() == null && getPvcsprojects().isEmpty()) {\n        pvcsProject = \"/\";\n    }\n    if (getPvcsproject() != null) {\n        commandLine.createArgument().setValue(getPvcsproject());\n    }\n    if (!getPvcsprojects().isEmpty()) {\n        addPvcsProjectsToCommandLine(commandLine);\n    }\n}\n\nprivate void addPvcsProjectsToCommandLine(Commandline commandLine) {\n    Enumeration e = getPvcsprojects().elements();\n    while (e.hasMoreElements()) {\n        String projectName = ((PvcsProject) e.nextElement()).getName();\n        if (projectName == null || projectName.trim().isEmpty()) {\n            throw new BuildException(\"name is a required attribute of pvcsproject\");\n        }\n        commandLine.createArgument().setValue(projectName);\n    }\n}\n\nprivate File[] createTempFiles() throws FileNotFoundException {\n    Random rand = new Random(System.currentTimeMillis());\n    return new File[]{new File(\"pvcs_ant_\" + rand.nextLong() + \".log\"), new File(\"pvcs_ant_\" + rand.nextLong() + \".log\")};\n}\n\nprivate void executeCommand(Commandline commandLine, File tempFile) throws FileNotFoundException {\n    int result;\n    try (FileOutputStream fos = new FileOutputStream(tempFile)) {\n        log(commandLine.describeCommand(), Project.MSG_VERBOSE);\n        result = runCmd(commandLine, new PumpStreamHandler(fos, new LogOutputStream(this, Project.MSG_WARN)));\n        handleCommandExecutionFailure(result, commandLine);\n        validateTempFileExistence(tempFile, commandLine);\n    }\n}\n\nprivate void handleCommandExecutionFailure(int result, Commandline commandLine) {\n    if (Execute.isFailure(result) && !ignorerc) {\n        throw new BuildException(\"Failed executing: \" + commandLine.toString(), getLocation());\n    }\n}\n\nprivate void validateTempFileExistence(File tempFile, Commandline commandLine) {\n    if (!tempFile.exists()) {\n        throw new BuildException(\"Communication between ant and pvcs failed. No output generated from executing PVCS commandline interface \\\"pcli\\\" and \\\"get\\\"\");\n    }\n}\n\nprivate void executeGetCommand(Commandline commandLine, File tempFile) {\n    commandLine.clearArgs();\n    commandLine.setExecutable(getExecutable(GET_EXE));\n    addGetCommandArgumentsToCommandLine(commandLine);\n    commandLine.createArgument().setValue(\"@\" + tempFile.getAbsolutePath());\n    log(\"Getting files\", Project.MSG_INFO);\n    log(\"Executing \" + commandLine.toString(), Project.MSG_VERBOSE);\n    int result = runCmd(commandLine, new LogStreamHandler(this, Project.MSG_INFO, Project.MSG_WARN));\n    handleGetCommandExecutionFailure(result, commandLine);\n}\n\nprivate void addGetCommandArgumentsToCommandLine(Commandline commandLine) {\n    if (getConfig() != null && getConfig().length() > 0) {\n        commandLine.createArgument().setValue(\"-c\" + getConfig());\n    }\n    if (getForce() != null && getForce().equals(\"yes\")) {\n        commandLine.createArgument().setValue(\"-Y\");\n    } else {\n        commandLine.createArgument().setValue(\"-N\");\n    }\n    addPromotionGroupOrLabelOrRevisionToCommandLine(commandLine);\n    if (updateOnly) {\n        commandLine.createArgument().setValue(\"-U\");\n    }\n}\n\nprivate void addPromotionGroupOrLabelOrRevisionToCommandLine(Commandline commandLine) {\n    if (getPromotiongroup() != null) {\n        commandLine.createArgument().setValue(\"-G\" + getPromotiongroup());\n    } else {\n        if (getLabel() != null) {\n            commandLine.createArgument().setValue(\"-v\" + getLabel());\n        } else {\n            if (getRevision() != null) {\n                commandLine.createArgument().setValue(\"-r\" + getRevision());\n            }\n        }\n    }\n}\n\nprivate void handleGetCommandExecutionFailure(int result, Commandline commandLine) {\n    if (result != 0 && !ignorerc) {\n        throw new BuildException(\"Failed executing: \" + commandLine.toString() + \". Return code was \" + result, getLocation());\n    }\n}\n\nprivate void deleteTempFiles(File[] tempFiles) {\n    if (tempFiles[0] != null) {\n        tempFiles[0].delete();\n    }\n    if (tempFiles[1] != null) {\n        tempFiles[1].delete();\n    }\n}\n```\n\nIn the refactored code, the long `execute` method is broken down into smaller, more manageable methods. Each method has a single responsibility, which makes the code easier to read and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1217,
+  "completion_tokens": 1324,
+  "total_tokens": 2541,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

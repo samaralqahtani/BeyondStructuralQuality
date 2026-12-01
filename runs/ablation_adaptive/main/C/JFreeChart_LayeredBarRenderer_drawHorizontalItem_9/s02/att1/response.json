@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbeR8Fb9UUrVAOLZlrDdgamgnTCz5",
+ "object": "chat.completion",
+ "created": 1792642282,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "The provided method `drawHorizontalItem` has a high cyclomatic complexity due to multiple if-else conditions. We can refactor this method by breaking it down into smaller methods to improve readability and maintainability. Here is the refactored code:\n\n```java\nprotected void drawHorizontalItem(Graphics2D g2,\n                                  CategoryItemRendererState state,\n                                  Rectangle2D dataArea,\n                                  CategoryPlot plot,\n                                  CategoryAxis domainAxis,\n                                  ValueAxis rangeAxis,\n                                  CategoryDataset dataset,\n                                  int row,\n                                  int column) {\n\n    Number dataValue = dataset.getValue(row, column);\n    if (dataValue == null) {\n        return;\n    }\n\n    double value = calculateValue(dataValue.doubleValue());\n    if (value == Double.NaN) {\n        return;\n    }\n\n    RectangleEdge edge = plot.getRangeAxisEdge();\n    double transX1 = rangeAxis.valueToJava2D(getBase(), dataArea, edge);\n    double transX2 = rangeAxis.valueToJava2D(value, dataArea, edge);\n    double rectX = Math.min(transX1, transX2);\n    double rectWidth = Math.abs(transX2 - transX1);\n\n    double rectY = calculateRectY(domainAxis, column, dataArea, plot, state);\n    double rectHeight = calculateRectHeight(state, row);\n\n    Rectangle2D bar = new Rectangle2D.Double(rectX,\n            (rectY + ((getRowCount() - 1 - row) * getShift(rectHeight))), rectWidth,\n            (rectHeight - (getRowCount() - 1 - row) * getShift(rectHeight) * 2));\n\n    Paint itemPaint = getItemPaint(row, column);\n    GradientPaintTransformer t = getGradientPaintTransformer();\n    if (t != null && itemPaint instanceof GradientPaint) {\n        itemPaint = t.transform((GradientPaint) itemPaint, bar);\n    }\n    g2.setPaint(itemPaint);\n    g2.fill(bar);\n\n    drawBarOutline(g2, state, row, column, bar);\n\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar, (transX1 > transX2));\n    }\n\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n\nprivate double calculateValue(double value) {\n    if (getUpperClip() <= 0.0) {\n        if (value >= getUpperClip()) {\n            return Double.NaN;\n        }\n        setBase(getUpperClip());\n        if (value <= getLowerClip()) {\n            value = getLowerClip();\n        }\n    } else if (getLowerClip() <= 0.0) {\n        if (value >= getUpperClip()) {\n            value = getUpperClip();\n        } else if (value <= getLowerClip()) {\n            value = getLowerClip();\n        }\n    } else {\n        if (value <= getLowerClip()) {\n            return Double.NaN;\n        }\n        setBase(getLowerClip());\n        if (value >= getUpperClip()) {\n            value = getUpperClip();\n        }\n    }\n    return value;\n}\n\nprivate double calculateRectY(CategoryAxis domainAxis, int column, Rectangle2D dataArea, CategoryPlot plot, CategoryItemRendererState state) {\n    return domainAxis.getCategoryMiddle(column, getColumnCount(),\n            dataArea, plot.getDomainAxisEdge()) - state.getBarWidth() / 2.0;\n}\n\nprivate double calculateRectHeight(CategoryItemRendererState state, int row) {\n    double widthFactor = 1.0;\n    double seriesBarWidth = getSeriesBarWidth(row);\n    if (!Double.isNaN(seriesBarWidth)) {\n        widthFactor = seriesBarWidth;\n    }\n    return widthFactor * state.getBarWidth();\n}\n\nprivate double getShift(double rectHeight) {\n    return getRowCount() > 1 ? rectHeight * 0.20 / (getRowCount() - 1) : 0.0;\n}\n\nprivate void drawBarOutline(Graphics2D g2, CategoryItemRendererState state, int row, int column, Rectangle2D bar) {\n    if (isDrawBarOutline() && state.getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {\n        Stroke stroke = getItemOutlineStroke(row, column);\n        Paint paint = getItemOutlinePaint(row, column);\n        if (stroke != null && paint != null) {\n            g2.setStroke(stroke);\n            g2.setPaint(paint);\n            g2.draw(bar);\n        }\n    }\n}\n```\n\nIn the refactored code, the complex logic for calculating the value and the rectangle's Y position and height are extracted into their own methods. This makes the main method easier to read and understand.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2800,
+  "completion_tokens": 1011,
+  "total_tokens": 3811,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

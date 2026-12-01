@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiT2cYTek5BkRLi1Ftx8tiSyCpiKm",
+ "object": "chat.completion",
+ "created": 1794266774,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "protected final void addResources(FileSet fileset, Resource[] resources,\n                                  ZipOutputStream zOut) throws IOException {\n    ArchiveFileSet archiveFileSet = getArchiveFileSet(fileset);\n    String prefix = getPrefix(archiveFileSet);\n    String fullpath = getFullpath(archiveFileSet);\n    int dirMode = getDirMode(archiveFileSet);\n    int fileMode = getFileMode(archiveFileSet);\n\n    validatePathConfiguration(prefix, fullpath, resources.length);\n    prefix = normalizePrefix(prefix);\n\n    if (!prefix.isEmpty()) {\n        addParentDirs(null, prefix, zOut, \"\", dirMode);\n    }\n\n    File source = archiveFileSet == null\n        ? null : archiveFileSet.getSrc(getProject());\n    boolean dealingWithFiles = source == null;\n    File base = dealingWithFiles ? fileset.getDir(getProject()) : null;\n    ZipFile zipFile = openZipFile(archiveFileSet, source);\n\n    try {\n        for (Resource resource : resources) {\n            addResource(resource, fullpath, prefix, base, source, zipFile,\n                        archiveFileSet, dealingWithFiles, dirMode, fileMode,\n                        zOut);\n        }\n    } finally {\n        if (zipFile != null) {\n            zipFile.close();\n        }\n    }\n}\n\nprivate ArchiveFileSet getArchiveFileSet(FileSet fileset) {\n    return fileset instanceof ArchiveFileSet\n        ? (ArchiveFileSet) fileset : null;\n}\n\nprivate String getPrefix(ArchiveFileSet archiveFileSet) {\n    return archiveFileSet == null\n        ? \"\" : archiveFileSet.getPrefix(getProject());\n}\n\nprivate String getFullpath(ArchiveFileSet archiveFileSet) {\n    return archiveFileSet == null\n        ? \"\" : archiveFileSet.getFullpath(getProject());\n}\n\nprivate int getDirMode(ArchiveFileSet archiveFileSet) {\n    return archiveFileSet == null\n        ? ArchiveFileSet.DEFAULT_DIR_MODE\n        : archiveFileSet.getDirMode(getProject());\n}\n\nprivate int getFileMode(ArchiveFileSet archiveFileSet) {\n    return archiveFileSet == null\n        ? ArchiveFileSet.DEFAULT_FILE_MODE\n        : archiveFileSet.getFileMode(getProject());\n}\n\nprivate void validatePathConfiguration(String prefix, String fullpath,\n                                       int resourceCount) {\n    if (!prefix.isEmpty() && !fullpath.isEmpty()) {\n        throw new BuildException(\n            \"Both prefix and fullpath attributes must not be set on the same fileset.\");\n    }\n\n    if (!fullpath.isEmpty() && resourceCount != 1) {\n        throw new BuildException(\n            \"fullpath attribute may only be specified for filesets that specify a single file.\");\n    }\n}\n\nprivate String normalizePrefix(String prefix) {\n    if (prefix.isEmpty()\n            || prefix.endsWith(\"/\")\n            || prefix.endsWith(\"\\\\\")) {\n        return prefix;\n    }\n    return prefix + \"/\";\n}\n\nprivate ZipFile openZipFile(ArchiveFileSet archiveFileSet, File source)\n        throws IOException {\n    if (source != null && archiveFileSet instanceof ZipFileSet) {\n        return new ZipFile(source, encoding);\n    }\n    return null;\n}\n\nprivate void addResource(Resource resource, String fullpath, String prefix,\n                         File base, File source, ZipFile zipFile,\n                         ArchiveFileSet archiveFileSet,\n                         boolean dealingWithFiles, int dirMode, int fileMode,\n                         ZipOutputStream zOut) throws IOException {\n    String name = getResourceName(resource, fullpath);\n    if (name.isEmpty()) {\n        return;\n    }\n\n    if (resource.isDirectory()) {\n        addDirectory(resource, name, prefix, base, zipFile, archiveFileSet,\n                     dirMode, zOut);\n        return;\n    }\n\n    addFile(resource, name, prefix, base, source, zipFile, archiveFileSet,\n            dealingWithFiles, dirMode, fileMode, zOut);\n}\n\nprivate String getResourceName(Resource resource, String fullpath) {\n    String name = fullpath.isEmpty() ? resource.getName() : fullpath;\n    return name.replace(File.separatorChar, '/');\n}\n\nprivate void addDirectory(Resource resource, String name, String prefix,\n                          File base, ZipFile zipFile,\n                          ArchiveFileSet archiveFileSet, int dirMode,\n                          ZipOutputStream zOut) throws IOException {\n    if (doFilesonly) {\n        return;\n    }\n\n    int resourceMode = archiveFileSet != null\n        && archiveFileSet.hasDirModeBeenSet()\n        ? dirMode\n        : getUnixMode(resource, zipFile, dirMode);\n\n    addDirectoryResource(resource, name, prefix, base, zOut,\n                         dirMode, resourceMode);\n}\n\nprivate void addFile(Resource resource, String name, String prefix,\n                     File base, File source, ZipFile zipFile,\n                     ArchiveFileSet archiveFileSet, boolean dealingWithFiles,\n                     int dirMode, int fileMode, ZipOutputStream zOut)\n        throws IOException {\n    addParentDirs(base, name, zOut, prefix, dirMode);\n\n    if (dealingWithFiles) {\n        File file = FILE_UTILS.resolveFile(base, resource.getName());\n        zipFile(file, zOut, prefix + name, fileMode);\n        return;\n    }\n\n    int resourceMode = archiveFileSet != null\n        && archiveFileSet.hasFileModeBeenSet()\n        ? fileMode\n        : getUnixMode(resource, zipFile, fileMode);\n\n    addResource(resource, name, prefix, zOut, resourceMode, zipFile, source);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 797,
+  "completion_tokens": 1469,
+  "total_tokens": 2266,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 303,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

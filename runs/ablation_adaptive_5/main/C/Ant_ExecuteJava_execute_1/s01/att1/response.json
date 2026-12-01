@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ei3BGHkIP1ZnUtvTa5lpAp6yeIx5W",
+ "object": "chat.completion",
+ "created": 1794167366,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void execute(Project project) throws BuildException {\n    final String classname = javaCommand.getExecutable();\n    AntClassLoader loader = null;\n\n    try {\n        setSystemProperties();\n\n        if (classpath != null) {\n            loader = createClassLoader(project);\n        }\n\n        Class target = loadTargetClass(classname, loader);\n        main = findMainMethod(target, classname);\n        invokeMain(project);\n        rethrowCaughtException();\n    } catch (BuildException e) {\n        throw e;\n    } catch (SecurityException e) {\n        throw e;\n    } catch (ThreadDeath e) {\n        throw e;\n    } catch (Throwable e) {\n        throw new BuildException(e);\n    } finally {\n        cleanup(loader);\n    }\n}\n\nprivate void setSystemProperties() {\n    if (sysProperties != null) {\n        sysProperties.setSystem();\n    }\n}\n\nprivate AntClassLoader createClassLoader(Project project) {\n    AntClassLoader loader = project.createClassLoader(classpath);\n    loader.setParent(project.getCoreLoader());\n    loader.setParentFirst(false);\n    loader.addJavaLibraries();\n    loader.setIsolated(true);\n    loader.setThreadContextLoader();\n    return loader;\n}\n\nprivate Class loadTargetClass(String classname, AntClassLoader loader) {\n    try {\n        if (loader == null) {\n            return Class.forName(classname);\n        }\n\n        loader.forceLoadClass(classname);\n        return Class.forName(classname, true, loader);\n    } catch (ClassNotFoundException e) {\n        throw new BuildException(\"Could not find \" + classname + \".\"\n            + \" Make sure you have it in your classpath\");\n    }\n}\n\nprivate Method findMainMethod(Class target, String classname)\n        throws NoSuchMethodException {\n    Method mainMethod =\n        target.getMethod(\"main\", new Class[] {String[].class});\n\n    if (mainMethod == null) {\n        throw new BuildException(\"Could not find main() method in \"\n            + classname);\n    }\n\n    if ((mainMethod.getModifiers() & Modifier.STATIC) == 0) {\n        throw new BuildException(\"main() method in \" + classname\n            + \" is not declared static\");\n    }\n\n    return mainMethod;\n}\n\nprivate void invokeMain(Project project) {\n    if (timeout == null) {\n        run();\n        return;\n    }\n\n    executeWithTimeout(project);\n}\n\nprivate void executeWithTimeout(Project project) {\n    thread = new Thread(this, \"ExecuteJava\");\n\n    Task currentThreadTask =\n        project.getThreadTask(Thread.currentThread());\n    project.registerThreadTask(thread, currentThreadTask);\n    thread.setDaemon(true);\n\n    Watchdog watchdog = new Watchdog(timeout.longValue());\n    watchdog.addTimeoutObserver(this);\n\n    synchronized (this) {\n        thread.start();\n        watchdog.start();\n        waitForExecution();\n\n        if (timedOut) {\n            project.log(\"Timeout: sub-process interrupted\",\n                        Project.MSG_WARN);\n        } else {\n            thread = null;\n            watchdog.stop();\n        }\n    }\n}\n\nprivate void waitForExecution() {\n    try {\n        wait();\n    } catch (InterruptedException e) {\n        // Ignore interruption to preserve the original execution behavior.\n    }\n}\n\nprivate void rethrowCaughtException() throws Throwable {\n    if (caught != null) {\n        throw caught;\n    }\n}\n\nprivate void cleanup(AntClassLoader loader) {\n    if (loader != null) {\n        loader.resetThreadContextLoader();\n        loader.cleanup();\n    }\n\n    if (sysProperties != null) {\n        sysProperties.restoreSystem();\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1084,
+  "completion_tokens": 1603,
+  "total_tokens": 2687,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1081,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 862,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

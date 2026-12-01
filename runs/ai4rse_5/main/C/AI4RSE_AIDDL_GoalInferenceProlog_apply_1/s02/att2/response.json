@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9ORoFbGF1PnbBOfn05q6eqMvWvq",
+ "object": "chat.completion",
+ "created": 1794429575,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Term apply(Term args) {\n\tSetTerm goals = args.get(PlanningTerm.Goal).asSet();\n\tSetTerm queries = args.get(Term.sym(\"query\")).asSet();\n\tTerm knowledgeBase = args.get(Term.sym(\"kb\"));\n\n\tSetTerm updatedGoals = goals;\n\tboolean satisfiable = true;\n\n\tfor (Term query : queries) {\n\t\tTerm goal = query.get(0);\n\t\tTerm signature = query.get(1);\n\n\t\tlog(\"Query: \" + query);\n\t\tTerm inferredGoal = inferGoal(goal, signature, knowledgeBase);\n\n\t\tif (inferredGoal == null) {\n\t\t\tsatisfiable = false;\n\t\t\tlog(\"Goal unreachable: \" + goal);\n\t\t} else {\n\t\t\tupdatedGoals = (SetTerm) updatedGoals.remove(goal).add(inferredGoal);\n\t\t}\n\n\t\tlog(\"Usable goal: \" + inferredGoal);\n\t}\n\n\tlog(\"New set of goals: \" + updatedGoals);\n\treturn createResult(satisfiable, updatedGoals);\n}\n\nprivate Term inferGoal(Term goal, Term signature, Term knowledgeBase) {\n\tif (!(goal instanceof KeyValueTerm)) {\n\t\treturn inferTuple(goal, signature, knowledgeBase);\n\t}\n\n\tTerm inferredKey = inferTuple(\n\t\t\tgoal.getKey(),\n\t\t\tsignature.getKey(),\n\t\t\tknowledgeBase);\n\n\tif (inferredKey == null) {\n\t\treturn null;\n\t}\n\n\tTerm inferredValue = infer(\n\t\t\tgoal.getValue(),\n\t\t\tsignature.getValue(),\n\t\t\tknowledgeBase);\n\n\tif (inferredValue == null) {\n\t\treturn null;\n\t}\n\n\treturn Term.keyVal(inferredKey, inferredValue);\n}\n\nprivate Term inferTuple(Term goal, Term signature, Term knowledgeBase) {\n\tList<Term> inferredTerms = new ArrayList<>();\n\n\tfor (int i = 0; i < goal.size(); i++) {\n\t\tTerm inferredTerm = infer(\n\t\t\t\tgoal.get(i),\n\t\t\t\tsignature.get(i),\n\t\t\t\tknowledgeBase);\n\n\t\tif (inferredTerm == null) {\n\t\t\treturn null;\n\t\t}\n\n\t\tinferredTerms.add(inferredTerm);\n\t}\n\n\treturn Term.tuple(inferredTerms);\n}\n\nprivate Term createResult(boolean satisfiable, SetTerm goals) {\n\tLockableList result = new LockableList();\n\tresult.add(Term.keyVal(LogicTerm.SAT, Term.bool(satisfiable)));\n\tresult.add(Term.keyVal(PlanningTerm.Goal, goals));\n\treturn Term.list(result);\n}\n\nprivate void log(String message) {\n\tif (verbose >= 1) {\n\t\tLogger.msg(name, message);\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1703,
+  "completion_tokens": 2085,
+  "total_tokens": 3788,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1700,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1536,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

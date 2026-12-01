@@ -1,0 +1,29 @@
+{
+ "att": 2,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 2258,
+ "completion_tokens": 1101,
+ "seconds": 28.73,
+ "timestamp_utc": "2026-11-17T17:58:08.424631+00:00",
+ "request_sha": "30ebf374120e443b",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 8.32466083875029,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 2.0,
+  "loc": 4.0,
+  "cc": 1,
+  "SR": 5.08,
+  "SQ_pre": 90.66236510935347,
+  "dsq_as_run": 9.076394212972687,
+  "dsq_per_system": 8.32466083875029
+ },
+ "gate": "FAIL",
+ "gate_reasons": [
+  "C4 does not parse: JavaSyntaxError: "
+ ],
+ "stage_failed": "completeness",
+ "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\npublic Term apply( Term args ) {\n\tRandom r = new Random();\n\tint n = args.getIntValue();\n\t\n\tSet<Term> actions = new LinkedHashSet<>();\n\tList<Term> state_transitions = generateStateTransitions(n, r, actions);\n\t\n\tif ( verbose ) {\n\t\tLogger.msg(name, \"Transitions: \"  + state_transitions.size());\n\t\tLogger.msg(name, \"Actions:\"  + actions.size());\n\t}\n\n\tLockableList rList = new LockableList();\n\trList.add(Term.keyVal(TransKey, Term.list(state_transitions)));\n\trList.add(Term.keyVal(ActionsKey, Term.set(actions)));\n\treturn Term.list(rList);\n}\n\nprivate List<Term> generateStateTransitions(int n, Random r, Set<Term> actions) {\n\tList<List<Term>> choices = createStateChoices(n);\n\tList<Term> state_transitions = new ArrayList<>();\n\t\n\tComboIterator<Term> stateCombos = new ComboIterator<>(choices);\n\tfor ( List<Term> combo : stateCombos ) {\n\t\tSetTerm currentState = createCurrentState(combo);\n\t\t\n\t\tif ( verbose ) {\n\t\t\tLogger.msg(name, \"State: \" + currentState);\n\t\t\tLogger.incDepth();\n\t\t}\n\t\t\n\t\tgenerateTransitionsForState(n, r, actions, state_transitions, currentState);\n\t\tLogger.decDepth();\n\t}\n\t\n\treturn state_transitions;\n}\n\nprivate List<List<Term>> createStateChoices(int n) {\n\tList<List<Term>> choices = new ArrayList<>();\n\tfor ( int i = 0 ; i < n ; i++ ) {\n\t\tList<Term> stateChoice = new ArrayList<>();\n\t\tstateChoice.add(Term.sym(\"true\"));\n\t\tstateChoice.add(Term.sym(\"false\"));\n\t\tchoices.add(stateChoice);\n\t}\n\treturn choices;\n}\n\nprivate SetTerm createCurrentState(List<Term> combo) {\n\tSet<Term> s_set = new HashSet<>();\n\tfor ( int i = 1 ; i <= combo.size() ; i++ ) {\n\t\ts_set.add(\n\t\t\tTerm.keyVal(Term.tuple(Term.sym(\"light\"), Term.integer(i)),\n\t\t\t\t\tTerm.bool(combo.get(i-1).equals(Term.sym(\"true\")))));\n\t}\n\treturn Term.set(s_set);\n}\n\nprivate void generateTransitionsForState(int n, Random r, Set<Term> actions, \n\t\tList<Term> state_transitions, SetTerm currentState) {\n\tSet<Term> transitions_for_s = new LinkedHashSet<>();\n\tint transitionCount = r.nextInt(3) + 1;\n\t\n\tfor ( int j = 0 ; j < transitionCount ; j++ ) {\n\t\tprocessTransition(n, r, actions, state_transitions, currentState, transitions_for_s);\n\t}\n}\n\nprivate void processTransition(int n, Random r, Set<Term> actions, \n\t\tList<Term> state_transitions, SetTerm currentState, Set<Term> transitions_for_s) {\n\tSet<Integer> used = selectRandomIndices(r, n);\n\tPair<Set<Term>, Set<Term>> effectsAndNextState = createNextStateAndEffects(n, currentState, used);\n\tSet<Term> effects_set = effectsAndNextState.first;\n\tSet<Term> next_state = effectsAndNextState.second;\n\t \n\tif ( effects_set.isEmpty() || transitions_for_s.contains(Term.set(effects_set)) ) {\n\t\treturn; // Skip this iteration instead of decrementing counter\n\t}\n\t\n\tTerm actionName = Term.tuple(Term.sym(\"push\"), Term.integer(r.nextInt(n) + 1));\n\tactions.add(actionName);\n\tstate_transitions.add(Term.keyVal(Term.tuple(actionName, currentState), Term.set(next_state)));\n\ttransitions_for_s.add(Term.set(effects_set));\n\t\n\tif ( verbose ) {\n\t\tLogger.msg(name, \"Action: \" + actionName);\n\t\tLogger.msg(name, \"Next state: \" + next_state);\n\t}\n}\n\nprivate Set<Integer> selectRandomIndices(Random r, int n) {\n\tint numChanges = r.nextInt(2) + 1;\n\tSet<Integer> used = new HashSet<>();\n\twhile ( used.size() < numChanges ) {\n\t\tused.add(r.nextInt(n) + 1);\n\t}\n\treturn used;\n}\n\nprivate Pair<Set<Term>, Set<Term>> createNextStateAndEffects(int n, SetTerm currentState, Set<Integer> used) {\n\tSet<Term> effects_set = new LinkedHashSet<>();\n\tSet<Term> next_state = new LinkedHashSet<>();\n\t\n\tfor ( int i = 1 ; i <= n ; i++ ) {\n\t\tTerm variable = Term.tuple(Term.sym(\"light\"), Term.integer(i));\n\t\t\n\t\tif ( used.contains(i) ) {\n\t\t\tboolean currentValue = currentState.get(variable).getBooleanValue();\n\t\t\tTerm newValue = Term.bool(!currentValue);\n\t\t\teffects_set.add(Term.keyVal(variable, newValue));\n\t\t\tnext_state.add(Term.keyVal(variable, newValue));\n\t\t} else {\n\t\t\tnext_state.add(Term.keyVal(variable, currentState.get(variable)));\n\t\t}\n\t}\n\t\n\treturn new Pair<>(effects_set, next_state);\n}\n\n// Simple pair class to return two values\nprivate static class Pair<T, U> {\n\tpublic final T first;\n\tpublic final U second;\n\t\n\tpublic Pair(T first, U second) {\n\t\tthis.first = first;\n\t\tthis.second = second;\n\t}\n}\n```"
+}

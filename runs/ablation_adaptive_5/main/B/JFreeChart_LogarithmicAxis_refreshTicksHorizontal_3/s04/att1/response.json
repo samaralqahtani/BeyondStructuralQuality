@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiHg8CVyWmewotr9kR1WLv2LaVbsE",
+ "object": "chat.completion",
+ "created": 1794223096,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "protected List refreshTicksHorizontal(Graphics2D g2,\n                                      Rectangle2D dataArea,\n                                      RectangleEdge edge) {\n    Range range = getRange();\n    double lowerBound = range.getLowerBound();\n    double upperBound = range.getUpperBound();\n\n    if (this.smallLogFlag && lowerBound < SMALL_LOG_VALUE) {\n        lowerBound = SMALL_LOG_VALUE;\n    }\n\n    int beginExponent = (int) Math.rint(switchedLog10(lowerBound));\n    int endExponent = (int) Math.rint(switchedLog10(upperBound));\n\n    if (beginExponent == endExponent\n            && beginExponent > 0\n            && Math.pow(10.0, beginExponent) > lowerBound) {\n        beginExponent--;\n    }\n\n    if (this.smallLogFlag) {\n        return createSmallLogTicks(lowerBound, upperBound, beginExponent,\n                endExponent, edge);\n    }\n\n    return createSignedLogTicks(lowerBound, upperBound, beginExponent,\n            endExponent, edge);\n}\n\nprivate List createSmallLogTicks(double lowerBound,\n                                 double upperBound,\n                                 int beginExponent,\n                                 int endExponent,\n                                 RectangleEdge edge) {\n    List ticks = new java.util.ArrayList();\n\n    for (int i = beginExponent; i <= endExponent; i++) {\n        double base = Math.pow(10.0, i);\n\n        for (int j = 0; j < 10; j++) {\n            double tickValue = base + base * j;\n\n            if (tickValue > upperBound) {\n                return ticks;\n            }\n\n            String tickLabel = createSmallLogTickLabel(\n                    tickValue, upperBound, i, j);\n            addHorizontalTick(ticks, tickValue, tickLabel, lowerBound, edge);\n        }\n    }\n\n    return ticks;\n}\n\nprivate String createSmallLogTickLabel(double tickValue,\n                                       double upperBound,\n                                       int exponent,\n                                       int tickIndex) {\n    boolean useFormattedLabel = this.expTickLabelsFlag\n            || (exponent < 0 && tickValue > 0.0 && tickValue < 1.0);\n\n    if (useFormattedLabel) {\n        boolean showLabel = tickIndex == 0\n                || (exponent > -4 && tickIndex < 2)\n                || tickValue >= upperBound;\n\n        if (!showLabel) {\n            return \"\";\n        }\n\n        this.numberFormatterObj.setMaximumFractionDigits(-exponent);\n        return makeTickLabel(tickValue, true);\n    }\n\n    boolean showLabel = tickIndex < 1\n            || (exponent < 1 && tickIndex < 5)\n            || tickIndex < 4 - exponent\n            || tickValue >= upperBound;\n\n    return showLabel ? makeTickLabel(tickValue) : \"\";\n}\n\nprivate List createSignedLogTicks(double lowerBound,\n                                  double upperBound,\n                                  int beginExponent,\n                                  int endExponent,\n                                  RectangleEdge edge) {\n    List ticks = new java.util.ArrayList();\n    boolean zeroTickPending = false;\n\n    for (int i = beginExponent; i <= endExponent; i++) {\n        for (int j = 0; j < 10; j++) {\n            if (zeroTickPending) {\n                j--;\n            }\n\n            double tickValue = calculateSignedTickValue(i, j);\n\n            if (!zeroTickPending && shouldInsertZeroTick(\n                    tickValue, lowerBound, upperBound)) {\n                tickValue = 0.0;\n                zeroTickPending = true;\n            }\n            else if (zeroTickPending) {\n                zeroTickPending = false;\n            }\n\n            if (tickValue > upperBound) {\n                return ticks;\n            }\n\n            String tickLabel = createSignedLogTickLabel(\n                    tickValue, upperBound, i, j);\n            addHorizontalTick(ticks, tickValue, tickLabel, lowerBound, edge);\n        }\n    }\n\n    return ticks;\n}\n\nprivate double calculateSignedTickValue(int exponent, int tickIndex) {\n    if (exponent >= 0) {\n        double base = Math.pow(10.0, exponent);\n        return base + base * tickIndex;\n    }\n\n    double base = Math.pow(10.0, -exponent);\n    return -(base - Math.pow(10.0, -exponent - 1) * tickIndex);\n}\n\nprivate boolean shouldInsertZeroTick(double tickValue,\n                                     double lowerBound,\n                                     double upperBound) {\n    return Math.abs(tickValue - 1.0) < 0.0001\n            && lowerBound <= 0.0\n            && upperBound >= 0.0;\n}\n\nprivate String createSignedLogTickLabel(double tickValue,\n                                        double upperBound,\n                                        int exponent,\n                                        int tickIndex) {\n    boolean showLabel = (this.expTickLabelsFlag && tickIndex < 2)\n            || tickIndex < 1\n            || (exponent < 1 && tickIndex < 5)\n            || tickIndex < 4 - exponent\n            || tickValue >= upperBound;\n\n    return showLabel ? makeTickLabel(tickValue) : \"\";\n}\n\nprivate void addHorizontalTick(List ticks,\n                               double tickValue,\n                               String tickLabel,\n                               double lowerBound,\n                               RectangleEdge edge) {\n    if (tickValue < lowerBound - SMALL_LOG_VALUE) {\n        return;\n    }\n\n    boolean topEdge = edge == RectangleEdge.TOP;\n    TextAnchor anchor;\n    TextAnchor rotationAnchor;\n    double angle = 0.0;\n\n    if (isVerticalTickLabels()) {\n        anchor = TextAnchor.CENTER_RIGHT;\n        rotationAnchor = TextAnchor.CENTER_RIGHT;\n        angle = topEdge ? Math.PI / 2.0 : -Math.PI / 2.0;\n    }\n    else {\n        anchor = topEdge\n                ? TextAnchor.BOTTOM_CENTER\n                : TextAnchor.TOP_CENTER;\n        rotationAnchor = anchor;\n    }\n\n    Tick tick = new NumberTick(new Double(tickValue), tickLabel,\n            anchor, rotationAnchor, angle);\n    ticks.add(tick);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3300,
+  "completion_tokens": 1843,
+  "total_tokens": 5143,
+  "prompt_tokens_details": {
+   "cached_tokens": 3297,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 580,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

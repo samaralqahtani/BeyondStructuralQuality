@@ -1,0 +1,29 @@
+{
+ "att": 3,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 2477,
+ "completion_tokens": 682,
+ "seconds": 61.06,
+ "timestamp_utc": "2026-11-17T19:09:43.456484+00:00",
+ "request_sha": "bfe689bdbf37265f",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 21.097552169831758,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 8.0,
+  "loc": 7.0,
+  "cc": 6,
+  "SR": 17.14,
+  "SQ_pre": 55.15127446024984,
+  "dsq_as_run": 42.58137184869405,
+  "dsq_per_system": 21.097552169831758
+ },
+ "gate": "FAIL",
+ "gate_reasons": [
+  "C1 signature changed ['EditBatchEvent'] -> ['EditSampleBatchEvent']"
+ ],
+ "stage_failed": "completeness",
+ "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C1 signature changed ['EditBatchEvent'] -> ['EditSampleBatchEvent']\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate void onEditBatchClicked(EditSampleBatchDialog.EditSampleBatchEvent event) {\n    ProjectId projectId = context.projectId().orElseThrow();\n    ExperimentId experimentId = context.experimentId().orElseThrow();\n\n    Experiment experiment = experimentInformationService.find(projectId.value(), experimentId)\n        .orElseThrow();\n\n    if (experiment.getExperimentalGroups().isEmpty()) {\n        return;\n    }\n    \n    ProjectOverview projectOverview = projectInformationService.findOverview(projectId)\n        .orElseThrow();\n        \n    BatchId batchId = event.batchPreview().batchId();\n    String batchLabel = event.batchPreview().batchLabel();\n    \n    EditSampleBatchDialog editSampleBatchDialog = createEditSampleBatchDialog(\n        projectId, experimentId, projectOverview, batchId, batchLabel);\n        \n    setupEditSampleBatchDialogListeners(editSampleBatchDialog, projectId, batchId, event.batchPreview().batchLabel());\n    editSampleBatchDialog.open();\n}\n\nprivate EditSampleBatchDialog createEditSampleBatchDialog(\n        ProjectId projectId, \n        ExperimentId experimentId, \n        ProjectOverview projectOverview, \n        BatchId batchId, \n        String batchLabel) {\n    \n    return new EditSampleBatchDialog(\n        asyncProjectService, \n        messageFactory, \n        batchId, \n        batchLabel,\n        experimentId.value(),\n        projectId.value(),\n        projectOverview.projectCode(),\n        sampleValidationService,\n        uploadConfiguration);\n}\n\nprivate void setupEditSampleBatchDialogListeners(EditSampleBatchDialog dialog, ProjectId projectId, BatchId batchId, String batchLabel) {\n    UI ui = UI.getCurrent();\n    \n    dialog.addConfirmListener(event -> handleEditConfirmation(event, ui, projectId, batchId, batchLabel));\n    dialog.addCancelListener(event -> showCancelConfirmationDialog(event.getSource()));\n    dialog.setEscAction(() -> showCancelConfirmationDialog(dialog));\n}\n\nprivate void handleEditConfirmation(EditSampleBatchDialog.EditSampleBatchEvent event, UI ui, ProjectId projectId, BatchId batchId, String batchLabel) {\n    event.getSource().close();\n    \n    var pendingToast = notificationFactory.pendingTaskToast(\n        \"task.in-progress\",\n        new Object[]{\"Update for batch %s\".formatted(batchLabel)},\n        getLocale());\n    ui.access(pendingToast::open);\n\n    CompletableFuture<Void> editTask = sampleRegistrationServiceV2.updateSamples(\n            new ArrayList<>(event.validatedSampleMetadata()),\n            projectId,\n            batchId,\n            batchLabel,\n            false,\n            new ExperimentReference(context.experimentId().orElseThrow().value()))\n        .orTimeout(5, TimeUnit.MINUTES);\n        \n    executeEditTask(editTask, ui, pendingToast, batchLabel);\n}\n\nprivate void executeEditTask(CompletableFuture<Void> editTask, UI ui, \n                           AlertDialog pendingToast, String batchName) {\n    editTask\n        .whenComplete((result, throwable) -> {\n            ui.access(() -> {\n                pendingToast.close();\n                if (throwable != null) {\n                    notificationFactory.toast(\"task.failed\",\n                            new Object[]{\"Update of batch '%s'\".formatted(batchName)}, \n                            getLocale())\n                        .open();\n                    log.error(\"Failed to update batch\", throwable);\n                } else {\n                    displayUpdateSuccess(batchName);\n                }\n            });\n        })\n        .thenRun(() -> ui.access(this::setBatchAndSampleInformation));\n}\n```"
+}

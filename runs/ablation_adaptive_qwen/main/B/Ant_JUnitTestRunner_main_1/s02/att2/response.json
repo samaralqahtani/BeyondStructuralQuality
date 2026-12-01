@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794597073-2zpNrqyhVStvUkyYTTvY",
+ "object": "chat.completion",
+ "created": 1794597073,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @param args the command line arguments.\n * @throws IOException on error.\n */\npublic static void main(String[] args) throws IOException {\n    if (args.length == 0) {\n        System.err.println(\"required argument TestClassName missing\");\n        System.exit(ERRORS);\n    }\n\n    MainArguments mainArgs = parseArguments(args);\n    \n    // Add/overlay system properties on the properties from the Ant project\n    Hashtable p = System.getProperties();\n    for (Enumeration e = p.keys(); e.hasMoreElements();) {\n        Object key = e.nextElement();\n        mainArgs.props.put(key, p.get(key));\n    }\n\n    int returnCode = SUCCESS;\n    if (multipleTests) {\n        returnCode = runMultipleTests(args[0], mainArgs);\n    } else {\n        returnCode = runSingleTest(args[0], mainArgs);\n    }\n\n    registerNonCrash();\n    System.exit(returnCode);\n}\n\nprivate static MainArguments parseArguments(String[] args) {\n    MainArguments mainArgs = new MainArguments();\n    \n    if (args[0].startsWith(Constants.TESTSFILE)) {\n        multipleTests = true;\n        args[0] = args[0].substring(Constants.TESTSFILE.length());\n    }\n\n    for (int i = 1; i < args.length; i++) {\n        if (args[i].startsWith(Constants.METHOD_NAMES)) {\n            parseMethodNames(args[i], mainArgs);\n        } else if (args[i].startsWith(Constants.HALT_ON_ERROR)) {\n            mainArgs.haltError = Project.toBoolean(args[i].substring(Constants.HALT_ON_ERROR.length()));\n        } else if (args[i].startsWith(Constants.HALT_ON_FAILURE)) {\n            mainArgs.haltFail = Project.toBoolean(args[i].substring(Constants.HALT_ON_FAILURE.length()));\n        } else if (args[i].startsWith(Constants.FILTERTRACE)) {\n            mainArgs.stackfilter = Project.toBoolean(args[i].substring(Constants.FILTERTRACE.length()));\n        } else if (args[i].startsWith(Constants.CRASHFILE)) {\n            crashFile = args[i].substring(Constants.CRASHFILE.length());\n            registerTestCase(Constants.BEFORE_FIRST_TEST);\n        } else if (args[i].startsWith(Constants.FORMATTER)) {\n            try {\n                createAndStoreFormatter(args[i].substring(Constants.FORMATTER.length()));\n            } catch (BuildException be) {\n                System.err.println(be.getMessage());\n                System.exit(ERRORS);\n            }\n        } else if (args[i].startsWith(Constants.PROPSFILE)) {\n            loadProperties(args[i], mainArgs.props);\n        } else if (args[i].startsWith(Constants.SHOWOUTPUT)) {\n            mainArgs.showOut = Project.toBoolean(args[i].substring(Constants.SHOWOUTPUT.length()));\n        } else if (args[i].startsWith(Constants.LOGTESTLISTENEREVENTS)) {\n            mainArgs.logTestListenerEvents = Project.toBoolean(\n                args[i].substring(Constants.LOGTESTLISTENEREVENTS.length()));\n        } else if (args[i].startsWith(Constants.OUTPUT_TO_FORMATTERS)) {\n            mainArgs.outputToFormat = Project.toBoolean(\n                args[i].substring(Constants.OUTPUT_TO_FORMATTERS.length()));\n        } else if (args[i].startsWith(Constants.LOG_FAILED_TESTS)) {\n            mainArgs.logFailedTests = Project.toBoolean(\n                args[i].substring(Constants.LOG_FAILED_TESTS.length()));\n        }\n    }\n    \n    return mainArgs;\n}\n\nprivate static void parseMethodNames(String arg, MainArguments mainArgs) {\n    try {\n        String methodsList = arg.substring(Constants.METHOD_NAMES.length());\n        mainArgs.methods = JUnitTest.parseTestMethodNamesList(methodsList);\n    } catch (IllegalArgumentException ex) {\n        System.err.println(\"Invalid specification of test method names: \" + arg);\n        System.exit(ERRORS);\n    }\n}\n\nprivate static void loadProperties(String arg, Properties props) {\n    try {\n        String filename = arg.substring(Constants.PROPSFILE.length());\n        FileInputStream in = new FileInputStream(filename);\n        props.load(in);\n        in.close();\n    } catch (IOException e) {\n        e.printStackTrace();\n    }\n}\n\nprivate static int runMultipleTests(String filename, MainArguments mainArgs) {\n    int returnCode = SUCCESS;\n    try {\n        BufferedReader reader = new BufferedReader(new java.io.FileReader(filename));\n        String line;\n        while ((line = reader.readLine()) != null) {\n            TestRunResult result = runTestFromLine(line, mainArgs);\n            if (result.errorOccurred || result.failureOccurred) {\n                if ((result.errorOccurred && mainArgs.haltError)\n                    || (result.failureOccurred && mainArgs.haltFail)) {\n                    registerNonCrash();\n                    System.exit(result.code);\n                } else {\n                    if (result.code > returnCode) {\n                        returnCode = result.code;\n                    }\n                    if (mainArgs.logFailedTests) {\n                        System.out.println(\"TEST \" + result.test.getName() + \" FAILED\");\n                    }\n                }\n            }\n        }\n    } catch (IOException e) {\n        e.printStackTrace();\n    }\n    return returnCode;\n}\n\nprivate static TestRunResult runTestFromLine(String line, MainArguments mainArgs) {\n    StringTokenizer st = new StringTokenizer(line, \",\");\n    String testListSpec = st.nextToken();\n    String testCaseName;\n    String[] testMethodNames;\n    \n    int colonIndex = testListSpec.indexOf(':');\n    if (colonIndex == -1) {\n        testCaseName = testListSpec;\n        testMethodNames = null;\n    } else {\n        testCaseName = testListSpec.substring(0, colonIndex);\n        testMethodNames = JUnitTest.parseTestMethodNamesList(\n                                    testListSpec\n                                    .substring(colonIndex + 1)\n                                    .replace('+', ','));\n    }\n    \n    JUnitTest t = new JUnitTest(testCaseName);\n    t.setTodir(new File(st.nextToken()));\n    t.setOutfile(st.nextToken());\n    t.setProperties(mainArgs.props);\n    \n    int code = launch(t, testMethodNames, mainArgs.haltError, mainArgs.stackfilter, \n                      mainArgs.haltFail, mainArgs.showOut, mainArgs.outputToFormat,\n                      mainArgs.logTestListenerEvents);\n    \n    TestRunResult result = new TestRunResult();\n    result.test = t;\n    result.code = code;\n    result.errorOccurred = (code == ERRORS);\n    result.failureOccurred = (code != SUCCESS);\n    return result;\n}\n\nprivate static int runSingleTest(String testName, MainArguments mainArgs) {\n    JUnitTest t = new JUnitTest(testName);\n    t.setProperties(mainArgs.props);\n    return launch(t, mainArgs.methods, mainArgs.haltError, mainArgs.stackfilter, \n                  mainArgs.haltFail, mainArgs.showOut, mainArgs.outputToFormat, \n                  mainArgs.logTestListenerEvents);\n}\n\n// Helper classes to reduce complexity\nprivate static class MainArguments {\n    String[] methods = null;\n    boolean haltError = false;\n    boolean haltFail = false;\n    boolean stackfilter = true;\n    Properties props = new Properties();\n    boolean showOut = false;\n    boolean outputToFormat = true;\n    boolean logFailedTests = true;\n    boolean logTestListenerEvents = false;\n}\n\nprivate static class TestRunResult {\n    JUnitTest test;\n    int code = 0;\n    boolean errorOccurred = false;\n    boolean failureOccurred = false;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2113,
+  "completion_tokens": 1499,
+  "total_tokens": 3612,
+  "cost": 0.00233829,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 2096,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00233829,
+   "upstream_inference_prompt_cost": 8.979e-05,
+   "upstream_inference_completions_cost": 0.0022485
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

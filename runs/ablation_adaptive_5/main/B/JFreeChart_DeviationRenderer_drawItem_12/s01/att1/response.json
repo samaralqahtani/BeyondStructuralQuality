@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EieqVs16bjtS7kg8JtZiN0nAdhRd9",
+ "object": "chat.completion",
+ "created": 1794312151,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    if (!getItemVisible(series, item)) {\n        return;\n    }\n\n    if (pass == 0) {\n        drawDeviationArea(g2, state, dataArea, plot, domainAxis, rangeAxis,\n                dataset, series, item);\n    }\n\n    if (isLinePass(pass)) {\n        drawSeriesLine(g2, state, dataArea, plot, domainAxis, rangeAxis,\n                dataset, series, item, pass);\n    }\n    else if (isItemPass(pass)) {\n        drawItemShape(g2, dataArea, info, plot, domainAxis, rangeAxis,\n                dataset, series, item, crosshairState, pass);\n    }\n}\n\nprivate void drawDeviationArea(Graphics2D g2,\n                               XYItemRendererState state,\n                               Rectangle2D dataArea,\n                               XYPlot plot,\n                               ValueAxis domainAxis,\n                               ValueAxis rangeAxis,\n                               XYDataset dataset,\n                               int series,\n                               int item) {\n\n    IntervalXYDataset intervalDataset = (IntervalXYDataset) dataset;\n    State deviationState = (State) state;\n\n    addDeviationCoordinates(deviationState, intervalDataset, dataArea, plot,\n            domainAxis, rangeAxis, series, item);\n\n    if (item == dataset.getItemCount(series) - 1) {\n        fillDeviationArea(g2, deviationState, series, item);\n        deviationState.lowerCoordinates.clear();\n        deviationState.upperCoordinates.clear();\n    }\n}\n\nprivate void addDeviationCoordinates(State state,\n                                     IntervalXYDataset dataset,\n                                     Rectangle2D dataArea,\n                                     XYPlot plot,\n                                     ValueAxis domainAxis,\n                                     ValueAxis rangeAxis,\n                                     int series,\n                                     int item) {\n\n    double x = dataset.getXValue(series, item);\n    double yLow = dataset.getStartYValue(series, item);\n    double yHigh = dataset.getEndYValue(series, item);\n\n    RectangleEdge domainEdge = plot.getDomainAxisEdge();\n    RectangleEdge rangeEdge = plot.getRangeAxisEdge();\n\n    double translatedX = domainAxis.valueToJava2D(x, dataArea, domainEdge);\n    double translatedLow = rangeAxis.valueToJava2D(\n            yLow, dataArea, rangeEdge);\n    double translatedHigh = rangeAxis.valueToJava2D(\n            yHigh, dataArea, rangeEdge);\n\n    if (plot.getOrientation() == PlotOrientation.HORIZONTAL) {\n        state.lowerCoordinates.add(\n                new double[] {translatedLow, translatedX});\n        state.upperCoordinates.add(\n                new double[] {translatedHigh, translatedX});\n    }\n    else {\n        state.lowerCoordinates.add(\n                new double[] {translatedX, translatedLow});\n        state.upperCoordinates.add(\n                new double[] {translatedX, translatedHigh});\n    }\n}\n\nprivate void fillDeviationArea(Graphics2D g2,\n                               State state,\n                               int series,\n                               int item) {\n\n    GeneralPath area = createDeviationPath(\n            state.lowerCoordinates, state.upperCoordinates);\n    Composite originalComposite = g2.getComposite();\n\n    try {\n        g2.setComposite(AlphaComposite.getInstance(\n                AlphaComposite.SRC_OVER, this.alpha));\n        g2.setPaint(getItemFillPaint(series, item));\n        g2.fill(area);\n    }\n    finally {\n        g2.setComposite(originalComposite);\n    }\n}\n\nprivate GeneralPath createDeviationPath(List lowerCoordinates,\n                                        List upperCoordinates) {\n\n    GeneralPath area = new GeneralPath();\n    double[] coordinates = (double[]) lowerCoordinates.get(0);\n    area.moveTo((float) coordinates[0], (float) coordinates[1]);\n\n    int i;\n    for (i = 1; i < lowerCoordinates.size(); i++) {\n        coordinates = (double[]) lowerCoordinates.get(i);\n        area.lineTo((float) coordinates[0], (float) coordinates[1]);\n    }\n\n    for (i = upperCoordinates.size() - 1; i >= 0; i--) {\n        coordinates = (double[]) upperCoordinates.get(i);\n        area.lineTo((float) coordinates[0], (float) coordinates[1]);\n    }\n\n    area.closePath();\n    return area;\n}\n\nprivate void drawSeriesLine(Graphics2D g2,\n                            XYItemRendererState state,\n                            Rectangle2D dataArea,\n                            XYPlot plot,\n                            ValueAxis domainAxis,\n                            ValueAxis rangeAxis,\n                            XYDataset dataset,\n                            int series,\n                            int item,\n                            int pass) {\n\n    if (item == 0) {\n        State deviationState = (State) state;\n        deviationState.seriesPath.reset();\n        deviationState.setLastPointGood(false);\n    }\n\n    if (getItemLineVisible(series, item)) {\n        drawPrimaryLineAsPath(state, g2, plot, dataset, pass, series, item,\n                domainAxis, rangeAxis, dataArea);\n    }\n}\n\nprivate void drawItemShape(Graphics2D g2,\n                           Rectangle2D dataArea,\n                           PlotRenderingInfo info,\n                           XYPlot plot,\n                           ValueAxis domainAxis,\n                           ValueAxis rangeAxis,\n                           XYDataset dataset,\n                           int series,\n                           int item,\n                           CrosshairState crosshairState,\n                           int pass) {\n\n    EntityCollection entities = null;\n    if (info != null) {\n        entities = info.getOwner().getEntityCollection();\n    }\n\n    drawSecondaryPass(g2, plot, dataset, pass, series, item, domainAxis,\n            dataArea, rangeAxis, crosshairState, entities);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2801,
+  "completion_tokens": 1465,
+  "total_tokens": 4266,
+  "prompt_tokens_details": {
+   "cached_tokens": 2798,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 269,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh3kFhz2Y1glTF6snymJQ3Lslz7H0",
+ "object": "chat.completion",
+ "created": 1793931207,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate Term runID3(ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values) {\n    Map<Term, ListTerm> partitions = partition(examples, labelIdx, values.get(labelIdx));\n    Term mostCommon = findMostCommonLabel(partitions);\n    Set<Term> leftovers = findLeftovers(partitions);\n\n    if (isLeafNode(attributes, examples, partitions)) {\n        return createLeafNode(leftovers, mostCommon);\n    }\n\n    int bestAttribute = selectBestAttribute(examples, attributes, labelIdx, values);\n    return buildDecisionTree(examples, labelIdx, attributes, attNames, values, leftovers, mostCommon, bestAttribute);\n}\n\nprivate Term findMostCommonLabel(Map<Term, ListTerm> partitions) {\n    return partitions.entrySet().stream()\n            .max((entry1, entry2) -> Integer.compare(entry1.getValue().size(), entry2.getValue().size()))\n            .map(Map.Entry::getKey)\n            .orElse(null);\n}\n\nprivate Set<Term> findLeftovers(Map<Term, ListTerm> partitions) {\n    Set<Term> leftovers = new LinkedHashSet<>();\n    partitions.forEach((key, value) -> {\n        if (!value.isEmpty()) {\n            leftovers.add(key);\n        }\n    });\n    return leftovers;\n}\n\nprivate boolean isLeafNode(List<Integer> attributes, ListTerm examples, Map<Term, ListTerm> partitions) {\n    int maxPartitionSize = partitions.values().stream().mapToInt(ListTerm::size).max().orElse(0);\n    return attributes.isEmpty() || maxPartitionSize == examples.size();\n}\n\nprivate Term createLeafNode(Set<Term> leftovers, Term mostCommon) {\n    if (includeAllLeafes && leftovers.size() > 1) {\n        return Term.set(leftovers);\n    }\n    return mostCommon;\n}\n\nprivate int selectBestAttribute(ListTerm examples, List<Integer> attributes, int labelIdx, List<List<Term>> values) {\n    return attributes.stream()\n            .max((attIdx1, attIdx2) -> Double.compare(\n                    information_gain(examples, attIdx1, labelIdx, values.get(attIdx1)),\n                    information_gain(examples, attIdx2, labelIdx, values.get(attIdx2))\n            ))\n            .orElse(-1);\n}\n\nprivate Term buildDecisionTree(ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values,\n                               Set<Term> leftovers, Term mostCommon, int bestAttribute) {\n    List<TupleTerm> children = new ArrayList<>();\n    Map<Term, ListTerm> attPartitions = partition(examples, bestAttribute, values.get(bestAttribute));\n\n    for (Term value : values.get(bestAttribute)) {\n        Term condition = Term.tuple(Term.sym(\"=\"), attNames.get(bestAttribute), value);\n        ListTerm partition = attPartitions.getOrDefault(value, Term.list());\n\n        Term childNode = partition.isEmpty()\n                ? createLeafNode(leftovers, mostCommon)\n                : runID3(partition, labelIdx, filterAttributes(attributes, bestAttribute), attNames, values);\n\n        children.add(Term.tuple(condition, childNode));\n    }\n    return Term.list(children);\n}\n\nprivate List<Integer> filterAttributes(List<Integer> attributes, int excludeAttribute) {\n    return attributes.stream()\n            .filter(attribute -> attribute != excludeAttribute)\n            .toList();\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1748,
+  "completion_tokens": 722,
+  "total_tokens": 2470,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

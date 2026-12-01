@@ -1,0 +1,28 @@
+{
+ "att": 1,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 3013,
+ "completion_tokens": 894,
+ "seconds": 7.07,
+ "timestamp_utc": "2026-11-03T11:20:59.424069+00:00",
+ "request_sha": "772212c75ca040c9",
+ "metric": "as_run",
+ "prompt_text": "corrected",
+ "dsq": 29.02929399367754,
+ "metrics": {
+  "wmc": 7.0,
+  "cbo": 5.0,
+  "loc": 15.0,
+  "cc": 37,
+  "SR": 17.3,
+  "SQ_pre": 61.10769230769232,
+  "dsq_as_run": 29.02929399367754,
+  "dsq_per_system": 5.19276018099545
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nZip.java:1339: error: enhanced for loops are not supported in -source 1.4\n            for (Resource resource : initialResources[i]) {\n                                   ^\n  (use -source 5 or higher to enable for-each loops)\nPlease fix these problems.\nPrevious attempt:\n```java\nprotected ArchiveState getResourcesToAdd(FileSet[] filesets, File zipFile, boolean needsUpdate) throws BuildException {\n    Resource[][] initialResources = grabResources(filesets);\n\n    if (isEmpty(initialResources)) {\n        return handleEmptyResources(zipFile, needsUpdate, initialResources);\n    }\n\n    if (!zipFile.exists() || (needsUpdate && !doUpdate)) {\n        return new ArchiveState(true, initialResources);\n    }\n\n    validateResources(filesets, zipFile, initialResources);\n\n    Resource[][] newerResources = getNewerResources(filesets, initialResources, needsUpdate);\n\n    if (needsUpdate && !doUpdate) {\n        return new ArchiveState(true, initialResources);\n    }\n\n    return new ArchiveState(needsUpdate, newerResources);\n}\n\nprivate ArchiveState handleEmptyResources(File zipFile, boolean needsUpdate, Resource[][] initialResources) throws BuildException {\n    if (Boolean.FALSE.equals(haveNonFileSetResourcesToAdd.get())) {\n        if (needsUpdate && doUpdate) {\n            return new ArchiveState(true, initialResources);\n        }\n\n        switch (emptyBehavior) {\n            case \"skip\":\n                logEmptyBehavior(zipFile, Project.MSG_VERBOSE, \"not updated because no new files were included.\");\n                break;\n            case \"fail\":\n                throw new BuildException(\"Cannot create \" + archiveType + \" archive \" + zipFile + \": no files were included.\", getLocation());\n            default:\n                if (!zipFile.exists()) {\n                    needsUpdate = true;\n                }\n        }\n    }\n    return new ArchiveState(needsUpdate, initialResources);\n}\n\nprivate void logEmptyBehavior(File zipFile, int logLevel, String message) {\n    if (doUpdate) {\n        logWhenWriting(archiveType + \" archive \" + zipFile + \" \" + message, logLevel);\n    } else {\n        logWhenWriting(\"Warning: skipping \" + archiveType + \" archive \" + zipFile + \" because no files were included.\", Project.MSG_WARN);\n    }\n}\n\nprivate void validateResources(FileSet[] filesets, File zipFile, Resource[][] initialResources) throws BuildException {\n    for (int i = 0; i < filesets.length; i++) {\n        if (!(fileset instanceof ZipFileSet) || ((ZipFileSet) fileset).getSrc(getProject()) == null) {\n            File base = filesets[i].getDir(getProject());\n            for (Resource resource : initialResources[i]) {\n                File resourceAsFile = FILE_UTILS.resolveFile(base, resource.getName());\n                if (resourceAsFile.equals(zipFile)) {\n                    throw new BuildException(\"A zip file cannot include itself\", getLocation());\n                }\n            }\n        }\n    }\n}\n\nprivate Resource[][] getNewerResources(FileSet[] filesets, Resource[][] initialResources, boolean needsUpdate) {\n    Resource[][] newerResources = new Resource[filesets.length][];\n\n    for (int i = 0; i < filesets.length; i++) {\n        if (initialResources[i].length == 0) {\n            newerResources[i] = new Resource[] {};\n            continue;\n        }\n\n        FileNameMapper mapper = getFileNameMapper(filesets[i]);\n        newerResources[i] = selectOutOfDateResources(initialResources[i], mapper);\n        needsUpdate = needsUpdate || (newerResources[i].length > 0);\n\n        if (needsUpdate && !doUpdate) {\n            break;\n        }\n    }\n    return newerResources;\n}\n\nprivate FileNameMapper getFileNameMapper(FileSet fileset) {\n    if (fileset instanceof ZipFileSet) {\n        ZipFileSet zfs = (ZipFileSet) fileset;\n        String fullPath = zfs.getFullpath(getProject());\n        String prefix = zfs.getPrefix(getProject());\n\n        if (fullPath != null && !fullPath.isEmpty()) {\n            MergingMapper fm = new MergingMapper();\n            fm.setTo(fullPath);\n            return fm;\n        } else if (prefix != null && !prefix.isEmpty()) {\n            GlobPatternMapper gm = new GlobPatternMapper();\n            gm.setFrom(\"*\");\n            if (!prefix.endsWith(\"/\") && !prefix.endsWith(\"\\\\\")) {\n                prefix += \"/\";\n            }\n            gm.setTo(prefix + \"*\");\n            return gm;\n        }\n    }\n    return new IdentityMapper();\n}\n```"
+}

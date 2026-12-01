@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EhxRqrelSH2zV2h3jtS4SkknGHxac",
+ "object": "chat.completion",
+ "created": 1794145330,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void execute() throws BuildException {\n    Vector savedTransactions = (Vector) transactions.clone();\n    String savedSqlCommand = sqlCommand;\n\n    try {\n        sqlCommand = sqlCommand.trim();\n        validateConfiguration();\n        addResourceTransactions();\n        addCommandTransaction();\n\n        Connection connection = getConnection();\n        if (connection == null) {\n            return;\n        }\n\n        try {\n            executeTransactions(connection);\n        } catch (IOException e) {\n            handleExecutionError(e);\n        } catch (SQLException e) {\n            handleExecutionError(e);\n        } finally {\n            closeDatabaseResources(connection);\n        }\n\n        log(goodSql + \" of \" + totalSql\n                + \" SQL statements executed successfully\");\n    } finally {\n        transactions = savedTransactions;\n        sqlCommand = savedSqlCommand;\n    }\n}\n\nprivate void validateConfiguration() {\n    boolean hasSource = srcFile != null;\n    boolean hasSql = sqlCommand.length() > 0;\n    boolean hasResources = resources != null;\n    boolean hasTransactions = transactions.size() > 0;\n\n    if (!hasSource && !hasSql && !hasResources && !hasTransactions) {\n        throw new BuildException(\"Source file or resource collection, \"\n                + \"transactions or sql statement must be set!\", getLocation());\n    }\n\n    if (hasSource && !srcFile.isFile()) {\n        throw new BuildException(\"Source file \" + srcFile\n                + \" is not a file!\", getLocation());\n    }\n}\n\nprivate void addResourceTransactions() {\n    if (resources == null) {\n        return;\n    }\n\n    Iterator iterator = resources.iterator();\n    while (iterator.hasNext()) {\n        Transaction transaction = createTransaction();\n        transaction.setSrcResource((Resource) iterator.next());\n    }\n}\n\nprivate void addCommandTransaction() {\n    Transaction transaction = createTransaction();\n    transaction.setSrc(srcFile);\n    transaction.addText(sqlCommand);\n}\n\nprivate void executeTransactions(Connection connection)\n        throws IOException, SQLException {\n    PrintStream out = KeepAliveOutputStream.wrapSystemOut();\n\n    try {\n        if (output != null) {\n            out = createOutputPrintStream();\n        }\n\n        for (Enumeration entries = transactions.elements();\n                entries.hasMoreElements();) {\n            Transaction transaction = (Transaction) entries.nextElement();\n            transaction.runTransaction(out);\n            commitIfRequired(connection);\n        }\n    } finally {\n        FileUtils.close(out);\n    }\n}\n\nprivate PrintStream createOutputPrintStream() throws IOException {\n    log(\"Opening PrintStream to output Resource \" + output,\n            Project.MSG_VERBOSE);\n\n    OutputStream stream = getOutputStream();\n    return new PrintStream(new BufferedOutputStream(stream));\n}\n\nprivate OutputStream getOutputStream() throws IOException {\n    FileProvider fileProvider =\n            (FileProvider) output.as(FileProvider.class);\n\n    if (fileProvider != null) {\n        return new FileOutputStream(fileProvider.getFile(), append);\n    }\n\n    if (append) {\n        Appendable appendable = (Appendable) output.as(Appendable.class);\n        if (appendable != null) {\n            return appendable.getAppendOutputStream();\n        }\n    }\n\n    OutputStream stream = output.getOutputStream();\n    if (append) {\n        log(\"Ignoring append=true for non-appendable resource \" + output,\n                Project.MSG_WARN);\n    }\n    return stream;\n}\n\nprivate void commitIfRequired(Connection connection) throws SQLException {\n    if (!isAutocommit()) {\n        log(\"Committing transaction\", Project.MSG_VERBOSE);\n        connection.commit();\n    }\n}\n\nprivate void handleExecutionError(Exception exception)\n        throws BuildException {\n    closeQuietly();\n    setErrorProperty();\n\n    if (\"abort\".equals(onError)) {\n        throw new BuildException(exception, getLocation());\n    }\n}\n\nprivate void closeDatabaseResources(Connection connection) {\n    closeStatement();\n    closeConnection(connection);\n}\n\nprivate void closeStatement() {\n    if (statement == null) {\n        return;\n    }\n\n    try {\n        statement.close();\n    } catch (SQLException ignored) {\n        // Ignore cleanup failures.\n    }\n}\n\nprivate void closeConnection(Connection connection) {\n    if (connection == null) {\n        return;\n    }\n\n    try {\n        connection.close();\n    } catch (SQLException ignored) {\n        // Ignore cleanup failures.\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2288,
+  "completion_tokens": 1389,
+  "total_tokens": 3677,
+  "prompt_tokens_details": {
+   "cached_tokens": 2285,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 512,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

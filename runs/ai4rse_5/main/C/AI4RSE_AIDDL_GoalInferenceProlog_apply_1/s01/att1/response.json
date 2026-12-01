@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9Mw5jWdNjNNu6j3vEHcjTZk0qYN",
+ "object": "chat.completion",
+ "created": 1794429482,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Term apply(Term args) {\n\tSetTerm goals = args.get(PlanningTerm.Goal).asSet();\n\tSetTerm queries = args.get(Term.sym(\"query\")).asSet();\n\tTerm knowledgeBase = args.get(Term.sym(\"kb\"));\n\n\tboolean satisfiable = true;\n\n\tfor (Term query : queries) {\n\t\tlogQuery(query);\n\n\t\tInferenceResult inferenceResult;\n\t\ttry {\n\t\t\tinferenceResult = inferGoal(query, knowledgeBase);\n\t\t} finally {\n\t\t\tendQueryLogging();\n\t\t}\n\n\t\tif (!inferenceResult.isSuccessful()) {\n\t\t\tsatisfiable = false;\n\t\t\tif (inferenceResult.shouldAbort()) {\n\t\t\t\tbreak;\n\t\t\t}\n\t\t} else {\n\t\t\tTerm originalGoal = query.get(0);\n\t\t\tTerm inferredGoal = inferenceResult.getGoal();\n\t\t\tgoals = (SetTerm) goals.remove(originalGoal).add(inferredGoal);\n\t\t}\n\n\t\tlogUsableGoal(inferenceResult.getGoal());\n\t}\n\n\tlogNewGoals(goals);\n\treturn createResult(satisfiable, goals);\n}\n\nprivate InferenceResult inferGoal(Term query, Term knowledgeBase) {\n\tTerm goal = query.get(0);\n\tTerm signature = query.get(1);\n\tboolean keyValueGoal = goal instanceof KeyValueTerm;\n\n\tTupleTerm goalTuple = getTuple(goal, keyValueGoal);\n\tTupleTerm signatureTuple = getTuple(signature, keyValueGoal);\n\tList<Term> inferredTuple = inferTuple(goalTuple, signatureTuple, knowledgeBase);\n\n\tif (inferredTuple == null) {\n\t\tlogUnreachableGoal(goal);\n\t\treturn InferenceResult.failure(false);\n\t}\n\n\tif (!keyValueGoal) {\n\t\treturn InferenceResult.success(Term.tuple(inferredTuple));\n\t}\n\n\tTerm inferredValue = infer(goal.getValue(), signature.getValue(), knowledgeBase);\n\tif (inferredValue == null) {\n\t\tlogUnreachableGoal(goal);\n\t\treturn InferenceResult.failure(true);\n\t}\n\n\treturn InferenceResult.success(\n\t\t\tTerm.keyVal(Term.tuple(inferredTuple), inferredValue));\n}\n\nprivate TupleTerm getTuple(Term term, boolean keyValueTerm) {\n\treturn keyValueTerm ? term.getKey().asTuple() : term.asTuple();\n}\n\nprivate List<Term> inferTuple(\n\t\tTupleTerm goal,\n\t\tTupleTerm signature,\n\t\tTerm knowledgeBase) {\n\tList<Term> result = new ArrayList<>();\n\n\tfor (int i = 0; i < goal.size(); i++) {\n\t\tTerm inferredTerm = infer(goal.get(i), signature.get(i), knowledgeBase);\n\t\tif (inferredTerm == null) {\n\t\t\treturn null;\n\t\t}\n\t\tresult.add(inferredTerm);\n\t}\n\n\treturn result;\n}\n\nprivate void logQuery(Term query) {\n\tif (verbose >= 1) {\n\t\tLogger.msg(name, \"Query: \" + query);\n\t\tLogger.incDepth();\n\t}\n}\n\nprivate void endQueryLogging() {\n\tif (verbose >= 1) {\n\t\tLogger.decDepth();\n\t}\n}\n\nprivate void logUnreachableGoal(Term goal) {\n\tif (verbose >= 1) {\n\t\tLogger.msg(name, \"Goal unreachable: \" + goal);\n\t}\n}\n\nprivate void logUsableGoal(Term goal) {\n\tif (verbose >= 1) {\n\t\tLogger.msg(name, \"Usable goal: \" + goal);\n\t}\n}\n\nprivate void logNewGoals(SetTerm goals) {\n\tif (verbose >= 1) {\n\t\tLogger.msg(name, \"New set of goals: \" + goals);\n\t}\n}\n\nprivate Term createResult(boolean satisfiable, SetTerm goals) {\n\tLockableList result = new LockableList();\n\tresult.add(Term.keyVal(LogicTerm.SAT, Term.bool(satisfiable)));\n\tresult.add(Term.keyVal(PlanningTerm.Goal, goals));\n\treturn Term.list(result);\n}\n\nprivate static final class InferenceResult {\n\tprivate final Term goal;\n\tprivate final boolean abort;\n\n\tprivate InferenceResult(Term goal, boolean abort) {\n\t\tthis.goal = goal;\n\t\tthis.abort = abort;\n\t}\n\n\tprivate static InferenceResult success(Term goal) {\n\t\treturn new InferenceResult(goal, false);\n\t}\n\n\tprivate static InferenceResult failure(boolean abort) {\n\t\treturn new InferenceResult(null, abort);\n\t}\n\n\tprivate Term getGoal() {\n\t\treturn goal;\n\t}\n\n\tprivate boolean isSuccessful() {\n\t\treturn goal != null;\n\t}\n\n\tprivate boolean shouldAbort() {\n\t\treturn abort;\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 982,
+  "completion_tokens": 1950,
+  "total_tokens": 2932,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1024,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

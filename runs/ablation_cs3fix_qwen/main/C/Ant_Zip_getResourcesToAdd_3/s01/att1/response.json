@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795147223-iQUqMsUXGoBoHJ5rqn7j",
+ "object": "chat.completion",
+ "created": 1795147223,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected ArchiveState getResourcesToAdd(FileSet[] filesets,\n                                             File zipFile,\n                                             boolean needsUpdate)\n        throws BuildException\n{\n    Resource[][] initialResources = grabResources(filesets);\n    \n    if (isEmpty(initialResources)) {\n        return handleEmptyResources(filesets, zipFile, needsUpdate, initialResources);\n    }\n\n    // initialResources is not empty\n    if (!zipFile.exists() || (needsUpdate && !doUpdate)) {\n        return new ArchiveState(true, initialResources);\n    }\n\n    if (hasSelfInclusion(filesets, zipFile, initialResources)) {\n        throw new BuildException(\"A zip file cannot include itself\", getLocation());\n    }\n\n    return processResourceUpdates(filesets, zipFile, needsUpdate, initialResources);\n}\n\nprivate ArchiveState handleEmptyResources(FileSet[] filesets, File zipFile, \n                                         boolean needsUpdate, Resource[][] initialResources) {\n    if (Boolean.FALSE.equals(haveNonFileSetResourcesToAdd.get())) {\n        if (needsUpdate && doUpdate) {\n            return new ArchiveState(true, initialResources);\n        }\n\n        if (emptyBehavior.equals(\"skip\")) {\n            logEmptyArchiveSkip(zipFile);\n        } else if (emptyBehavior.equals(\"fail\")) {\n            throw new BuildException(\"Cannot create \" + archiveType\n                                     + \" archive \" + zipFile\n                                     + \": no files were included.\",\n                                     getLocation());\n        } else {\n            // Create.\n            if (!zipFile.exists())  {\n                needsUpdate = true;\n            }\n        }\n    }\n\n    return new ArchiveState(needsUpdate, initialResources);\n}\n\nprivate void logEmptyArchiveSkip(File zipFile) {\n    if (doUpdate) {\n        logWhenWriting(archiveType + \" archive \" + zipFile\n                       + \" not updated because no new files were\"\n                       + \" included.\", Project.MSG_VERBOSE);\n    } else {\n        logWhenWriting(\"Warning: skipping \" + archiveType\n                       + \" archive \" + zipFile\n                       + \" because no files were included.\",\n                       Project.MSG_WARN);\n    }\n}\n\nprivate boolean hasSelfInclusion(FileSet[] filesets, File zipFile, \n                                Resource[][] initialResources) {\n    for (int i = 0; i < filesets.length; i++) {\n        if (!(fileset instanceof ZipFileSet)\n            || ((ZipFileSet) fileset).getSrc(getProject()) == null) {\n            File base = filesets[i].getDir(getProject());\n\n            for (int j = 0; j < initialResources[i].length; j++) {\n                File resourceAsFile =\n                    FILE_UTILS.resolveFile(base,\n                                          initialResources[i][j].getName());\n                if (resourceAsFile.equals(zipFile)) {\n                    return true;\n                }\n            }\n        }\n    }\n    return false;\n}\n\nprivate ArchiveState processResourceUpdates(FileSet[] filesets, File zipFile, \n                                           boolean needsUpdate, Resource[][] initialResources) {\n    Resource[][] newerResources = new Resource[filesets.length][];\n\n    for (int i = 0; i < filesets.length; i++) {\n        if (initialResources[i].length == 0) {\n            newerResources[i] = new Resource[] {};\n            continue;\n        }\n\n        FileNameMapper mapper = createMapperForFileSet(filesets[i]);\n        newerResources[i] = selectOutOfDateResources(initialResources[i], mapper);\n        needsUpdate = needsUpdate || (newerResources[i].length > 0);\n\n        if (needsUpdate && !doUpdate) {\n            // we will return initialResources anyway, no reason to scan further.\n            return new ArchiveState(true, initialResources);\n        }\n    }\n\n    return new ArchiveState(needsUpdate, newerResources);\n}\n\nprivate FileNameMapper createMapperForFileSet(FileSet fileset) {\n    FileNameMapper myMapper = new IdentityMapper();\n    \n    if (fileset instanceof ZipFileSet) {\n        ZipFileSet zfs = (ZipFileSet) fileset;\n        if (isNonEmpty(zfs.getFullpath(getProject()))) {\n            // in this case all files from origin map to\n            // the fullPath attribute of the zipfileset at\n            // destination\n            MergingMapper fm = new MergingMapper();\n            fm.setTo(zfs.getFullpath(getProject()));\n            myMapper = fm;\n        } else if (isNonEmpty(zfs.getPrefix(getProject()))) {\n            GlobPatternMapper gm = new GlobPatternMapper();\n            gm.setFrom(\"*\");\n            String prefix = zfs.getPrefix(getProject());\n            if (!prefix.endsWith(\"/\") && !prefix.endsWith(\"\\\\\")) {\n                prefix += \"/\";\n            }\n            gm.setTo(prefix + \"*\");\n            myMapper = gm;\n        }\n    }\n    \n    return myMapper;\n}\n\nprivate boolean isNonEmpty(String value) {\n    return value != null && !value.equals(\"\");\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2967,
+  "completion_tokens": 998,
+  "total_tokens": 3965,
+  "cost": 0.00253545,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00253545,
+   "upstream_inference_prompt_cost": 0.00103845,
+   "upstream_inference_completions_cost": 0.001497
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

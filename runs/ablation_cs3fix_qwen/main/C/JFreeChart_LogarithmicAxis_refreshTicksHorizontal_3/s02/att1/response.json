@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795161849-AVvAwZ3XtMyDc2QbnGJN",
+ "object": "chat.completion",
+ "created": 1795161849,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected List refreshTicksHorizontal(Graphics2D g2,\n                                      Rectangle2D dataArea,\n                                      RectangleEdge edge)\n{\n    List ticks = new java.util.ArrayList();\n    Range range = getRange();\n    \n    // Get bounds\n    double lowerBoundVal = getLowerBoundValue(range);\n    double upperBoundVal = range.getUpperBound();\n    \n    // Calculate tick ranges\n    int iBegCount = (int) Math.rint(switchedLog10(lowerBoundVal));\n    int iEndCount = (int) Math.rint(switchedLog10(upperBoundVal));\n    \n    if (shouldAdjustBeginCount(iBegCount, iEndCount, lowerBoundVal)) {\n        --iBegCount;\n    }\n    \n    return generateTicks(iBegCount, iEndCount, lowerBoundVal, upperBoundVal, edge);\n}\n\nprivate double getLowerBoundValue(Range range) {\n    double lowerBoundVal = range.getLowerBound();\n    if (this.smallLogFlag && lowerBoundVal < SMALL_LOG_VALUE) {\n        lowerBoundVal = SMALL_LOG_VALUE;\n    }\n    return lowerBoundVal;\n}\n\nprivate boolean shouldAdjustBeginCount(int iBegCount, int iEndCount, double lowerBoundVal) {\n    return iBegCount == iEndCount && iBegCount > 0 \n           && Math.pow(10, iBegCount) > lowerBoundVal;\n}\n\nprivate List generateTicks(int iBegCount, int iEndCount, \n                          double lowerBoundVal, double upperBoundVal, \n                          RectangleEdge edge) {\n    List ticks = new java.util.ArrayList();\n    boolean zeroTickFlag = false;\n    \n    for (int i = iBegCount; i <= iEndCount; i++) {\n        for (int j = 0; j < 10; ++j) {\n            TickData tickData = createTickData(i, j, zeroTickFlag, lowerBoundVal, upperBoundVal);\n            \n            if (tickData.currentTickValue > upperBoundVal) {\n                return ticks;\n            }\n            \n            if (tickData.currentTickValue >= lowerBoundVal - SMALL_LOG_VALUE) {\n                addTickToList(ticks, tickData, edge);\n            }\n            \n            zeroTickFlag = tickData.zeroTickFlag;\n        }\n    }\n    return ticks;\n}\n\nprivate TickData createTickData(int i, int j, boolean zeroTickFlag, \n                               double lowerBoundVal, double upperBoundVal) {\n    TickData data = new TickData();\n    \n    if (this.smallLogFlag) {\n        createSmallLogTick(data, i, j, upperBoundVal);\n    } else {\n        createRegularTick(data, i, j, zeroTickFlag, lowerBoundVal, upperBoundVal);\n    }\n    \n    return data;\n}\n\nprivate void createSmallLogTick(TickData data, int i, int j, double upperBoundVal) {\n    data.currentTickValue = Math.pow(10, i) + (Math.pow(10, i) * j);\n    \n    if (shouldShowDetailedLabels(i, j, data.currentTickValue, upperBoundVal)) {\n        this.numberFormatterObj.setMaximumFractionDigits(-i);\n        data.tickLabel = makeTickLabel(data.currentTickValue, true);\n    } else {\n        data.tickLabel = \"\";\n    }\n}\n\nprivate boolean shouldShowDetailedLabels(int i, int j, double currentTickValue, double upperBoundVal) {\n    return this.expTickLabelsFlag \n           || (i < 0 && currentTickValue > 0.0 && currentTickValue < 1.0) \n           ? (j == 0 || (i > -4 && j < 2) || currentTickValue >= upperBoundVal)\n           : (j < 1 || (i < 1 && j < 5) || (j < 4 - i) || currentTickValue >= upperBoundVal);\n}\n\nprivate void createRegularTick(TickData data, int i, int j, boolean zeroTickFlag,\n                              double lowerBoundVal, double upperBoundVal) {\n    if (zeroTickFlag) {\n        // Adjust for zero tick\n        data.adjustedJ = j - 1;\n        data.currentTickValue = calculateCurrentValue(i, data.adjustedJ);\n        data.zeroTickFlag = false;\n    } else {\n        data.currentTickValue = calculateCurrentValue(i, j);\n        \n        if (Math.abs(data.currentTickValue - 1.0) < 0.0001\n            && lowerBoundVal <= 0.0 && upperBoundVal >= 0.0) {\n            data.currentTickValue = 0.0;\n            data.zeroTickFlag = true;\n        } else {\n            data.zeroTickFlag = false;\n        }\n    }\n    \n    data.tickLabel = shouldShowLabel(j, i, data.currentTickValue, upperBoundVal) \n                     ? makeTickLabel(data.currentTickValue) : \"\";\n}\n\nprivate double calculateCurrentValue(int i, int j) {\n    return (i >= 0)\n        ? Math.pow(10, i) + (Math.pow(10, i) * j)\n        : -(Math.pow(10, -i) - (Math.pow(10, -i - 1) * j));\n}\n\nprivate boolean shouldShowLabel(int j, int i, double currentTickValue, double upperBoundVal) {\n    return (this.expTickLabelsFlag && j < 2)\n           || j < 1\n           || (i < 1 && j < 5) \n           || (j < 4 - i)\n           || currentTickValue >= upperBoundVal;\n}\n\nprivate void addTickToList(List ticks, TickData data, RectangleEdge edge) {\n    TextProperties textProps = getTextProperties(edge);\n    \n    Tick tick = new NumberTick(new Double(data.currentTickValue),\n            data.tickLabel, textProps.anchor, textProps.rotationAnchor, textProps.angle);\n    ticks.add(tick);\n}\n\nprivate TextProperties getTextProperties(RectangleEdge edge) {\n    TextProperties props = new TextProperties();\n    \n    if (isVerticalTickLabels()) {\n        props.anchor = TextAnchor.CENTER_RIGHT;\n        props.rotationAnchor = TextAnchor.CENTER_RIGHT;\n        props.angle = (edge == RectangleEdge.TOP) ? Math.PI / 2.0 : -Math.PI / 2.0;\n    } else {\n        if (edge == RectangleEdge.TOP) {\n            props.anchor = TextAnchor.BOTTOM_CENTER;\n            props.rotationAnchor = TextAnchor.BOTTOM_CENTER;\n        } else {\n            props.anchor = TextAnchor.TOP_CENTER;\n            props.rotationAnchor = TextAnchor.TOP_CENTER;\n        }\n        props.angle = 0.0;\n    }\n    \n    return props;\n}\n\n// Helper classes to hold data\nprivate static class TickData {\n    double currentTickValue;\n    String tickLabel = \"\";\n    boolean zeroTickFlag = false;\n    int adjustedJ;\n}\n\nprivate static class TextProperties {\n    TextAnchor anchor;\n    TextAnchor rotationAnchor;\n    double angle;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3335,
+  "completion_tokens": 1471,
+  "total_tokens": 4806,
+  "cost": 0.00337375,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00337375,
+   "upstream_inference_prompt_cost": 0.00116725,
+   "upstream_inference_completions_cost": 0.0022065
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

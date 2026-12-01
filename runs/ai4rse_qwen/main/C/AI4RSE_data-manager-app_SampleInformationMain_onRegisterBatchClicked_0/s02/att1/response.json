@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794956448-PW6MnXJ9PZHifQbNQ96T",
+ "object": "chat.completion",
+ "created": 1794956448,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate void onRegisterBatchClicked() {\n    ProjectId projectId = context.projectId().orElseThrow();\n    ExperimentId experimentId = context.experimentId().orElseThrow();\n\n    Experiment experiment = experimentInformationService.find(projectId.value(), experimentId)\n        .orElseThrow();\n\n    if (experiment.getExperimentalGroups().isEmpty()) {\n        return;\n    }\n    \n    ProjectOverview projectOverview = projectInformationService.findOverview(projectId)\n        .orElseThrow();\n        \n    RegisterSampleBatchDialog dialog = createRegisterSampleBatchDialog(projectId, experimentId, projectOverview);\n    setupDialogListeners(dialog, projectId, experimentId);\n    dialog.open();\n}\n\nprivate RegisterSampleBatchDialog createRegisterSampleBatchDialog(ProjectId projectId, \n        ExperimentId experimentId, ProjectOverview projectOverview) {\n    return new RegisterSampleBatchDialog(\n        asyncProjectService, \n        messageFactory, \n        experimentId.value(),\n        projectId.value(), \n        projectOverview.projectCode(),\n        uploadConfiguration);\n}\n\nprivate void setupDialogListeners(RegisterSampleBatchDialog dialog, ProjectId projectId, ExperimentId experimentId) {\n    UI ui = UI.getCurrent();\n    \n    dialog.addConfirmListener(event -> handleBatchRegistrationConfirmation(event, dialog, ui, projectId, experimentId));\n    dialog.addCancelListener(event -> showCancelConfirmationDialog(event.getSource()));\n    dialog.setEscAction(() -> showCancelConfirmationDialog(dialog));\n}\n\nprivate void handleBatchRegistrationConfirmation(RegisterSampleBatchDialog.RegisterSampleBatchEvent event,\n        RegisterSampleBatchDialog dialog, UI ui, ProjectId projectId, ExperimentId experimentId) {\n    \n    var sampleMetadata = new ArrayList<>(event.validatedSampleMetadata());\n    dialog.close();\n    \n    var pendingToast = notificationFactory.pendingTaskToast(\"task.in-progress\",\n        new Object[]{\"Sample registration for batch %s\".formatted(event.batchName())},\n        getLocale());\n    ui.access(pendingToast::open);\n\n    CompletableFuture<Void> registrationTask = sampleRegistrationServiceV2\n        .registerSamples(sampleMetadata, projectId, event.batchName(),\n            new ExperimentReference(experimentId.value()))\n        .orTimeout(5, TimeUnit.MINUTES);\n        \n    registrationTask\n        .whenCompleteAsync((result, exception) -> handleRegistrationCompletion(exception, pendingToast, ui, event.batchName()))\n        .thenRun(() -> ui.access(this::setBatchAndSampleInformation))\n        .thenRun(() -> ui.access(() -> {\n            pendingToast.close();\n            displayRegistrationSuccess(event.batchName());\n        }));\n}\n\nprivate void handleRegistrationCompletion(Throwable exception, \n        MessageSourceNotificationFactory.Toast pendingToast, UI ui, String batchName) {\n    if (exception != null) {\n        ui.access(() -> {\n            pendingToast.close();\n            notificationFactory.toast(\"task.failed\",\n                new Object[]{\"Registration of batch '%s'\".formatted(batchName)},\n                getLocale()).open();\n        });\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1693,
+  "completion_tokens": 578,
+  "total_tokens": 2271,
+  "cost": 0.00094371,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1664,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00094371,
+   "upstream_inference_prompt_cost": 7.671e-05,
+   "upstream_inference_completions_cost": 0.000867
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

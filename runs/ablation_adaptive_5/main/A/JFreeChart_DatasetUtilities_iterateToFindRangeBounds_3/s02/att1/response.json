@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EifKIAOR2jRsZnkOhJFwJoEDP79uE",
+ "object": "chat.completion",
+ "created": 1794313998,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public static Range iterateToFindRangeBounds(CategoryDataset dataset,\n        List visibleSeriesKeys, boolean includeInterval) {\n\n    validateArguments(dataset, visibleSeriesKeys);\n\n    RangeBounds bounds;\n    if (includeInterval\n            && dataset instanceof BoxAndWhiskerCategoryDataset) {\n        bounds = findBoxAndWhiskerBounds(\n                dataset,\n                (BoxAndWhiskerCategoryDataset) dataset,\n                visibleSeriesKeys);\n    } else if (includeInterval\n            && dataset instanceof IntervalCategoryDataset) {\n        bounds = findIntervalBounds(\n                dataset,\n                (IntervalCategoryDataset) dataset,\n                visibleSeriesKeys);\n    } else if (includeInterval\n            && dataset instanceof StatisticalCategoryDataset) {\n        bounds = findStatisticalBounds(\n                dataset,\n                (StatisticalCategoryDataset) dataset,\n                visibleSeriesKeys);\n    } else {\n        bounds = findStandardBounds(dataset, visibleSeriesKeys);\n    }\n\n    return bounds.toRange();\n}\n\nprivate static void validateArguments(CategoryDataset dataset,\n        List visibleSeriesKeys) {\n\n    if (dataset == null) {\n        throw new IllegalArgumentException(\"Null 'dataset' argument.\");\n    }\n    if (visibleSeriesKeys == null) {\n        throw new IllegalArgumentException(\n                \"Null 'visibleSeriesKeys' argument.\");\n    }\n}\n\nprivate static RangeBounds findBoxAndWhiskerBounds(\n        CategoryDataset dataset,\n        BoxAndWhiskerCategoryDataset boxDataset,\n        List visibleSeriesKeys) {\n\n    RangeBounds bounds = new RangeBounds();\n    int columnCount = dataset.getColumnCount();\n\n    for (Iterator iterator = visibleSeriesKeys.iterator();\n            iterator.hasNext();) {\n        Comparable seriesKey = (Comparable) iterator.next();\n        int series = dataset.getRowIndex(seriesKey);\n\n        for (int column = 0; column < columnCount; column++) {\n            Number value = boxDataset.getValue(series, column);\n            Number lower = boxDataset.getMinRegularValue(series, column);\n            Number upper = boxDataset.getMaxRegularValue(series, column);\n\n            bounds.includeMinimum(lower != null ? lower : value, false);\n            bounds.includeMaximum(upper != null ? upper : value, false);\n        }\n    }\n    return bounds;\n}\n\nprivate static RangeBounds findIntervalBounds(\n        CategoryDataset dataset,\n        IntervalCategoryDataset intervalDataset,\n        List visibleSeriesKeys) {\n\n    RangeBounds bounds = new RangeBounds();\n    int columnCount = dataset.getColumnCount();\n\n    for (Iterator iterator = visibleSeriesKeys.iterator();\n            iterator.hasNext();) {\n        Comparable seriesKey = (Comparable) iterator.next();\n        int series = dataset.getRowIndex(seriesKey);\n\n        for (int column = 0; column < columnCount; column++) {\n            bounds.includeMinimum(\n                    intervalDataset.getStartValue(series, column), true);\n            bounds.includeMaximum(\n                    intervalDataset.getEndValue(series, column), true);\n        }\n    }\n    return bounds;\n}\n\nprivate static RangeBounds findStatisticalBounds(\n        CategoryDataset dataset,\n        StatisticalCategoryDataset statisticalDataset,\n        List visibleSeriesKeys) {\n\n    RangeBounds bounds = new RangeBounds();\n    int columnCount = dataset.getColumnCount();\n\n    for (Iterator iterator = visibleSeriesKeys.iterator();\n            iterator.hasNext();) {\n        Comparable seriesKey = (Comparable) iterator.next();\n        int series = dataset.getRowIndex(seriesKey);\n\n        for (int column = 0; column < columnCount; column++) {\n            Number meanValue = statisticalDataset.getMeanValue(\n                    series, column);\n            if (meanValue == null) {\n                continue;\n            }\n\n            double mean = meanValue.doubleValue();\n            if (Double.isNaN(mean)) {\n                continue;\n            }\n\n            double standardDeviation = getStandardDeviation(\n                    statisticalDataset, series, column);\n            bounds.include(\n                    mean - standardDeviation,\n                    mean + standardDeviation);\n        }\n    }\n    return bounds;\n}\n\nprivate static double getStandardDeviation(\n        StatisticalCategoryDataset dataset, int series, int column) {\n\n    Number value = dataset.getStdDevValue(series, column);\n    if (value == null || Double.isNaN(value.doubleValue())) {\n        return 0.0;\n    }\n    return value.doubleValue();\n}\n\nprivate static RangeBounds findStandardBounds(\n        CategoryDataset dataset, List visibleSeriesKeys) {\n\n    RangeBounds bounds = new RangeBounds();\n    int columnCount = dataset.getColumnCount();\n\n    for (Iterator iterator = visibleSeriesKeys.iterator();\n            iterator.hasNext();) {\n        Comparable seriesKey = (Comparable) iterator.next();\n        int series = dataset.getRowIndex(seriesKey);\n\n        for (int column = 0; column < columnCount; column++) {\n            bounds.include(dataset.getValue(series, column));\n        }\n    }\n    return bounds;\n}\n\nprivate static final class RangeBounds {\n\n    private double minimum = Double.POSITIVE_INFINITY;\n    private double maximum = Double.NEGATIVE_INFINITY;\n\n    void include(Number value) {\n        if (value == null) {\n            return;\n        }\n\n        double number = value.doubleValue();\n        if (!Double.isNaN(number)) {\n            include(number, number);\n        }\n    }\n\n    void include(double lower, double upper) {\n        this.minimum = Math.min(this.minimum, lower);\n        this.maximum = Math.max(this.maximum, upper);\n    }\n\n    void includeMinimum(Number value, boolean ignoreNaN) {\n        if (value == null) {\n            return;\n        }\n\n        double number = value.doubleValue();\n        if (!ignoreNaN || !Double.isNaN(number)) {\n            this.minimum = Math.min(this.minimum, number);\n        }\n    }\n\n    void includeMaximum(Number value, boolean ignoreNaN) {\n        if (value == null) {\n            return;\n        }\n\n        double number = value.doubleValue();\n        if (!ignoreNaN || !Double.isNaN(number)) {\n            this.maximum = Math.max(this.maximum, number);\n        }\n    }\n\n    Range toRange() {\n        return this.minimum == Double.POSITIVE_INFINITY\n                ? null\n                : new Range(this.minimum, this.maximum);\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1077,
+  "completion_tokens": 1765,
+  "total_tokens": 2842,
+  "prompt_tokens_details": {
+   "cached_tokens": 1074,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 512,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej42AjvYlz6aK4Ekz2jn3fLQXbYPU",
+ "object": "chat.completion",
+ "created": 1794408974,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "@Override\npublic String toString() {\n\tupdateOutputFormatFromConfig();\n\n\tswitch (output) {\n\t\tcase Prism:\n\t\t\treturn toPrism();\n\t\tcase Promela:\n\t\t\treturn toPromela();\n\t\tdefault:\n\t\t\treturn toDefaultFormat();\n\t}\n}\n\nprivate void updateOutputFormatFromConfig() {\n\tString target = config.getProperty(\"ajpf.target_modelchecker\");\n\tif (\"spin\".equals(target)) {\n\t\toutput = OutputFormat.Promela;\n\t}\n\tif (\"prism\".equals(target)) {\n\t\toutput = OutputFormat.Prism;\n\t}\n}\n\nprivate String toPrism() {\n\thigheststatenum = states_by_num.size() - 1;\n\n\treturn new StringBuilder(\"dtmc\\n\\n module jpfModel\\n\")\n\t\t\t.append(\"state : [0 ..\")\n\t\t\t.append(higheststatenum)\n\t\t\t.append(\"] init 0;\\n\")\n\t\t\t.append(prismInitialProperties())\n\t\t\t.append(states_by_num.values().stream()\n\t\t\t\t\t.map(this::prismTransitions)\n\t\t\t\t\t.collect(java.util.stream.Collectors.joining()))\n\t\t\t.append(\"endmodule\")\n\t\t\t.toString();\n}\n\nprivate String prismInitialProperties() {\n\tModelState initialState = states_by_num.get(0);\n\tif (props.isEmpty()) {\n\t\treturn \"\";\n\t}\n\n\treturn props.stream()\n\t\t\t.map(property -> propertyName(property)\n\t\t\t\t\t+ \": bool init \"\n\t\t\t\t\t+ initialState.getProps().contains(property)\n\t\t\t\t\t+ \";\\n\")\n\t\t\t.collect(java.util.stream.Collectors.joining());\n}\n\nprivate String prismTransitions(ModelState state) {\n\tint from = state.getNum();\n\tSet<Integer> destinations = model_edges.get(from);\n\tif (destinations == null) {\n\t\treturn \"\";\n\t}\n\n\tString transitions = destinations.stream()\n\t\t\t.map(destination -> prismTransition(from, destination))\n\t\t\t.collect(java.util.stream.Collectors.joining(\" + \"));\n\n\treturn \"[] state = \" + from + \" -> \" + transitions + \";\\n\";\n}\n\nprivate String prismTransition(int from, int destination) {\n\tModelState destinationState = states_by_num.get(destination);\n\n\treturn printEdge(from, destination, OutputFormat.Prism)\n\t\t\t+ props.stream()\n\t\t\t\t\t.map(property -> prismPropertyUpdate(property, destinationState))\n\t\t\t\t\t.collect(java.util.stream.Collectors.joining());\n}\n\nprivate String prismPropertyUpdate(\n\t\tProposition property, ModelState destinationState) {\n\treturn \" & (\"\n\t\t\t+ propertyName(property)\n\t\t\t+ \"'= \"\n\t\t\t+ destinationState.getProps().contains(property)\n\t\t\t+ \")\";\n}\n\nprivate String toPromela() {\n\treturn new StringBuilder()\n\t\t\t.append(promelaDeclarations())\n\t\t\t.append(\"active proctype JPFModel()\\n\")\n\t\t\t.append(\"{\\n\")\n\t\t\t.append(states_by_num.values().stream()\n\t\t\t\t\t.map(this::promelaState)\n\t\t\t\t\t.collect(java.util.stream.Collectors.joining()))\n\t\t\t.append('}')\n\t\t\t.toString();\n}\n\nprivate String promelaDeclarations() {\n\tif (props.isEmpty()) {\n\t\treturn \"\";\n\t}\n\n\treturn \"bool \"\n\t\t\t+ props.stream()\n\t\t\t\t\t.map(this::propertyName)\n\t\t\t\t\t.collect(java.util.stream.Collectors.joining(\", \"))\n\t\t\t+ \"\\n\\n\";\n}\n\nprivate String promelaState(ModelState state) {\n\treturn new StringBuilder()\n\t\t\t.append(promelaStateLabel(state.getNum()))\n\t\t\t.append(\":\\n\")\n\t\t\t.append(promelaPropertyAssignments(state))\n\t\t\t.append(promelaTransitions(state.getNum()))\n\t\t\t.toString();\n}\n\nprivate String promelaPropertyAssignments(ModelState state) {\n\treturn props.stream()\n\t\t\t.map(property -> \"\\t\"\n\t\t\t\t\t+ propertyName(property)\n\t\t\t\t\t+ \" = \"\n\t\t\t\t\t+ state.getProps().contains(property)\n\t\t\t\t\t+ \";\\n\")\n\t\t\t.collect(java.util.stream.Collectors.joining());\n}\n\nprivate String promelaTransitions(int stateNumber) {\n\tSet<Integer> destinations = model_edges.get(stateNumber);\n\tif (destinations == null) {\n\t\treturn \"\\tprintf(\\\"end state\\\\n\\\");\\n\";\n\t}\n\tif (destinations.size() > 1) {\n\t\treturn promelaChoice(destinations);\n\t}\n\treturn promelaDirectTransition(destinations);\n}\n\nprivate String promelaChoice(Set<Integer> destinations) {\n\treturn \"\\tif\\n\"\n\t\t\t+ destinations.stream()\n\t\t\t\t\t.map(destination -> \"\\t:: goto \"\n\t\t\t\t\t\t\t+ promelaStateLabel(destination)\n\t\t\t\t\t\t\t+ \";\\n\")\n\t\t\t\t\t.collect(java.util.stream.Collectors.joining())\n\t\t\t+ \"\\tfi;\\n\";\n}\n\nprivate String promelaDirectTransition(Set<Integer> destinations) {\n\treturn destinations.stream()\n\t\t\t.map(destination -> \"\\tgoto \"\n\t\t\t\t\t+ promelaStateLabel(destination)\n\t\t\t\t\t+ \";\\n\")\n\t\t\t.collect(java.util.stream.Collectors.joining());\n}\n\nprivate String promelaStateLabel(int stateNumber) {\n\treturn stateNumber < 0\n\t\t\t? \"end_state\" + Math.abs(stateNumber)\n\t\t\t: \"state\" + stateNumber;\n}\n\nprivate String toDefaultFormat() {\n\treturn new StringBuilder()\n\t\t\t.append(\"MODEL PRODUCED BY AJPF\\n\")\n\t\t\t.append(\"Model States:\\n\")\n\t\t\t.append(\"=============\\n\\n\")\n\t\t\t.append(states_by_num.values().stream()\n\t\t\t\t\t.map(this::defaultState)\n\t\t\t\t\t.collect(java.util.stream.Collectors.joining()))\n\t\t\t.append(\"\\n\")\n\t\t\t.append(\"Model Edges:\\n\")\n\t\t\t.append(\"=============\\n\\n\")\n\t\t\t.append(model_edges.entrySet().stream()\n\t\t\t\t\t.map(this::defaultEdges)\n\t\t\t\t\t.collect(java.util.stream.Collectors.joining()))\n\t\t\t.toString();\n}\n\nprivate String defaultState(ModelState state) {\n\treturn state.toVerboseString()\n\t\t\t+ \"\\n\"\n\t\t\t+ props.stream()\n\t\t\t\t\t.map(property -> \"\\t\"\n\t\t\t\t\t\t\t+ property\n\t\t\t\t\t\t\t+ \" = \"\n\t\t\t\t\t\t\t+ state.getProps().contains(property)\n\t\t\t\t\t\t\t+ \";\\n\")\n\t\t\t\t\t.collect(java.util.stream.Collectors.joining());\n}\n\nprivate String defaultEdges(Map.Entry<Integer, Set<Integer>> entry) {\n\tint from = entry.getKey();\n\n\treturn entry.getValue().stream()\n\t\t\t.map(to -> printEdge(from, to, OutputFormat.Default))\n\t\t\t.collect(java.util.stream.Collectors.joining());\n}\n\nprivate String propertyName(Proposition property) {\n\treturn convertPropForSpin(property.toString());\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3101,
+  "completion_tokens": 1807,
+  "total_tokens": 4908,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 3098,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 512,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

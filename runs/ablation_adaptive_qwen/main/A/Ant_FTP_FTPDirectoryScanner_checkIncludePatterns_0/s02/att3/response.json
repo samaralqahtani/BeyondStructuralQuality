@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794615156-EFztw1h0GyXB34jtY5Kc",
+ "object": "chat.completion",
+ "created": 1794615156,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * order to avoid scanning everything under base dir\n * @since ant1.6\n */\nprivate void checkIncludePatterns() {\n    Hashtable<String, String> newroots = createRootsTable();\n    \n    ensureRemoteDirExists();\n    \n    AntFTPFile baseFTPFile = new AntFTPRootFile(ftp, remotedir);\n    rootPath = baseFTPFile.getAbsolutePath();\n    \n    if (shouldScanEverything(newroots)) {\n        scandir(rootPath, \"\", true);\n    } else {\n        processIncludePatterns(newroots, baseFTPFile);\n    }\n}\n\nprivate Hashtable<String, String> createRootsTable() {\n    Hashtable<String, String> newroots = new Hashtable<>();\n    for (int icounter = 0; icounter < includes.length; icounter++) {\n        String newpattern = SelectorUtils.rtrimWildcardTokens(includes[icounter]);\n        newroots.put(newpattern, includes[icounter]);\n    }\n    return newroots;\n}\n\nprivate void ensureRemoteDirExists() {\n    if (remotedir == null) {\n        try {\n            remotedir = ftp.printWorkingDirectory();\n        } catch (IOException e) {\n            throw new BuildException(\"could not read current ftp directory\", getLocation());\n        }\n    }\n}\n\nprivate boolean shouldScanEverything(Hashtable<String, String> newroots) {\n    return newroots.containsKey(\"\");\n}\n\nprivate void processIncludePatterns(Hashtable<String, String> newroots, AntFTPFile baseFTPFile) {\n    Enumeration<String> enum2 = newroots.keys();\n    while (enum2.hasMoreElements()) {\n        String currentelement = enum2.nextElement();\n        String originalpattern = newroots.get(currentelement);\n        \n        AntFTPFile myfile = new AntFTPFile(baseFTPFile, currentelement);\n        if (!myfile.exists()) {\n            continue;\n        }\n        \n        ProcessResult result = processFileEntry(myfile, originalpattern);\n        if (!result.isOK) {\n            continue;\n        }\n        \n        handleFileOrDirectory(result, myfile, originalpattern);\n    }\n}\n\nprivate ProcessResult processFileEntry(AntFTPFile myfile, String originalpattern) {\n    ProcessResult result = new ProcessResult();\n    result.isOK = true;\n    \n    forceRemoteSensitivityCheck();\n    \n    if (remoteSensitivityChecked && remoteSystemCaseSensitive && isFollowSymlinks()) {\n        result.path = myfile.getFastRelativePath();\n    } else {\n        try {\n            result.path = myfile.getRelativePath();\n            result.traversesSymlinks = myfile.isTraverseSymlinks();\n        } catch (IOException be) {\n            throw new BuildException(be, getLocation());\n        } catch (BuildException be) {\n            result.isOK = false;\n        }\n    }\n    \n    return result;\n}\n\nprivate void handleFileOrDirectory(ProcessResult result, AntFTPFile myfile, String originalpattern) {\n    String currentelement = result.path.replace(remoteFileSep.charAt(0), File.separatorChar);\n    \n    if (!isFollowSymlinks() && result.traversesSymlinks) {\n        return;\n    }\n    \n    if (myfile.isDirectory()) {\n        handleDirectory(currentelement, myfile);\n    } else {\n        handleFile(currentelement, originalpattern);\n    }\n}\n\nprivate void handleDirectory(String currentelement, AntFTPFile myfile) {\n    if (isIncluded(currentelement) && currentelement.length() > 0) {\n        accountForIncludedDir(currentelement, myfile, true);\n    } else {\n        String elementWithSeparator = ensureEndsWithSeparator(currentelement);\n        scandir(myfile.getAbsolutePath(), elementWithSeparator, true);\n    }\n}\n\nprivate String ensureEndsWithSeparator(String currentelement) {\n    if (currentelement.length() > 0 && \n        currentelement.charAt(currentelement.length() - 1) != File.separatorChar) {\n        return currentelement + File.separatorChar;\n    }\n    return currentelement;\n}\n\nprivate void handleFile(String currentelement, String originalpattern) {\n    boolean matchesCaseSensitive = isCaseSensitive && originalpattern.equals(currentelement);\n    boolean matchesIgnoreCase = !isCaseSensitive && originalpattern.equalsIgnoreCase(currentelement);\n    \n    if (matchesCaseSensitive || matchesIgnoreCase) {\n        accountForIncludedFile(currentelement);\n    }\n}\n\nprivate static class ProcessResult {\n    boolean isOK = true;\n    String path = null;\n    boolean traversesSymlinks = false;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 815,
+  "completion_tokens": 897,
+  "total_tokens": 1712,
+  "cost": 0.00138771,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 784,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00138771,
+   "upstream_inference_prompt_cost": 4.221e-05,
+   "upstream_inference_completions_cost": 0.0013455
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

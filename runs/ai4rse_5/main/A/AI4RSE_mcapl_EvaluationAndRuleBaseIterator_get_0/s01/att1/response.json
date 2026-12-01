@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EimjzSJeNalEXeRmXV2RlgBgSM6vX",
+ "object": "chat.completion",
+ "created": 1794342499,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private static final String LOGGER_NAME =\n\t\t\"ail.syntax.EvaluationAndRuleBaseIterator\";\n\nprivate void get() {\n\tlogFine(\"Checking unification of \" + logical_term + \" with unifier \" + un);\n\tcurrent = null;\n\n\tif (have_been_cut || currentRuleHasActiveCut()) {\n\t\thave_been_cut = true;\n\t\treturn;\n\t}\n\n\tif (isTrueBelief()) {\n\t\tcurrent = new Unifier();\n\t\treturn;\n\t}\n\n\tif (so == AILAgent.SelectionOrder.RANDOM) {\n\t\tgetRandom();\n\t} else {\n\t\tgetLinear();\n\t}\n}\n\nprivate boolean isTrueBelief() {\n\treturn logical_term instanceof GBelief\n\t\t\t&& ((GBelief) logical_term).isTrue();\n}\n\nprivate boolean currentRuleHasActiveCut() {\n\treturn ruleC != null\n\t\t\t&& ruleC.getBody() instanceof LogExpr\n\t\t\t&& !((LogExpr) ruleC.getBody()).uncut();\n}\n\nprivate void getRandom() {\n\tif (random_depth > 0) {\n\t\tcollectRuleBodyResults();\n\t\tcollectBeliefMatches();\n\t\tcollectRandomRuleMatches();\n\t\tprepareRandomResults();\n\t}\n\n\tif (cit != null && cit.hasNext()) {\n\t\tcurrent = cit.next();\n\t}\n}\n\nprivate void collectRuleBodyResults() {\n\twhile (ruleIt != null && ruleIt.hasNext()) {\n\t\tcurrents.add(ruleIt.next());\n\t\tlogFine(logical_term + \" matches the head of a rule.\");\n\t}\n}\n\nprivate void collectBeliefMatches() {\n\tif (il == null) {\n\t\treturn;\n\t}\n\n\twhile (il.hasNext()) {\n\t\tUnifier candidate = (Unifier) un.clone();\n\t\tTuple<PredicateTerm, String> tuple = il.next();\n\n\t\tlogFine(\"Checking unification of \" + logical_term + \" and \" + tuple);\n\n\t\tPredicateTerm predicate = tuple.getLeft();\n\t\tUnifiable clonedTerm = logical_term.clone();\n\n\t\tif (unifiesWithSource(clonedTerm, predicate, candidate, tuple.getRight())\n\t\t\t\t|| clonedTerm.unifies(predicate, candidate)) {\n\t\t\tcurrents.add(candidate);\n\t\t\tlogFine(\"Unifier for \" + logical_term + \" and \" + tuple\n\t\t\t\t\t+ \" is \" + candidate);\n\t\t}\n\t}\n}\n\n@SuppressWarnings(\"unchecked\")\nprivate boolean unifiesWithSource(\n\t\tUnifiable term,\n\t\tPredicateTerm predicate,\n\t\tUnifier candidate,\n\t\tString source) {\n\treturn term instanceof EBCompare<?>\n\t\t\t&& ((EBCompare<PredicateTerm>) term)\n\t\t\t\t\t.unifieswith(predicate, candidate, source);\n}\n\nprivate void collectRandomRuleMatches() {\n\tif (rl == null) {\n\t\treturn;\n\t}\n\n\twhile (rl.hasNext()) {\n\t\tUnifier candidate = (Unifier) un.clone();\n\t\trule = rl.next();\n\t\truleC = rule.clone();\n\n\t\tUnifiable clonedTerm = logical_term.clone();\n\t\truleC.standardise_apart(clonedTerm, candidate, varnames);\n\n\t\tlogFine(\"Looking for a rule match for \" + ruleC\n\t\t\t\t+ \" and \" + clonedTerm);\n\n\t\tif (!ruleC.unifies(clonedTerm, candidate)) {\n\t\t\tcontinue;\n\t\t}\n\n\t\tif (ruleC.getBody() == null) {\n\t\t\tcurrent = candidate;\n\t\t\tlogFine(\"Unifier for \" + logical_term + \" and \" + rule\n\t\t\t\t\t+ \" is \" + candidate);\n\t\t\tcontinue;\n\t\t}\n\n\t\truleIt = ruleC.getBody().logicalConsequence(\n\t\t\t\teb,\n\t\t\t\trb,\n\t\t\t\tcandidate,\n\t\t\t\tvarnames,\n\t\t\t\tAILAgent.SelectionOrder.LINEAR);\n\n\t\trandom_depth++;\n\t\tget();\n\t\trandom_depth--;\n\n\t\tif (current != null && currentRuleBodyContainsCut()) {\n\t\t\thave_been_cut = true;\n\t\t\tlogInstantiation();\n\t\t}\n\t}\n}\n\nprivate boolean currentRuleBodyContainsCut() {\n\treturn ruleC != null\n\t\t\t&& ruleC.getBody() instanceof LogExpr\n\t\t\t&& ((LogExpr) ruleC.getBody()).contains_cut();\n}\n\nprivate void prepareRandomResults() {\n\tif (random_depth != 1) {\n\t\treturn;\n\t}\n\n\tif (currents.size() > 1) {\n\t\tAJPFCollections.shuffle(currents);\n\t}\n\n\tcit = currents.iterator();\n\trandom_depth = 0;\n}\n\nprivate void getLinear() {\n\tif (takeNextRuleBodyResult()) {\n\t\treturn;\n\t}\n\n\tif (currentRuleHasActiveCut()) {\n\t\thave_been_cut = true;\n\t}\n\n\tif (takeNextBeliefMatch()) {\n\t\treturn;\n\t}\n\n\ttakeNextLinearRuleMatch();\n}\n\nprivate boolean takeNextRuleBodyResult() {\n\twhile (ruleIt != null && ruleIt.hasNext()) {\n\t\tif (currentRuleHasActiveCut()) {\n\t\t\thave_been_cut = true;\n\t\t\treturn false;\n\t\t}\n\n\t\tcurrent = ruleIt.next();\n\t\tlogFine(logical_term + \" matches the head of a rule.\");\n\t\treturn true;\n\t}\n\n\treturn false;\n}\n\nprivate boolean takeNextBeliefMatch() {\n\tif (il == null) {\n\t\treturn false;\n\t}\n\n\twhile (il.hasNext()) {\n\t\tUnifier candidate = (Unifier) un.clone();\n\t\tTuple<PredicateTerm, String> tuple = il.next();\n\n\t\tlogFine(\"Checking unification of \" + logical_term + \" and \" + tuple);\n\n\t\tPredicateTerm predicate = tuple.getLeft();\n\t\tUnifiable clonedTerm = logical_term.clone();\n\n\t\tif (unifiesWithSource(\n\t\t\t\tclonedTerm,\n\t\t\t\tpredicate,\n\t\t\t\tcandidate,\n\t\t\t\ttuple.getRight())\n\t\t\t\t|| clonedTerm.unifies(predicate, candidate)) {\n\t\t\tcurrent = candidate;\n\t\t\tlogFine(\"Unifier for \" + logical_term + \" and \" + tuple\n\t\t\t\t\t+ \" is \" + candidate);\n\t\t\treturn true;\n\t\t}\n\t}\n\n\treturn false;\n}\n\nprivate void takeNextLinearRuleMatch() {\n\tif (rl == null) {\n\t\treturn;\n\t}\n\n\twhile (rl.hasNext() && !have_been_cut) {\n\t\tUnifier candidate = (Unifier) un.clone();\n\t\trule = rl.next();\n\t\truleC = rule.clone();\n\n\t\tUnifiable clonedTerm = logical_term.clone();\n\t\tSet<String> newVariableNames = varnames;\n\t\tnewVariableNames.addAll(candidate.getVarNames());\n\n\t\truleC.standardise_apart(\n\t\t\t\tclonedTerm,\n\t\t\t\tnew Unifier(),\n\t\t\t\tnewVariableNames);\n\n\t\tlogFine(\"Looking for a rule match for \" + ruleC\n\t\t\t\t+ \" and \" + clonedTerm);\n\n\t\tif (!ruleC.unifies(clonedTerm, candidate)) {\n\t\t\tcontinue;\n\t\t}\n\n\t\tevaluateLinearRule(candidate);\n\n\t\tif (current != null) {\n\t\t\tlogInstantiation();\n\t\t\treturn;\n\t\t}\n\t}\n}\n\nprivate void evaluateLinearRule(Unifier candidate) {\n\tif (ruleC.getBody() == null) {\n\t\tcurrent = candidate;\n\t\tlogFine(\"Unifier for \" + logical_term + \" and \" + rule\n\t\t\t\t+ \" is \" + candidate);\n\t\treturn;\n\t}\n\n\truleIt = ruleC.getBody().logicalConsequence(\n\t\t\teb,\n\t\t\trb,\n\t\t\tcandidate,\n\t\t\tvarnames,\n\t\t\tso);\n\n\tget();\n\n\tif (current != null && currentRuleHasActiveCut()) {\n\t\thave_been_cut = true;\n\t}\n}\n\nprivate void logInstantiation() {\n\tif (AJPFLogger.ltFine(logname)) {\n\t\tAJPFLogger.fine(logname, \"Rule instantiated with \" + current);\n\t}\n}\n\nprivate void logFine(String message) {\n\tif (AJPFLogger.ltFine(LOGGER_NAME)) {\n\t\tAJPFLogger.fine(LOGGER_NAME, message);\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2330,
+  "completion_tokens": 2398,
+  "total_tokens": 4728,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2327,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 776,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

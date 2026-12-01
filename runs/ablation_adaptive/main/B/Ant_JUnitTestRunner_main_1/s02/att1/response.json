@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbE3NG6OQQSNwWc0VN4eRESsL0V93",
+ "object": "chat.completion",
+ "created": 1792540865,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic static void main(String[] args) throws IOException {\n    CommandLineArgs commandLineArgs = parseCommandLineArgs(args);\n    Properties props = loadProperties(args);\n\n    int returnCode = SUCCESS;\n    if (commandLineArgs.isMultipleTests()) {\n        returnCode = handleMultipleTests(commandLineArgs, props);\n    } else {\n        returnCode = launchSingleTest(commandLineArgs, props);\n    }\n\n    registerNonCrash();\n    System.exit(returnCode);\n}\n\nprivate static CommandLineArgs parseCommandLineArgs(String[] args) throws IOException {\n    CommandLineArgs commandLineArgs = new CommandLineArgs();\n\n    if (args.length == 0) {\n        System.err.println(\"required argument TestClassName missing\");\n        System.exit(ERRORS);\n    }\n\n    commandLineArgs.setMultipleTests(args[0].startsWith(Constants.TESTSFILE));\n    if (commandLineArgs.isMultipleTests()) {\n        args[0] = args[0].substring(Constants.TESTSFILE.length());\n    }\n\n    for (int i = 1; i < args.length; i++) {\n        commandLineArgs.parseArg(args[i]);\n    }\n\n    return commandLineArgs;\n}\n\nprivate static Properties loadProperties(String[] args) throws IOException {\n    Properties props = new Properties();\n\n    for (String arg : args) {\n        if (arg.startsWith(Constants.PROPSFILE)) {\n            FileInputStream in = new FileInputStream(arg.substring(Constants.PROPSFILE.length()));\n            props.load(in);\n            in.close();\n        }\n    }\n\n    // Add/overlay system properties on the properties from the Ant project\n    Hashtable p = System.getProperties();\n    for (Enumeration e = p.keys(); e.hasMoreElements();) {\n        Object key = e.nextElement();\n        props.put(key, p.get(key));\n    }\n\n    return props;\n}\n\nprivate static int handleMultipleTests(CommandLineArgs commandLineArgs, Properties props) {\n    int returnCode = SUCCESS;\n    try {\n        BufferedReader reader = new BufferedReader(new FileReader(commandLineArgs.getTestClassName()));\n        String line;\n        while ((line = reader.readLine()) != null) {\n            TestSpec testSpec = TestSpec.parse(line);\n            JUnitTest t = new JUnitTest(testSpec.getTestCaseName());\n            t.setTodir(new File(testSpec.getToDir()));\n            t.setOutfile(testSpec.getOutFile());\n            t.setProperties(props);\n            int code = launchTest(t, testSpec.getTestMethodNames(), commandLineArgs);\n            if (isTestFailed(code, commandLineArgs)) {\n                if (isHaltOnFailure(code, commandLineArgs)) {\n                    registerNonCrash();\n                    System.exit(code);\n                } else {\n                    if (code > returnCode) {\n                        returnCode = code;\n                    }\n                    if (commandLineArgs.isLogFailedTests()) {\n                        System.out.println(\"TEST \" + t.getName() + \" FAILED\");\n                    }\n                }\n            }\n        }\n    } catch (IOException e) {\n        e.printStackTrace();\n    }\n    return returnCode;\n}\n\nprivate static int launchSingleTest(CommandLineArgs commandLineArgs, Properties props) {\n    JUnitTest t = new JUnitTest(commandLineArgs.getTestClassName());\n    t.setProperties(props);\n    return launchTest(t, commandLineArgs.getMethods(), commandLineArgs);\n}\n\nprivate static int launchTest(JUnitTest t, String[] methods, CommandLineArgs commandLineArgs) {\n    return launch(t, methods, commandLineArgs.isHaltOnError(), commandLineArgs.isStackfilter(), commandLineArgs.isHaltOnFailure(),\n            commandLineArgs.isShowOut(), commandLineArgs.isOutputToFormat(), commandLineArgs.isLogTestListenerEvents());\n}\n\nprivate static boolean isTestFailed(int code, CommandLineArgs commandLineArgs) {\n    return code == ERRORS || code != SUCCESS;\n}\n\nprivate static boolean isHaltOnFailure(int code, CommandLineArgs commandLineArgs) {\n    return (code == ERRORS && commandLineArgs.isHaltOnError()) || (code != SUCCESS && commandLineArgs.isHaltOnFailure());\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2108,
+  "completion_tokens": 816,
+  "total_tokens": 2924,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

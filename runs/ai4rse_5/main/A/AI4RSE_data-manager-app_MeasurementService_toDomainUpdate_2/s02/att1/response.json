@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjBYWv1AllGRBbKYAonsdDlEfdn0r",
+ "object": "chat.completion",
+ "created": 1794437888,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private ImmunopeptidomicsMeasurement toDomainUpdate(\n    MeasurementUpdateInformationIP measurement,\n    List<SampleIdCodeEntry> sampleCodeEntries) {\n\n  Objects.requireNonNull(measurement);\n  validateMeasurement(measurement);\n\n  var measurementDomain = measurementRepository.findIPMeasurement(measurement.measurementId())\n      .orElseThrow();\n\n  measurementDomain.setSpecificMetadata(\n      convertSpecificMetadataIP(measurement.specificMetadata(), sampleCodeEntries));\n  measurementDomain.setOrganisation(resolveOrganisation(measurement));\n  measurementDomain.updateMethod(createMethodMetadata(measurement));\n  measurementDomain.setMeasurementName(measurement.measurementName());\n  measurementDomain.setSamplePoolGroup(measurement.samplePoolGroup());\n\n  return measurementDomain;\n}\n\nprivate void validateMeasurement(MeasurementUpdateInformationIP measurement) {\n  if (measurementIdMissing(measurement)) {\n    throw new MeasurementUpdateException(ErrorCode.MISSING_MEASUREMENT_ID);\n  }\n  if (measurementUnknown(measurement)) {\n    throw new MeasurementUpdateException(ErrorCode.UNKNOWN_MEASUREMENT);\n  }\n}\n\nprivate Organisation resolveOrganisation(MeasurementUpdateInformationIP measurement) {\n  return organisationLookupService.organisation(measurement.organisationId())\n      .orElseThrow(() ->\n          new MeasurementUpdateException(ErrorCode.UNKNOWN_ORGANISATION_ROR_ID));\n}\n\nprivate IPMethodMetadata createMethodMetadata(MeasurementUpdateInformationIP measurement) {\n  var msDevice = resolveOntologyCURI(measurement.instrumentCURIE())\n      .orElseThrow(() ->\n          new MeasurementUpdateException(ErrorCode.UNKNOWN_ONTOLOGY_TERM));\n\n  var specificMetadata = Optional.ofNullable(measurement.specificMetadata())\n      .filter(metadata -> !metadata.isEmpty())\n      .orElseThrow(() -> new MeasurementUpdateException(ErrorCode.FAILED));\n\n  var firstSpecific = specificMetadata.values().iterator().next();\n\n  return new IPMethodMetadata(\n      msDevice,\n      measurement.instrumentName(),\n      measurement.facility(),\n      parseDoubleOrNull(firstSpecific.sampleMass()),\n      parseDoubleOrNull(firstSpecific.sampleVolume()),\n      firstSpecific.cycleFractionName(),\n      firstSpecific.mhcAntibody(),\n      firstSpecific.mhcTypingMethod(),\n      firstSpecific.enrichmentMethod(),\n      parseLocalDateOrNull(firstSpecific.prepDate()),\n      parseLocalDateOrNull(firstSpecific.msRunDate()),\n      firstSpecific.lcmsMethod(),\n      firstSpecific.lcColumn(),\n      firstSpecific.dataAcquisition(),\n      firstSpecific.massRange(),\n      parseIntegerOrNull(firstSpecific.retentionTimeRange()),\n      firstSpecific.chargeRange(),\n      firstSpecific.ionMobilityRange(),\n      firstSpecific.comment());\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 574,
+  "completion_tokens": 917,
+  "total_tokens": 1491,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 380,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795168404-aFcbGW7j5ZDnzweJquUV",
+ "object": "chat.completion",
+ "created": 1795168404,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Runs the various sub-builds.\n */\npublic void execute() {\n    validateBuildPath();\n    \n    final String[] filenames = buildpath.list();\n    final int count = filenames.length;\n    if (count < 1) {\n        log(\"No sub-builds to iterate on\", Project.MSG_WARN);\n        return;\n    }\n\n    BuildException buildException = null;\n    for (int i = 0; i < count; ++i) {\n        SubBuildContext context = new SubBuildContext(filenames[i]);\n        try {\n            processSubBuild(context);\n        } catch (Throwable ex) {\n            if (!shouldContinueOnFailure(ex)) {\n                cleanupAfterFailure(context);\n                throwException(ex);\n            }\n            buildException = handleBuildFailure(context, ex, buildException);\n        } finally {\n            if (context.subdirPath != null) {\n                log(\"Leaving directory: \" + context.subdirPath + \"\\n\", Project.MSG_INFO);\n            }\n        }\n    }\n    \n    if (buildException != null) {\n        throw buildException;\n    }\n}\n\nprivate void validateBuildPath() {\n    if (buildpath == null) {\n        throw new BuildException(\"No buildpath specified\");\n    }\n}\n\nprivate void processSubBuild(SubBuildContext context) throws BuildException {\n    prepareBuildContext(context);\n    if (context.subdirPath != null) {\n        log(\"Entering directory: \" + context.subdirPath + \"\\n\", Project.MSG_INFO);\n    }\n    execute(context.buildFile, context.directory);\n}\n\nprivate void prepareBuildContext(SubBuildContext context) {\n    File file = new File(context.filename);\n    if (file.isDirectory()) {\n        context.subdirPath = file.getPath();\n        context.directory = file;\n        context.buildFile = (genericantfile != null) ? genericantfile : new File(file, antfile);\n    } else {\n        context.buildFile = file;\n    }\n}\n\nprivate boolean shouldContinueOnFailure(Throwable ex) {\n    return getProject().isKeepGoingMode() && !(ex instanceof RuntimeException && !getProject().isKeepGoingMode());\n}\n\nprivate void cleanupAfterFailure(SubBuildContext context) {\n    if (context.subdirPath != null) {\n        log(\"Leaving directory: \" + context.subdirPath + \"\\n\", Project.MSG_INFO);\n    }\n}\n\nprivate void throwException(Throwable ex) {\n    if (ex instanceof RuntimeException) {\n        throw (RuntimeException) ex;\n    } else {\n        throw new BuildException(ex);\n    }\n}\n\nprivate BuildException handleBuildFailure(SubBuildContext context, Throwable thrownException, BuildException buildException) {\n    String errorMessage = (thrownException instanceof BuildException) \n        ? \"File '\" + context.buildFile + \"' failed with message '\" + thrownException.getMessage() + \"'.\"\n        : \"Target '\" + context.buildFile + \"' failed with message '\" + thrownException.getMessage() + \"'.\";\n    \n    log(errorMessage, Project.MSG_ERR);\n    \n    if (!(thrownException instanceof BuildException)) {\n        thrownException.printStackTrace(System.err);\n    }\n    \n    if (buildException == null) {\n        return (thrownException instanceof BuildException) \n            ? (BuildException) thrownException \n            : new BuildException(thrownException);\n    }\n    return buildException;\n}\n\nprivate static class SubBuildContext {\n    String filename;\n    String subdirPath;\n    File directory;\n    File buildFile;\n    \n    SubBuildContext(String filename) {\n        this.filename = filename;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1625,
+  "completion_tokens": 713,
+  "total_tokens": 2338,
+  "cost": 0.00163825,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00163825,
+   "upstream_inference_prompt_cost": 0.00056875,
+   "upstream_inference_completions_cost": 0.0010695
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

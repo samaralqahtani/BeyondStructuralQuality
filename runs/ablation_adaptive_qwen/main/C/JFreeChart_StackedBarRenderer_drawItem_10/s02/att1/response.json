@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794584222-0u7cGrJSXE9DHLuNjTEn",
+ "object": "chat.completion",
+ "created": 1794584222,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     CategoryItemRendererState state,\n                     Rectangle2D dataArea,\n                     CategoryPlot plot,\n                     CategoryAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     CategoryDataset dataset,\n                     int row,\n                     int column,\n                     int pass) {\n\n    if (!isSeriesVisible(row) || dataset.getValue(row, column) == null) {\n        return;\n    }\n\n    double value = dataset.getValue(row, column).doubleValue();\n    double total = 0.0;\n    \n    if (this.renderAsPercentages) {\n        total = DataUtilities.calculateColumnTotal(dataset, column,\n                state.getVisibleSeriesArray());\n        value = value / total;\n    }\n\n    PlotOrientation orientation = plot.getOrientation();\n    \n    // Calculate bar position\n    double barW0 = calculateBarW0(plot, orientation, dataArea, domainAxis, state, row, column);\n    \n    // Calculate base values\n    BaseValues baseValues = calculateBaseValues(dataset, column, row, total, state);\n    \n    // Determine bar dimensions and orientation\n    BarDimensions barDims = calculateBarDimensions(rangeAxis, dataArea, \n            value, baseValues.positiveBase, baseValues.negativeBase, \n            orientation, plot.getRangeAxisEdge());\n    \n    // Create the bar rectangle\n    Rectangle2D bar = createBarRectangle(barW0, barDims, state.getBarWidth(), orientation);\n    \n    // Handle different passes\n    handlePass(g2, state, plot, dataset, row, column, bar, barDims.barBase, \n               baseValues, value, pass);\n}\n\nprivate double calculateBarW0(CategoryPlot plot, PlotOrientation orientation, \n                            Rectangle2D dataArea, CategoryAxis domainAxis,\n                            CategoryItemRendererState state, int row, int column) {\n    return domainAxis.getCategoryMiddle(column, getColumnCount(),\n            dataArea, plot.getDomainAxisEdge()) - state.getBarWidth() / 2.0;\n}\n\nprivate static class BaseValues {\n    double positiveBase;\n    double negativeBase;\n    \n    BaseValues(double positiveBase, double negativeBase) {\n        this.positiveBase = positiveBase;\n        this.negativeBase = negativeBase;\n    }\n}\n\nprivate BaseValues calculateBaseValues(CategoryDataset dataset, int column, \n                                       int currentRow, double total,\n                                       CategoryItemRendererState state) {\n    double positiveBase = getBase();\n    double negativeBase = positiveBase;\n\n    for (int i = 0; i < currentRow; i++) {\n        Number v = dataset.getValue(i, column);\n        if (v != null && isSeriesVisible(i)) {\n            double d = v.doubleValue();\n            if (this.renderAsPercentages) {\n                d = d / total;\n            }\n            if (d > 0) {\n                positiveBase += d;\n            } else {\n                negativeBase += d;\n            }\n        }\n    }\n    \n    return new BaseValues(positiveBase, negativeBase);\n}\n\nprivate static class BarDimensions {\n    double barL0;\n    double barLength;\n    RectangleEdge barBase;\n    \n    BarDimensions(double barL0, double barLength, RectangleEdge barBase) {\n        this.barL0 = barL0;\n        this.barLength = barLength;\n        this.barBase = barBase;\n    }\n}\n\nprivate BarDimensions calculateBarDimensions(ValueAxis rangeAxis, Rectangle2D dataArea,\n                                            double value, double positiveBase, \n                                            double negativeBase,\n                                            PlotOrientation orientation, \n                                            RectangleEdge rangeAxisEdge) {\n    boolean positive = (value > 0.0);\n    boolean inverted = rangeAxis.isInverted();\n    \n    RectangleEdge barBase = determineBarBase(orientation, positive, inverted);\n    \n    double translatedBase, translatedValue;\n    if (positive) {\n        translatedBase = rangeAxis.valueToJava2D(positiveBase, dataArea, rangeAxisEdge);\n        translatedValue = rangeAxis.valueToJava2D(positiveBase + value, dataArea, rangeAxisEdge);\n    } else {\n        translatedBase = rangeAxis.valueToJava2D(negativeBase, dataArea, rangeAxisEdge);\n        translatedValue = rangeAxis.valueToJava2D(negativeBase + value, dataArea, rangeAxisEdge);\n    }\n    \n    double barL0 = Math.min(translatedBase, translatedValue);\n    double barLength = Math.max(Math.abs(translatedValue - translatedBase), getMinimumBarLength());\n    \n    return new BarDimensions(barL0, barLength, barBase);\n}\n\nprivate RectangleEdge determineBarBase(PlotOrientation orientation, \n                                      boolean positive, boolean inverted) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return (positive && inverted || !positive && !inverted) ? \n               RectangleEdge.RIGHT : RectangleEdge.LEFT;\n    } else {\n        return (positive && !inverted || !positive && inverted) ? \n               RectangleEdge.BOTTOM : RectangleEdge.TOP;\n    }\n}\n\nprivate Rectangle2D createBarRectangle(double barW0, BarDimensions dims,\n                                       double barWidth, PlotOrientation orientation) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return new Rectangle2D.Double(dims.barL0, barW0, dims.barLength, barWidth);\n    } else {\n        return new Rectangle2D.Double(barW0, dims.barL0, barWidth, dims.barLength);\n    }\n}\n\nprivate void handlePass(Graphics2D g2, CategoryItemRendererState state,\n                       CategoryPlot plot, CategoryDataset dataset,\n                       int row, int column, Rectangle2D bar,\n                       RectangleEdge barBase, BaseValues baseValues,\n                       double value, int pass) {\n    boolean positive = (value > 0.0);\n    \n    switch (pass) {\n        case 0:\n            handlePass0(g2, state, row, column, bar, barBase, baseValues, positive);\n            break;\n        case 1:\n            handlePass1(g2, state, dataset, row, column, bar);\n            break;\n        case 2:\n            handlePass2(g2, state, plot, dataset, row, column, bar, value);\n            break;\n    }\n}\n\nprivate void handlePass0(Graphics2D g2, CategoryItemRendererState state,\n                        int row, int column, Rectangle2D bar,\n                        RectangleEdge barBase, BaseValues baseValues,\n                        boolean positive) {\n    if (getShadowsVisible()) {\n        boolean pegToBase = (positive && (baseValues.positiveBase == getBase()))\n                || (!positive && (baseValues.negativeBase == getBase()));\n        getBarPainter().paintBarShadow(g2, this, row, column, bar, barBase, pegToBase);\n    }\n}\n\nprivate void handlePass1(Graphics2D g2, CategoryItemRendererState state,\n                        CategoryDataset dataset, int row, int column,\n                        Rectangle2D bar) {\n    getBarPainter().paintBar(g2, this, row, column, bar, RectangleEdge.BOTTOM);\n    \n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n\nprivate void handlePass2(Graphics2D g2, CategoryItemRendererState state,\n                        CategoryPlot plot, CategoryDataset dataset,\n                        int row, int column, Rectangle2D bar, double value) {\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar, (value < 0.0));\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2838,
+  "completion_tokens": 1593,
+  "total_tokens": 4431,
+  "cost": 0.0033828,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0033828,
+   "upstream_inference_prompt_cost": 0.0009933,
+   "upstream_inference_completions_cost": 0.0023895
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

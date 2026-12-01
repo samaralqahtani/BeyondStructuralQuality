@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EhgmJUutx8diIqC5khDvUIXeiDu9C",
+ "object": "chat.completion",
+ "created": 1794081251,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private void checkIncludePatterns() {\n    ensureNonPatternSetsReady();\n\n    Map roots = createIncludeRoots();\n    if (shouldScanEverything(roots)) {\n        scandir(basedir, \"\", true);\n        return;\n    }\n\n    File canonicalBase = getCanonicalBase();\n    for (Iterator iterator = roots.entrySet().iterator();\n         iterator.hasNext();) {\n        processIncludeRoot((Map.Entry) iterator.next(), canonicalBase);\n    }\n}\n\nprivate Map createIncludeRoots() {\n    Map roots = new HashMap();\n    addPatternRoots(roots);\n    addNonPatternRoots(roots);\n    return roots;\n}\n\nprivate void addPatternRoots(Map roots) {\n    for (int i = 0; i < includePatterns.length; i++) {\n        String pattern = includePatterns[i].toString();\n        if (!shouldSkipPattern(pattern)) {\n            roots.put(includePatterns[i].rtrimWildcardTokens(), pattern);\n        }\n    }\n}\n\nprivate void addNonPatternRoots(Map roots) {\n    Iterator iterator = includeNonPatterns.entrySet().iterator();\n    while (iterator.hasNext()) {\n        Map.Entry entry = (Map.Entry) iterator.next();\n        String pattern = (String) entry.getKey();\n        if (!shouldSkipPattern(pattern)) {\n            roots.put((TokenizedPath) entry.getValue(), pattern);\n        }\n    }\n}\n\nprivate boolean shouldScanEverything(Map roots) {\n    return basedir != null\n        && roots.containsKey(TokenizedPath.EMPTY_PATH);\n}\n\nprivate File getCanonicalBase() {\n    if (basedir == null) {\n        return null;\n    }\n\n    try {\n        return basedir.getCanonicalFile();\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    }\n}\n\nprivate void processIncludeRoot(Map.Entry entry, File canonicalBase) {\n    IncludeRoot root = new IncludeRoot(\n        (TokenizedPath) entry.getKey(),\n        (String) entry.getValue());\n\n    if (!isScannableRoot(root.element)) {\n        return;\n    }\n\n    locateIncludeRoot(root, canonicalBase);\n    if (!root.exists()) {\n        return;\n    }\n\n    if (shouldIgnoreSymlink(root)) {\n        return;\n    }\n\n    if (root.file.isDirectory()) {\n        processIncludeDirectory(root);\n    } else {\n        processIncludeFile(root);\n    }\n}\n\nprivate boolean isScannableRoot(String element) {\n    return basedir != null || FileUtils.isAbsolutePath(element);\n}\n\nprivate void locateIncludeRoot(IncludeRoot root, File canonicalBase) {\n    root.file = new File(basedir, root.element);\n\n    if (root.file.exists()) {\n        correctRootCase(root, canonicalBase);\n    }\n    if (!root.exists() && !isCaseSensitive()) {\n        findRootIgnoringCase(root);\n    }\n}\n\nprivate void correctRootCase(IncludeRoot root, File canonicalBase) {\n    try {\n        String actualPath = getCanonicalRootPath(root.file, canonicalBase);\n        if (actualPath.equals(root.element) && !ON_VMS) {\n            return;\n        }\n\n        root.file = root.path.findFile(basedir, true);\n        if (root.file != null && basedir != null) {\n            updateRootPath(root,\n                FILE_UTILS.removeLeadingPath(basedir, root.file));\n        }\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    }\n}\n\nprivate String getCanonicalRootPath(File file, File canonicalBase)\n    throws IOException {\n    if (basedir == null) {\n        return file.getCanonicalPath();\n    }\n    return FILE_UTILS.removeLeadingPath(\n        canonicalBase, file.getCanonicalFile());\n}\n\nprivate void findRootIgnoringCase(IncludeRoot root) {\n    File file = root.path.findFile(basedir, false);\n    if (file == null || !file.exists()) {\n        return;\n    }\n\n    String actualPath = basedir == null\n        ? file.getAbsolutePath()\n        : FILE_UTILS.removeLeadingPath(basedir, file);\n\n    root.file = file;\n    root.element = actualPath;\n    root.path = new TokenizedPath(actualPath);\n}\n\nprivate void updateRootPath(IncludeRoot root, String actualPath) {\n    root.element = actualPath;\n    if (!root.path.toString().equals(actualPath)) {\n        root.path = new TokenizedPath(actualPath);\n    }\n}\n\nprivate boolean shouldIgnoreSymlink(IncludeRoot root) {\n    if (followSymlinks || !root.path.isSymlink(basedir)) {\n        return false;\n    }\n\n    if (!isExcluded(root.path)) {\n        notFollowedSymlinks.add(root.file.getAbsolutePath());\n    }\n    return true;\n}\n\nprivate void processIncludeDirectory(IncludeRoot root) {\n    if (root.element.length() > 0 && isIncluded(root.path)) {\n        accountForIncludedDir(root.path, root.file, true);\n    } else {\n        scandir(root.file, root.path, true);\n    }\n}\n\nprivate void processIncludeFile(IncludeRoot root) {\n    boolean included = isCaseSensitive()\n        ? root.pattern.equals(root.element)\n        : root.pattern.equalsIgnoreCase(root.element);\n\n    if (included) {\n        accountForIncludedFile(root.path, root.file);\n    }\n}\n\nprivate static class IncludeRoot {\n    private TokenizedPath path;\n    private String element;\n    private File file;\n    private final String pattern;\n\n    private IncludeRoot(TokenizedPath path, String pattern) {\n        this.path = path;\n        this.element = path.toString();\n        this.pattern = pattern;\n    }\n\n    private boolean exists() {\n        return file != null && file.exists();\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2177,
+  "completion_tokens": 1580,
+  "total_tokens": 3757,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2174,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 412,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbAgfnpiIY0RlHnZgaMY9sVboEE8Y",
+ "object": "chat.completion",
+ "created": 1792527925,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored code:\n\n```java\npublic void drawItem(Graphics2D g2,\n                     CategoryItemRendererState state,\n                     Rectangle2D dataArea,\n                     CategoryPlot plot,\n                     CategoryAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     CategoryDataset dataset,\n                     int row,\n                     int column,\n                     int pass) {\n\n    if (!isSeriesVisible(row) || isDataValueNull(dataset, row, column)) {\n        return;\n    }\n\n    double value = calculateValue(dataset, row, column, state);\n    double barW0 = calculateBarW0(domainAxis, dataArea, plot, state, column);\n    double[] baseValues = calculateBaseValues(dataset, row, column, state);\n    RectangleEdge barBase = calculateBarBase(plot, rangeAxis, value);\n    double[] translatedValues = calculateTranslatedValues(rangeAxis, dataArea, plot, value, baseValues);\n    Rectangle2D bar = calculateBar(orientation, barW0, translatedValues, state);\n\n    if (pass == 0) {\n        drawBarShadow(g2, row, column, bar, barBase, baseValues, value);\n    } else if (pass == 1) {\n        drawBar(g2, row, column, bar, barBase, state, dataset);\n    } else if (pass == 2) {\n        drawItemLabel(g2, dataset, row, column, plot, bar, value);\n    }\n}\n\nprivate boolean isDataValueNull(CategoryDataset dataset, int row, int column) {\n    return dataset.getValue(row, column) == null;\n}\n\nprivate double calculateValue(CategoryDataset dataset, int row, int column, CategoryItemRendererState state) {\n    double value = dataset.getValue(row, column).doubleValue();\n    if (this.renderAsPercentages) {\n        double total = DataUtilities.calculateColumnTotal(dataset, column, state.getVisibleSeriesArray());\n        value = value / total;\n    }\n    return value;\n}\n\nprivate double calculateBarW0(CategoryAxis domainAxis, Rectangle2D dataArea, CategoryPlot plot, CategoryItemRendererState state, int column) {\n    return domainAxis.getCategoryMiddle(column, getColumnCount(), dataArea, plot.getDomainAxisEdge()) - state.getBarWidth() / 2.0;\n}\n\nprivate double[] calculateBaseValues(CategoryDataset dataset, int row, int column, CategoryItemRendererState state) {\n    double positiveBase = getBase();\n    double negativeBase = positiveBase;\n\n    for (int i = 0; i < row; i++) {\n        Number v = dataset.getValue(i, column);\n        if (v != null && isSeriesVisible(i)) {\n            double d = v.doubleValue();\n            if (this.renderAsPercentages) {\n                double total = DataUtilities.calculateColumnTotal(dataset, column, state.getVisibleSeriesArray());\n                d = d / total;\n            }\n            if (d > 0) {\n                positiveBase = positiveBase + d;\n            } else {\n                negativeBase = negativeBase + d;\n            }\n        }\n    }\n    return new double[]{positiveBase, negativeBase};\n}\n\nprivate RectangleEdge calculateBarBase(CategoryPlot plot, ValueAxis rangeAxis, double value) {\n    boolean positive = (value > 0.0);\n    boolean inverted = rangeAxis.isInverted();\n    PlotOrientation orientation = plot.getOrientation();\n    RectangleEdge barBase;\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        barBase = positive && inverted || !positive && !inverted ? RectangleEdge.RIGHT : RectangleEdge.LEFT;\n    } else {\n        barBase = positive && !inverted || !positive && inverted ? RectangleEdge.BOTTOM : RectangleEdge.TOP;\n    }\n    return barBase;\n}\n\nprivate double[] calculateTranslatedValues(ValueAxis rangeAxis, Rectangle2D dataArea, CategoryPlot plot, double value, double[] baseValues) {\n    RectangleEdge location = plot.getRangeAxisEdge();\n    double translatedBase;\n    double translatedValue;\n    if (value > 0.0) {\n        translatedBase = rangeAxis.valueToJava2D(baseValues[0], dataArea, location);\n        translatedValue = rangeAxis.valueToJava2D(baseValues[0] + value, dataArea, location);\n    } else {\n        translatedBase = rangeAxis.valueToJava2D(baseValues[1], dataArea, location);\n        translatedValue = rangeAxis.valueToJava2D(baseValues[1] + value, dataArea, location);\n    }\n    return new double[]{translatedBase, translatedValue};\n}\n\nprivate Rectangle2D calculateBar(PlotOrientation orientation, double barW0, double[] translatedValues, CategoryItemRendererState state) {\n    double barL0 = Math.min(translatedValues[0], translatedValues[1]);\n    double barLength = Math.max(Math.abs(translatedValues[1] - translatedValues[0]), getMinimumBarLength());\n    return orientation == PlotOrientation.HORIZONTAL ? new Rectangle2D.Double(barL0, barW0, barLength, state.getBarWidth()) : new Rectangle2D.Double(barW0, barL0, state.getBarWidth(), barLength);\n}\n\nprivate void drawBarShadow(Graphics2D g2, int row, int column, Rectangle2D bar, RectangleEdge barBase, double[] baseValues, double value) {\n    if (getShadowsVisible()) {\n        boolean pegToBase = (value > 0.0 && (baseValues[0] == getBase())) || (value <= 0.0 && (baseValues[1] == getBase()));\n        getBarPainter().paintBarShadow(g2, this, row, column, bar, barBase, pegToBase);\n    }\n}\n\nprivate void drawBar(Graphics2D g2, int row, int column, Rectangle2D bar, RectangleEdge barBase, CategoryItemRendererState state, CategoryDataset dataset) {\n    getBarPainter().paintBar(g2, this, row, column, bar, barBase);\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n\nprivate void drawItemLabel(Graphics2D g2, CategoryDataset dataset, int row, int column, CategoryPlot plot, Rectangle2D bar, double value) {\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar, (value < 0.0));\n    }\n}\n```\n\nThe refactored code breaks down the original method into smaller, more manageable methods, each with a single responsibility. This makes the code easier to read, understand, and maintain. It also improves the cyclomatic complexity of the code, making it less complex and easier to test.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2833,
+  "completion_tokens": 1421,
+  "total_tokens": 4254,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

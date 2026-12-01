@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ebeu2crHaO57hoiPno3hme3by21o8",
+ "object": "chat.completion",
+ "created": 1792644074,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawVerticalItem(Graphics2D g2,\n                                CategoryItemRendererState state,\n                                Rectangle2D dataArea,\n                                CategoryPlot plot,\n                                CategoryAxis domainAxis,\n                                ValueAxis rangeAxis,\n                                StatisticalCategoryDataset dataset,\n                                int visibleRow,\n                                int row,\n                                int column) {\n\n    double rectX = calculateRectX(dataArea, plot, domainAxis, visibleRow, column);\n    double base = 0.0;\n    double value = calculateValue(dataset, row, column, base);\n\n    if (value == base) {\n        return;\n    }\n\n    double rectY = calculateRectY(dataArea, plot, rangeAxis, value, base);\n    double rectWidth = state.getBarWidth();\n    double rectHeight = Math.abs(rangeAxis.valueToJava2D(value, dataArea, plot.getRangeAxisEdge()) - rectY);\n\n    Rectangle2D bar = new Rectangle2D.Double(rectX, rectY, rectWidth, rectHeight);\n    Paint itemPaint = getItemPaint(row, column);\n    GradientPaintTransformer t = getGradientPaintTransformer();\n    if (t != null && itemPaint instanceof GradientPaint) {\n        itemPaint = t.transform((GradientPaint) itemPaint, bar);\n    }\n    g2.setPaint(itemPaint);\n    g2.fill(bar);\n\n    drawBarOutline(g2, row, column, state, bar);\n\n    Number n = dataset.getStdDevValue(row, column);\n    if (n != null) {\n        drawStandardDeviationLines(g2, row, column, dataArea, plot, rangeAxis, rectWidth, n.doubleValue(), dataset.getMeanValue(row, column).doubleValue());\n    }\n\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar, (value < 0.0));\n    }\n\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n\nprivate double calculateRectX(Rectangle2D dataArea, CategoryPlot plot, CategoryAxis domainAxis, int visibleRow, int column) {\n    RectangleEdge xAxisLocation = plot.getDomainAxisEdge();\n    double rectX = domainAxis.getCategoryStart(column, getColumnCount(), dataArea, xAxisLocation);\n    int seriesCount = getSeriesCount();\n    int categoryCount = getColumnCount();\n    if (seriesCount > 1) {\n        double seriesGap = dataArea.getWidth() * getItemMargin() / (categoryCount * (seriesCount - 1));\n        rectX = rectX + visibleRow * (state.getBarWidth() + seriesGap);\n    } else {\n        rectX = rectX + visibleRow * state.getBarWidth();\n    }\n    return rectX;\n}\n\nprivate double calculateValue(StatisticalCategoryDataset dataset, int row, int column, double base) {\n    Number meanValue = dataset.getMeanValue(row, column);\n    if (meanValue == null) {\n        return base;\n    }\n    double value = meanValue.doubleValue();\n    double lclip = getLowerClip();\n    double uclip = getUpperClip();\n    if (uclip <= 0.0) {\n        if (value >= uclip) {\n            return base;\n        }\n        base = uclip;\n        if (value <= lclip) {\n            value = lclip;\n        }\n    } else if (lclip <= 0.0) {\n        if (value >= uclip) {\n            value = uclip;\n        } else {\n            if (value <= lclip) {\n                value = lclip;\n            }\n        }\n    } else {\n        if (value <= lclip) {\n            return base;\n        }\n        base = getLowerClip();\n        if (value >= uclip) {\n            value = uclip;\n        }\n    }\n    return value;\n}\n\nprivate double calculateRectY(Rectangle2D dataArea, CategoryPlot plot, ValueAxis rangeAxis, double value, double base) {\n    RectangleEdge yAxisLocation = plot.getRangeAxisEdge();\n    double transY1 = rangeAxis.valueToJava2D(base, dataArea, yAxisLocation);\n    double transY2 = rangeAxis.valueToJava2D(value, dataArea, yAxisLocation);\n    return Math.min(transY2, transY1);\n}\n\nprivate void drawBarOutline(Graphics2D g2, int row, int column, CategoryItemRendererState state, Rectangle2D bar) {\n    if (isDrawBarOutline() && state.getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {\n        Stroke stroke = getItemOutlineStroke(row, column);\n        Paint paint = getItemOutlinePaint(row, column);\n        if (stroke != null && paint != null) {\n            g2.setStroke(stroke);\n            g2.setPaint(paint);\n            g2.draw(bar);\n        }\n    }\n}\n\nprivate void drawStandardDeviationLines(Graphics2D g2, int row, int column, Rectangle2D dataArea, CategoryPlot plot, ValueAxis rangeAxis, double rectWidth, double valueDelta, double meanValue) {\n    double highVal = rangeAxis.valueToJava2D(meanValue + valueDelta, dataArea, plot.getRangeAxisEdge());\n    double lowVal = rangeAxis.valueToJava2D(meanValue - valueDelta, dataArea, plot.getRangeAxisEdge());\n\n    if (this.errorIndicatorPaint != null) {\n        g2.setPaint(this.errorIndicatorPaint);\n    } else {\n        g2.setPaint(getItemOutlinePaint(row, column));\n    }\n    if (this.errorIndicatorStroke != null) {\n        g2.setStroke(this.errorIndicatorStroke);\n    } else {\n        g2.setStroke(getItemOutlineStroke(row, column));\n    }\n\n    drawLine(g2, rectWidth / 2.0d, lowVal, rectWidth / 2.0d, highVal);\n    drawLine(g2, rectWidth / 2.0d - 5.0d, highVal, rectWidth / 2.0d + 5.0d, highVal);\n    drawLine(g2, rectWidth / 2.0d - 5.0d, lowVal, rectWidth / 2.0d + 5.0d, lowVal);\n}\n\nprivate void drawLine(Graphics2D g2, double x1, double y1, double x2, double y2) {\n    Line2D line = new Line2D.Double(x1, y1, x2, y2);\n    g2.draw(line);\n}\n\nprivate int getSeriesCount() {\n    int seriesCount = state.getVisibleSeriesCount() >= 0 ? state.getVisibleSeriesCount() : getRowCount();\n    return seriesCount;\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3116,
+  "completion_tokens": 1424,
+  "total_tokens": 4540,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

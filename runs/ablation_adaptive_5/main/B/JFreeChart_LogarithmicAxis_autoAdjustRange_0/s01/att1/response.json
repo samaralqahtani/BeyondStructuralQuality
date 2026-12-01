@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EhnCGZ0QzlTi8YZNTkrRVWwkBHuAB",
+ "object": "chat.completion",
+ "created": 1794105924,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void autoAdjustRange() {\n    Plot plot = getPlot();\n    if (!(plot instanceof ValueAxisPlot)) {\n        return;\n    }\n\n    Range dataRange = getAutoDataRange((ValueAxisPlot) plot);\n    double lower = calculateAutoLowerBound(dataRange);\n    double upper = calculateAutoUpperBound(dataRange, lower);\n    Range adjustedRange = ensureMinimumAutoRange(lower, upper);\n\n    setRange(adjustedRange, false, false);\n    setupSmallLogFlag();\n}\n\nprivate Range getAutoDataRange(ValueAxisPlot plot) {\n    Range dataRange = plot.getDataRange(this);\n    if (dataRange == null) {\n        return getDefaultAutoRange();\n    }\n\n    validateDataRange(dataRange);\n    return dataRange;\n}\n\nprivate void validateDataRange(Range dataRange) {\n    if (this.strictValuesFlag\n            && !this.allowNegativesFlag\n            && dataRange.getLowerBound() <= 0.0) {\n        throw new RuntimeException(\n                \"Values less than or equal to zero not allowed \"\n                + \"with logarithmic axis\");\n    }\n}\n\nprivate double calculateAutoLowerBound(Range dataRange) {\n    double lower = applyLogarithmicMargin(\n            dataRange.getLowerBound(), getLowerMargin(), -1.0);\n\n    if (this.autoRangeNextLogFlag) {\n        lower = computeLogFloor(lower);\n    }\n\n    if (!this.allowNegativesFlag\n            && lower >= 0.0\n            && lower < SMALL_LOG_VALUE) {\n        lower = dataRange.getLowerBound();\n    }\n\n    return lower;\n}\n\nprivate double calculateAutoUpperBound(Range dataRange, double lower) {\n    double upper = applyLogarithmicMargin(\n            dataRange.getUpperBound(), getUpperMargin(), 1.0);\n\n    if (requiresFractionalUpperBoundRounding(upper, lower)) {\n        return roundFractionalUpperBound(upper);\n    }\n\n    if (this.autoRangeNextLogFlag) {\n        return computeLogCeil(upper);\n    }\n    return Math.ceil(upper);\n}\n\nprivate double applyLogarithmicMargin(double value, double margin,\n                                        double direction) {\n    if (value <= 0.0 || margin <= 0.0) {\n        return value;\n    }\n\n    double logarithm = Math.log(value) / LOG10_VALUE;\n    double magnitude = Math.abs(logarithm);\n    if (magnitude < 1.0) {\n        magnitude = 1.0;\n    }\n\n    return Math.pow(10.0, logarithm + direction * magnitude * margin);\n}\n\nprivate boolean requiresFractionalUpperBoundRounding(double upper,\n                                                      double lower) {\n    return !this.allowNegativesFlag\n            && upper > 0.0\n            && upper < 1.0\n            && lower > 0.0;\n}\n\nprivate double roundFractionalUpperBound(double upper) {\n    double exponent = Math.log(upper) / LOG10_VALUE;\n    exponent = Math.ceil(-exponent + 0.001);\n\n    double multiplier = Math.pow(10.0, exponent);\n    if (multiplier > 0.0) {\n        return Math.ceil(upper * multiplier) / multiplier;\n    }\n    return Math.ceil(upper);\n}\n\nprivate Range ensureMinimumAutoRange(double lower, double upper) {\n    double minimumRange = getAutoRangeMinimumSize();\n    if (upper - lower >= minimumRange) {\n        return new Range(lower, upper);\n    }\n\n    upper = (upper + lower + minimumRange) / 2.0;\n    lower = (upper + lower - minimumRange) / 2.0;\n\n    if (upper - lower < minimumRange) {\n        double absoluteUpper = Math.abs(upper);\n        double adjustment = absoluteUpper > SMALL_LOG_VALUE\n                ? absoluteUpper / 100.0 : 0.01;\n\n        upper = (upper + lower + adjustment) / 2.0;\n        lower = (upper + lower - adjustment) / 2.0;\n    }\n\n    return new Range(lower, upper);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3052,
+  "completion_tokens": 1365,
+  "total_tokens": 4417,
+  "prompt_tokens_details": {
+   "cached_tokens": 3049,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 512,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

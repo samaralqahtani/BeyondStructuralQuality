@@ -1,0 +1,28 @@
+{
+ "att": 1,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 1096,
+ "completion_tokens": 1072,
+ "seconds": 5.22,
+ "timestamp_utc": "2026-11-06T01:56:27.933578+00:00",
+ "request_sha": "1e7bd09c4fe387fe",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 3.059229135312222,
+ "metrics": {
+  "wmc": 5.0,
+  "cbo": 5.0,
+  "loc": 17.0,
+  "cc": 27,
+  "SR": 15.34,
+  "SQ_pre": 87.80641924706737,
+  "dsq_as_run": 8.284015784556175,
+  "dsq_per_system": 3.059229135312222
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=27, CBO=5.0). Please improve further.\nPrevious attempt:\n```java\npublic Term apply(Term args) {\n    CollectionTerm r0 = args.get(0).asCollection();\n    ListTerm plan = args.get(1).asList();\n    Term constraints = args.get(2);\n    SetTerm O = args.get(3).asSet();\n\n    Map<Term, LinkedList<NumericalTerm>> resourceProfile = initializeResourceProfile(r0, constraints);\n    Map<Term, NumericalTerm> minValue = extractConstraintValues(constraints, \"min\");\n    Map<Term, NumericalTerm> maxValue = extractConstraintValues(constraints, \"max\");\n\n    boolean consistent = processPlan(plan, O, resourceProfile, minValue, maxValue);\n\n    if (verbose) {\n        logResourceProfileConsistency(consistent, r0, constraints, resourceProfile);\n    }\n\n    return Term.bool(consistent);\n}\n\nprivate Map<Term, LinkedList<NumericalTerm>> initializeResourceProfile(CollectionTerm r0, Term constraints) {\n    Map<Term, LinkedList<NumericalTerm>> resourceProfile = new HashMap<>();\n    for (Term r0Entry : r0.asCollection()) {\n        if (verbose) {\n            Logger.msg(name, \"Setting initial resource state: \" + r0Entry);\n        }\n        Term resource = r0Entry.getKey();\n        LinkedList<NumericalTerm> profile = new LinkedList<>();\n        profile.add((NumericalTerm) r0Entry.getValue());\n        resourceProfile.put(resource, profile);\n    }\n    return resourceProfile;\n}\n\nprivate Map<Term, NumericalTerm> extractConstraintValues(Term constraints, String key) {\n    Map<Term, NumericalTerm> values = new HashMap<>();\n    for (Term resource : constraints.asCollection()) {\n        NumericalTerm value = constraints.get(resource).get(Term.sym(key)).asNum();\n        values.put(resource, value);\n    }\n    return values;\n}\n\nprivate boolean processPlan(ListTerm plan, SetTerm O, Map<Term, LinkedList<NumericalTerm>> resourceProfile,\n                            Map<Term, NumericalTerm> minValue, Map<Term, NumericalTerm> maxValue) {\n    int step = 0;\n    boolean consistent = true;\n\n    for (Term action : plan) {\n        step++;\n        for (Term o : O) {\n            Term oName = o.get(PlanningTerm.Name);\n            Substitution s = oName.match(action);\n            if (s != null) {\n                Term oSub = o.substitute(s);\n                consistent &= processResourceUsage(oSub, resourceProfile, minValue, maxValue);\n                advanceUnusedResources(resourceProfile, step);\n                break;\n            }\n        }\n    }\n    return consistent;\n}\n\nprivate boolean processResourceUsage(Term oSub, Map<Term, LinkedList<NumericalTerm>> resourceProfile,\n                                     Map<Term, NumericalTerm> minValue, Map<Term, NumericalTerm> maxValue) {\n    boolean consistent = true;\n\n    for (Term rUsage : oSub.getOrDefault(Term.sym(\"resource\"), Term.set()).asCollection()) {\n        Term resource = rUsage.getKey();\n        Term change = rUsage.getValue();\n\n        if (!resourceProfile.containsKey(resource)) {\n            throw new IllegalArgumentException(\"Resource \" + resource + \" used in action:\\n\" + oSub +\n                    \"\\nnot part of initial resource setting.\");\n        }\n\n        NumericalTerm current = resourceProfile.get(resource).getLast();\n        current = applyResourceChange(current, change);\n\n        if (current.greaterThan(maxValue.get(resource)) || current.lessThan(minValue.get(resource))) {\n            consistent = false;\n        }\n\n        resourceProfile.get(resource).addLast(current);\n    }\n\n    return consistent;\n}\n\nprivate NumericalTerm applyResourceChange(NumericalTerm current, Term change) {\n    switch (change.get(0).toString()) {\n        case \"+\":\n            return current.add((NumericalTerm) change.get(1));\n        case \"-\":\n            return current.sub((NumericalTerm) change.get(1));\n        case \"=\":\n            return (NumericalTerm) change.get(1);\n        default:\n            throw new IllegalArgumentException(\"Unsupported resource change \" + change + \".\\n\"\n                    + \"\\tUse (= n), (+ n), or (- n) to set, increase, or decrease current value to/by numerical n.\");\n    }\n}\n\nprivate void advanceUnusedResources(Map<Term, LinkedList<NumericalTerm>> resourceProfile, int step) {\n    for (Term resource : resourceProfile.keySet()) {\n        if (resourceProfile.get(resource).size() < step + 1) {\n            resourceProfile.get(resource).add(resourceProfile.get(resource).getLast());\n        }\n    }\n}\n\nprivate void logResourceProfileConsistency(boolean consistent, CollectionTerm r0, Term constraints,\n                                           Map<Term, LinkedList<NumericalTerm>> resourceProfile) {\n    Logger.msg(name, \"Profile consistent? \" + consistent);\n    Logger.incDepth();\n    for (Term r0Kvp : r0) {\n        Logger.msg(name, r0Kvp.getKey() + \" \" + constraints.get(r0Kvp.getKey()) + resourceProfile.get(r0Kvp.getKey()));\n    }\n    Logger.decDepth();\n}\n```"
+}

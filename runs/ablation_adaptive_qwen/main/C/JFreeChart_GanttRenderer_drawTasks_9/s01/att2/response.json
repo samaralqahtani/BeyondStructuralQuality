@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794758749-ioweuWFanLuRtfb8ychj",
+ "object": "chat.completion",
+ "created": 1794758749,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawTasks(Graphics2D g2,\n                         CategoryItemRendererState state,\n                         Rectangle2D dataArea,\n                         CategoryPlot plot,\n                         CategoryAxis domainAxis,\n                         ValueAxis rangeAxis,\n                         GanttCategoryDataset dataset,\n                         int row,\n                         int column) {\n\n    int count = dataset.getSubIntervalCount(row, column);\n    if (count == 0) {\n        drawTask(g2, state, dataArea, plot, domainAxis, rangeAxis,\n                dataset, row, column);\n        return;\n    }\n\n    PlotOrientation orientation = plot.getOrientation();\n    RectangleEdge rangeAxisLocation = plot.getRangeAxisEdge();\n    \n    for (int subinterval = 0; subinterval < count; subinterval++) {\n        drawSingleTask(g2, state, dataArea, plot, domainAxis, rangeAxis, \n                      dataset, row, column, subinterval, orientation, rangeAxisLocation, \n                      subinterval == count - 1);\n    }\n}\n\nprivate void drawSingleTask(Graphics2D g2, CategoryItemRendererState state,\n                           Rectangle2D dataArea, CategoryPlot plot,\n                           CategoryAxis domainAxis, ValueAxis rangeAxis,\n                           GanttCategoryDataset dataset, int row, int column,\n                           int subinterval, PlotOrientation orientation,\n                           RectangleEdge rangeAxisLocation, boolean isLast) {\n    \n    // value 0\n    Number value0 = dataset.getStartValue(row, column, subinterval);\n    if (value0 == null) {\n        return;\n    }\n    double translatedValue0 = rangeAxis.valueToJava2D(\n            value0.doubleValue(), dataArea, rangeAxisLocation);\n\n    // value 1\n    Number value1 = dataset.getEndValue(row, column, subinterval);\n    if (value1 == null) {\n        return;\n    }\n    double translatedValue1 = rangeAxis.valueToJava2D(\n            value1.doubleValue(), dataArea, rangeAxisLocation);\n\n    if (translatedValue1 < translatedValue0) {\n        double temp = translatedValue1;\n        translatedValue1 = translatedValue0;\n        translatedValue0 = temp;\n    }\n\n    double rectStart = calculateBarW0(plot, orientation, dataArea, domainAxis, \n                                     state, row, column);\n    double rectLength = Math.abs(translatedValue1 - translatedValue0);\n    double rectBreadth = state.getBarWidth();\n\n    Rectangle2D bar = null;\n    RectangleEdge barBase = null;\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        bar = new Rectangle2D.Double(translatedValue0, rectStart,\n                rectLength, rectBreadth);\n        barBase = RectangleEdge.LEFT;\n    }\n    else {\n        bar = new Rectangle2D.Double(rectStart, translatedValue0,\n                rectBreadth, rectLength);\n        barBase = RectangleEdge.BOTTOM;\n    }\n\n    // Draw the main bar\n    if (getShadowsVisible()) {\n        getBarPainter().paintBarShadow(g2, this, row, column, bar,\n                barBase, true);\n    }\n    getBarPainter().paintBar(g2, this, row, column, bar, barBase);\n\n    // Draw completion bars\n    drawCompletionBars(g2, dataset, row, column, subinterval, rectStart, \n                      translatedValue0, rectLength, rectBreadth, orientation);\n\n    if (isDrawBarOutline()\n            && state.getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {\n        g2.setStroke(getItemStroke(row, column));\n        g2.setPaint(getItemOutlinePaint(row, column));\n        g2.draw(bar);\n    }\n\n    if (isLast) {\n        // submit the current data point as a crosshair candidate\n        int datasetIndex = plot.indexOf(dataset);\n        Comparable columnKey = dataset.getColumnKey(column);\n        Comparable rowKey = dataset.getRowKey(row);\n        double xx = domainAxis.getCategorySeriesMiddle(columnKey,\n                rowKey, dataset, getItemMargin(), dataArea,\n                plot.getDomainAxisEdge());\n        updateCrosshairValues(state.getCrosshairState(),\n                dataset.getRowKey(row), dataset.getColumnKey(column),\n                value1.doubleValue(), datasetIndex, xx,\n                translatedValue1, orientation);\n    }\n\n    // collect entity and tool tip information...\n    if (state.getInfo() != null) {\n        EntityCollection entities = state.getEntityCollection();\n        if (entities != null) {\n            addItemEntity(entities, dataset, row, column, bar);\n        }\n    }\n}\n\nprivate void drawCompletionBars(Graphics2D g2, GanttCategoryDataset dataset,\n                               int row, int column, int subinterval,\n                               double rectStart, double translatedValue0,\n                               double rectLength, double rectBreadth,\n                               PlotOrientation orientation) {\n    \n    Number percent = dataset.getPercentComplete(row, column, subinterval);\n    if (percent == null) {\n        return;\n    }\n\n    double p = percent.doubleValue();\n    double start = getStartPercent();\n    double end = getEndPercent();\n\n    Rectangle2D completeBar = null;\n    Rectangle2D incompleteBar = null;\n\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        completeBar = new Rectangle2D.Double(translatedValue0,\n                rectStart + start * rectBreadth, rectLength * p,\n                rectBreadth * (end - start));\n        incompleteBar = new Rectangle2D.Double(translatedValue0\n                + rectLength * p, rectStart + start * rectBreadth,\n                rectLength * (1 - p), rectBreadth * (end - start));\n    } else {\n        completeBar = new Rectangle2D.Double(rectStart + start\n                * rectBreadth, translatedValue0 + rectLength\n                * (1 - p), rectBreadth * (end - start),\n                rectLength * p);\n        incompleteBar = new Rectangle2D.Double(rectStart + start\n                * rectBreadth, translatedValue0, rectBreadth\n                * (end - start), rectLength * (1 - p));\n    }\n\n    if (completeBar != null) {\n        g2.setPaint(getCompletePaint());\n        g2.fill(completeBar);\n    }\n    if (incompleteBar != null) {\n        g2.setPaint(getIncompletePaint());\n        g2.fill(incompleteBar);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4468,
+  "completion_tokens": 1320,
+  "total_tokens": 5788,
+  "cost": 0.00277996,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 2464,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00277996,
+   "upstream_inference_prompt_cost": 0.00079996,
+   "upstream_inference_completions_cost": 0.00198
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

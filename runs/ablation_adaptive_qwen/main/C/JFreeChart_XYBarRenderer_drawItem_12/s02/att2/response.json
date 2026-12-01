@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794580844-5eJ5Q8biLIADKWC5w1mu",
+ "object": "chat.completion",
+ "created": 1794580844,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    if (!getItemVisible(series, item)) {\n        return;\n    }\n\n    IntervalXYDataset intervalDataset = (IntervalXYDataset) dataset;\n    \n    // Calculate Y values\n    double value0;\n    double value1;\n    if (this.useYInterval) {\n        value0 = intervalDataset.getStartYValue(series, item);\n        value1 = intervalDataset.getEndYValue(series, item);\n    } else {\n        value0 = this.base;\n        value1 = intervalDataset.getYValue(series, item);\n    }\n    \n    if (Double.isNaN(value0) || Double.isNaN(value1)) {\n        return;\n    }\n\n    // Check Y range intersection\n    if (value0 <= value1) {\n        if (!rangeAxis.getRange().intersects(value0, value1)) {\n            return;\n        }\n    } else {\n        if (!rangeAxis.getRange().intersects(value1, value0)) {\n            return;\n        }\n    }\n\n    double translatedValue0 = rangeAxis.valueToJava2D(value0, dataArea,\n            plot.getRangeAxisEdge());\n    double translatedValue1 = rangeAxis.valueToJava2D(value1, dataArea,\n            plot.getRangeAxisEdge());\n    double bottom = Math.min(translatedValue0, translatedValue1);\n    double top = Math.max(translatedValue0, translatedValue1);\n\n    // Calculate X values\n    double startX = intervalDataset.getStartXValue(series, item);\n    if (Double.isNaN(startX)) {\n        return;\n    }\n    \n    double endX = intervalDataset.getEndXValue(series, item);\n    if (Double.isNaN(endX)) {\n        return;\n    }\n\n    // Check X range intersection\n    if (startX <= endX) {\n        if (!domainAxis.getRange().intersects(startX, endX)) {\n            return;\n        }\n    } else {\n        if (!domainAxis.getRange().intersects(endX, startX)) {\n            return;\n        }\n    }\n\n    // Apply bar alignment factor\n    if (this.barAlignmentFactor >= 0.0 && this.barAlignmentFactor <= 1.0) {\n        double x = intervalDataset.getXValue(series, item);\n        double interval = endX - startX;\n        startX = x - interval * this.barAlignmentFactor;\n        endX = startX + interval;\n    }\n\n    // Translate X coordinates\n    RectangleEdge location = plot.getDomainAxisEdge();\n    double translatedStartX = domainAxis.valueToJava2D(startX, dataArea,\n            location);\n    double translatedEndX = domainAxis.valueToJava2D(endX, dataArea,\n            location);\n\n    double translatedWidth = Math.max(1, Math.abs(translatedEndX\n            - translatedStartX));\n    double left = Math.min(translatedStartX, translatedEndX);\n\n    // Apply margin\n    if (getMargin() > 0.0) {\n        double cut = translatedWidth * getMargin();\n        translatedWidth = translatedWidth - cut;\n        left = left + cut / 2;\n    }\n\n    // Create bar rectangle\n    Rectangle2D bar = null;\n    PlotOrientation orientation = plot.getOrientation();\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        // clip left and right bounds to data area\n        bottom = Math.max(bottom, dataArea.getMinX());\n        top = Math.min(top, dataArea.getMaxX());\n        bar = new Rectangle2D.Double(\n            bottom, left, top - bottom, translatedWidth);\n    }\n    else if (orientation == PlotOrientation.VERTICAL) {\n        // clip top and bottom bounds to data area\n        bottom = Math.max(bottom, dataArea.getMinY());\n        top = Math.min(top, dataArea.getMaxY());\n        bar = new Rectangle2D.Double(left, bottom, translatedWidth,\n                top - bottom);\n    }\n\n    // Paint bar\n    boolean positive = (value1 > 0.0);\n    boolean inverted = rangeAxis.isInverted();\n    RectangleEdge barBase;\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        if (positive && inverted || !positive && !inverted) {\n            barBase = RectangleEdge.RIGHT;\n        }\n        else {\n            barBase = RectangleEdge.LEFT;\n        }\n    }\n    else {\n        if (positive && !inverted || !positive && inverted) {\n            barBase = RectangleEdge.BOTTOM;\n        }\n        else {\n            barBase = RectangleEdge.TOP;\n        }\n    }\n    \n    if (getShadowsVisible()) {\n        this.barPainter.paintBarShadow(g2, this, series, item, bar, barBase,\n            !this.useYInterval);\n    }\n    this.barPainter.paintBar(g2, this, series, item, bar, barBase);\n\n    // Draw item label\n    if (isItemLabelVisible(series, item)) {\n        XYItemLabelGenerator generator = getItemLabelGenerator(series, item);\n        drawItemLabel(g2, dataset, series, item, plot, generator, bar,\n                value1 < 0.0);\n    }\n\n    // Update crosshair values\n    double x1 = (startX + endX) / 2.0;\n    double y1 = dataset.getYValue(series, item);\n    double transX1 = domainAxis.valueToJava2D(x1, dataArea, location);\n    double transY1 = rangeAxis.valueToJava2D(y1, dataArea,\n            plot.getRangeAxisEdge());\n    int domainAxisIndex = plot.getDomainAxisIndex(domainAxis);\n    int rangeAxisIndex = plot.getRangeAxisIndex(rangeAxis);\n    updateCrosshairValues(crosshairState, x1, y1, domainAxisIndex,\n            rangeAxisIndex, transX1, transY1, plot.getOrientation());\n\n    // Add entity\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addEntity(entities, bar, dataset, series, item, 0.0, 0.0);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 5151,
+  "completion_tokens": 1313,
+  "total_tokens": 6464,
+  "cost": 0.00280019,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 3136,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00280019,
+   "upstream_inference_prompt_cost": 0.00083069,
+   "upstream_inference_completions_cost": 0.0019695
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

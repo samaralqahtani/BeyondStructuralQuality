@@ -1,0 +1,79 @@
+{
+ "case": "Ant_DefaultCompilerAdapter_setupJavacCommandlineSwitches_2",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1616,
+   "completion_tokens": 1117,
+   "seconds": 5.76,
+   "timestamp_utc": "2026-11-15T10:35:11.284630+00:00",
+   "request_sha": "25eb9decb3326ad6",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 18.699683877766063,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 1.0,
+    "loc": 14.0,
+    "cc": 40,
+    "SR": 6.28,
+    "SQ_pre": 70.61538461538461,
+    "dsq_as_run": 18.699683877766063,
+    "dsq_per_system": 2.397285067873298
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C2 placeholders: comment-only method body: setupAdditionalOptions"
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C2 placeholders: comment-only method body: setupAdditionalOptions\nPlease fix these problems.\nPrevious attempt:\n```java\nprotected Commandline setupJavacCommandlineSwitches(Commandline cmd,\n                                                    boolean useDebugLevel)\n{\n    setupMemoryArguments(cmd);\n    setupBasicArguments(cmd);\n    setupClasspathAndSourcepath(cmd);\n    setupDebugAndOptimization(cmd, useDebugLevel);\n    setupAdditionalOptions(cmd);\n    addCurrentCompilerArgs(cmd);\n    return cmd;\n}\n\nprivate void setupMemoryArguments(Commandline cmd) {\n    String memoryParameterPrefix = assumeJava11() ? \"-J-\" : \"-J-X\";\n    \n    if (memoryInitialSize != null) {\n        handleMemorySetting(cmd, memoryParameterPrefix, \"ms\", memoryInitialSize, \n                           \"memoryInitialSize\");\n    }\n    \n    if (memoryMaximumSize != null) {\n        handleMemorySetting(cmd, memoryParameterPrefix, \"mx\", memoryMaximumSize, \n                           \"memoryMaximumSize\");\n    }\n}\n\nprivate void handleMemorySetting(Commandline cmd, String prefix, String type, \n                                String value, String settingName) {\n    if (!attributes.isForkedJavac()) {\n        attributes.log(\"Since fork is false, ignoring \" + settingName + \" setting.\",\n                       Project.MSG_WARN);\n    } else {\n        cmd.createArgument().setValue(prefix + type + value);\n    }\n}\n\nprivate void setupBasicArguments(Commandline cmd) {\n    if (attributes.getNowarn()) {\n        cmd.createArgument().setValue(\"-nowarn\");\n    }\n    \n    if (deprecation) {\n        cmd.createArgument().setValue(\"-deprecation\");\n    }\n    \n    if (destDir != null) {\n        cmd.createArgument().setValue(\"-d\");\n        cmd.createArgument().setFile(destDir);\n    }\n    \n    if (encoding != null) {\n        cmd.createArgument().setValue(\"-encoding\");\n        cmd.createArgument().setValue(encoding);\n    }\n    \n    if (verbose) {\n        cmd.createArgument().setValue(\"-verbose\");\n    }\n}\n\nprivate void setupClasspathAndSourcepath(Commandline cmd) {\n    Path classpath = getCompileClasspath();\n    Path sourcepath = (compileSourcepath != null) ? compileSourcepath : src;\n    \n    if (assumeJava11()) {\n        setupJava11Classpath(cmd, classpath, sourcepath);\n    } else {\n        setupModernClasspath(cmd, classpath, sourcepath);\n    }\n}\n\nprivate void setupJava11Classpath(Commandline cmd, Path classpath, Path sourcepath) {\n    cmd.createArgument().setValue(\"-classpath\");\n    \n    Path cp = new Path(project);\n    Path bp = getBootClassPath();\n    \n    if (bp.size() > 0) {\n        cp.append(bp);\n    }\n    \n    if (extdirs != null) {\n        cp.addExtdirs(extdirs);\n    }\n    \n    cp.append(classpath);\n    cp.append(sourcepath);\n    cmd.createArgument().setPath(cp);\n}\n\nprivate void setupModernClasspath(Commandline cmd, Path classpath, Path sourcepath) {\n    cmd.createArgument().setValue(\"-classpath\");\n    cmd.createArgument().setPath(classpath);\n    \n    if (sourcepath.size() > 0) {\n        cmd.createArgument().setValue(\"-sourcepath\");\n        cmd.createArgument().setPath(sourcepath);\n    }\n    \n    if (target != null) {\n        cmd.createArgument().setValue(\"-target\");\n        cmd.createArgument().setValue(target);\n    }\n    \n    addBootClassPathIfPresent(cmd);\n    addExtdirsIfPresent(cmd);\n}\n\nprivate void addBootClassPathIfPresent(Commandline cmd) {\n    Path bp = getBootClassPath();\n    if (bp.size() > 0) {\n        cmd.createArgument().setValue(\"-bootclasspath\");\n        cmd.createArgument().setPath(bp);\n    }\n}\n\nprivate void addExtdirsIfPresent(Commandline cmd) {\n    if (extdirs != null && extdirs.size() > 0) {\n        cmd.createArgument().setValue(\"-extdirs\");\n        cmd.createArgument().setPath(extdirs);\n    }\n}\n\nprivate void setupDebugAndOptimization(Commandline cmd, boolean useDebugLevel) {\n    if (debug) {\n        handleDebugEnabled(cmd, useDebugLevel);\n    } else if (getNoDebugArgument() != null) {\n        cmd.createArgument().setValue(getNoDebugArgument());\n    }\n    \n    if (optimize) {\n        cmd.createArgument().setValue(\"-O\");\n    }\n    \n    if (depend) {\n        handleDependOption(cmd);\n    }\n}\n\nprivate void handleDebugEnabled(Commandline cmd, boolean useDebugLevel) {\n    if (useDebugLevel && !assumeJava11()) {\n        String debugLevel = attributes.getDebugLevel();\n        if (debugLevel != null) {\n            cmd.createArgument().setValue(\"-g:\" + debugLevel);\n        } else {\n            cmd.createArgument().setValue(\"-g\");\n        }\n    } else {\n        cmd.createArgument().setValue(\"-g\");\n    }\n}\n\nprivate void handleDependOption(Commandline cmd) {\n    if (assumeJava11()) {\n        cmd.createArgument().setValue(\"-depend\");\n    } else if (assumeJava12()) {\n        cmd.createArgument().setValue(\"-Xdepend\");\n    } else {\n        attributes.log(\"depend attribute is not supported by the \"\n                       + \"modern compiler\", Project.MSG_WARN);\n    }\n}\n\nprivate void setupAdditionalOptions(Commandline cmd) {\n    // This method is intentionally left empty for future extensions\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 2753,
+   "completion_tokens": 1077,
+   "seconds": 4.49,
+   "timestamp_utc": "2026-11-15T10:35:18.692725+00:00",
+   "request_sha": "47c4654551c61d9c",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 18.973656480505795,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 1.0,
+    "loc": 8.0,
+    "cc": 39,
+    "SR": 4.16,
+    "SQ_pre": 70.61538461538461,
+    "dsq_as_run": 18.973656480505795,
+    "dsq_per_system": 4.616289592760182
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 1637,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 18.973656480505795,
+  "dsq_per_system": 4.616289592760182,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": true
+ }
+}

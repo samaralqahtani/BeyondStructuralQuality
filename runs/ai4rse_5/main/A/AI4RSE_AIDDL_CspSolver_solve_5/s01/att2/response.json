@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjAHgJLXCSvITha3eYCPYfOmQ7oSG",
+ "object": "chat.completion",
+ "created": 1794433000,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private Substitution solve(\n\t\tList<Term> variables,\n\t\tMap<Term, List<Term>> domains,\n\t\tMap<Term, List<Function>> constraints,\n\t\tMap<Term, List<Term>> constraintScopes,\n\t\tSubstitution substitution) {\n\n\treturn new ConstraintSearch(domains, constraints, constraintScopes)\n\t\t\t.findSolution(variables, substitution);\n}\n\nprivate final class ConstraintSearch {\n\n\tprivate final Map<Term, List<Term>> domains;\n\tprivate final Map<Term, List<Function>> constraints;\n\tprivate final Map<Term, List<Term>> constraintScopes;\n\n\tprivate ConstraintSearch(\n\t\t\tMap<Term, List<Term>> domains,\n\t\t\tMap<Term, List<Function>> constraints,\n\t\t\tMap<Term, List<Term>> constraintScopes) {\n\n\t\tthis.domains = domains;\n\t\tthis.constraints = constraints;\n\t\tthis.constraintScopes = constraintScopes;\n\t}\n\n\tprivate Substitution findSolution(\n\t\t\tList<Term> variables,\n\t\t\tSubstitution substitution) {\n\n\t\treturn search(variables, 0, substitution);\n\t}\n\n\tprivate Substitution search(\n\t\t\tList<Term> variables,\n\t\t\tint index,\n\t\t\tSubstitution substitution) {\n\n\t\tif (index == variables.size()) {\n\t\t\tlog(\"solution=\" + substitution);\n\t\t\treturn substitution;\n\t\t}\n\n\t\tTerm variable = variables.get(index);\n\t\tlog(\"a=\" + substitution);\n\t\tlog(\"x=\" + variable);\n\t\tpushLogDepth();\n\n\t\ttry {\n\t\t\treturn tryValues(variables, index, variable, substitution);\n\t\t} finally {\n\t\t\tpopLogDepth();\n\t\t}\n\t}\n\n\tprivate Substitution tryValues(\n\t\t\tList<Term> variables,\n\t\t\tint index,\n\t\t\tTerm variable,\n\t\t\tSubstitution substitution) {\n\n\t\tfor (Term value : domains.get(variable)) {\n\t\t\tSubstitution solution = tryValue(\n\t\t\t\t\tvariables, index, variable, value, substitution);\n\n\t\t\tif (solution != null) {\n\t\t\t\treturn solution;\n\t\t\t}\n\t\t}\n\n\t\treturn null;\n\t}\n\n\tprivate Substitution tryValue(\n\t\t\tList<Term> variables,\n\t\t\tint index,\n\t\t\tTerm variable,\n\t\t\tTerm value,\n\t\t\tSubstitution substitution) {\n\n\t\tlog(\"v=\" + value);\n\n\t\tSubstitution candidate = substitution.copy();\n\t\tcandidate.add(variable, value);\n\n\t\tif (!constraintsSatisfied(variable, candidate)) {\n\t\t\treturn null;\n\t\t}\n\n\t\treturn search(variables, index + 1, candidate);\n\t}\n\n\tprivate boolean constraintsSatisfied(\n\t\t\tTerm variable,\n\t\t\tSubstitution substitution) {\n\n\t\tList<Function> functions = constraints.getOrDefault(\n\t\t\t\tvariable, java.util.Collections.emptyList());\n\t\tList<Term> scopes = constraintScopes.getOrDefault(\n\t\t\t\tvariable, java.util.Collections.emptyList());\n\n\t\tpushLogDepth();\n\n\t\ttry {\n\t\t\treturn evaluateConstraints(functions, scopes, substitution);\n\t\t} finally {\n\t\t\tpopLogDepth();\n\t\t}\n\t}\n\n\tprivate boolean evaluateConstraints(\n\t\t\tList<Function> functions,\n\t\t\tList<Term> scopes,\n\t\t\tSubstitution substitution) {\n\n\t\tfor (int index = 0; index < functions.size(); index++) {\n\t\t\tif (!evaluate(functions.get(index), scopes.get(index), substitution)) {\n\t\t\t\treturn false;\n\t\t\t}\n\t\t}\n\n\t\treturn true;\n\t}\n\n\tprivate boolean evaluate(\n\t\t\tFunction constraint,\n\t\t\tTerm scope,\n\t\t\tSubstitution substitution) {\n\n\t\tTerm arguments = scope.substitute(substitution);\n\t\tTerm result = constraint.apply(arguments);\n\n\t\tlog(\"Constraint: \" + constraint);\n\t\tlog(\"Result: \" + result);\n\n\t\treturn result.getBooleanValue();\n\t}\n}\n\nprivate void log(String message) {\n\tif (verbose >= 1) {\n\t\tLogger.msg(loggerName, message);\n\t}\n}\n\nprivate void pushLogDepth() {\n\tif (verbose >= 1) {\n\t\tLogger.incDepth();\n\t}\n}\n\nprivate void popLogDepth() {\n\tif (verbose >= 1) {\n\t\tLogger.decDepth();\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1180,
+  "completion_tokens": 1701,
+  "total_tokens": 2881,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1177,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 876,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794698240-HVgE1T5vIXbI5ZugkeOY",
+ "object": "chat.completion",
+ "created": 1794698240,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @exception IllegalStateException if the base directory was set\n *            incorrectly (i.e. if it doesn't exist or isn't a directory).\n */\npublic void scan() throws IllegalStateException {\n    synchronized (scanLock) {\n        if (scanning) {\n            waitForCompletion();\n            if (illegal != null) {\n                throw illegal;\n            }\n            return;\n        }\n        scanning = true;\n    }\n    \n    File savedBase = basedir;\n    try {\n        performScan();\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    } finally {\n        basedir = savedBase;\n        synchronized (scanLock) {\n            scanning = false;\n            scanLock.notifyAll();\n        }\n    }\n}\n\nprivate void waitForCompletion() {\n    while (scanning) {\n        try {\n            scanLock.wait();\n        } catch (InterruptedException e) {\n            continue;\n        }\n    }\n}\n\nprivate void performScan() throws IOException {\n    synchronized (this) {\n        illegal = null;\n        clearResults();\n\n        // set in/excludes to reasonable defaults if needed:\n        boolean nullIncludes = (includes == null);\n        boolean nullExcludes = (excludes == null);\n        prepareIncludesExcludes(nullIncludes, nullExcludes);\n\n        if (!handleBaseDirectory()) {\n            return;\n        }\n\n        processRootDirectory();\n        checkIncludePatterns();\n        clearCaches();\n        \n        // Restore original values\n        includes = nullIncludes ? null : includes;\n        excludes = nullExcludes ? null : excludes;\n    }\n}\n\nprivate void prepareIncludesExcludes(boolean nullIncludes, boolean nullExcludes) {\n    includes = nullIncludes ? new String[] {SelectorUtils.DEEP_TREE_MATCH} : includes;\n    excludes = nullExcludes ? new String[0] : excludes;\n}\n\nprivate boolean handleBaseDirectory() {\n    if (basedir != null && !followSymlinks && SYMLINK_UTILS.isSymbolicLink(basedir)) {\n        notFollowedSymlinks.add(basedir.getAbsolutePath());\n        basedir = null;\n    }\n\n    if (basedir == null) {\n        return false; // if no basedir and no includes, nothing to do\n    }\n\n    if (!basedir.exists()) {\n        if (errorOnMissingDir) {\n            illegal = new IllegalStateException(\"basedir \" + basedir + DOES_NOT_EXIST_POSTFIX);\n        } else {\n            return false; // Nothing to do - basedir does not exist\n        }\n    } else if (!basedir.isDirectory()) {\n        illegal = new IllegalStateException(\"basedir \" + basedir + \" is not a directory.\");\n    }\n    \n    if (illegal != null) {\n        throw illegal;\n    }\n    \n    return true;\n}\n\nprivate void processRootDirectory() {\n    TokenizedPath emptyPath = TokenizedPath.EMPTY_PATH;\n    if (isIncluded(emptyPath)) {\n        if (!isExcluded(emptyPath)) {\n            if (isSelected(\"\", basedir)) {\n                dirsIncluded.addElement(\"\");\n            } else {\n                dirsDeselected.addElement(\"\");\n            }\n        } else {\n            dirsExcluded.addElement(\"\");\n        }\n    } else {\n        dirsNotIncluded.addElement(\"\");\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1855,
+  "completion_tokens": 652,
+  "total_tokens": 2507,
+  "cost": 0.00162725,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00162725,
+   "upstream_inference_prompt_cost": 0.00064925,
+   "upstream_inference_completions_cost": 0.000978
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

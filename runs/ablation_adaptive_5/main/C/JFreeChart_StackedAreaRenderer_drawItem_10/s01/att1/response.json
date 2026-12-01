@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiggDX3ggoFQoyV2lWD6GxwNbKT93",
+ "object": "chat.completion",
+ "created": 1794319201,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void drawItem(Graphics2D g2,\n                     CategoryItemRendererState state,\n                     Rectangle2D dataArea,\n                     CategoryPlot plot,\n                     CategoryAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     CategoryDataset dataset,\n                     int row,\n                     int column,\n                     int pass) {\n\n    if (!isSeriesVisible(row)) {\n        return;\n    }\n\n    int[] visibleSeries = state.getVisibleSeriesArray();\n    int itemCount = dataset.getColumnCount();\n    int previousColumn = Math.max(column - 1, 0);\n    int nextColumn = Math.min(column + 1, itemCount - 1);\n\n    double y0 = getStackedItemValue(dataset, row, previousColumn,\n            visibleSeries);\n    double y1 = getStackedItemValue(dataset, row, column, visibleSeries);\n    double y2 = getStackedItemValue(dataset, row, nextColumn, visibleSeries);\n\n    double[] stack0 = getStackValues(dataset, row, previousColumn,\n            visibleSeries);\n    double[] stack1 = getStackValues(dataset, row, column, visibleSeries);\n    double[] stack2 = getStackValues(dataset, row, nextColumn,\n            visibleSeries);\n\n    double[] stackLeft = averageStackValues(stack0, stack1);\n    double[] stackRight = averageStackValues(stack1, stack2);\n    double[] adjustedStackLeft = adjustedStackValues(stack0, stack1);\n    double[] adjustedStackRight = adjustedStackValues(stack1, stack2);\n\n    RectangleEdge domainEdge = plot.getDomainAxisEdge();\n    double x = domainAxis.getCategoryMiddle(column, getColumnCount(),\n            dataArea, domainEdge);\n    double leftX = domainAxis.getCategoryStart(column, getColumnCount(),\n            dataArea, domainEdge);\n    double rightX = domainAxis.getCategoryEnd(column, getColumnCount(),\n            dataArea, domainEdge);\n\n    int stackIndex = y1 >= 0.0 ? 1 : 0;\n    RectangleEdge rangeEdge = plot.getRangeAxisEdge();\n\n    float translatedY = translateValue(rangeAxis,\n            y1 + stack1[stackIndex], dataArea, rangeEdge);\n    float translatedStack = translateValue(rangeAxis, stack1[stackIndex],\n            dataArea, rangeEdge);\n\n    GeneralPath left = createAreaSide(rangeAxis, dataArea, rangeEdge,\n            true, x, leftX, y1, y0, translatedY, translatedStack,\n            stackLeft[stackIndex], adjustedStackLeft[stackIndex]);\n\n    GeneralPath right = createAreaSide(rangeAxis, dataArea, rangeEdge,\n            false, x, rightX, y1, y2, translatedY, translatedStack,\n            stackRight[stackIndex], adjustedStackRight[stackIndex]);\n\n    if (pass == 0) {\n        g2.setPaint(getItemPaint(row, column));\n        g2.fill(left);\n        g2.fill(right);\n\n        EntityCollection entities = state.getEntityCollection();\n        if (entities != null) {\n            GeneralPath entityArea = new GeneralPath(left);\n            entityArea.append(right, false);\n            addItemEntity(entities, dataset, row, column, entityArea);\n        }\n    }\n    else if (pass == 1) {\n        drawItemLabel(g2, plot.getOrientation(), dataset, row, column,\n                x, translatedY, y1 < 0.0);\n    }\n}\n\nprivate double getStackedItemValue(CategoryDataset dataset,\n                                   int row,\n                                   int column,\n                                   int[] visibleSeries) {\n    Number value = dataset.getValue(row, column);\n    if (value == null) {\n        return 0.0;\n    }\n\n    double result = value.doubleValue();\n    if (this.renderAsPercentages) {\n        double total = DataUtilities.calculateColumnTotal(dataset, column,\n                visibleSeries);\n        result = result / total;\n    }\n    return result;\n}\n\nprivate GeneralPath createAreaSide(ValueAxis rangeAxis,\n                                   Rectangle2D dataArea,\n                                   RectangleEdge rangeEdge,\n                                   boolean leftSide,\n                                   double x,\n                                   double sideX,\n                                   double value,\n                                   double adjacentValue,\n                                   float translatedY,\n                                   float translatedStack,\n                                   double averageStack,\n                                   double adjustedStack) {\n\n    float translatedSideStack = translateValue(rangeAxis, adjustedStack,\n            dataArea, rangeEdge);\n    boolean sameSide = (value >= 0.0) == (adjacentValue >= 0.0);\n\n    GeneralPath area = new GeneralPath();\n\n    if (leftSide && sameSide) {\n        area.moveTo((float) x, translatedY);\n        area.lineTo((float) x, translatedStack);\n    }\n    else {\n        area.moveTo((float) x, translatedStack);\n        area.lineTo((float) x, translatedY);\n    }\n\n    if (sameSide) {\n        double sideValue = (value + adjacentValue) / 2.0 + averageStack;\n        float translatedSideValue = translateValue(rangeAxis, sideValue,\n                dataArea, rangeEdge);\n\n        if (leftSide) {\n            area.lineTo((float) sideX, translatedSideStack);\n            area.lineTo((float) sideX, translatedSideValue);\n        }\n        else {\n            area.lineTo((float) sideX, translatedSideValue);\n            area.lineTo((float) sideX, translatedSideStack);\n        }\n    }\n    else {\n        area.lineTo((float) sideX, translatedSideStack);\n    }\n\n    area.closePath();\n    return area;\n}\n\nprivate float translateValue(ValueAxis axis,\n                             double value,\n                             Rectangle2D dataArea,\n                             RectangleEdge edge) {\n    return (float) axis.valueToJava2D(value, dataArea, edge);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3410,
+  "completion_tokens": 2202,
+  "total_tokens": 5612,
+  "prompt_tokens_details": {
+   "cached_tokens": 3407,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1000,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

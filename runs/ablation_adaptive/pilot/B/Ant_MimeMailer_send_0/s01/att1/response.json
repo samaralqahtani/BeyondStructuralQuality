@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EaxrbtvmULlNmxyW0ksBxwxCQObKA",
+ "object": "chat.completion",
+ "created": 1792478631,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored code:\n\n```java\npublic void send() {\n    try {\n        Session session = createMailSession();\n        MimeMessage msg = createMimeMessage(session);\n        addAttachmentsToMessage(msg);\n        sendMailMessage(session, msg);\n    } catch (MessagingException | IOException e) {\n        throw new BuildException(GENERIC_ERROR, e);\n    }\n}\n\nprivate Session createMailSession() {\n    Properties props = createMailProperties();\n    Authenticator auth = createAuthenticator();\n    return Session.getInstance(props, auth);\n}\n\nprivate Properties createMailProperties() {\n    Properties props = new Properties();\n    props.put(\"mail.smtp.host\", host);\n    props.put(\"mail.smtp.port\", String.valueOf(port));\n    if (SSL) {\n        addSSLProperties(props);\n    }\n    if (user != null || password != null) {\n        props.put(\"mail.smtp.auth\", \"true\");\n    }\n    if (isStartTLSEnabled()) {\n        props.put(\"mail.smtp.starttls.enable\", \"true\");\n    }\n    return props;\n}\n\nprivate void addSSLProperties(Properties props) {\n    try {\n        Provider p = (Provider) Class.forName(\"com.sun.net.ssl.internal.ssl.Provider\").newInstance();\n        Security.addProvider(p);\n    } catch (Exception e) {\n        throw new BuildException(\"could not instantiate ssl security provider, check that you have JSSE in your classpath\");\n    }\n    props.put(\"mail.smtp.socketFactory.class\", SSL_FACTORY);\n    props.put(\"mail.smtp.socketFactory.fallback\", \"false\");\n    if (isPortExplicitlySpecified()) {\n        props.put(\"mail.smtp.socketFactory.port\", String.valueOf(port));\n    }\n}\n\nprivate Authenticator createAuthenticator() {\n    return user != null || password != null ? new SimpleAuthenticator(user, password) : null;\n}\n\nprivate MimeMessage createMimeMessage(Session session) throws MessagingException, UnsupportedEncodingException {\n    MimeMessage msg = new MimeMessage(session);\n    msg.setFrom(createFromAddress());\n    msg.setReplyTo(internetAddresses(replyToList));\n    msg.setRecipients(Message.RecipientType.TO, internetAddresses(toList));\n    msg.setRecipients(Message.RecipientType.CC, internetAddresses(ccList));\n    msg.setRecipients(Message.RecipientType.BCC, internetAddresses(bccList));\n    setMailMessageCharset(msg);\n    if (subject != null) {\n        msg.setSubject(subject, message.getCharset());\n    }\n    msg.addHeader(\"Date\", getDate());\n    addHeadersToMessage(msg);\n    return msg;\n}\n\nprivate InternetAddress createFromAddress() throws UnsupportedEncodingException {\n    return from.getName() == null ? new InternetAddress(from.getAddress()) : new InternetAddress(from.getAddress(), from.getName());\n}\n\nprivate void setMailMessageCharset(MimeMessage msg) throws MessagingException {\n    String charset = parseCharSetFromMimeType(message.getMimeType());\n    if (charset == null) {\n        charset = message.getCharset() == null ? DEFAULT_CHARSET : message.getCharset();\n    }\n    message.setCharset(charset);\n    msg.setContent(message.getContent(), message.getMimeType());\n}\n\nprivate void addHeadersToMessage(MimeMessage msg) throws MessagingException {\n    if (headers != null) {\n        for (Object header : headers) {\n            Header h = (Header) header;\n            msg.addHeader(h.getName(), h.getValue());\n        }\n    }\n}\n\nprivate void addAttachmentsToMessage(MimeMessage msg) throws MessagingException, IOException {\n    MimeMultipart attachments = new MimeMultipart();\n    MimeBodyPart textbody = new MimeBodyPart();\n    textbody.setDataHandler(new DataHandler(new StringDataSource(message.getContent(), message.getMimeType(), message.getCharset())));\n    attachments.addBodyPart(textbody);\n    for (Object fileObj : files) {\n        File file = (File) fileObj;\n        MimeBodyPart body = new MimeBodyPart();\n        if (!file.exists() || !file.canRead()) {\n            throw new BuildException(\"File \\\"\" + file.getAbsolutePath() + \"\\\" does not exist or is not readable.\");\n        }\n        FileDataSource fileData = new FileDataSource(file);\n        DataHandler fileDataHandler = new DataHandler(fileData);\n        body.setDataHandler(fileDataHandler);\n        body.setFileName(file.getName());\n        attachments.addBodyPart(body);\n    }\n    msg.setContent(attachments);\n}\n\nprivate void sendMailMessage(Session session, MimeMessage msg) throws MessagingException {\n    try {\n        Transport transport = session.getTransport(SSL ? \"smtps\" : \"smtp\");\n        transport.connect(host, user, password);\n        transport.sendMessage(msg, msg.getAllRecipients());\n    } catch (SendFailedException sfe) {\n        handleSendFailedException(sfe);\n    }\n}\n\nprivate void handleSendFailedException(SendFailedException sfe) {\n    if (!shouldIgnoreInvalidRecipients()) {\n        throw new BuildException(GENERIC_ERROR, sfe);\n    } else if (sfe.getValidSentAddresses() == null || sfe.getValidSentAddresses().length == 0) {\n        throw new BuildException(\"Couldn't reach any recipient\", sfe);\n    } else {\n        handleInvalidAddresses(sfe);\n    }\n}\n\nprivate void handleInvalidAddresses(SendFailedException sfe) {\n    Address[] invalid = sfe.getInvalidAddresses() == null ? new Address[0] : sfe.getInvalidAddresses();\n    for (Address address : invalid) {\n        didntReach(address, \"invalid\", sfe);\n    }\n    Address[] validUnsent = sfe.getValidUnsentAddresses() == null ? new Address[0] : sfe.getValidUnsentAddresses();\n    for (Address address : validUnsent) {\n        didntReach(address, \"valid\", sfe);\n    }\n}\n```\n\nThis refactoring breaks down the `send()` method into smaller, more manageable methods, each with a single responsibility. This makes the code easier to read, understand, and maintain. It also improves the cyclomatic complexity of the code.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1876,
+  "completion_tokens": 1217,
+  "total_tokens": 3093,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

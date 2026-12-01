@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjBHILX70ujCE1AKFbEYXpds8Wvq9",
+ "object": "chat.completion",
+ "created": 1794436820,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Result<ExperimentId, RuntimeException> addExperimentToProject(\n    ProjectId projectId,\n    String experimentName,\n    List<OntologyTerm> species,\n    List<OntologyTerm> specimens,\n    List<OntologyTerm> analytes) {\n\n  requireNonNull(projectId, \"project id must not be null during experiment creation\");\n  validateOntologyTerms(species, ErrorCode.NO_SPECIES_DEFINED);\n  validateOntologyTerms(specimens, ErrorCode.NO_SPECIMEN_DEFINED);\n  validateOntologyTerms(analytes, ErrorCode.NO_ANALYTE_DEFINED);\n\n  String resolvedExperimentName = resolveExperimentName(experimentName);\n\n  return projectRepository.find(projectId)\n      .map(project -> createExperiment(\n          project,\n          resolvedExperimentName,\n          species,\n          specimens,\n          analytes))\n      .orElseGet(() -> Result.fromError(new ProjectNotFoundException()));\n}\n\nprivate Result<ExperimentId, RuntimeException> createExperiment(\n    Project project,\n    String experimentName,\n    List<OntologyTerm> species,\n    List<OntologyTerm> specimens,\n    List<OntologyTerm> analytes) {\n\n  List<DomainEvent> domainEvents = captureExperimentCreatedEvents();\n\n  return Result.<Experiment, RuntimeException>fromValue(\n          Experiment.create(experimentName))\n      .onValue(experiment -> experiment.addAnalytes(analytes))\n      .onValue(experiment -> experiment.addSpecies(species))\n      .onValue(experiment -> experiment.addSpecimens(specimens))\n      .onValue(experiment -> saveExperiment(project, experiment))\n      .map(Experiment::experimentId)\n      .onValue(experimentId -> dispatch(domainEvents));\n}\n\nprivate List<DomainEvent> captureExperimentCreatedEvents() {\n  List<DomainEvent> domainEvents = new ArrayList<>();\n  LocalDomainEventDispatcher dispatcher = LocalDomainEventDispatcher.instance();\n\n  dispatcher.reset();\n  dispatcher.subscribe(new ExperimentCreatedDomainEventSubscriber(domainEvents));\n\n  return domainEvents;\n}\n\nprivate void saveExperiment(Project project, Experiment experiment) {\n  project.addExperiment(experiment);\n  projectRepository.update(project);\n}\n\nprivate void dispatch(List<DomainEvent> domainEvents) {\n  DomainEventDispatcher dispatcher = DomainEventDispatcher.instance();\n  domainEvents.forEach(dispatcher::dispatch);\n}\n\nprivate void validateOntologyTerms(\n    List<OntologyTerm> ontologyTerms,\n    ErrorCode errorCode) {\n\n  if (CollectionUtils.isEmpty(ontologyTerms)) {\n    throw new ApplicationException(\n        errorCode,\n        ErrorParameters.of(ontologyTerms));\n  }\n}\n\nprivate String resolveExperimentName(String experimentName) {\n  return experimentName.isBlank() ? \"Unnamed Experiment\" : experimentName;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 473,
+  "completion_tokens": 847,
+  "total_tokens": 1320,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 303,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

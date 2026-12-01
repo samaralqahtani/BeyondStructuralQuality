@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EguXkzScgZvyZhGUboVS9j1fK5Fvo",
+ "object": "chat.completion",
+ "created": 1793895836,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Set<Message> generate_messages() {\n    Set<Message> messages = new HashSet<>();\n    processPendingMessages(messages);\n    handleVehicleStatus(messages);\n    detectAndAvoidSensor(messages);\n    processRequests(messages);\n    processATCCommunication(messages);\n    processFlightPhaseUpdate(messages);\n    AJPFLogger.info(logname, this.toString());\n    return messages;\n}\n\nprivate void processPendingMessages(Set<Message> messages) {\n    exec_pending_messages.forEach(m -> {\n        messages.add(m);\n        AJPFLogger.fine(logname, \"Sent Message: \" + m);\n    });\n    exec_pending_messages.clear();\n}\n\nprivate void handleVehicleStatus(Set<Message> messages) {\n    if (shouldHandleVehicleStatus()) {\n        boolean result = random_bool_generator.nextBoolean();\n        AJPFLogger.info(logname, result ? \"At Sumburgh or Landed True\" : \"At Sumburgh or Landed False\");\n\n        if (vehicleStatus.equals(\"cruise\") && result && !at_sumburgh) {\n            at_sumburgh = true;\n            addMessage(messages, \"veh\", \"location\", \"sumburgh\");\n        } else if (vehicleStatus.equals(\"approach\") && result && !landed) {\n            landed = true;\n            addMessage(messages, \"veh\", \"landed\", \"sumburgh\");\n        }\n    }\n}\n\nprivate boolean shouldHandleVehicleStatus() {\n    return (vehicleStatus.equals(\"cruise\") && !at_sumburgh) || (vehicleStatus.equals(\"approach\") && !landed);\n}\n\nprivate void processRequests(Set<Message> messages) {\n    handleRequest(messages, requesting_flight_phase, () -> {\n        addMessage(messages, \"veh\", \"status\", vehicleStatus);\n        requesting_flight_phase = false;\n    });\n\n    handleRequest(messages, requesting_fuel, () -> {\n        addMessage(messages, \"fuel\", \"level\", \"200\");\n        requesting_fuel = false;\n    });\n\n    handleRequest(messages, requesting_position, () -> {\n        addMessage(messages, \"position\", \"52\", \"0\", \"1\");\n        requesting_position = false;\n    });\n\n    handleRequest(messages, requesting_taxi_route, () -> {\n        addRouteMessage(messages, \"taxi\", \"0\", \"5\", \"1\", \"90\");\n        requesting_taxi_route = false;\n    });\n\n    handleRequest(messages, requesting_route, () -> {\n        addRouteMessage(messages, \"cruise\", \"0\", \"200\", \"100\", \"80\");\n        requesting_route = false;\n    });\n\n    handleRequest(messages, requesting_emergency_avoid, () -> {\n        addMessage(messages, \"enacting\", \"emergencyAvoid\");\n        requesting_emergency_avoid = false;\n    });\n\n    handleRequest(messages, !requesting_enact_route.getFunctor().equals(\"none\"), () -> {\n        addMessage(messages, \"enactRoute\", requesting_enact_route.getTerm(0).toString(), requesting_enact_route.getTerm(1).toString());\n        requesting_enact_route = none_pred;\n    });\n\n    handleRequest(messages, requesting_approach, () -> {\n        addRouteMessage(messages, \"appr\", \"0\", \"240\", \"100\", \"80\");\n        requesting_approach = false;\n    });\n\n    handleRequest(messages, !requesting_enact_approach.getFunctor().equals(\"none\"), () -> {\n        addMessage(messages, \"enactAppr\", requesting_enact_approach.getTerm(0).toString());\n        requesting_enact_approach = none_pred;\n    });\n}\n\nprivate void handleRequest(Set<Message> messages, boolean condition, Runnable action) {\n    if (condition) {\n        action.run();\n    }\n}\n\nprivate void processATCCommunication(Set<Message> messages) {\n    if (!atc.isEmpty() && random_bool_generator.nextBoolean()) {\n        Predicate predFromLine = new Predicate(\"atc\");\n        if (random_bool_generator.nextBoolean()) {\n            addATCApproval(predFromLine);\n        } else {\n            addATCDenial(predFromLine);\n        }\n        messages.add(new Message(1, \"env\", \"exec\", predFromLine));\n        atc = \"\";\n    }\n}\n\nprivate void addATCApproval(Predicate predFromLine) {\n    switch (atc) {\n        case \"requestTaxiClearance\":\n            predFromLine.addTerm(createLiteral(\"taxiClearanceGiven\", \"rwy090\"));\n            break;\n        case \"requestLineUpClearance\":\n            predFromLine.addTerm(new Literal(\"lineUpClearanceGiven\"));\n            break;\n        default:\n            predFromLine.addTerm(new Literal(\"takeOffClearanceGiven\"));\n            break;\n    }\n}\n\nprivate void addATCDenial(Predicate predFromLine) {\n    switch (atc) {\n        case \"requestTaxiClearance\":\n            predFromLine.addTerm(new Literal(\"taxiClearanceDenied\"));\n            break;\n        case \"requestLineUpClearance\":\n            predFromLine.addTerm(new Literal(\"lineUpClearanceDenied\"));\n            break;\n        default:\n            predFromLine.addTerm(new Literal(\"takeOffClearanceDenied\"));\n            break;\n    }\n}\n\nprivate void processFlightPhaseUpdate(Set<Message> messages) {\n    if (updating_flight_phase != none_pred) {\n        String phase = updating_flight_phase.getTerm(0).getFunctor();\n        if (isFlightPhaseValid(phase) && random_bool_generator.nextBoolean()) {\n            updateVehicleStatus(phase);\n            addMessage(messages, \"veh\", \"status\", vehicleStatus);\n            updating_flight_phase = none_pred;\n        } else {\n            updating_flight_phase = none_pred;\n        }\n    }\n}\n\nprivate boolean isFlightPhaseValid(String phase) {\n    return phase.equals(\"taxying\") || phase.equals(\"lineup\") || phase.equals(\"takeOff\");\n}\n\nprivate void updateVehicleStatus(String phase) {\n    switch (phase) {\n        case \"taxying\":\n            setVehicleStatus(!at_sumburgh ? \"holding\" : \"waitingAtRamp\");\n            break;\n        case \"lineup\":\n            setVehicleStatus(\"linedup\");\n            break;\n        case \"takeOff\":\n            setVehicleStatus(\"cruise\");\n            break;\n    }\n}\n\nprivate void addMessage(Set<Message> messages, String functor, String... terms) {\n    Predicate predicate = new Predicate(functor);\n    for (String term : terms) {\n        predicate.addTerm(new Literal(term));\n    }\n    messages.add(new Message(1, \"env\", \"exec\", predicate));\n}\n\nprivate void addRouteMessage(Set<Message> messages, String type, String routeNum, String time, String fuel, String safety) {\n    addMessage(messages, \"route\", type, routeNum, time, fuel, safety);\n}\n\nprivate Literal createLiteral(String functor, String term) {\n    Literal literal = new Literal(functor);\n    literal.addTerm(new Literal(term));\n    return literal;\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4297,
+  "completion_tokens": 1444,
+  "total_tokens": 5741,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_746283e93b"
+}

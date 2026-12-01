@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej5Q72Yp3fXsMTnuydF1oGSRjr9lT",
+ "object": "chat.completion",
+ "created": 1794414303,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Unifier executeAction(String agName, Action act) throws AILexception {\n    decidetostop(agName, act);\n    updateLastAction(agName, act);\n\n    Unifier result = new Unifier();\n\n    if (act instanceof SendAction) {\n        executeSendAction(agName, (SendAction) act);\n    }\n\n    executeBuiltInAction(agName, act, result);\n    logCompletedAction(agName, act);\n    checkMonitor(agName, act);\n\n    return result;\n}\n\nprivate void updateLastAction(String agName, Action act) {\n    if (!\"print\".equals(act.getFunctor())) {\n        lastAgent = agName;\n        lastAction = act;\n    }\n}\n\nprivate void executeBuiltInAction(String agName, Action act, Unifier result) {\n    switch (act.getFunctor()) {\n        case \"sum\":\n            unifyArithmeticResult(act, result, ArithmeticOperation.ADD);\n            break;\n        case \"minus\":\n            unifyArithmeticResult(act, result, ArithmeticOperation.SUBTRACT);\n            break;\n        case \"div\":\n            unifyArithmeticResult(act, result, ArithmeticOperation.DIVIDE);\n            break;\n        case \"times\":\n            unifyArithmeticResult(act, result, ArithmeticOperation.MULTIPLY);\n            break;\n        case \"append\":\n            appendStrings(act, result);\n            break;\n        case \"toString\":\n            unifyStringRepresentation(act, result);\n            break;\n        case \"print\":\n            printTerms(act);\n            break;\n        case \"printstate\":\n        case \"printagentstate\":\n            printAgentState(agName, act);\n            break;\n        default:\n            break;\n    }\n}\n\nprivate void unifyArithmeticResult(\n        Action act,\n        Unifier unifier,\n        ArithmeticOperation operation) {\n    NumberTerm left = (NumberTerm) act.getTerm(0);\n    NumberTerm right = (NumberTerm) act.getTerm(1);\n    VarTerm result = (VarTerm) act.getTerm(2);\n\n    double value = operation.apply(left.solve(), right.solve());\n    unifier.unifies(result, new NumberTermImpl(value));\n}\n\nprivate void appendStrings(Action act, Unifier unifier) {\n    StringTerm left = (StringTerm) act.getTerm(0);\n    StringTerm right = (StringTerm) act.getTerm(1);\n    VarTerm result = (VarTerm) act.getTerm(2);\n\n    unifier.unifies(\n            result,\n            new StringTermImpl(left.getString() + right.getString()));\n}\n\nprivate void unifyStringRepresentation(Action act, Unifier unifier) {\n    Term value = act.getTerm(0);\n    VarTerm result = (VarTerm) act.getTerm(1);\n\n    unifier.unifies(result, new StringTermImpl(value.toString()));\n}\n\nprivate void printTerms(Action act) {\n    StringBuilder output = new StringBuilder();\n\n    for (Term term : act.getTerms()) {\n        output.append(printableValue(term));\n    }\n\n    System.out.println(output.toString());\n    act.setLogLevel(AJPFLogger.FINER);\n}\n\nprivate String printableValue(Term term) {\n    if (term instanceof VarTerm) {\n        VarTerm variable = (VarTerm) term;\n        return variable.isGround()\n                ? printableGroundValue(variable.getValue())\n                : variable.toString();\n    }\n\n    return printableGroundValue(term);\n}\n\nprivate String printableGroundValue(Term term) {\n    return term instanceof StringTerm\n            ? ((StringTerm) term).getString()\n            : term.toString();\n}\n\nprivate void printAgentState(String agName, Action act) {\n    System.out.println(agentmap.get(agName).toString());\n    act.setLogLevel(AJPFLogger.FINER);\n}\n\nprivate void logCompletedAction(String agName, Action act) {\n    String message = agName + \" done \" + printAction(act);\n    int logLevel = act.getLogLevel();\n\n    if (AJPFLogger.ltInfo(logname)) {\n        logBelowInfoLevel(logLevel, message);\n    }\n\n    if (logLevel == AJPFLogger.SEVERE) {\n        AJPFLogger.severe(logname, message);\n    } else if (logLevel == AJPFLogger.WARNING) {\n        AJPFLogger.warning(logname, message);\n    }\n}\n\nprivate void logBelowInfoLevel(int logLevel, String message) {\n    if (logLevel == AJPFLogger.INFO) {\n        AJPFLogger.info(logname, message);\n    } else if (logLevel == AJPFLogger.FINE) {\n        AJPFLogger.fine(logname, message);\n    } else if (logLevel == AJPFLogger.FINER) {\n        AJPFLogger.finer(logname, message);\n    } else if (logLevel == AJPFLogger.FINEST) {\n        AJPFLogger.finest(logname, message);\n    }\n}\n\nprivate void checkMonitor(String agName, Action act) {\n    if (!(this instanceof Monitorable) || !consistent) {\n        return;\n    }\n\n    Monitorable monitorable = (Monitorable) this;\n\n    if (act instanceof SendAction) {\n        checkMessageProtocol(agName, (SendAction) act, monitorable);\n    } else {\n        checkEventProtocol(agName, act, monitorable);\n    }\n}\n\nprivate void checkMessageProtocol(\n        String agName,\n        SendAction action,\n        Monitorable monitorable) {\n    Message message = action.getMessage(agName);\n    String monitorEvent = \"msg(\"\n            + message.getIlForce() + \", \"\n            + agName + \", \"\n            + message.getReceiver() + \", \"\n            + message.getPropCont() + \")\";\n\n    if (!monitor.check(monitorEvent)) {\n        monitorable.manageProtocolViolation();\n    }\n}\n\nprivate void checkEventProtocol(\n        String agName,\n        Action act,\n        Monitorable monitorable) {\n    String monitorEvent = \"event(\" + agName + \", \" + act.toString() + \")\";\n\n    if (monitorEvent.equals(lastEvent)) {\n        return;\n    }\n\n    lastEvent = monitorEvent;\n\n    if (!monitor.check(monitorEvent)) {\n        consistent = false;\n        monitorable.manageProtocolViolation();\n    }\n}\n\nprivate enum ArithmeticOperation {\n    ADD {\n        @Override\n        double apply(double left, double right) {\n            return left + right;\n        }\n    },\n    SUBTRACT {\n        @Override\n        double apply(double left, double right) {\n            return left - right;\n        }\n    },\n    DIVIDE {\n        @Override\n        double apply(double left, double right) {\n            return left / right;\n        }\n    },\n    MULTIPLY {\n        @Override\n        double apply(double left, double right) {\n            return left * right;\n        }\n    };\n\n    abstract double apply(double left, double right);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2187,
+  "completion_tokens": 1659,
+  "total_tokens": 3846,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2184,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 247,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

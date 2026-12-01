@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbWLtvtyg94b9F615vyiF0FJ7JpEu",
+ "object": "chat.completion",
+ "created": 1792611205,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored code:\n\n```java\npublic void execute() throws BuildException {\n    try {\n        validateOutputDir();\n        RmicAdapter adapter = getRmicAdapter();\n        adapter.setRmic(this);\n        loader = getProject().createClassLoader(adapter.getClasspath());\n        compileClasses(adapter);\n        moveGeneratedFiles(adapter);\n    } finally {\n        cleanup();\n    }\n}\n\nprivate void validateOutputDir() throws BuildException {\n    File outputDir = getOutputDir();\n    if (outputDir == null) {\n        throw new BuildException(ERROR_BASE_NOT_SET, getLocation());\n    }\n    if (!outputDir.exists()) {\n        throw new BuildException(ERROR_NO_BASE_EXISTS + outputDir, getLocation());\n    }\n    if (!outputDir.isDirectory()) {\n        throw new BuildException(ERROR_NOT_A_DIR + outputDir, getLocation());\n    }\n}\n\nprivate RmicAdapter getRmicAdapter() {\n    return nestedAdapter != null ? nestedAdapter :\n            RmicAdapterFactory.getRmic(getCompiler(), this, createCompilerClasspath());\n}\n\nprivate void compileClasses(RmicAdapter adapter) throws BuildException {\n    if (classname == null) {\n        compileFromDirectory(adapter);\n    } else {\n        compileFromClassname(adapter);\n    }\n    logCompilation(adapter);\n    if (!adapter.execute()) {\n        throw new BuildException(ERROR_RMIC_FAILED, getLocation());\n    }\n}\n\nprivate void compileFromDirectory(RmicAdapter adapter) {\n    DirectoryScanner ds = this.getDirectoryScanner(baseDir);\n    String[] files = ds.getIncludedFiles();\n    scanDir(baseDir, files, adapter.getMapper());\n}\n\nprivate void compileFromClassname(RmicAdapter adapter) {\n    String path = classname.replace('.', File.separatorChar) + \".class\";\n    File f = new File(baseDir, path);\n    if (f.isFile()) {\n        scanDir(baseDir, new String[]{path}, adapter.getMapper());\n    } else {\n        compileList.add(classname);\n    }\n}\n\nprivate void logCompilation(RmicAdapter adapter) {\n    int fileCount = compileList.size();\n    if (fileCount > 0) {\n        log(\"RMI Compiling \" + fileCount + \" class\" + (fileCount > 1 ? \"es\" : \"\") + \" to \" + getOutputDir(), Project.MSG_INFO);\n        if (listFiles) {\n            compileList.forEach(file -> log(file.toString()));\n        }\n    }\n}\n\nprivate void moveGeneratedFiles(RmicAdapter adapter) {\n    File outputDir = getOutputDir();\n    if (sourceBase != null && !outputDir.equals(sourceBase) && compileList.size() > 0) {\n        if (idl) {\n            log(\"Cannot determine sourcefiles in idl mode, \", Project.MSG_WARN);\n            log(\"sourcebase attribute will be ignored.\", Project.MSG_WARN);\n        } else {\n            compileList.forEach(file -> moveGeneratedFile(outputDir, sourceBase, file, adapter));\n        }\n    }\n}\n```\n\nThis refactoring breaks down the `execute` method into several smaller, more manageable methods. Each new method has a single responsibility, making the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 776,
+  "completion_tokens": 633,
+  "total_tokens": 1409,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

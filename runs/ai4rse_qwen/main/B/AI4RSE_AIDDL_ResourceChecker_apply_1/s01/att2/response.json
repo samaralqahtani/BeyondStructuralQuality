@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794929941-PiBWr8EX9ZUBM49aTpTx",
+ "object": "chat.completion",
+ "created": 1794929941,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Term apply(Term args) {\n    CollectionTerm r0 = args.get(0).asCollection();\n    ListTerm plan = args.get(1).asList();\n    Term constraints = args.get(2);\n    SetTerm O = args.get(3).asSet();\n\n    ResourceManager resourceManager = new ResourceManager(r0, constraints, verbose, name);\n    \n    boolean consistent = resourceManager.processPlan(plan, O);\n    \n    resourceManager.logResults(verbose, name);\n\n    return Term.bool(consistent);\n}\n\nprivate static class ResourceManager {\n    private final Map<Term, LinkedList<NumericalTerm>> resourceProfile = new HashMap<>();\n    private final Map<Term, NumericalTerm> minValue = new HashMap<>();\n    private final Map<Term, NumericalTerm> maxValue = new HashMap<>();\n    private final CollectionTerm initialResources;\n    private final Term constraints;\n    private final boolean verbose;\n    private final String name;\n\n    public ResourceManager(CollectionTerm r0, Term constraints, boolean verbose, String name) {\n        this.initialResources = r0;\n        this.constraints = constraints;\n        this.verbose = verbose;\n        this.name = name;\n        initializeResources();\n    }\n\n    private void initializeResources() {\n        for (Term r0Entry : initialResources) {\n            if (verbose) {\n                Logger.msg(name, \"Setting initial resource state: \" + r0Entry);\n            }\n            Term resource = r0Entry.getKey();\n            LinkedList<NumericalTerm> profile = new LinkedList<>();\n            profile.add((NumericalTerm) r0Entry.getValue());\n            resourceProfile.put(resource, profile);\n\n            Term resourceConstraints = constraints.get(resource);\n            NumericalTerm min = resourceConstraints.get(Term.sym(\"min\")).asNum();\n            NumericalTerm max = resourceConstraints.get(Term.sym(\"max\")).asNum();\n            minValue.put(resource, min);\n            maxValue.put(resource, max);\n        }\n    }\n\n    public boolean processPlan(ListTerm plan, SetTerm operators) {\n        int step = 0;\n        boolean consistent = true;\n\n        for (Term action : plan) {\n            step++;\n            Term matchingOperator = findMatchingOperator(action, operators);\n            \n            if (matchingOperator != null) {\n                consistent = processAction(matchingOperator, action, consistent);\n                advanceUnusedResources(step);\n            }\n        }\n        return consistent;\n    }\n\n    private Term findMatchingOperator(Term action, SetTerm operators) {\n        for (Term operator : operators) {\n            Term operatorName = operator.get(PlanningTerm.Name);\n            Substitution substitution = operatorName.match(action);\n            if (substitution != null) {\n                return operator.substitute(substitution);\n            }\n        }\n        return null;\n    }\n\n    private boolean processAction(Term operator, Term action, boolean currentState) {\n        boolean consistent = currentState;\n        Term resourceUsages = operator.getOrDefault(Term.sym(\"resource\"), Term.set());\n        \n        for (Term usage : resourceUsages.asCollection()) {\n            consistent = processResourceChange(usage, consistent);\n        }\n        return consistent;\n    }\n\n    private boolean processResourceChange(Term resourceUsage, boolean currentState) {\n        Term resource = resourceUsage.getKey();\n        Term change = resourceUsage.getValue();\n        boolean consistent = currentState;\n\n        if (!resourceProfile.containsKey(resource)) {\n            throw new IllegalArgumentException(\"Resource \" + resource + \" not part of initial resource setting.\");\n        }\n\n        NumericalTerm currentValue = resourceProfile.get(resource).getLast();\n        NumericalTerm newValue = calculateNewValue(change, currentValue);\n\n        if (newValue.greaterThan(maxValue.get(resource)) || \n            newValue.lessThan(minValue.get(resource))) {\n            consistent = false;\n        }\n\n        resourceProfile.get(resource).addLast(newValue);\n        return consistent;\n    }\n\n    private NumericalTerm calculateNewValue(Term change, NumericalTerm current) {\n        Term operation = change.get(0);\n        NumericalTerm value = (NumericalTerm) change.get(1);\n\n        switch (operation.toString()) {\n            case \"+\":\n                return current.add(value);\n            case \"-\":\n                return current.sub(value);\n            case \"=\":\n                return value;\n            default:\n                throw new IllegalArgumentException(\"Unsupported resource change \" + change + \".\\n\"\n                        + \"\\tUse (= n), (+ n), or (- n) to set, increase, or decrease current value to/by numerical n.\");\n        }\n    }\n\n    private void advanceUnusedResources(int step) {\n        for (Term resource : resourceProfile.keySet()) {\n            LinkedList<NumericalTerm> profile = resourceProfile.get(resource);\n            if (profile.size() < step + 1) {\n                profile.addLast(profile.getLast());\n            }\n        }\n    }\n\n    public void logResults(boolean verbose, String loggerName) {\n        if (verbose) {\n            Logger.msg(loggerName, \"Profile consistent? \" + true);\n            Logger.incDepth();\n            for (Term r0Entry : initialResources) {\n                Term resource = r0Entry.getKey();\n                Logger.msg(loggerName, resource + \" \" + constraints.get(resource) + resourceProfile.get(resource));\n            }\n            Logger.decDepth();\n        }\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2252,
+  "completion_tokens": 1048,
+  "total_tokens": 3300,
+  "cost": 0.0023602,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0023602,
+   "upstream_inference_prompt_cost": 0.0007882,
+   "upstream_inference_completions_cost": 0.001572
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

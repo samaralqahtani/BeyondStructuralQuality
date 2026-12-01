@@ -1,0 +1,29 @@
+{
+ "att": 1,
+ "model_returned": "gpt-4-0613",
+ "finish_reason": "stop",
+ "prompt_tokens": 2697,
+ "completion_tokens": 819,
+ "seconds": 16.51,
+ "timestamp_utc": "2026-10-21T23:17:33.261489+00:00",
+ "request_sha": "73fd4c993c09d88d",
+ "metric": "as_run",
+ "prompt_text": "corrected",
+ "dsq": 27.39747102212857,
+ "metrics": {
+  "wmc": 4.0,
+  "cbo": 1.0,
+  "loc": 14.0,
+  "cc": 21,
+  "SR": 6.28,
+  "SQ_pre": 67.12307692307692,
+  "dsq_as_run": 27.39747102212857,
+  "dsq_per_system": 17.066063348416293
+ },
+ "gate": "FAIL",
+ "gate_reasons": [
+  "C3 unresolved calls: addSourceAndPackageNames"
+ ],
+ "stage_failed": "completeness",
+ "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C3 unresolved calls: addSourceAndPackageNames\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void execute() throws BuildException {\n    Vector packagesToDoc = preparePackagesToDocument();\n    Vector sourceFilesToDoc = prepareSourceFilesToDocument();\n    Commandline toExecute = prepareCommandLine();\n\n    BufferedWriter srcListWriter = null;\n    File tmpList = null;\n    try {\n        if (useExternalFile) {\n            tmpList = createTempFile();\n            toExecute.createArgument().setValue(\"@\" + tmpList.getAbsolutePath());\n            srcListWriter = new BufferedWriter(new FileWriter(tmpList.getAbsolutePath(), true));\n        }\n\n        addSourceAndPackageNames(toExecute, packagesToDoc, sourceFilesToDoc, useExternalFile, tmpList, srcListWriter);\n        if (packageList != null) {\n            toExecute.createArgument().setValue(\"@\" + packageList);\n        }\n        log(toExecute.describeCommand(), Project.MSG_VERBOSE);\n\n        executeJavadoc(toExecute);\n    } catch (IOException e) {\n        throw new BuildException(\"Error creating temporary file\", e, getLocation());\n    } finally {\n        FileUtils.close(srcListWriter);\n        if (tmpList != null) {\n            tmpList.delete();\n        }\n    }\n}\n\nprivate Vector preparePackagesToDocument() {\n    Vector packagesToDoc = new Vector();\n    Path sourceDirs = new Path(getProject());\n\n    checkPackageAndSourcePath();\n    if (sourcePath != null) {\n        sourceDirs.addExisting(sourcePath);\n    }\n\n    parsePackages(packagesToDoc, sourceDirs);\n    checkPackages(packagesToDoc, sourceDirs);\n\n    return packagesToDoc;\n}\n\nprivate Vector prepareSourceFilesToDocument() {\n    Vector sourceFilesToDoc = (Vector) sourceFiles.clone();\n    addSourceFiles(sourceFilesToDoc);\n    checkPackagesToDoc(packagesToDoc, sourceFilesToDoc);\n\n    return sourceFilesToDoc;\n}\n\nprivate Commandline prepareCommandLine() {\n    log(\"Generating Javadoc\", Project.MSG_INFO);\n\n    Commandline toExecute = (Commandline) cmd.clone();\n    if (executable != null) {\n        toExecute.setExecutable(executable);\n    } else {\n        toExecute.setExecutable(JavaEnvUtils.getJdkExecutable(\"javadoc\"));\n    }\n\n    addJavadocArguments(toExecute);\n    if (useExternalFile) {\n        writeExternalArgs(toExecute);\n    }\n\n    return toExecute;\n}\n\nprivate void addJavadocArguments(Commandline toExecute) {\n    generalJavadocArguments(toExecute);\n    doSourcePath(toExecute, sourceDirs);\n    doDoclet(toExecute);\n    doBootPath(toExecute);\n    doLinks(toExecute);\n    doGroup(toExecute);\n    doGroups(toExecute);\n    doDocFilesSubDirs(toExecute);\n    doJava14(toExecute);\n    if (breakiterator && (doclet == null || JAVADOC_5)) {\n        toExecute.createArgument().setValue(\"-breakiterator\");\n    }\n}\n\nprivate File createTempFile() throws IOException {\n    return FILE_UTILS.createTempFile(\"javadoc\", \"\", null, true, true);\n}\n\nprivate void executeJavadoc(Commandline toExecute) throws IOException {\n    log(\"Javadoc execution\", Project.MSG_INFO);\n\n    JavadocOutputStream out = new JavadocOutputStream(Project.MSG_INFO);\n    JavadocOutputStream err = new JavadocOutputStream(Project.MSG_WARN);\n    Execute exe = new Execute(new PumpStreamHandler(out, err));\n    exe.setAntRun(getProject());\n    exe.setWorkingDirectory(null);\n\n    try {\n        exe.setCommandline(toExecute.getCommandline());\n        int ret = exe.execute();\n        if (ret != 0 && failOnError) {\n            throw new BuildException(\"Javadoc returned \" + ret, getLocation());\n        }\n    } finally {\n        out.logFlush();\n        err.logFlush();\n        out.close();\n        err.close();\n    }\n}\n```"
+}

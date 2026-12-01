@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794730395-GsGdUVFYjjXOQNNTg7hD",
+ "object": "chat.completion",
+ "created": 1794730395,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected final void addResources(FileSet fileset, Resource[] resources,\n                                  ZipOutputStream zOut)\n    throws IOException\n{\n    ArchiveFileSet zfs = getArchiveFileSet(fileset);\n    String prefix = getPrefix(zfs);\n    String fullpath = getFullpath(zfs);\n    \n    validatePrefixAndFullpath(prefix, fullpath);\n    validateFullpathForResourceCount(fullpath, resources);\n    \n    if (prefix.length() > 0) {\n        prefix = normalizePrefix(prefix);\n        addParentDirs(null, prefix, zOut, \"\", getDirMode(zfs));\n    }\n\n    ZipFile zf = null;\n    try {\n        ResourceProcessingContext context = createProcessingContext(zfs, fileset, zf);\n        zf = context.zipFile;\n        \n        for (int i = 0; i < resources.length; i++) {\n            processResource(resources[i], zOut, context, fullpath, prefix, zfs);\n        }\n    } finally {\n        closeZipFile(zf);\n    }\n}\n\nprivate ArchiveFileSet getArchiveFileSet(FileSet fileset) {\n    return fileset instanceof ArchiveFileSet ? (ArchiveFileSet) fileset : null;\n}\n\nprivate String getPrefix(ArchiveFileSet zfs) {\n    return zfs != null ? zfs.getPrefix(getProject()) : \"\";\n}\n\nprivate String getFullpath(ArchiveFileSet zfs) {\n    return zfs != null ? zfs.getFullpath(getProject()) : \"\";\n}\n\nprivate int getDirMode(ArchiveFileSet zfs) {\n    return zfs != null ? zfs.getDirMode(getProject()) : ArchiveFileSet.DEFAULT_DIR_MODE;\n}\n\nprivate int getFileMode(ArchiveFileSet zfs) {\n    return zfs != null ? zfs.getFileMode(getProject()) : ArchiveFileSet.DEFAULT_FILE_MODE;\n}\n\nprivate void validatePrefixAndFullpath(String prefix, String fullpath) {\n    if (prefix.length() > 0 && fullpath.length() > 0) {\n        throw new BuildException(\"Both prefix and fullpath attributes must\"\n                                 + \" not be set on the same fileset.\");\n    }\n}\n\nprivate void validateFullpathForResourceCount(String fullpath, Resource[] resources) {\n    if (resources.length != 1 && fullpath.length() > 0) {\n        throw new BuildException(\"fullpath attribute may only be specified\"\n                                 + \" for filesets that specify a single\"\n                                 + \" file.\");\n    }\n}\n\nprivate String normalizePrefix(String prefix) {\n    if (!prefix.endsWith(\"/\") && !prefix.endsWith(\"\\\\\")) {\n        prefix += \"/\";\n    }\n    return prefix;\n}\n\nprivate class ResourceProcessingContext {\n    boolean dealingWithFiles;\n    File base;\n    ZipFile zipFile;\n    int dirMode;\n    int fileMode;\n    ArchiveFileSet zfs;\n}\n\nprivate ResourceProcessingContext createProcessingContext(ArchiveFileSet zfs, \n                                                         FileSet fileset, \n                                                         ZipFile zf) throws IOException {\n    ResourceProcessingContext context = new ResourceProcessingContext();\n    context.zfs = zfs;\n    context.dirMode = getDirMode(zfs);\n    context.fileMode = getFileMode(zfs);\n    \n    if (zfs == null || zfs.getSrc(getProject()) == null) {\n        context.dealingWithFiles = true;\n        context.base = fileset.getDir(getProject());\n    } else if (zfs instanceof ZipFileSet) {\n        context.zipFile = new ZipFile(zfs.getSrc(getProject()), encoding);\n    }\n    \n    return context;\n}\n\nprivate void processResource(Resource resource, ZipOutputStream zOut,\n                           ResourceProcessingContext context,\n                           String fullpath, String prefix,\n                           ArchiveFileSet zfs) throws IOException {\n    String name = getResourceName(resource, fullpath);\n    \n    if (\"\".equals(name)) {\n        return;\n    }\n\n    if (resource.isDirectory()) {\n        processDirectoryResource(resource, zOut, context, name, prefix, zfs);\n    } else {\n        processFileResource(resource, zOut, context, name, prefix, zfs);\n    }\n}\n\nprivate String getResourceName(Resource resource, String fullpath) {\n    String name = fullpath.length() > 0 ? fullpath : resource.getName();\n    return name.replace(File.separatorChar, '/');\n}\n\nprivate void processDirectoryResource(Resource resource, ZipOutputStream zOut,\n                                     ResourceProcessingContext context,\n                                     String name, String prefix,\n                                     ArchiveFileSet zfs) throws IOException {\n    if (doFilesonly) {\n        return;\n    }\n    \n    int thisDirMode = zfs != null && zfs.hasDirModeBeenSet()\n        ? context.dirMode : getUnixMode(resource, context.zipFile, context.dirMode);\n    addDirectoryResource(resource, name, prefix, context.base, zOut,\n                         context.dirMode, thisDirMode);\n}\n\nprivate void processFileResource(Resource resource, ZipOutputStream zOut,\n                               ResourceProcessingContext context,\n                               String name, String prefix,\n                               ArchiveFileSet zfs) throws IOException {\n    addParentDirs(context.base, name, zOut, prefix, context.dirMode);\n\n    if (context.dealingWithFiles) {\n        File f = FILE_UTILS.resolveFile(context.base, resource.getName());\n        zipFile(f, zOut, prefix + name, context.fileMode);\n    } else {\n        int thisFileMode = zfs != null && zfs.hasFileModeBeenSet()\n            ? context.fileMode : getUnixMode(resource, context.zipFile, context.fileMode);\n        addResource(resource, name, prefix, zOut, thisFileMode, context.zipFile,\n                    zfs == null ? null : zfs.getSrc(getProject()));\n    }\n}\n\nprivate void closeZipFile(ZipFile zf) {\n    if (zf != null) {\n        try {\n            zf.close();\n        } catch (IOException e) {\n            // Ignore exception during cleanup\n        }\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2617,
+  "completion_tokens": 1216,
+  "total_tokens": 3833,
+  "cost": 0.00193643,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 2592,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00193643,
+   "upstream_inference_prompt_cost": 0.00011243,
+   "upstream_inference_completions_cost": 0.001824
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

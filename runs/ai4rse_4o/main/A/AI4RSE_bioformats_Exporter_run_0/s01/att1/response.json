@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh4tQv7XmjWfPF3WrwNHwAnOmeyYg",
+ "object": "chat.completion",
+ "created": 1793935620,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Refactoring such a large and complex method requires breaking it into smaller, more manageable methods, improving readability, and reducing cyclomatic complexity. Here's the refactored version of the method:\n\n```java\npublic void run() {\n    ExportConfig config = parseArguments();\n    if (config == null) return;\n\n    String outfile = determineOutputFile(config);\n    if (outfile == null) return;\n\n    File outputFile = prepareOutputFile(outfile, config.windowless);\n    if (outputFile == null) return;\n\n    ExportOptions options = determineExportOptions(config, outputFile);\n    if (options == null) return;\n\n    try (IFormatWriter writer = initializeWriter(outfile, options)) {\n        if (writer == null) return;\n\n        IMetadata metadata = prepareMetadata(writer, options);\n        if (metadata == null) return;\n\n        writeImageData(writer, metadata, options);\n    } catch (Exception e) {\n        handleException(e);\n    }\n}\n\nprivate ExportConfig parseArguments() {\n    ExportConfig config = new ExportConfig();\n    if (plugin.arg != null) {\n        config.parseMacroArguments(plugin.arg);\n        plugin.arg = null;\n    }\n    return config;\n}\n\nprivate String determineOutputFile(ExportConfig config) {\n    String outfile = config.outfile;\n    if (outfile == null) {\n        outfile = Macro.getValue(Macro.getOptions(), \"save\", null);\n    }\n    if (config.windowless && (outfile == null || outfile.isEmpty())) {\n        outfile = createTemporaryOutputFile();\n    }\n    return outfile;\n}\n\nprivate File prepareOutputFile(String outfile, boolean windowless) {\n    File outputFile = new File(outfile);\n    if (!windowless && outputFile.exists() && !confirmOverwrite(outputFile)) {\n        return null;\n    }\n    return outputFile;\n}\n\nprivate ExportOptions determineExportOptions(ExportConfig config, File outputFile) {\n    ExportOptions options = new ExportOptions();\n    options.initializeFromConfig(config, outputFile);\n    if (!options.validate()) {\n        return null;\n    }\n    return options;\n}\n\nprivate IFormatWriter initializeWriter(String outfile, ExportOptions options) throws FormatException, IOException {\n    IFormatWriter writer = new ImageWriter().getWriter(outfile);\n    writer.setWriteSequentially(true);\n    writer.setCompression(options.compression);\n    writer.setMetadataRetrieve(options.metadata);\n    return writer;\n}\n\nprivate IMetadata prepareMetadata(IFormatWriter writer, ExportOptions options) {\n    try {\n        OMEXMLService service = new ServiceFactory().getInstance(OMEXMLService.class);\n        IMetadata metadata = service.createOMEXMLMetadata();\n        options.populateMetadata(metadata, service);\n        writer.setMetadataRetrieve(metadata);\n        return metadata;\n    } catch (Exception e) {\n        IJ.error(\"Error preparing metadata: \" + e.getMessage());\n        return null;\n    }\n}\n\nprivate void writeImageData(IFormatWriter writer, IMetadata metadata, ExportOptions options) throws FormatException, IOException {\n    ImageStack stack = imp.getImageStack();\n    for (int i = 0; i < stack.getSize(); i++) {\n        ImageProcessor processor = stack.getProcessor(i + 1);\n        byte[] plane = convertProcessorToBytes(processor, options);\n        writer.saveBytes(i, plane);\n    }\n    writer.close();\n}\n\nprivate byte[] convertProcessorToBytes(ImageProcessor processor, ExportOptions options) {\n    if (processor instanceof ByteProcessor) {\n        return (byte[]) processor.getPixels();\n    } else if (processor instanceof ShortProcessor) {\n        return DataTools.shortsToBytes((short[]) processor.getPixels(), options.littleEndian);\n    } else if (processor instanceof FloatProcessor) {\n        return DataTools.floatsToBytes((float[]) processor.getPixels(), options.littleEndian);\n    } else if (processor instanceof ColorProcessor) {\n        return convertColorProcessorToBytes((ColorProcessor) processor);\n    }\n    throw new IllegalArgumentException(\"Unsupported processor type: \" + processor.getClass());\n}\n\nprivate byte[] convertColorProcessorToBytes(ColorProcessor processor) {\n    int size = processor.getWidth() * processor.getHeight();\n    byte[] plane = new byte[size * 3];\n    processor.getRGB(plane, 0, size);\n    return plane;\n}\n\nprivate boolean confirmOverwrite(File file) {\n    int response = JOptionPane.showConfirmDialog(null,\n            \"The file \" + file.getName() + \" already exists. Would you like to replace it?\",\n            \"Replace?\", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);\n    return response == JOptionPane.YES_OPTION;\n}\n\nprivate String createTemporaryOutputFile() {\n    try {\n        File tempFile = File.createTempFile(\"export\", \".ome.tif\");\n        tempFile.deleteOnExit();\n        return tempFile.getAbsolutePath();\n    } catch (IOException e) {\n        IJ.error(\"Error creating temporary file: \" + e.getMessage());\n        return null;\n    }\n}\n\nprivate void handleException(Exception e) {\n    IJ.error(\"An error occurred: \" + e.getMessage());\n    e.printStackTrace();\n}\n```\n\n### Key Changes:\n1. **Extracted Methods**: The original method was broken into smaller, more focused methods to improve readability and reduce cyclomatic complexity.\n2. **Encapsulated Configuration**: Introduced `ExportConfig` and `ExportOptions` classes to encapsulate configuration and options logic.\n3. **Error Handling**: Centralized error handling in `handleException` for better maintainability.\n4. **Improved Readability**: Simplified logic and reduced nesting by using helper methods and early returns.\n5. **Reusability**: Modularized logic for better reusability and easier testing.\n\nThis refactored version is more maintainable, easier to understand, and adheres to clean code principles.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 6706,
+  "completion_tokens": 1191,
+  "total_tokens": 7897,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_4066e8bf11"
+}

@@ -1,0 +1,28 @@
+{
+ "att": 1,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 1205,
+ "completion_tokens": 776,
+ "seconds": 3.3,
+ "timestamp_utc": "2026-11-06T02:09:39.941804+00:00",
+ "request_sha": "16ce6d160d379568",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 2.321373296188341,
+ "metrics": {
+  "wmc": 4.0,
+  "cbo": 3.0,
+  "loc": 14.0,
+  "cc": 25,
+  "SR": 10.28,
+  "SQ_pre": 90.23455762272246,
+  "dsq_as_run": 6.688843802338653,
+  "dsq_per_system": 2.321373296188341
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nParser.java:313: error: unreported exception FileNotFoundException; must be caught or declared to be thrown\n        throw new FileNotFoundException(\"Could not find \" + filename + \" locally or in AIDDL_PATH (\" + System.getenv(\"AIDDL_PATH\") + \")\");\n        ^\nParser.java:387: error: unreported exception IOException; must be caught or declared to be thrown\n    try (InputStream inStream = new ByteArrayInputStream(content.getBytes())) {\n                     ^\n  exception thrown from implicit call to close() on resource variable 'inStream'\nParser.java:313: error: unreported exception FileNotFoundException; must be caught or declared to be thrown\n          throw new FileNotFoundException(\"Could not find \" + filename + \" locally or in AIDDL_PATH (\" + System.getenv(\"AIDDL_PATH\") + \")\");\n          ^\nParser.java:387: error: unreported exception IOException; must be caught or declared to be thrown\n      try (InputStream inStream = new ByteArrayInputStream(content.getBytes())) {\n                       ^\n    exception thrown from implicit call to close() on resource variable 'inStream'\nPlease fix these problems.\nPrevious attempt:\n```java\npublic static Term parseFileInternal(String filename, Container db, FunctionRegistry freg) {\n    ensureAiddlPathLoaded();\n\n    String separator = determinePathSeparator();\n    String resolvedFilename = resolveFilePath(filename, separator);\n\n    if (resolvedFilename == null) {\n        logParsedFiles();\n        throw new FileNotFoundException(\"Could not find \" + filename + \" locally or in AIDDL_PATH (\" + System.getenv(\"AIDDL_PATH\") + \")\");\n    }\n\n    if (parsedFiles.contains(resolvedFilename)) {\n        logVerbose(\"Already parsed: \" + resolvedFilename);\n        return pathModuleMap.get(resolvedFilename);\n    }\n\n    parsedFiles.add(resolvedFilename);\n    logVerbose(\"Parsing: \" + resolvedFilename);\n\n    try (Scanner scanner = new Scanner(new File(resolvedFilename))) {\n        scanner.useDelimiter(\"\\\\Z\");\n        String content = scanner.next();\n        return parseContent(content, resolvedFilename, db, freg);\n    } catch (IOException | ParseException e) {\n        handleParseException(resolvedFilename, e);\n    }\n    return null;\n}\n\nprivate static void ensureAiddlPathLoaded() {\n    if (moduleFileMap.isEmpty()) {\n        loadAiddlPath();\n    }\n}\n\nprivate static String determinePathSeparator() {\n    String os = System.getProperty(\"os.name\").toLowerCase();\n    return os.contains(\"win\") ? \";\" : \":\";\n}\n\nprivate static String resolveFilePath(String filename, String separator) {\n    File file = new File(filename);\n    if (file.exists()) {\n        return filename;\n    }\n\n    List<String> searchPaths = buildSearchPaths(separator);\n    for (String path : searchPaths) {\n        file = new File(path + \"/\" + filename);\n        if (file.exists()) {\n            return path + \"/\" + filename;\n        }\n    }\n    return null;\n}\n\nprivate static List<String> buildSearchPaths(String separator) {\n    List<String> paths = new ArrayList<>();\n    paths.add(currentFolder);\n    String aiddlPathStr = System.getenv(\"AIDDL_PATH\");\n    if (aiddlPathStr != null) {\n        Collections.addAll(paths, aiddlPathStr.split(separator));\n    }\n    return paths;\n}\n\nprivate static void logParsedFiles() {\n    for (String fname : parsedFiles) {\n        System.err.println(fname);\n    }\n}\n\nprivate static void logVerbose(String message) {\n    if (verbose) {\n        System.out.println(message);\n    }\n}\n\nprivate static Term parseContent(String content, String filename, Container db, FunctionRegistry freg) throws ParseException {\n    String previousFolder = currentFolder;\n    currentFolder = new File(filename).getParent();\n\n    try (InputStream inStream = new ByteArrayInputStream(content.getBytes())) {\n        AIDDLParser aiddlParser = new AIDDLParser(inStream);\n        Term moduleName = aiddlParser.DomainDefinition(db, freg);\n\n        updateModuleMaps(moduleName, filename);\n        validateOpenExpression(filename);\n\n        return moduleName;\n    } finally {\n        currentFolder = previousFolder;\n    }\n}\n\nprivate static void updateModuleMaps(Term moduleName, String filename) {\n    File file = new File(filename);\n    modulePathMap.put(moduleName, file.getAbsoluteFile().getParent() + \"/\");\n    moduleFileMap.put(moduleName, file.getAbsolutePath());\n    pathModuleMap.put(filename, moduleName);\n}\n\nprivate static void validateOpenExpression(String filename) throws ParseException {\n    if (open) {\n        throw new ParseException(\"Unclosed expression in: \" + filename);\n    }\n}\n\nprivate static void handleParseException(String filename, Exception e) {\n    System.err.println(\"In file \" + filename);\n    e.printStackTrace();\n    System.exit(1);\n}\n```"
+}

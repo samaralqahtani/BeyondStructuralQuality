@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh3WeFUKlSFcjAhjjowLryk8ppn9w",
+ "object": "chat.completion",
+ "created": 1793930364,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Term apply(Term args) {\n    SetTerm goals = args.get(PlanningTerm.Goal).asSet();\n    SetTerm queries = args.get(Term.sym(\"query\")).asSet();\n    Term knowledgeBase = args.get(Term.sym(\"kb\"));\n\n    SetTerm updatedGoals = goals;\n    boolean isSatisfiable = true;\n    Set<Term> inferredGoals = new HashSet<>();\n\n    for (Term query : queries) {\n        if (verbose >= 1) {\n            logQuery(query);\n        }\n\n        Term goal = query.get(0);\n        Term signature = query.get(1);\n\n        TupleTerm goalTuple = extractTuple(goal, true);\n        TupleTerm signatureTuple = extractTuple(signature, false);\n\n        boolean isGoalReachable = processGoal(goal, signature, goalTuple, signatureTuple, knowledgeBase, inferredGoals);\n\n        if (!isGoalReachable) {\n            isSatisfiable = false;\n        } else {\n            updatedGoals = updateGoals(updatedGoals, goal, inferredGoals);\n        }\n    }\n\n    if (verbose >= 1) {\n        Logger.msg(name, \"New set of goals: \" + updatedGoals);\n    }\n\n    return createResult(isSatisfiable, updatedGoals);\n}\n\nprivate void logQuery(Term query) {\n    Logger.msg(name, \"Query: \" + query);\n    Logger.incDepth();\n}\n\nprivate TupleTerm extractTuple(Term term, boolean isGoal) {\n    if (term instanceof KeyValueTerm) {\n        return isGoal ? term.getKey().asTuple() : term.getValue().asTuple();\n    }\n    return term.asTuple();\n}\n\nprivate boolean processGoal(Term goal, Term signature, TupleTerm goalTuple, TupleTerm signatureTuple, Term knowledgeBase, Set<Term> inferredGoals) {\n    boolean isGoalReachable = true;\n    List<Term> resultTuple = new ArrayList<>();\n\n    for (int i = 0; i < goalTuple.size(); i++) {\n        Term inferred = infer(goalTuple.get(i), signatureTuple.get(i), knowledgeBase);\n        if (inferred != null) {\n            resultTuple.add(inferred);\n        } else {\n            logUnreachableGoal(goal);\n            isGoalReachable = false;\n            break;\n        }\n    }\n\n    if (isGoalReachable) {\n        Term result = createResultTerm(goal, signature, resultTuple, knowledgeBase);\n        if (result != null) {\n            inferredGoals.add(result);\n        } else {\n            isGoalReachable = false;\n        }\n    }\n\n    if (verbose >= 1) {\n        Logger.decDepth();\n    }\n\n    return isGoalReachable;\n}\n\nprivate void logUnreachableGoal(Term goal) {\n    if (verbose >= 1) {\n        Logger.msg(name, \"Goal unreachable: \" + goal);\n    }\n}\n\nprivate Term createResultTerm(Term goal, Term signature, List<Term> resultTuple, Term knowledgeBase) {\n    if (goal instanceof KeyValueTerm) {\n        Term inferredValue = infer(goal.getValue(), signature.getValue(), knowledgeBase);\n        if (inferredValue != null) {\n            return Term.keyVal(Term.tuple(resultTuple), inferredValue);\n        }\n    } else {\n        return Term.tuple(resultTuple);\n    }\n    logUnreachableGoal(goal);\n    return null;\n}\n\nprivate SetTerm updateGoals(SetTerm currentGoals, Term goal, Set<Term> inferredGoals) {\n    Term inferredGoal = inferredGoals.iterator().next();\n    return (SetTerm) currentGoals.remove(goal).add(inferredGoal);\n}\n\nprivate Term createResult(boolean isSatisfiable, SetTerm updatedGoals) {\n    LockableList resultList = new LockableList();\n    resultList.add(Term.keyVal(LogicTerm.SAT, Term.bool(isSatisfiable)));\n    resultList.add(Term.keyVal(PlanningTerm.Goal, updatedGoals));\n    return Term.list(resultList);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 983,
+  "completion_tokens": 812,
+  "total_tokens": 1795,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_7cd4f1b2c2"
+}

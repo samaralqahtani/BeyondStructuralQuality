@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794942522-rbAoAOZc2PsQ7LuURbFh",
+ "object": "chat.completion",
+ "created": 1794942522,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate void onEditBatchClicked(EditSampleBatchDialog.EditSampleBatchEvent event) {\n    ProjectId projectId = context.projectId().orElseThrow();\n    ExperimentId experimentId = context.experimentId().orElseThrow();\n\n    Experiment experiment = experimentInformationService.find(projectId.value(), experimentId)\n        .orElseThrow();\n\n    if (experiment.getExperimentalGroups().isEmpty()) {\n        return;\n    }\n    \n    ProjectOverview projectOverview = projectInformationService.findOverview(projectId)\n        .orElseThrow();\n        \n    BatchId batchId = event.batchPreview().batchId();\n    String batchLabel = event.batchPreview().batchLabel();\n    \n    EditSampleBatchDialog editSampleBatchDialog = createEditSampleBatchDialog(\n        projectId, experimentId, projectOverview, batchId, batchLabel);\n        \n    setupEditSampleBatchDialogListeners(editSampleBatchDialog, projectId, batchId, event.batchPreview().batchLabel());\n    editSampleBatchDialog.open();\n}\n\nprivate EditSampleBatchDialog createEditSampleBatchDialog(\n        ProjectId projectId, \n        ExperimentId experimentId, \n        ProjectOverview projectOverview, \n        BatchId batchId, \n        String batchLabel) {\n    \n    return new EditSampleBatchDialog(\n        asyncProjectService, \n        messageFactory, \n        batchId, \n        batchLabel,\n        experimentId.value(),\n        projectId.value(),\n        projectOverview.projectCode(),\n        sampleValidationService,\n        uploadConfiguration);\n}\n\nprivate void setupEditSampleBatchDialogListeners(EditSampleBatchDialog dialog, ProjectId projectId, BatchId batchId, String batchLabel) {\n    UI ui = UI.getCurrent();\n    \n    dialog.addConfirmListener(event -> handleEditConfirmation(event, ui, projectId, batchId, batchLabel));\n    dialog.addCancelListener(event -> showCancelConfirmationDialog(event.getSource()));\n    dialog.setEscAction(() -> showCancelConfirmationDialog(dialog));\n}\n\nprivate void handleEditConfirmation(EditSampleBatchDialog.EditSampleBatchEvent event, UI ui, ProjectId projectId, BatchId batchId, String batchLabel) {\n    event.getSource().close();\n    \n    var pendingToast = notificationFactory.pendingTaskToast(\n        \"task.in-progress\",\n        new Object[]{\"Update for batch %s\".formatted(batchLabel)},\n        getLocale());\n    ui.access(pendingToast::open);\n\n    CompletableFuture<Void> editTask = sampleRegistrationServiceV2.updateSamples(\n            new ArrayList<>(event.validatedSampleMetadata()),\n            projectId,\n            batchId,\n            batchLabel,\n            false,\n            new ExperimentReference(context.experimentId().orElseThrow().value()))\n        .orTimeout(5, TimeUnit.MINUTES);\n        \n    executeEditTask(editTask, ui, pendingToast, batchLabel);\n}\n\nprivate void executeEditTask(CompletableFuture<Void> editTask, UI ui, \n                           AlertDialog pendingToast, String batchName) {\n    editTask\n        .whenComplete((result, throwable) -> {\n            ui.access(() -> {\n                pendingToast.close();\n                if (throwable != null) {\n                    notificationFactory.toast(\"task.failed\",\n                            new Object[]{\"Update of batch '%s'\".formatted(batchName)}, \n                            getLocale())\n                        .open();\n                    log.error(\"Failed to update batch\", throwable);\n                } else {\n                    displayUpdateSuccess(batchName);\n                }\n            });\n        })\n        .thenRun(() -> ui.access(this::setBatchAndSampleInformation));\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2477,
+  "completion_tokens": 682,
+  "total_tokens": 3159,
+  "cost": 0.00188995,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00188995,
+   "upstream_inference_prompt_cost": 0.00086695,
+   "upstream_inference_completions_cost": 0.001023
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

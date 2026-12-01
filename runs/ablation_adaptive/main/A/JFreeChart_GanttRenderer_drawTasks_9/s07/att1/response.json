@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbfwkD6FAIspwA0UAHU7SmtLWkJ0a",
+ "object": "chat.completion",
+ "created": 1792648086,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored code:\n\n```java\nprotected void drawTasks(Graphics2D g2,\n                         CategoryItemRendererState state,\n                         Rectangle2D dataArea,\n                         CategoryPlot plot,\n                         CategoryAxis domainAxis,\n                         ValueAxis rangeAxis,\n                         GanttCategoryDataset dataset,\n                         int row,\n                         int column) {\n\n    int count = dataset.getSubIntervalCount(row, column);\n    if (count == 0) {\n        drawTask(g2, state, dataArea, plot, domainAxis, rangeAxis,\n                dataset, row, column);\n        return;\n    }\n\n    PlotOrientation orientation = plot.getOrientation();\n    RectangleEdge rangeAxisLocation = plot.getRangeAxisEdge();\n\n    for (int subinterval = 0; subinterval < count; subinterval++) {\n        double[] translatedValues = getTranslatedValues(dataset, dataArea, rangeAxis, rangeAxisLocation, row, column, subinterval);\n        if (translatedValues == null) {\n            return;\n        }\n\n        double rectStart = calculateBarW0(plot, orientation, dataArea, domainAxis, state, row, column);\n        double rectLength = Math.abs(translatedValues[1] - translatedValues[0]);\n        double rectBreadth = state.getBarWidth();\n\n        Rectangle2D bar = getBar(orientation, translatedValues[0], rectStart, rectLength, rectBreadth);\n        RectangleEdge barBase = (orientation == PlotOrientation.HORIZONTAL) ? RectangleEdge.LEFT : RectangleEdge.BOTTOM;\n\n        drawBars(g2, dataset, row, column, subinterval, orientation, translatedValues[0], rectStart, rectLength, rectBreadth, bar, barBase);\n\n        if (subinterval == count - 1) {\n            updateCrosshair(state, dataset, domainAxis, dataArea, plot, row, column, translatedValues[1]);\n        }\n\n        if (state.getInfo() != null) {\n            EntityCollection entities = state.getEntityCollection();\n            if (entities != null) {\n                addItemEntity(entities, dataset, row, column, bar);\n            }\n        }\n    }\n}\n\nprivate double[] getTranslatedValues(GanttCategoryDataset dataset, Rectangle2D dataArea, ValueAxis rangeAxis, RectangleEdge rangeAxisLocation, int row, int column, int subinterval) {\n    Number value0 = dataset.getStartValue(row, column, subinterval);\n    Number value1 = dataset.getEndValue(row, column, subinterval);\n    if (value0 == null || value1 == null) {\n        return null;\n    }\n\n    double translatedValue0 = rangeAxis.valueToJava2D(value0.doubleValue(), dataArea, rangeAxisLocation);\n    double translatedValue1 = rangeAxis.valueToJava2D(value1.doubleValue(), dataArea, rangeAxisLocation);\n\n    if (translatedValue1 < translatedValue0) {\n        return new double[]{translatedValue1, translatedValue0};\n    } else {\n        return new double[]{translatedValue0, translatedValue1};\n    }\n}\n\nprivate Rectangle2D getBar(PlotOrientation orientation, double translatedValue0, double rectStart, double rectLength, double rectBreadth) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return new Rectangle2D.Double(translatedValue0, rectStart, rectLength, rectBreadth);\n    } else {\n        return new Rectangle2D.Double(rectStart, translatedValue0, rectBreadth, rectLength);\n    }\n}\n\nprivate void drawBars(Graphics2D g2, GanttCategoryDataset dataset, int row, int column, int subinterval, PlotOrientation orientation, double translatedValue0, double rectStart, double rectLength, double rectBreadth, Rectangle2D bar, RectangleEdge barBase) {\n    if (getShadowsVisible()) {\n        getBarPainter().paintBarShadow(g2, this, row, column, bar, barBase, true);\n    }\n    getBarPainter().paintBar(g2, this, row, column, bar, barBase);\n\n    Number percent = dataset.getPercentComplete(row, column, subinterval);\n    if (percent != null) {\n        double p = percent.doubleValue();\n        double start = getStartPercent();\n        double end = getEndPercent();\n\n        Rectangle2D completeBar = getCompleteBar(orientation, translatedValue0, rectStart, rectLength, rectBreadth, p, start, end);\n        Rectangle2D incompleteBar = getIncompleteBar(orientation, translatedValue0, rectStart, rectLength, rectBreadth, p, start, end);\n\n        if (completeBar != null) {\n            g2.setPaint(getCompletePaint());\n            g2.fill(completeBar);\n        }\n        if (incompleteBar != null) {\n            g2.setPaint(getIncompletePaint());\n            g2.fill(incompleteBar);\n        }\n    }\n\n    if (isDrawBarOutline() && rectBreadth > BAR_OUTLINE_WIDTH_THRESHOLD) {\n        g2.setStroke(getItemStroke(row, column));\n        g2.setPaint(getItemOutlinePaint(row, column));\n        g2.draw(bar);\n    }\n}\n\nprivate void updateCrosshair(CategoryItemRendererState state, GanttCategoryDataset dataset, CategoryAxis domainAxis, Rectangle2D dataArea, CategoryPlot plot, int row, int column, double translatedValue1) {\n    int datasetIndex = plot.indexOf(dataset);\n    Comparable columnKey = dataset.getColumnKey(column);\n    Comparable rowKey = dataset.getRowKey(row);\n    double xx = domainAxis.getCategorySeriesMiddle(columnKey, rowKey, dataset, getItemMargin(), dataArea, plot.getDomainAxisEdge());\n    updateCrosshairValues(state.getCrosshairState(), rowKey, columnKey, translatedValue1, datasetIndex, xx, translatedValue1, plot.getOrientation());\n}\n```\n\nIn the refactored code, I have broken down the large `drawTasks` method into smaller, more manageable methods. Each of these new methods performs a specific task, making the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1197,
+  "completion_tokens": 1239,
+  "total_tokens": 2436,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

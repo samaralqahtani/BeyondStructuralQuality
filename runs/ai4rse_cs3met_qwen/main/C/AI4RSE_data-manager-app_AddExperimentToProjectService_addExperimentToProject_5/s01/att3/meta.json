@@ -1,0 +1,28 @@
+{
+ "att": 3,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 1327,
+ "completion_tokens": 525,
+ "seconds": 3.54,
+ "timestamp_utc": "2026-11-22T06:29:07.537073+00:00",
+ "request_sha": "9409fd8ec19549e9",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 20.99862805978772,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 4.0,
+  "loc": 7.0,
+  "cc": 14,
+  "SR": 9.14,
+  "SQ_pre": 57.5088454040003,
+  "dsq_as_run": 40.54413173590079,
+  "dsq_per_system": 20.99862805978772
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=14, CBO=4.0). Please improve further.\nPrevious attempt:\n```java\npublic Result<ExperimentId, RuntimeException> addExperimentToProject(ProjectId projectId,\n    String experimentName,\n    List<OntologyTerm> species,\n    List<OntologyTerm> specimens,\n    List<OntologyTerm> analytes) {\n  requireNonNull(projectId, \"project id must not be null during experiment creation\");\n  \n  experimentName = normalizeExperimentName(experimentName);\n  validateRequiredParameters(species, specimens, analytes);\n  \n  return projectRepository.find(projectId)\n      .map(project -> createAndAddExperiment(project, experimentName, species, specimens, analytes))\n      .orElseGet(() -> Result.fromError(new ProjectNotFoundException()));\n}\n\nprivate String normalizeExperimentName(String experimentName) {\n  return experimentName == null || experimentName.isBlank() ? \"Unnamed Experiment\" : experimentName;\n}\n\nprivate void validateRequiredParameters(List<OntologyTerm> species, \n                                       List<OntologyTerm> specimens, \n                                       List<OntologyTerm> analytes) {\n  if (CollectionUtils.isEmpty(species)) {\n    throw new ApplicationException(ErrorCode.NO_SPECIES_DEFINED, ErrorParameters.of(species));\n  }\n  if (CollectionUtils.isEmpty(specimens)) {\n    throw new ApplicationException(ErrorCode.NO_SPECIMEN_DEFINED, ErrorParameters.of(specimens));\n  }\n  if (CollectionUtils.isEmpty(analytes)) {\n    throw new ApplicationException(ErrorCode.NO_ANALYTE_DEFINED, ErrorParameters.of(analytes));\n  }\n}\n\nprivate Result<ExperimentId, RuntimeException> createAndAddExperiment(Project project,\n    String experimentName,\n    List<OntologyTerm> species,\n    List<OntologyTerm> specimens,\n    List<OntologyTerm> analytes) {\n    \n  try {\n    Experiment experiment = Experiment.create(experimentName);\n    experiment.addAnalytes(analytes);\n    experiment.addSpecies(species);\n    experiment.addSpecimens(specimens);\n    \n    project.addExperiment(experiment);\n    projectRepository.update(project);\n    \n    dispatchExperimentCreatedEvent(experiment.experimentId());\n    \n    return Result.fromValue(experiment.experimentId());\n  } catch (Exception e) {\n    return Result.fromError(e);\n  }\n}\n\nprivate void dispatchExperimentCreatedEvent(ExperimentId experimentId) {\n  List<DomainEvent> domainEventsCache = new ArrayList<>();\n  var localDomainEventDispatcher = LocalDomainEventDispatcher.instance();\n  localDomainEventDispatcher.reset();\n  localDomainEventDispatcher.subscribe(\n      new ExperimentCreatedDomainEventSubscriber(domainEventsCache));\n      \n  domainEventsCache.forEach(\n      domainEvent -> DomainEventDispatcher.instance().dispatch(domainEvent));\n}\n```"
+}

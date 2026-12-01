@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EfrEMi4u2t2JUv57vvKbMWosGTHJo",
+ "object": "chat.completion",
+ "created": 1793644774,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate IntrospectionHelper(final Class bean) {\n    this.bean = bean;\n    Method[] methods = bean.getMethods();\n    Method addTextMethod = null;\n\n    for (Method method : methods) {\n        String name = method.getName();\n        Class<?> returnType = method.getReturnType();\n        Class<?>[] args = method.getParameterTypes();\n\n        if (isAddTypeMethod(name, returnType, args)) {\n            insertAddTypeMethod(method);\n        } else if (isHiddenSetMethodForProjectComponent(bean, name, args)) {\n            continue;\n        } else if (isHiddenAddTaskMethod(name, args)) {\n            continue;\n        } else if (isAddTextMethod(name, returnType, args)) {\n            addTextMethod = method;\n        } else if (isSetMethod(name, returnType, args)) {\n            handleSetMethod(method, args[0], name);\n        } else if (isCreateMethod(name, returnType, args)) {\n            handleCreateMethod(method, name, returnType);\n        } else if (isAddConfiguredMethod(name, returnType, args)) {\n            handleAddConfiguredMethod(method, args[0], name);\n        } else if (isAddMethod(name, returnType, args)) {\n            handleAddMethod(method, args[0], name);\n        }\n    }\n\n    addText = addTextMethod;\n}\n\nprivate boolean isAddTypeMethod(String name, Class<?> returnType, Class<?>[] args) {\n    return args.length == 1 && Void.TYPE.equals(returnType) &&\n           (\"add\".equals(name) || \"addConfigured\".equals(name));\n}\n\nprivate boolean isHiddenSetMethodForProjectComponent(Class<?> bean, String name, Class<?>[] args) {\n    return ProjectComponent.class.isAssignableFrom(bean) &&\n           args.length == 1 && isHiddenSetMethod(name, args[0]);\n}\n\nprivate boolean isHiddenAddTaskMethod(String name, Class<?>[] args) {\n    return isContainer() && args.length == 1 && \"addTask\".equals(name) &&\n           Task.class.equals(args[0]);\n}\n\nprivate boolean isAddTextMethod(String name, Class<?> returnType, Class<?>[] args) {\n    return \"addText\".equals(name) && Void.TYPE.equals(returnType) &&\n           args.length == 1 && String.class.equals(args[0]);\n}\n\nprivate boolean isSetMethod(String name, Class<?> returnType, Class<?>[] args) {\n    return name.startsWith(\"set\") && Void.TYPE.equals(returnType) &&\n           args.length == 1 && !args[0].isArray();\n}\n\nprivate boolean isCreateMethod(String name, Class<?> returnType, Class<?>[] args) {\n    return name.startsWith(\"create\") && !returnType.isArray() &&\n           !returnType.isPrimitive() && args.length == 0;\n}\n\nprivate boolean isAddConfiguredMethod(String name, Class<?> returnType, Class<?>[] args) {\n    return name.startsWith(\"addConfigured\") && Void.TYPE.equals(returnType) &&\n           args.length == 1 && isValidNestedType(args[0]);\n}\n\nprivate boolean isAddMethod(String name, Class<?> returnType, Class<?>[] args) {\n    return name.startsWith(\"add\") && Void.TYPE.equals(returnType) &&\n           args.length == 1 && isValidNestedType(args[0]);\n}\n\nprivate boolean isValidNestedType(Class<?> arg) {\n    return !String.class.equals(arg) && !arg.isArray() && !arg.isPrimitive();\n}\n\nprivate void handleSetMethod(Method method, Class<?> argType, String name) {\n    String propName = getPropertyName(name, \"set\");\n    AttributeSetter existingSetter = (AttributeSetter) attributeSetters.get(propName);\n\n    if (existingSetter != null && shouldIgnoreSetMethod(argType, existingSetter.type)) {\n        return;\n    }\n\n    AttributeSetter newSetter = createAttributeSetter(method, argType, propName);\n    if (newSetter != null) {\n        attributeTypes.put(propName, argType);\n        attributeSetters.put(propName, newSetter);\n    }\n}\n\nprivate boolean shouldIgnoreSetMethod(Class<?> argType, Class<?> existingType) {\n    if (String.class.equals(argType)) {\n        return true;\n    }\n    if (File.class.equals(argType)) {\n        return Resource.class.equals(existingType) || FileProvider.class.equals(existingType);\n    }\n    return false;\n}\n\nprivate void handleCreateMethod(Method method, String name, Class<?> returnType) {\n    String propName = getPropertyName(name, \"create\");\n    if (nestedCreators.get(propName) == null) {\n        nestedTypes.put(propName, returnType);\n        nestedCreators.put(propName, new CreateNestedCreator(method));\n    }\n}\n\nprivate void handleAddConfiguredMethod(Method method, Class<?> argType, String name) {\n    try {\n        Constructor<?> constructor = getConstructor(argType);\n        String propName = getPropertyName(name, \"addConfigured\");\n        nestedTypes.put(propName, argType);\n        nestedCreators.put(propName, new AddNestedCreator(method, constructor, AddNestedCreator.ADD_CONFIGURED));\n    } catch (NoSuchMethodException ignored) {\n        // Ignore methods without a valid constructor\n    }\n}\n\nprivate void handleAddMethod(Method method, Class<?> argType, String name) {\n    try {\n        Constructor<?> constructor = getConstructor(argType);\n        String propName = getPropertyName(name, \"add\");\n        if (nestedTypes.get(propName) == null) {\n            nestedTypes.put(propName, argType);\n            nestedCreators.put(propName, new AddNestedCreator(method, constructor, AddNestedCreator.ADD));\n        }\n    } catch (NoSuchMethodException ignored) {\n        // Ignore methods without a valid constructor\n    }\n}\n\nprivate Constructor<?> getConstructor(Class<?> argType) throws NoSuchMethodException {\n    try {\n        return argType.getConstructor();\n    } catch (NoSuchMethodException ex) {\n        return argType.getConstructor(Project.class);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1984,
+  "completion_tokens": 1240,
+  "total_tokens": 3224,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_a5a57f8a99"
+}

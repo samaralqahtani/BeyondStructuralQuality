@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiLSBuOah4Yxe8WXpqYZx5TvLEcA4",
+ "object": "chat.completion",
+ "created": 1794237607,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "/**\n * Runs the various sub-builds.\n */\npublic void execute() {\n    if (buildpath == null) {\n        throw new BuildException(\"No buildpath specified\");\n    }\n\n    final String[] filenames = buildpath.list();\n    if (filenames.length == 0) {\n        log(\"No sub-builds to iterate on\", Project.MSG_WARN);\n        return;\n    }\n\n    BuildException firstFailure = null;\n    for (String filename : filenames) {\n        BuildException failure = executeSubBuild(filename);\n        if (firstFailure == null && failure != null) {\n            firstFailure = failure;\n        }\n    }\n\n    if (firstFailure != null) {\n        throw firstFailure;\n    }\n}\n\nprivate BuildException executeSubBuild(String filename) {\n    File file = null;\n    String subdirPath = null;\n\n    try {\n        File directory = null;\n        file = new File(filename);\n\n        if (file.isDirectory()) {\n            subdirPath = enterDirectory(file);\n\n            if (genericantfile != null) {\n                directory = file;\n                file = genericantfile;\n            } else {\n                file = new File(file, antfile);\n            }\n        }\n\n        execute(file, directory);\n        leaveDirectory(subdirPath);\n        return null;\n    } catch (Throwable failure) {\n        if (!getProject().isKeepGoingMode()) {\n            leaveDirectory(subdirPath);\n            rethrow(failure);\n        }\n\n        BuildException buildFailure = reportFailure(file, failure);\n        leaveDirectory(subdirPath);\n        return buildFailure;\n    }\n}\n\nprivate String enterDirectory(File directory) {\n    if (!verbose) {\n        return null;\n    }\n\n    String path = directory.getPath();\n    log(\"Entering directory: \" + path + \"\\n\", Project.MSG_INFO);\n    return path;\n}\n\nprivate void leaveDirectory(String subdirPath) {\n    if (verbose && subdirPath != null) {\n        log(\"Leaving directory: \" + subdirPath + \"\\n\", Project.MSG_INFO);\n    }\n}\n\nprivate BuildException reportFailure(File file, Throwable failure) {\n    if (failure instanceof BuildException) {\n        log(\"File '\" + file\n                + \"' failed with message '\"\n                + failure.getMessage() + \"'.\",\n            Project.MSG_ERR);\n        return (BuildException) failure;\n    }\n\n    log(\"Target '\" + file\n            + \"' failed with message '\"\n            + failure.getMessage() + \"'.\",\n        Project.MSG_ERR);\n    failure.printStackTrace(System.err);\n    return new BuildException(failure);\n}\n\nprivate void rethrow(Throwable failure) {\n    if (failure instanceof RuntimeException) {\n        throw (RuntimeException) failure;\n    }\n    throw new BuildException(failure);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 759,
+  "completion_tokens": 1833,
+  "total_tokens": 2592,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1251,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

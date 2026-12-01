@@ -1,0 +1,28 @@
+{
+ "att": 3,
+ "model_returned": "gpt-5.6-sol",
+ "finish_reason": "stop",
+ "prompt_tokens": 1755,
+ "completion_tokens": 2292,
+ "seconds": 27.02,
+ "timestamp_utc": "2026-11-11T21:01:28.867756+00:00",
+ "request_sha": "6a0f9a602bea6ddc",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 3.9344839732299732,
+ "metrics": {
+  "wmc": 2.0,
+  "cbo": 0.0,
+  "loc": 5.0,
+  "cc": 27,
+  "SR": 2.1,
+  "SQ_pre": 90.23455762272246,
+  "dsq_as_run": 7.444013805848968,
+  "dsq_per_system": 3.9344839732299732
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=27, CBO=0.0). Please improve further.\nPrevious attempt:\n```java\npublic static Term parseFileInternal(String filename, Container db, FunctionRegistry freg) {\n\tensureAiddlPathLoaded();\n\treturn parseOrExit(filename, db, freg);\n}\n\nprivate static void ensureAiddlPathLoaded() {\n\tif (moduleFileMap.isEmpty()) {\n\t\tloadAiddlPath();\n\t}\n}\n\nprivate static Term parseOrExit(String filename, Container db, FunctionRegistry freg) {\n\tString parsedFilename = filename;\n\n\ttry {\n\t\tFile file = resolveAiddlFile(filename);\n\t\tparsedFilename = file.getPath();\n\t\treturn parseResolvedFile(file, parsedFilename, db, freg);\n\t} catch (ParseException e) {\n\t\tSystem.err.println(\"In file \" + parsedFilename);\n\t\te.printStackTrace();\n\t\tSystem.exit(1);\n\t} catch (FileNotFoundException e) {\n\t\te.printStackTrace();\n\t\tSystem.exit(1);\n\t}\n\n\treturn null;\n}\n\nprivate static File resolveAiddlFile(String filename) throws FileNotFoundException {\n\tFile file = new File(filename);\n\n\tif (file.exists()) {\n\t\treturn file;\n\t}\n\n\tfile = findFileInSearchPaths(filename);\n\tif (file != null) {\n\t\treturn file;\n\t}\n\n\tprintParsedFiles();\n\tthrow new FileNotFoundException(\n\t\t\t\"Could not find \" + filename + \" locally or in AIDDL_PATH (\"\n\t\t\t\t\t+ System.getenv(\"AIDDL_PATH\") + \")\");\n}\n\nprivate static File findFileInSearchPaths(String filename) {\n\tFile file = existingFile(currentFolder, filename);\n\tif (file != null) {\n\t\treturn file;\n\t}\n\n\tString aiddlPath = System.getenv(\"AIDDL_PATH\");\n\tif (aiddlPath == null) {\n\t\treturn null;\n\t}\n\n\tfor (String path : aiddlPath.split(File.pathSeparator)) {\n\t\tfile = existingFile(path, filename);\n\t\tif (file != null) {\n\t\t\treturn file;\n\t\t}\n\t}\n\n\treturn null;\n}\n\nprivate static File existingFile(String folder, String filename) {\n\tFile file = new File(folder + \"/\" + filename);\n\treturn file.exists() ? file : null;\n}\n\nprivate static void printParsedFiles() {\n\tfor (String parsedFile : parsedFiles) {\n\t\tSystem.err.println(parsedFile);\n\t}\n}\n\nprivate static Term parseResolvedFile(\n\t\tFile file,\n\t\tString filename,\n\t\tContainer db,\n\t\tFunctionRegistry freg) throws FileNotFoundException, ParseException {\n\tparsedFiles.add(filename);\n\tlogParsing(filename);\n\n\tString previousFolder = currentFolder;\n\tcurrentFolder = file.getParent();\n\n\ttry {\n\t\tTerm moduleName = parseModule(file, db, freg);\n\t\tregisterModule(moduleName, file, filename);\n\t\tvalidateClosedExpression(file);\n\t\treturn moduleName;\n\t} finally {\n\t\tcurrentFolder = previousFolder;\n\t}\n}\n\nprivate static void logParsing(String filename) {\n\tif (verbose) {\n\t\tSystem.out.println(\"Parsing: \" + filename);\n\t}\n}\n\nprivate static Term parseModule(\n\t\tFile file,\n\t\tContainer db,\n\t\tFunctionRegistry freg) throws FileNotFoundException, ParseException {\n\tString content;\n\n\ttry (Scanner scanner = new Scanner(file)) {\n\t\tscanner.useDelimiter(\"\\\\Z\");\n\t\tcontent = scanner.next();\n\t}\n\n\tInputStream input = new ByteArrayInputStream(content.getBytes());\n\tAIDDLParser parser = new AIDDLParser(input);\n\treturn parser.DomainDefinition(db, freg);\n}\n\nprivate static void registerModule(Term moduleName, File file, String filename) {\n\tFile absoluteFile = file.getAbsoluteFile();\n\tmodulePathMap.put(moduleName, absoluteFile.getParent() + \"/\");\n\tmoduleFileMap.put(moduleName, absoluteFile.getPath());\n\tpathModuleMap.put(filename, moduleName);\n}\n\nprivate static void validateClosedExpression(File file) throws ParseException {\n\tif (open) {\n\t\tthrow new ParseException(\"Unclosed expression in: \" + file);\n\t}\n}\n```"
+}

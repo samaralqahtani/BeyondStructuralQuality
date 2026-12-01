@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh40OuGJb0uNl9zis44LLkr22yrsI",
+ "object": "chat.completion",
+ "created": 1793932208,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Result<AssociatedDatasetId, ConnectDatasetError> connectDataset(\n    ProjectId projectId,\n    SourceType sourceType,\n    String instanceId,\n    String externalHandleValue,\n    @Nullable ExperimentId experimentId,\n    String connectedByUserId) {\n\n  validateInputs(projectId, sourceType, externalHandleValue, connectedByUserId);\n\n  InstanceConfig config = resolveInstanceConfigSafely(instanceId);\n  if (config == null) {\n    return Result.fromError(ConnectDatasetError.INSTANCE_NOT_FOUND);\n  }\n\n  Optional<ResourceMetadata> metadata = resolveMetadataSafely(externalHandleValue, config, connectedByUserId, instanceId);\n  if (metadata.isEmpty()) {\n    return Result.fromError(ConnectDatasetError.RECORD_NOT_FOUND);\n  }\n\n  if (isAlreadyConnected(projectId, metadata.get().pid())) {\n    return Result.fromError(ConnectDatasetError.ALREADY_CONNECTED);\n  }\n\n  AssociatedDataset dataset = createAssociatedDatasetSafely(\n      projectId, sourceType, externalHandleValue, metadata.get(), connectedByUserId, experimentId);\n  if (dataset == null) {\n    return Result.fromError(ConnectDatasetError.CONNECT_FAILED);\n  }\n\n  if (!persistDatasetSafely(dataset, projectId)) {\n    return Result.fromError(ConnectDatasetError.CONNECT_FAILED);\n  }\n\n  forwardDomainEventsSafely(projectId);\n\n  log.info(\"Dataset %s connected to project %s by user %s\"\n      .formatted(dataset.id(), projectId, connectedByUserId));\n\n  return Result.fromValue(dataset.id());\n}\n\nprivate void validateInputs(ProjectId projectId, SourceType sourceType, String externalHandleValue, String connectedByUserId) {\n  Objects.requireNonNull(projectId, \"projectId must not be null\");\n  Objects.requireNonNull(sourceType, \"sourceType must not be null\");\n  Objects.requireNonNull(externalHandleValue, \"externalHandleValue must not be null\");\n  Objects.requireNonNull(connectedByUserId, \"connectedByUserId must not be null\");\n}\n\nprivate InstanceConfig resolveInstanceConfigSafely(String instanceId) {\n  try {\n    return resolveInstanceConfig(instanceId);\n  } catch (DatasetSourceNotFoundException e) {\n    log.error(\"Instance not found: %s\".formatted(instanceId));\n    return null;\n  }\n}\n\nprivate Optional<ResourceMetadata> resolveMetadataSafely(String externalHandleValue, InstanceConfig config, String connectedByUserId, String instanceId) {\n  try {\n    return datasetSource.resolveMetadata(externalHandleValue, config, connectedByUserId);\n  } catch (DatasetResolveException e) {\n    log.error(\"Failed to resolve metadata for record %s on instance %s\"\n        .formatted(externalHandleValue, instanceId), e);\n    return Optional.empty();\n  } catch (Exception e) {\n    log.error(\"Unexpected error resolving metadata for record %s on instance %s\"\n        .formatted(externalHandleValue, instanceId), e);\n    return Optional.empty();\n  }\n}\n\nprivate boolean isAlreadyConnected(ProjectId projectId, String pid) {\n  try {\n    return associatedDatasetRepository.isActiveConnectionPresent(projectId, pid);\n  } catch (Exception e) {\n    log.error(\"Duplicate-check query failed for project %s / PID %s\"\n        .formatted(projectId, pid), e);\n    throw new RuntimeException(\"Duplicate check failed\", e);\n  }\n}\n\nprivate AssociatedDataset createAssociatedDatasetSafely(\n    ProjectId projectId,\n    SourceType sourceType,\n    String externalHandleValue,\n    ResourceMetadata metadata,\n    String connectedByUserId,\n    @Nullable ExperimentId experimentId) {\n  try {\n    return AssociatedDataset.connect(\n        projectId,\n        sourceType,\n        new ExternalHandle(externalHandleValue),\n        metadata,\n        connectedByUserId,\n        experimentId);\n  } catch (Exception e) {\n    log.error(\"Failed to create associated dataset aggregate\", e);\n    return null;\n  }\n}\n\nprivate boolean persistDatasetSafely(AssociatedDataset dataset, ProjectId projectId) {\n  try {\n    associatedDatasetRepository.save(dataset);\n    return true;\n  } catch (Exception e) {\n    log.error(\"Failed to persist associated dataset for project %s\".formatted(projectId), e);\n    return false;\n  }\n}\n\nprivate void forwardDomainEventsSafely(ProjectId projectId) {\n  List<DomainEvent> domainEventsCache = new ArrayList<>();\n  var localDomainEventDispatcher = LocalDomainEventDispatcher.instance();\n  localDomainEventDispatcher.reset();\n  localDomainEventDispatcher.subscribe(new ConnectedEventCollectorSubscriber(domainEventsCache));\n\n  try {\n    domainEventsCache.forEach(domainEvent -> DomainEventDispatcher.instance().dispatch(domainEvent));\n  } catch (Exception e) {\n    log.warn(\"Event dispatch failed while forwarding domain event \"\n        + \"after dataset connection on project %s; the connection \".formatted(projectId)\n        + \"itself succeeded, but collaborators may not have been \"\n        + \"notified: %s\".formatted(e.getMessage()));\n  }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1242,
+  "completion_tokens": 1034,
+  "total_tokens": 2276,
+  "prompt_tokens_details": {
+   "cached_tokens": 1024,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

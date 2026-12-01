@@ -1,0 +1,37 @@
+private static final Class<?>[] ORDERED_TYPES = {
+	FormulaString.class,
+	Atom.class,
+	Not.class,
+	Or.class,
+	And.class,
+	Impl.class,
+	Affects.class,
+	AffectsPos.class,
+	AffectsNeg.class,
+	I.class,
+	hera.language.Goal.class,
+	Means.class,
+	Causes.class,
+	PCauses.class,
+	SCauses.class,
+	Explains.class,
+	Prevents.class,
+	Intervention.class,
+	Exists.class,
+	Forall.class,
+	Gt.class,
+	Geq.class,
+	Must.class,
+	May.class,
+	K.class,
+	Consequence.class
+};
+
+private int ordernum() {
+	for (int order = 0; order < ORDERED_TYPES.length; order++) {
+		if (ORDERED_TYPES[order].isInstance(this)) {
+			return order;
+		}
+	}
+	return ORDERED_TYPES.length;
+}

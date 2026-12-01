@@ -1,0 +1,104 @@
+{
+ "case": "AI4RSE_mcapl_Unifier_matchTermsNG_2",
+ "cond": "A",
+ "sample": 3,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1417,
+   "completion_tokens": 1349,
+   "seconds": 40.97,
+   "timestamp_utc": "2026-11-16T12:40:01.708720+00:00",
+   "request_sha": "87882ff4da806d12",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 2.0705589473362522,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 1.0,
+    "loc": 5.0,
+    "cc": 53,
+    "SR": 3.1,
+    "SQ_pre": 72.40061204937163,
+    "dsq_as_run": 22.951357725045,
+    "dsq_per_system": 2.0705589473362522
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=53, CBO=1.0). Please improve further.\nPrevious attempt:\n```java\npublic boolean matchTermsNG(Term t1g, Term t2g) {\n    // Handle arithmetic expressions\n    if (t2g.isArithExpr()) {\n        t2g = processArithmeticExpression(t2g);\n    }\n\n    // Handle variable cases\n    if (t1g.isVar() && t2g.isVar()) {\n        return handleBothVariables((VarTerm) t1g, (VarTerm) t2g);\n    }\n    \n    if (t1g.isVar()) {\n        return handleFirstVariable((VarTerm) t1g, t2g);\n    }\n    \n    if (t2g.isVar()) {\n        return handleSecondVariable(t1g, (VarTerm) t2g);\n    }\n\n    // Handle non-variable cases\n    return handleNonVariableTerms(t1g, t2g);\n}\n\nprivate Term processArithmeticExpression(Term t2g) {\n    Term clonedTerm = (Term) t2g.clone();\n    clonedTerm.apply(this);\n    return clonedTerm;\n}\n\nprivate boolean handleBothVariables(VarTerm t1gv, VarTerm t2gv) {\n    Term t1vl = getValueIfNotCluster(function.get(t1gv));\n    Term t2vl = getValueIfNotCluster(function.get(t2gv));\n\n    if (t1vl != null && t2vl != null) {\n        return matchesNG(t1vl, t2vl);\n    }\n    \n    if (t1vl != null) {\n        return false;\n    }\n    \n    if (t2vl != null) {\n        return matchesNG(t1gv, t2vl);\n    }\n\n    // Both variables have no values\n    if (!t1gv.isUnnamedVar() && !t2gv.isUnnamedVar()) {\n        createAndRegisterVarsCluster(t1gv, t2gv);\n    }\n    \n    return true;\n}\n\nprivate Term getValueIfNotCluster(Term term) {\n    return (term instanceof VarsCluster) ? null : term;\n}\n\nprivate void createAndRegisterVarsCluster(VarTerm t1gv, VarTerm t2gv) {\n    VarTerm t1c = (VarTerm) t1gv.clone();\n    VarTerm t2c = (VarTerm) t2gv.clone();\n    VarsCluster cluster = new VarsCluster(t1c, t2c, this);\n    updateWithVarsCluster(cluster);\n}\n\nprivate boolean handleFirstVariable(VarTerm t1gv, Term t2g) {\n    Term t1vl = function.get(t1gv);\n    if (t1vl != null && !(t1vl instanceof VarsCluster)) {\n        return t1vl.equals(t2g);\n    }\n    return !t2g.hasVar(t1gv);\n}\n\nprivate boolean handleSecondVariable(Term t1g, VarTerm t2gv) {\n    Term t2vl = function.get(t2gv);\n    if (t2vl != null && !(t2vl instanceof VarsCluster)) {\n        return matchesNG(t1g, t2vl);\n    }\n    return setVarValue(t2gv, t1g);\n}\n\nprivate boolean handleNonVariableTerms(Term t1g, Term t2g) {\n    // If either term is not a predicate, they must be equal\n    if (!t1g.isPredicate() || !t2g.isPredicate()) {\n        return t1g.equals(t2g);\n    }\n\n    // Validate literals and annotations\n    if (!validateLiteralsAndAnnotations(t1g, t2g)) {\n        return false;\n    }\n\n    // Unify predicate structures\n    return unifyPredicates((Predicate) t1g, (Predicate) t2g);\n}\n\nprivate boolean validateLiteralsAndAnnotations(Term t1g, Term t2g) {\n    // Check literal negation compatibility\n    if (t1g.isLiteral() && t2g.isLiteral() && \n        ((Literal) t1g).negated() != ((Literal) t2g).negated()) {\n        return false;\n    }\n\n    // Check mixed literal/non-literal compatibility\n    if (t1g.isLiteral() && !t2g.isLiteral() && ((Literal) t1g).negated()) {\n        return false;\n    }\n    \n    if (t2g.isLiteral() && !t1g.isLiteral() && ((Literal) t2g).negated()) {\n        return false;\n    }\n\n    // Check annotation compatibility\n    if (t1g.hasAnnotation() && !t2g.hasAnnotation() && \n        ((PredicatewAnnotation) t1g).hasAnnot()) {\n        return false;\n    }\n\n    if (t1g.hasAnnotation() && t2g.hasAnnotation()) {\n        PredicatewAnnotation pwa1 = (PredicatewAnnotation) t1g;\n        PredicatewAnnotation pwa2 = (PredicatewAnnotation) t2g;\n        if (pwa1.hasAnnot() && pwa2.hasAnnot() && \n            !pwa1.getAnnot().compatibleAnnotations(pwa2.getAnnot(), this)) {\n            return false;\n        }\n    }\n\n    return true;\n}\n\nprivate boolean unifyPredicates(Predicate t1s, Predicate t2s) {\n    // Check arity compatibility\n    if (hasDifferentArities(t1s, t2s)) {\n        return false;\n    }\n\n    // Check functor compatibility\n    if (t1s.getFunctor() != null && \n        !t1s.getFunctor().equals(t2s.getFunctor())) {\n        return false;\n    }\n\n    // Unify inner terms\n    return unifyInnerTerms(t1s, t2s);\n}\n\nprivate boolean hasDifferentArities(Predicate t1s, Predicate t2s) {\n    return (t1s.getTerms() == null && t2s.getTerms() != null) || \n           (t1s.getTerms() != null && t2s.getTerms() == null) ||\n           t1s.getTermsSize() != t2s.getTermsSize();\n}\n\nprivate boolean unifyInnerTerms(Predicate t1s, Predicate t2s) {\n    final int termsSize = t1s.getTermsSize();\n    for (int i = 0; i < termsSize; i++) {\n        if (!matchesNG(t1s.getTerm(i), t2s.getTerm(i))) {\n            return false;\n        }\n    }\n    return true;\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 2794,
+   "completion_tokens": 1501,
+   "seconds": 13.86,
+   "timestamp_utc": "2026-11-16T12:40:18.838587+00:00",
+   "request_sha": "068c6e48b73fe4ba",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 3.0607182534424737,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 3.0,
+    "loc": 7.0,
+    "cc": 50,
+    "SR": 9.14,
+    "SQ_pre": 72.40061204937163,
+    "dsq_as_run": 22.438079376243735,
+    "dsq_per_system": 3.0607182534424737
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=50, CBO=3.0). Please improve further.\nPrevious attempt:\n```java\npublic boolean matchTermsNG(Term t1g, Term t2g) {\n    // Handle arithmetic expressions\n    if (t2g.isArithExpr()) {\n        t2g = processArithmeticExpression(t2g);\n    }\n\n    // Handle variable cases\n    if (t1g.isVar() && t2g.isVar()) {\n        return handleBothVariables((VarTerm) t1g, (VarTerm) t2g);\n    }\n    \n    if (t1g.isVar()) {\n        return handleFirstVariable((VarTerm) t1g, t2g);\n    }\n    \n    if (t2g.isVar()) {\n        return handleSecondVariable(t1g, (VarTerm) t2g);\n    }\n\n    // Handle non-variable cases\n    return handleNonVariableTerms(t1g, t2g);\n}\n\nprivate Term processArithmeticExpression(Term t2g) {\n    Term clonedTerm = (Term) t2g.clone();\n    clonedTerm.apply(this);\n    return clonedTerm;\n}\n\nprivate boolean handleBothVariables(VarTerm t1gv, VarTerm t2gv) {\n    Term t1vl = getValueIfNotCluster(function.get(t1gv));\n    Term t2vl = getValueIfNotCluster(function.get(t2gv));\n\n    if (t1vl != null && t2vl != null) {\n        return matchesNG(t1vl, t2vl);\n    }\n    \n    if (t1vl != null) {\n        return false;\n    }\n    \n    if (t2vl != null) {\n        return matchesNG(t1gv, t2vl);\n    }\n\n    // Both variables have no values\n    if (!t1gv.isUnnamedVar() && !t2gv.isUnnamedVar()) {\n        createAndRegisterVarsCluster(t1gv, t2gv);\n    }\n    \n    return true;\n}\n\nprivate Term getValueIfNotCluster(Term term) {\n    return (term instanceof VarsCluster) ? null : term;\n}\n\nprivate void createAndRegisterVarsCluster(VarTerm t1gv, VarTerm t2gv) {\n    VarTerm t1c = (VarTerm) t1gv.clone();\n    VarTerm t2c = (VarTerm) t2gv.clone();\n    VarsCluster cluster = new VarsCluster(t1c, t2c, this);\n    updateWithVarsCluster(cluster);\n}\n\nprivate boolean handleFirstVariable(VarTerm t1gv, Term t2g) {\n    Term t1vl = function.get(t1gv);\n    if (t1vl != null && !(t1vl instanceof VarsCluster)) {\n        return t1vl.equals(t2g);\n    }\n    return !t2g.hasVar(t1gv);\n}\n\nprivate boolean handleSecondVariable(Term t1g, VarTerm t2gv) {\n    Term t2vl = function.get(t2gv);\n    if (t2vl != null && !(t2vl instanceof VarsCluster)) {\n        return matchesNG(t1g, t2vl);\n    }\n    return setVarValue(t2gv, t1g);\n}\n\nprivate boolean handleNonVariableTerms(Term t1g, Term t2g) {\n    // If either term is not a predicate, they must be equal\n    if (!t1g.isPredicate() || !t2g.isPredicate()) {\n        return t1g.equals(t2g);\n    }\n\n    // Validate literals and annotations\n    if (!validateLiteralsAndAnnotations(t1g, t2g)) {\n        return false;\n    }\n\n    // Unify predicate structures\n    return unifyPredicates((Predicate) t1g, (Predicate) t2g);\n}\n\nprivate boolean validateLiteralsAndAnnotations(Term t1g, Term t2g) {\n    // Check literal negation compatibility\n    if (areBothLiteralsWithDifferentNegation(t1g, t2g)) {\n        return false;\n    }\n\n    // Check mixed literal/non-literal compatibility\n    if (isLiteralIncompatibleWithNonLiteral(t1g, t2g)) {\n        return false;\n    }\n\n    // Check annotation compatibility\n    if (hasIncompatibleAnnotations(t1g, t2g)) {\n        return false;\n    }\n\n    return true;\n}\n\nprivate boolean areBothLiteralsWithDifferentNegation(Term t1g, Term t2g) {\n    return t1g.isLiteral() && t2g.isLiteral() && \n           ((Literal) t1g).negated() != ((Literal) t2g).negated();\n}\n\nprivate boolean isLiteralIncompatibleWithNonLiteral(Term t1g, Term t2g) {\n    return (t1g.isLiteral() && !t2g.isLiteral() && ((Literal) t1g).negated()) ||\n           (t2g.isLiteral() && !t1g.isLiteral() && ((Literal) t2g).negated());\n}\n\nprivate boolean hasIncompatibleAnnotations(Term t1g, Term t2g) {\n    if (t1g.hasAnnotation() && !t2g.hasAnnotation() && \n        ((PredicatewAnnotation) t1g).hasAnnot()) {\n        return true;\n    }\n\n    if (t1g.hasAnnotation() && t2g.hasAnnotation()) {\n        PredicatewAnnotation pwa1 = (PredicatewAnnotation) t1g;\n        PredicatewAnnotation pwa2 = (PredicatewAnnotation) t2g;\n        if (pwa1.hasAnnot() && pwa2.hasAnnot() && \n            !pwa1.getAnnot().compatibleAnnotations(pwa2.getAnnot(), this)) {\n            return true;\n        }\n    }\n    \n    return false;\n}\n\nprivate boolean unifyPredicates(Predicate t1s, Predicate t2s) {\n    // Check arity compatibility\n    if (hasDifferentArities(t1s, t2s)) {\n        return false;\n    }\n\n    // Check functor compatibility\n    if (hasDifferentFunctors(t1s, t2s)) {\n        return false;\n    }\n\n    // Unify inner terms\n    return unifyInnerTerms(t1s, t2s);\n}\n\nprivate boolean hasDifferentArities(Predicate t1s, Predicate t2s) {\n    return (t1s.getTerms() == null && t2s.getTerms() != null) || \n           (t1s.getTerms() != null && t2s.getTerms() == null) ||\n           t1s.getTermsSize() != t2s.getTermsSize();\n}\n\nprivate boolean hasDifferentFunctors(Predicate t1s, Predicate t2s) {\n    return t1s.getFunctor() != null && \n           !t1s.getFunctor().equals(t2s.getFunctor());\n}\n\nprivate boolean unifyInnerTerms(Predicate t1s, Predicate t2s) {\n    final int termsSize = t1s.getTermsSize();\n    for (int i = 0; i < termsSize; i++) {\n        if (!matchesNG(t1s.getTerm(i), t2s.getTerm(i))) {\n            return false;\n        }\n    }\n    return true;\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 2946,
+   "completion_tokens": 1444,
+   "seconds": 21.77,
+   "timestamp_utc": "2026-11-16T12:40:43.444178+00:00",
+   "request_sha": "ed8fabb5b6279b38",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 6.141120442754811,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 2.0,
+    "loc": 9.0,
+    "cc": 44,
+    "SR": 7.18,
+    "SQ_pre": 72.40061204937163,
+    "dsq_as_run": 23.227274715542535,
+    "dsq_per_system": 6.141120442754811
+   },
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "FAIL",
+  "new_or_worse": {
+   "ail.semantics.DroppingNonGroundGoalQuickTests": [
+    1,
+    0
+   ]
+  },
+  "flaky": {},
+  "tests": 255,
+  "evaluation": "module-tests",
+  "probe": "class-tests",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 23.227274715542535,
+  "dsq_per_system": 6.141120442754811,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": false
+ }
+}

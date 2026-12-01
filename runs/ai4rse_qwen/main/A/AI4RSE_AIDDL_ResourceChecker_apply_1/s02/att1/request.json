@@ -1,0 +1,20 @@
+{
+ "model": "qwen/qwen3-coder",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are an expert Java engineer specializing in legacy code modernization. Refactor the Java method to reduce complexity and improve maintainability. Return ONLY the refactored Java code."
+  },
+  {
+   "role": "user",
+   "content": "Refactor this Java method.\nMetrics: CC=19, CBO=8, MI=31.49\n\n```java\n\tpublic Term apply( Term args ) {\n\t\tCollectionTerm r0 = args.get(0).asCollection();\n\t\tListTerm plan = args.get(1).asList();\n\t\tTerm constraints = args.get(2);\n\t\tSetTerm O = args.get(3).asSet();\t\t\n\t\t\n\t\tMap<Term, LinkedList<NumericalTerm>> resource_profile = new HashMap<>();\n\t\tMap<Term, NumericalTerm> min_value = new HashMap<>();\n\t\tMap<Term, NumericalTerm> max_value = new HashMap<>();\n\t\t\n\t\tfor ( Term r0_entry : r0.asCollection() ) {\n\t\t\tif ( verbose ) {\n\t\t\t\tLogger.msg(name, \"Setting initial resource state: \" + r0_entry);\n\t\t\t}\n\t\t\tTerm resource = r0_entry.getKey();\n\t\t\tLinkedList<NumericalTerm> profile = new LinkedList<>();\n\t\t\tprofile.add((NumericalTerm)r0_entry.getValue());\n\t\t\tresource_profile.put(resource, profile);\n\t\t\t\n\t\t\tNumericalTerm min = constraints.get(resource).get(Term.sym(\"min\")).asNum();\n\t\t\tNumericalTerm max = constraints.get(resource).get(Term.sym(\"max\")).asNum();\n\t\t\t\n\t\t\tmin_value.put(resource, min);\n\t\t\tmax_value.put(resource, max);\n\t\t}\n\t\t\n\t\tint step = 0;\n\t\tboolean consistent = true;\n\t\tfor ( Term action : plan ) {\n\t\t\tstep += 1;\n\t\t\tfor ( Term o : O ) {\n\t\t\t\tTerm o_name = o.get(PlanningTerm.Name);\n\t\t\t\tSubstitution s = o_name.match(action);\n\t\t\t\tif ( s != null ) {\n\t\t\t\t\tTerm o_sub = o.substitute(s);\n\t\t\t\t\tfor ( Term r_usage : o_sub.getOrDefault(Term.sym(\"resource\"), Term.set()).asCollection() ) {\n\t\t\t\t\t\tTerm resource = r_usage.getKey();\n\t\t\t\t\t\tTerm change = r_usage.getValue();\n\t\t\t\t\t\tif ( !resource_profile.containsKey(resource) ) {\n\t\t\t\t\t\t\tthrow new IllegalArgumentException(\"Resource \" + resource + \" used in action:\\n\" + o_sub + \"\\nnot part of initial resource setting.\" );\n\t\t\t\t\t\t}\n\t\t\t\t\t\tNumericalTerm current = resource_profile.get(resource).getLast();\n\t\t\t\t\t\t\n\t\t\t\t\t\tif ( change.get(0).equals(Term.sym(\"+\")) ) {\n\t\t\t\t\t\t\tcurrent = current.add((NumericalTerm)change.get(1));\n\t\t\t\t\t\t} else if ( change.get(0).equals(Term.sym(\"-\")) ) {\n\t\t\t\t\t\t\tcurrent = current.sub((NumericalTerm)change.get(1));\n\t\t\t\t\t\t} else if ( change.get(0).equals(Term.sym(\"=\")) ) {\n\t\t\t\t\t\t\tcurrent = (NumericalTerm)change.get(1);\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\tthrow new IllegalArgumentException(\"Unsupported resource change \" + change + \".\\n\"\n\t\t\t\t\t\t\t\t\t+ \"\\tUse (= n), (+ n), or (- n) to set, increase, or decrese current value to/by numerical n.\");\n\t\t\t\t\t\t}\n\t\t\t\t\t\t\n\t\t\t\t\t\tif ( current.greaterThan(max_value.get(resource)) \n\t\t\t\t\t\t  || current.lessThan(min_value.get(resource)) ) {\n\t\t\t\t\t\t\tconsistent = false;\n\t\t\t\t\t\t}\n\t\t\t\t\t\t\n\t\t\t\t\t\tresource_profile.get(resource).addLast(current);\n\t\t\t\t\t}\n\t\t\t\t\t// Advance all resources not used by operator.\n\t\t\t\t\tfor ( Term resource : resource_profile.keySet() ) {\n\t\t\t\t\t\tif ( resource_profile.get(resource).size() < step+1 ) {\n\t\t\t\t\t\t\tresource_profile.get(resource).add(resource_profile.get(resource).getLast());\n\t\t\t\t\t\t}\n\t\t\t\t\t\t\n\t\t\t\t\t}\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\t\n\t\tif ( verbose ) {\n\t\t\tLogger.msg(name, \"Profile consistent? \" + consistent);\n\t\t\tLogger.incDepth();\n\t\t\tfor ( Term r0_kvp : r0 ) {\n\t\t\t\tLogger.msg(name, r0_kvp.getKey() + \" \" + constraints.get(r0_kvp.getKey()) + resource_profile.get(r0_kvp.getKey()));\n\t\t\t}\n\t\t\tLogger.decDepth();\n\t\t}\n\t\n\t\treturn Term.bool(consistent);\n\t}\n```"
+  }
+ ],
+ "temperature": 0.2,
+ "provider": {
+  "order": [
+   "venice/fp8"
+  ],
+  "allow_fallbacks": false
+ }
+}

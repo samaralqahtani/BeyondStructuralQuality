@@ -1,0 +1,108 @@
+{
+ "case": "JFreeChart_WaterfallBarRenderer_drawItem_10",
+ "cond": "C",
+ "sample": 1,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 2817,
+   "completion_tokens": 1414,
+   "seconds": 30.28,
+   "timestamp_utc": "2026-10-21T16:57:33.964671+00:00",
+   "request_sha": "4d9cbb336dbeb59c",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 32.599037393557936,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 5.0,
+    "loc": 18.0,
+    "cc": 29,
+    "SR": 13.36,
+    "SQ_pre": 59.72972972972974,
+    "dsq_as_run": 32.599037393557936,
+    "dsq_per_system": 10.265265265265327
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nWaterfallBarRenderer.java:432: error: cannot find symbol\n        seriesPaint = getGradientPaintTransformer().transform(gp, bar);\n                                                                  ^\n  symbol:   variable bar\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void drawItem(Graphics2D g2,\n                     CategoryItemRendererState state,\n                     Rectangle2D dataArea,\n                     CategoryPlot plot,\n                     CategoryAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     CategoryDataset dataset,\n                     int row,\n                     int column,\n                     int pass) {\n\n    double previous = calculatePreviousValue(state, dataset, column);\n    double current = calculateCurrentValue(state, dataset, row, column, previous);\n\n    int categoryCount = getColumnCount();\n    PlotOrientation orientation = plot.getOrientation();\n\n    double rectX = 0.0;\n    double rectY = 0.0;\n\n    RectangleEdge rangeAxisLocation = plot.getRangeAxisEdge();\n\n    double[] barValues = calculateBarValues(rangeAxis, dataArea, rangeAxisLocation, previous, current);\n    double rectWidth = state.getBarWidth();\n    double rectHeight = calculateBarHeight(barValues[0], barValues[1]);\n\n    Comparable seriesKey = dataset.getRowKey(row);\n    Comparable categoryKey = dataset.getColumnKey(column);\n    double[] rectValues = calculateRectValues(orientation, domainAxis, categoryKey, seriesKey, dataset, dataArea, rectWidth, barValues[0], barValues[1]);\n    rectX = rectValues[0];\n    rectY = rectValues[1];\n    rectWidth = rectValues[2];\n    rectHeight = rectValues[3];\n\n    Rectangle2D bar = new Rectangle2D.Double(rectX, rectY, rectWidth, rectHeight);\n    Paint seriesPaint = calculateSeriesPaint(column, categoryCount, current - previous);\n    g2.setPaint(seriesPaint);\n    g2.fill(bar);\n\n    drawBarOutline(g2, row, column, state, bar);\n    drawItemLabel(g2, dataset, row, column, plot, bar, current - previous);\n    addItemEntity(state, dataset, row, column, bar);\n}\n\nprivate double calculatePreviousValue(CategoryItemRendererState state, CategoryDataset dataset, int column) {\n    double previous = state.getSeriesRunningTotal();\n    if (column == dataset.getColumnCount() - 1) {\n        previous = 0.0;\n    }\n    return previous;\n}\n\nprivate double calculateCurrentValue(CategoryItemRendererState state, CategoryDataset dataset, int row, int column, double previous) {\n    double current = 0.0;\n    Number n = dataset.getValue(row, column);\n    if (n != null) {\n        current = previous + n.doubleValue();\n    }\n    state.setSeriesRunningTotal(current);\n    return current;\n}\n\nprivate double[] calculateBarValues(ValueAxis rangeAxis, Rectangle2D dataArea, RectangleEdge rangeAxisLocation, double previous, double current) {\n    double j2dy0 = rangeAxis.valueToJava2D(previous, dataArea, rangeAxisLocation);\n    double j2dy1 = rangeAxis.valueToJava2D(current, dataArea, rangeAxisLocation);\n    if (j2dy1 < j2dy0) {\n        return new double[]{j2dy1, j2dy0};\n    } else {\n        return new double[]{j2dy0, j2dy1};\n    }\n}\n\nprivate double calculateBarHeight(double j2dy0, double j2dy1) {\n    return Math.max(getMinimumBarLength(), Math.abs(j2dy1 - j2dy0));\n}\n\nprivate double[] calculateRectValues(PlotOrientation orientation, CategoryAxis domainAxis, Comparable categoryKey, Comparable seriesKey, CategoryDataset dataset, Rectangle2D dataArea, double rectWidth, double j2dy0, double j2dy1) {\n    double rectX = 0.0;\n    double rectY = 0.0;\n    double rectHeight = 0.0;\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        rectY = domainAxis.getCategorySeriesMiddle(categoryKey, seriesKey, dataset, getItemMargin(), dataArea, RectangleEdge.LEFT);\n        rectX = j2dy0;\n        rectHeight = rectWidth;\n        rectY = rectY - rectHeight / 2.0;\n        rectWidth = Math.max(getMinimumBarLength(), Math.abs(j2dy1 - j2dy0));\n    } else if (orientation == PlotOrientation.VERTICAL) {\n        rectX = domainAxis.getCategorySeriesMiddle(categoryKey, seriesKey, dataset, getItemMargin(), dataArea, RectangleEdge.TOP);\n        rectX = rectX - rectWidth / 2.0;\n        rectY = j2dy0;\n    }\n    return new double[]{rectX, rectY, rectWidth, rectHeight};\n}\n\nprivate Paint calculateSeriesPaint(int column, int categoryCount, double valDiff) {\n    Paint seriesPaint;\n    if (column == 0) {\n        seriesPaint = getFirstBarPaint();\n    } else if (column == categoryCount - 1) {\n        seriesPaint = getLastBarPaint();\n    } else {\n        seriesPaint = getBarPaintBasedOnValue(valDiff);\n    }\n    if (getGradientPaintTransformer() != null && seriesPaint instanceof GradientPaint) {\n        GradientPaint gp = (GradientPaint) seriesPaint;\n        seriesPaint = getGradientPaintTransformer().transform(gp, bar);\n    }\n    return seriesPaint;\n}\n\nprivate Paint getBarPaintBasedOnValue(double valDiff) {\n    if (valDiff < 0.0) {\n        return getNegativeBarPaint();\n    } else if (valDiff > 0.0) {\n        return getPositiveBarPaint();\n    } else {\n        return getLastBarPaint();\n    }\n}\n\nprivate void drawBarOutline(Graphics2D g2, int row, int column, CategoryItemRendererState state, Rectangle2D bar) {\n    if (isDrawBarOutline() && state.getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {\n        Stroke stroke = getItemOutlineStroke(row, column);\n        Paint paint = getItemOutlinePaint(row, column);\n        if (stroke != null && paint != null) {\n            g2.setStroke(stroke);\n            g2.setPaint(paint);\n            g2.draw(bar);\n        }\n    }\n}\n\nprivate void drawItemLabel(Graphics2D g2, CategoryDataset dataset, int row, int column, CategoryPlot plot, Rectangle2D bar, double valDiff) {\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar, (valDiff < 0.0));\n    }\n}\n\nprivate void addItemEntity(CategoryItemRendererState state, CategoryDataset dataset, int row, int column, Rectangle2D bar) {\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 4286,
+   "completion_tokens": 271,
+   "seconds": 7.15,
+   "timestamp_utc": "2026-10-21T16:57:48.125410+00:00",
+   "request_sha": "880b98351dec4d3f",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 39.17437985931136,
+   "metrics": {
+    "wmc": 5.0,
+    "cbo": 3.0,
+    "loc": 17.0,
+    "cc": 5,
+    "SR": 11.34,
+    "SQ_pre": 59.72972972972974,
+    "dsq_as_run": 39.17437985931136,
+    "dsq_per_system": 29.55955955955963
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C1 target method 'drawItem' not found in output",
+    "C3 unresolved calls: getBarPaintBasedOnValue"
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C1 target method 'drawItem' not found in output\n- C3 unresolved calls: getBarPaintBasedOnValue\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate Paint calculateSeriesPaint(int column, int categoryCount, double valDiff, Rectangle2D bar) {\n    Paint seriesPaint;\n    if (column == 0) {\n        seriesPaint = getFirstBarPaint();\n    } else if (column == categoryCount - 1) {\n        seriesPaint = getLastBarPaint();\n    } else {\n        seriesPaint = getBarPaintBasedOnValue(valDiff);\n    }\n    if (getGradientPaintTransformer() != null && seriesPaint instanceof GradientPaint) {\n        GradientPaint gp = (GradientPaint) seriesPaint;\n        seriesPaint = getGradientPaintTransformer().transform(gp, bar);\n    }\n    return seriesPaint;\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 3004,
+   "completion_tokens": 1167,
+   "seconds": 32.5,
+   "timestamp_utc": "2026-10-21T16:58:23.049594+00:00",
+   "request_sha": "32a105e5424e33ab",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 33.69492780451684,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 6.0,
+    "loc": 17.0,
+    "cc": 25,
+    "SR": 15.34,
+    "SQ_pre": 59.72972972972974,
+    "dsq_as_run": 33.69492780451684,
+    "dsq_per_system": 11.74174174174179
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 33.69492780451684,
+  "dsq_per_system": 11.74174174174179,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

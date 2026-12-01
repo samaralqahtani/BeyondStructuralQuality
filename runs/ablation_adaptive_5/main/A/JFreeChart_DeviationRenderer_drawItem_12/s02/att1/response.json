@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EieitomLBOjxHlmcwU7j8I2iMMJHq",
+ "object": "chat.completion",
+ "created": 1794311679,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    if (!getItemVisible(series, item)) {\n        return;\n    }\n\n    if (pass == 0) {\n        drawShadedAreaItem(g2, state, dataArea, plot, domainAxis, rangeAxis,\n                (IntervalXYDataset) dataset, series, item);\n    }\n\n    if (isLinePass(pass)) {\n        drawLineItem(g2, state, dataArea, plot, domainAxis, rangeAxis,\n                dataset, series, item, pass);\n    } else if (isItemPass(pass)) {\n        drawShapeItem(g2, dataArea, info, plot, domainAxis, rangeAxis,\n                dataset, series, item, crosshairState, pass);\n    }\n}\n\nprivate void drawShadedAreaItem(Graphics2D g2,\n                                XYItemRendererState rendererState,\n                                Rectangle2D dataArea,\n                                XYPlot plot,\n                                ValueAxis domainAxis,\n                                ValueAxis rangeAxis,\n                                IntervalXYDataset dataset,\n                                int series,\n                                int item) {\n\n    State state = (State) rendererState;\n    addAreaCoordinates(state, dataArea, plot, domainAxis, rangeAxis,\n            dataset, series, item);\n\n    if (isLastItem(dataset, series, item)) {\n        fillShadedArea(g2, state, series, item);\n        clearAreaCoordinates(state);\n    }\n}\n\nprivate void addAreaCoordinates(State state,\n                                Rectangle2D dataArea,\n                                XYPlot plot,\n                                ValueAxis domainAxis,\n                                ValueAxis rangeAxis,\n                                IntervalXYDataset dataset,\n                                int series,\n                                int item) {\n\n    RectangleEdge domainEdge = plot.getDomainAxisEdge();\n    RectangleEdge rangeEdge = plot.getRangeAxisEdge();\n\n    double x = domainAxis.valueToJava2D(\n            dataset.getXValue(series, item), dataArea, domainEdge);\n    double yLow = rangeAxis.valueToJava2D(\n            dataset.getStartYValue(series, item), dataArea, rangeEdge);\n    double yHigh = rangeAxis.valueToJava2D(\n            dataset.getEndYValue(series, item), dataArea, rangeEdge);\n\n    if (plot.getOrientation() == PlotOrientation.HORIZONTAL) {\n        state.lowerCoordinates.add(new double[] {yLow, x});\n        state.upperCoordinates.add(new double[] {yHigh, x});\n    } else if (plot.getOrientation() == PlotOrientation.VERTICAL) {\n        state.lowerCoordinates.add(new double[] {x, yLow});\n        state.upperCoordinates.add(new double[] {x, yHigh});\n    }\n}\n\nprivate boolean isLastItem(XYDataset dataset, int series, int item) {\n    return item == dataset.getItemCount(series) - 1;\n}\n\nprivate void fillShadedArea(Graphics2D g2,\n                            State state,\n                            int series,\n                            int item) {\n\n    GeneralPath area = createAreaPath(state);\n    Composite originalComposite = g2.getComposite();\n\n    try {\n        g2.setComposite(AlphaComposite.getInstance(\n                AlphaComposite.SRC_OVER, this.alpha));\n        g2.setPaint(getItemFillPaint(series, item));\n        g2.fill(area);\n    } finally {\n        g2.setComposite(originalComposite);\n    }\n}\n\nprivate GeneralPath createAreaPath(State state) {\n    GeneralPath area = new GeneralPath();\n\n    double[] coordinates = getCoordinates(state.lowerCoordinates, 0);\n    area.moveTo((float) coordinates[0], (float) coordinates[1]);\n\n    for (int i = 1; i < state.lowerCoordinates.size(); i++) {\n        appendLine(area, getCoordinates(state.lowerCoordinates, i));\n    }\n\n    for (int i = state.upperCoordinates.size() - 1; i >= 0; i--) {\n        appendLine(area, getCoordinates(state.upperCoordinates, i));\n    }\n\n    area.closePath();\n    return area;\n}\n\nprivate double[] getCoordinates(List coordinates, int index) {\n    return (double[]) coordinates.get(index);\n}\n\nprivate void appendLine(GeneralPath path, double[] coordinates) {\n    path.lineTo((float) coordinates[0], (float) coordinates[1]);\n}\n\nprivate void clearAreaCoordinates(State state) {\n    state.lowerCoordinates.clear();\n    state.upperCoordinates.clear();\n}\n\nprivate void drawLineItem(Graphics2D g2,\n                          XYItemRendererState rendererState,\n                          Rectangle2D dataArea,\n                          XYPlot plot,\n                          ValueAxis domainAxis,\n                          ValueAxis rangeAxis,\n                          XYDataset dataset,\n                          int series,\n                          int item,\n                          int pass) {\n\n    State state = (State) rendererState;\n    if (item == 0) {\n        state.seriesPath.reset();\n        state.setLastPointGood(false);\n    }\n\n    if (getItemLineVisible(series, item)) {\n        drawPrimaryLineAsPath(rendererState, g2, plot, dataset, pass,\n                series, item, domainAxis, rangeAxis, dataArea);\n    }\n}\n\nprivate void drawShapeItem(Graphics2D g2,\n                           Rectangle2D dataArea,\n                           PlotRenderingInfo info,\n                           XYPlot plot,\n                           ValueAxis domainAxis,\n                           ValueAxis rangeAxis,\n                           XYDataset dataset,\n                           int series,\n                           int item,\n                           CrosshairState crosshairState,\n                           int pass) {\n\n    EntityCollection entities = info == null\n            ? null\n            : info.getOwner().getEntityCollection();\n\n    drawSecondaryPass(g2, plot, dataset, pass, series, item,\n            domainAxis, dataArea, rangeAxis, crosshairState, entities);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 967,
+  "completion_tokens": 1378,
+  "total_tokens": 2345,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 165,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

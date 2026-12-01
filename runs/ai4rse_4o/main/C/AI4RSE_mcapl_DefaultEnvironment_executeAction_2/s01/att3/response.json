@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh1JnxCJiVQ0CZDuQt0mOsXBpTfdb",
+ "object": "chat.completion",
+ "created": 1793921879,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    decidetostop(agName, act);\n    updateLastAction(agName, act);\n\n    Unifier unifier = new Unifier();\n\n    if (act instanceof SendAction) {\n        executeSendAction(agName, (SendAction) act);\n        return unifier;\n    }\n\n    processAction(agName, act, unifier);\n    logAction(agName, act);\n\n    if (this instanceof Monitorable && consistent) {\n        monitorAction(agName, act);\n    }\n\n    return unifier;\n}\n\nprivate void updateLastAction(String agName, Action act) {\n    if (!\"print\".equals(act.getFunctor())) {\n        lastAgent = agName;\n        lastAction = act;\n    }\n}\n\nprivate void processAction(String agName, Action act, Unifier unifier) throws AILexception {\n    switch (act.getFunctor()) {\n        case \"sum\", \"minus\", \"div\", \"times\" -> handleArithmeticAction(act, unifier);\n        case \"append\" -> handleAppendAction(act, unifier);\n        case \"toString\" -> handleToStringAction(act, unifier);\n        case \"print\" -> handlePrintAction(act);\n        case \"printstate\", \"printagentstate\" -> handlePrintStateAction(agName, act);\n        default -> {\n            // No default action\n        }\n    }\n}\n\nprivate void handleArithmeticAction(Action act, Unifier unifier) throws AILexception {\n    NumberTerm x = (NumberTerm) act.getTerm(0);\n    NumberTerm y = (NumberTerm) act.getTerm(1);\n    VarTerm result = (VarTerm) act.getTerm(2);\n\n    double computationResult = switch (act.getFunctor()) {\n        case \"sum\" -> x.solve() + y.solve();\n        case \"minus\" -> x.solve() - y.solve();\n        case \"div\" -> x.solve() / y.solve();\n        case \"times\" -> x.solve() * y.solve();\n        default -> throw new AILexception(\"Unsupported arithmetic operation: \" + act.getFunctor());\n    };\n\n    unifier.unifies(result, new NumberTermImpl(computationResult));\n}\n\nprivate void handleAppendAction(Action act, Unifier unifier) {\n    StringTerm x = (StringTerm) act.getTerm(0);\n    StringTerm y = (StringTerm) act.getTerm(1);\n    VarTerm result = (VarTerm) act.getTerm(2);\n\n    String appendedString = x.getString() + y.getString();\n    unifier.unifies(result, new StringTermImpl(appendedString));\n}\n\nprivate void handleToStringAction(Action act, Unifier unifier) {\n    Term term = act.getTerm(0);\n    VarTerm result = (VarTerm) act.getTerm(1);\n\n    unifier.unifies(result, new StringTermImpl(term.toString()));\n}\n\nprivate void handlePrintAction(Action act) {\n    StringBuilder output = new StringBuilder();\n\n    for (Term term : act.getTerms()) {\n        output.append(getTermString(term));\n    }\n\n    System.out.println(output);\n    act.setLogLevel(AJPFLogger.FINER);\n}\n\nprivate String getTermString(Term term) {\n    if (term instanceof VarTerm varTerm && varTerm.isGround()) {\n        Term groundValue = varTerm.getValue();\n        return groundValue instanceof StringTerm stringTerm ? stringTerm.getString() : groundValue.toString();\n    } else if (term instanceof StringTerm stringTerm) {\n        return stringTerm.getString();\n    } else {\n        return term.toString();\n    }\n}\n\nprivate void handlePrintStateAction(String agName, Action act) {\n    System.out.println(agentmap.get(agName));\n    act.setLogLevel(AJPFLogger.FINER);\n}\n\nprivate void logAction(String agName, Action act) {\n    if (AJPFLogger.ltInfo(logname)) {\n        logInfo(agName, act);\n    }\n\n    logWarningsOrErrors(agName, act);\n}\n\nprivate void logInfo(String agName, Action act) {\n    String logMessage = agName + \" done \" + printAction(act);\n    switch (act.getLogLevel()) {\n        case AJPFLogger.INFO -> AJPFLogger.info(logname, logMessage);\n        case AJPFLogger.FINE -> AJPFLogger.fine(logname, logMessage);\n        case AJPFLogger.FINER -> AJPFLogger.finer(logname, logMessage);\n        case AJPFLogger.FINEST -> AJPFLogger.finest(logname, logMessage);\n    }\n}\n\nprivate void logWarningsOrErrors(String agName, Action act) {\n    String logMessage = agName + \" done \" + printAction(act);\n    if (act.getLogLevel() == AJPFLogger.SEVERE) {\n        AJPFLogger.severe(logname, logMessage);\n    } else if (act.getLogLevel() == AJPFLogger.WARNING) {\n        AJPFLogger.warning(logname, logMessage);\n    }\n}\n\nprivate void monitorAction(String agName, Action act) {\n    Monitorable monitorable = (Monitorable) this;\n\n    if (act instanceof SendAction sendAction) {\n        monitorSendAction(agName, sendAction, monitorable);\n    } else {\n        monitorEvent(agName, act, monitorable);\n    }\n}\n\nprivate void monitorSendAction(String agName, SendAction sendAction, Monitorable monitorable) {\n    Message message = sendAction.getMessage(agName);\n    String monitorCheck = String.format(\"msg(%s, %s, %s, %s)\", message.getIlForce(), agName, message.getReceiver(), message.getPropCont());\n    if (!monitor.check(monitorCheck)) {\n        monitorable.manageProtocolViolation();\n    }\n}\n\nprivate void monitorEvent(String agName, Action act, Monitorable monitorable) {\n    String event = String.format(\"event(%s, %s)\", agName, act);\n    if (!event.equals(lastEvent)) {\n        lastEvent = event;\n        if (!monitor.check(event)) {\n            consistent = false;\n            monitorable.manageProtocolViolation();\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3533,
+  "completion_tokens": 1284,
+  "total_tokens": 4817,
+  "prompt_tokens_details": {
+   "cached_tokens": 1920,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

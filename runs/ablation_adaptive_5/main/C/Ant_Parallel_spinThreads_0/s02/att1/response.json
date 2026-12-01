@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EhzinnzWsDOAZMdGZhAAHTY55ofWq",
+ "object": "chat.completion",
+ "created": 1794154069,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private void spinThreads() throws BuildException {\n    TaskRunnable[] runnables = createTaskRunnables(nestedTasks);\n    TaskRunnable[] running =\n        new TaskRunnable[Math.min(runnables.length, numThreads)];\n    TaskRunnable[] daemons = createDaemonRunnables();\n    ThreadGroup group = new ThreadGroup(\"parallel\");\n\n    stillRunning = true;\n    timedOut = false;\n\n    boolean interrupted;\n    synchronized (semaphore) {\n        startThreads(group, daemons);\n        interrupted = runTasks(group, runnables, running);\n\n        if (!timedOut && !failOnAny) {\n            killAll(running);\n        }\n    }\n\n    checkExecutionStatus(interrupted);\n    checkTaskExceptions(daemons, runnables);\n}\n\nprivate TaskRunnable[] createTaskRunnables(Vector tasks) {\n    TaskRunnable[] runnables = new TaskRunnable[tasks.size()];\n    int index = 0;\n\n    for (Enumeration e = tasks.elements(); e.hasMoreElements();) {\n        runnables[index++] = new TaskRunnable((Task) e.nextElement());\n    }\n\n    return runnables;\n}\n\nprivate TaskRunnable[] createDaemonRunnables() {\n    if (daemonTasks == null || daemonTasks.tasks.size() == 0) {\n        return null;\n    }\n\n    TaskRunnable[] runnables =\n        new TaskRunnable[daemonTasks.tasks.size()];\n\n    for (int i = 0; i < runnables.length; i++) {\n        runnables[i] =\n            new TaskRunnable((Task) daemonTasks.tasks.get(i));\n    }\n\n    return runnables;\n}\n\nprivate boolean runTasks(ThreadGroup group, TaskRunnable[] runnables,\n                         TaskRunnable[] running) {\n    startThreads(group, running, runnables);\n\n    if (timeout != 0) {\n        startTimeoutThread();\n    }\n\n    try {\n        scheduleRemainingTasks(group, runnables, running, running.length);\n        waitForRunningTasks(running);\n        return false;\n    } catch (InterruptedException e) {\n        return true;\n    }\n}\n\nprivate void startThreads(ThreadGroup group, TaskRunnable[] runnables) {\n    if (runnables == null) {\n        return;\n    }\n\n    for (int i = 0; i < runnables.length; i++) {\n        Thread thread = new Thread(group, runnables[i]);\n        thread.setDaemon(true);\n        thread.start();\n    }\n}\n\nprivate void startThreads(ThreadGroup group, TaskRunnable[] running,\n                          TaskRunnable[] runnables) {\n    for (int i = 0; i < running.length; i++) {\n        running[i] = runnables[i];\n        new Thread(group, running[i]).start();\n    }\n}\n\nprivate void startTimeoutThread() {\n    Thread timeoutThread = new Thread() {\n        public synchronized void run() {\n            try {\n                wait(timeout);\n                signalTimeout();\n            } catch (InterruptedException e) {\n                // Ignore timeout thread interruption.\n            }\n        }\n    };\n    timeoutThread.start();\n}\n\nprivate void signalTimeout() {\n    synchronized (semaphore) {\n        stillRunning = false;\n        timedOut = true;\n        semaphore.notifyAll();\n    }\n}\n\nprivate void scheduleRemainingTasks(ThreadGroup group,\n                                    TaskRunnable[] runnables,\n                                    TaskRunnable[] running,\n                                    int nextTask)\n    throws InterruptedException {\n\n    while (nextTask < runnables.length && stillRunning) {\n        int slot = findAvailableSlot(running);\n\n        if (slot < 0) {\n            semaphore.wait();\n        } else {\n            running[slot] = runnables[nextTask++];\n            new Thread(group, running[slot]).start();\n        }\n    }\n}\n\nprivate int findAvailableSlot(TaskRunnable[] running) {\n    for (int i = 0; i < running.length; i++) {\n        if (running[i] == null || running[i].isFinished()) {\n            return i;\n        }\n    }\n    return -1;\n}\n\nprivate void waitForRunningTasks(TaskRunnable[] running)\n    throws InterruptedException {\n\n    while (stillRunning && hasRunningTasks(running)) {\n        semaphore.wait();\n    }\n\n    if (stillRunning) {\n        stillRunning = false;\n    }\n}\n\nprivate boolean hasRunningTasks(TaskRunnable[] running) {\n    for (int i = 0; i < running.length; i++) {\n        if (running[i] != null && !running[i].isFinished()) {\n            return true;\n        }\n    }\n    return false;\n}\n\nprivate void checkExecutionStatus(boolean interrupted)\n    throws BuildException {\n\n    if (interrupted) {\n        throw new BuildException(\"Parallel execution interrupted.\");\n    }\n    if (timedOut) {\n        throw new BuildException(\"Parallel execution timed out\");\n    }\n}\n\nprivate void checkTaskExceptions(TaskRunnable[] daemons,\n                                 TaskRunnable[] runnables)\n    throws BuildException {\n\n    exceptionMessage = new StringBuffer();\n    numExceptions = 0;\n    firstException = null;\n    firstLocation = Location.UNKNOWN_LOCATION;\n\n    processExceptions(daemons);\n    processExceptions(runnables);\n\n    if (numExceptions == 1) {\n        throwFirstException();\n    }\n    if (numExceptions > 1) {\n        throw new BuildException(exceptionMessage.toString(), firstLocation);\n    }\n}\n\nprivate void throwFirstException() throws BuildException {\n    if (firstException instanceof BuildException) {\n        throw (BuildException) firstException;\n    }\n    throw new BuildException(firstException);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1736,
+  "completion_tokens": 1639,
+  "total_tokens": 3375,
+  "prompt_tokens_details": {
+   "cached_tokens": 1733,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 493,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

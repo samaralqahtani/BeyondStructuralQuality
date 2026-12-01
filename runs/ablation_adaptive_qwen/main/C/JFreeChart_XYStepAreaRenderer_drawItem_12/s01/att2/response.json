@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794582791-LWTW1JHfHCIkjnzNq5TI",
+ "object": "chat.completion",
+ "created": 1794582791,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    PlotOrientation orientation = plot.getOrientation();\n    int itemCount = dataset.getItemCount(series);\n\n    Paint paint = getItemPaint(series, item);\n    Stroke seriesStroke = getItemStroke(series, item);\n    g2.setPaint(paint);\n    g2.setStroke(seriesStroke);\n\n    // get the data point...\n    double x1 = dataset.getXValue(series, item);\n    double y1 = dataset.getYValue(series, item);\n    double x = x1;\n    double y = Double.isNaN(y1) ? getRangeBase() : y1;\n    double transX1 = domainAxis.valueToJava2D(x, dataArea,\n            plot.getDomainAxisEdge());\n    double transY1 = rangeAxis.valueToJava2D(y, dataArea,\n            plot.getRangeAxisEdge());\n\n    // avoid possible sun.dc.pr.PRException: endPath: bad path\n    transY1 = restrictValueToDataArea(transY1, plot, dataArea);\n\n    if (this.pArea == null && !Double.isNaN(y1)) {\n\n        // Create a new Area for the series\n        this.pArea = new Polygon();\n\n        // start from Y = rangeBase\n        double transY2 = rangeAxis.valueToJava2D(getRangeBase(), dataArea,\n                plot.getRangeAxisEdge());\n\n        // avoid possible sun.dc.pr.PRException: endPath: bad path\n        transY2 = restrictValueToDataArea(transY2, plot, dataArea);\n\n        // The first point is (x, this.baseYValue)\n        if (orientation == PlotOrientation.VERTICAL) {\n            this.pArea.addPoint((int) transX1, (int) transY2);\n        }\n        else if (orientation == PlotOrientation.HORIZONTAL) {\n            this.pArea.addPoint((int) transY2, (int) transX1);\n        }\n    }\n\n    double transX0 = 0;\n    double transY0 = restrictValueToDataArea(getRangeBase(), plot,\n            dataArea);\n\n    double x0;\n    double y0;\n    if (item > 0) {\n        // get the previous data point...\n        x0 = dataset.getXValue(series, item - 1);\n        y0 = Double.isNaN(y1) ? y1 : dataset.getYValue(series, item - 1);\n\n        x = x0;\n        y = Double.isNaN(y0) ? getRangeBase() : y0;\n        transX0 = domainAxis.valueToJava2D(x, dataArea,\n                plot.getDomainAxisEdge());\n        transY0 = rangeAxis.valueToJava2D(y, dataArea,\n                plot.getRangeAxisEdge());\n\n        // avoid possible sun.dc.pr.PRException: endPath: bad path\n        transY0 = restrictValueToDataArea(transY0, plot, dataArea);\n\n        if (Double.isNaN(y1)) {\n            // NULL value -> insert point on base line\n            // instead of 'step point'\n            transX1 = transX0;\n            transY0 = transY1;\n        }\n        if (transY0 != transY1) {\n            // not just a horizontal bar but need to perform a 'step'.\n            if (orientation == PlotOrientation.VERTICAL) {\n                this.pArea.addPoint((int) transX1, (int) transY0);\n            }\n            else if (orientation == PlotOrientation.HORIZONTAL) {\n                this.pArea.addPoint((int) transY0, (int) transX1);\n            }\n        }\n    }\n\n    Shape shape = null;\n    if (!Double.isNaN(y1)) {\n        // Add each point to Area (x, y)\n        if (orientation == PlotOrientation.VERTICAL) {\n            this.pArea.addPoint((int) transX1, (int) transY1);\n        }\n        else if (orientation == PlotOrientation.HORIZONTAL) {\n            this.pArea.addPoint((int) transY1, (int) transX1);\n        }\n\n        if (getShapesVisible()) {\n            shape = getItemShape(series, item);\n            if (orientation == PlotOrientation.VERTICAL) {\n                shape = ShapeUtilities.createTranslatedShape(shape,\n                        transX1, transY1);\n            }\n            else if (orientation == PlotOrientation.HORIZONTAL) {\n                shape = ShapeUtilities.createTranslatedShape(shape,\n                        transY1, transX1);\n            }\n            if (isShapesFilled()) {\n                g2.fill(shape);\n            }\n            else {\n                g2.draw(shape);\n            }\n        }\n        else {\n            if (orientation == PlotOrientation.VERTICAL) {\n                shape = new Rectangle2D.Double(transX1 - 2, transY1 - 2,\n                        4.0, 4.0);\n            }\n            else if (orientation == PlotOrientation.HORIZONTAL) {\n                shape = new Rectangle2D.Double(transY1 - 2, transX1 - 2,\n                        4.0, 4.0);\n            }\n        }\n    }\n\n    // Check if the item is the last item for the series or if it\n    // is a NULL value and number of items > 0.  We can't draw an area for\n    // a single point.\n    if (getPlotArea() && item > 0 && this.pArea != null\n                      && (item == (itemCount - 1) || Double.isNaN(y1))) {\n\n        double transY2 = rangeAxis.valueToJava2D(getRangeBase(), dataArea,\n                plot.getRangeAxisEdge());\n\n        // avoid possible sun.dc.pr.PRException: endPath: bad path\n        transY2 = restrictValueToDataArea(transY2, plot, dataArea);\n\n        if (orientation == PlotOrientation.VERTICAL) {\n            // Add the last point (x,0)\n            this.pArea.addPoint((int) transX1, (int) transY2);\n        }\n        else if (orientation == PlotOrientation.HORIZONTAL) {\n            // Add the last point (x,0)\n            this.pArea.addPoint((int) transY2, (int) transX1);\n        }\n\n        // fill the polygon\n        g2.fill(this.pArea);\n\n        // draw an outline around the Area.\n        if (isOutline()) {\n            g2.setStroke(plot.getOutlineStroke());\n            g2.setPaint(plot.getOutlinePaint());\n            g2.draw(this.pArea);\n        }\n\n        // start new area when needed (see above)\n        this.pArea = null;\n    }\n\n    // do we need to update the crosshair values?\n    if (!Double.isNaN(y1)) {\n        int domainAxisIndex = plot.getDomainAxisIndex(domainAxis);\n        int rangeAxisIndex = plot.getRangeAxisIndex(rangeAxis);\n        updateCrosshairValues(crosshairState, x1, y1, domainAxisIndex,\n                rangeAxisIndex, transX1, transY1, orientation);\n    }\n\n    // collect entity and tool tip information...\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addEntity(entities, shape, dataset, series, item, transX1, transY1);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 5593,
+  "completion_tokens": 1566,
+  "total_tokens": 7159,
+  "cost": 0.00323023,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 3472,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00323023,
+   "upstream_inference_prompt_cost": 0.00088123,
+   "upstream_inference_completions_cost": 0.002349
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh4bidULS3Vcq5AN4DIwUobnq7VqG",
+ "object": "chat.completion",
+ "created": 1793934522,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Result<ExperimentId, RuntimeException> addExperimentToProject(ProjectId projectId,\n    String experimentName,\n    List<OntologyTerm> species,\n    List<OntologyTerm> specimens,\n    List<OntologyTerm> analytes) {\n\n    validateInputs(projectId, experimentName, species, specimens, analytes);\n\n    Optional<Project> optionalProject = projectRepository.find(projectId);\n    if (optionalProject.isEmpty()) {\n        return Result.fromError(new ProjectNotFoundException());\n    }\n\n    List<DomainEvent> domainEventsCache = initializeDomainEventDispatcher();\n\n    Project project = optionalProject.get();\n    Experiment experiment = createExperiment(experimentName, species, specimens, analytes);\n\n    project.addExperiment(experiment);\n    projectRepository.update(project);\n\n    dispatchDomainEvents(domainEventsCache);\n\n    return Result.fromValue(experiment.experimentId());\n}\n\nprivate void validateInputs(ProjectId projectId, String experimentName, List<OntologyTerm> species,\n    List<OntologyTerm> specimens, List<OntologyTerm> analytes) {\n\n    requireNonNull(projectId, \"project id must not be null during experiment creation\");\n\n    if (experimentName == null || experimentName.isBlank()) {\n        throw new ApplicationException(ErrorCode.INVALID_EXPERIMENT_NAME,\n            ErrorParameters.of(\"Experiment name must not be blank\"));\n    }\n\n    if (CollectionUtils.isEmpty(species)) {\n        throw new ApplicationException(ErrorCode.NO_SPECIES_DEFINED,\n            ErrorParameters.of(species));\n    }\n\n    if (CollectionUtils.isEmpty(specimens)) {\n        throw new ApplicationException(ErrorCode.NO_SPECIMEN_DEFINED,\n            ErrorParameters.of(specimens));\n    }\n\n    if (CollectionUtils.isEmpty(analytes)) {\n        throw new ApplicationException(ErrorCode.NO_ANALYTE_DEFINED,\n            ErrorParameters.of(analytes));\n    }\n}\n\nprivate List<DomainEvent> initializeDomainEventDispatcher() {\n    List<DomainEvent> domainEventsCache = new ArrayList<>();\n    LocalDomainEventDispatcher localDomainEventDispatcher = LocalDomainEventDispatcher.instance();\n    localDomainEventDispatcher.reset();\n    localDomainEventDispatcher.subscribe(\n        new ExperimentCreatedDomainEventSubscriber(domainEventsCache));\n    return domainEventsCache;\n}\n\nprivate Experiment createExperiment(String experimentName, List<OntologyTerm> species,\n    List<OntologyTerm> specimens, List<OntologyTerm> analytes) {\n\n    Experiment experiment = Experiment.create(experimentName);\n    experiment.addAnalytes(analytes);\n    experiment.addSpecies(species);\n    experiment.addSpecimens(specimens);\n    return experiment;\n}\n\nprivate void dispatchDomainEvents(List<DomainEvent> domainEventsCache) {\n    DomainEventDispatcher domainEventDispatcher = DomainEventDispatcher.instance();\n    domainEventsCache.forEach(domainEventDispatcher::dispatch);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 802,
+  "completion_tokens": 559,
+  "total_tokens": 1361,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

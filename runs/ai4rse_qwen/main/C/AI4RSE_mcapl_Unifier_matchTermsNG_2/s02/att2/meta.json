@@ -1,0 +1,28 @@
+{
+ "att": 2,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 3221,
+ "completion_tokens": 1321,
+ "seconds": 7.28,
+ "timestamp_utc": "2026-11-16T13:57:08.957572+00:00",
+ "request_sha": "a4354d829f68a2db",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 1.2682187885397411,
+ "metrics": {
+  "wmc": 7.0,
+  "cbo": 3.0,
+  "loc": 17.0,
+  "cc": 53,
+  "SR": 13.34,
+  "SQ_pre": 72.40061204937163,
+  "dsq_as_run": 21.627048547134066,
+  "dsq_per_system": 1.2682187885397411
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=53, CBO=3.0). Please improve further.\nPrevious attempt:\n```java\npublic boolean matchTermsNG(Term t1g, Term t2g) {\n    // if args are expressions, apply them and use their values\n    if (t2g.isArithExpr()) {\n        t2g = (Term) t2g.clone();\n        t2g.apply(this);\n    }\n\n    // Handle variable cases\n    if (t1g.isVar() && t2g.isVar()) {\n        return handleBothVariables((VarTerm) t1g, (VarTerm) t2g);\n    }\n    \n    if (t1g.isVar()) {\n        return handleT1Variable((VarTerm) t1g, t2g);\n    }\n    \n    if (t2g.isVar()) {\n        return handleT2Variable(t1g, (VarTerm) t2g);\n    }\n    \n    // Both terms are not vars\n    return handleNonVariableTerms(t1g, t2g);\n}\n\nprivate boolean handleBothVariables(VarTerm t1gv, VarTerm t2gv) {\n    Term t1vl = getValueFromFunction(t1gv);\n    Term t2vl = getValueFromFunction(t2gv);\n\n    // both have value, their values should unify\n    if (t1vl != null && t2vl != null) {\n        return matchesNG(t1vl, t2vl);\n    }\n    \n    // only t1 has value\n    if (t1vl != null) {\n        return false;\n    }\n    \n    // only t2 has value\n    if (t2vl != null) {\n        return matchesNG(t1gv, t2vl);\n    }\n\n    // both are var with no value\n    if (!t1gv.isUnnamedVar() && !t2gv.isUnnamedVar()) {\n        createVariableCluster(t1gv, t2gv);\n    }\n    \n    return true;\n}\n\nprivate boolean handleT1Variable(VarTerm t1gv, Term t2g) {\n    Term t1vl = getValueFromFunction(t1gv);\n    \n    if (t1vl != null && !(t1vl instanceof VarsCluster)) {\n        return t1vl.equals(t2g);\n    }\n    \n    return false;\n}\n\nprivate boolean handleT2Variable(Term t1g, VarTerm t2gv) {\n    Term t2vl = getValueFromFunction(t2gv);\n    \n    if (t2vl != null && !(t2vl instanceof VarsCluster)) {\n        return matchesNG(t1g, t2vl);\n    }\n    \n    return setVarValue(t2gv, t1g);\n}\n\nprivate boolean handleNonVariableTerms(Term t1g, Term t2g) {\n    // if any term is not a structure, they must be equal\n    if (!t1g.isPredicate() || !t2g.isPredicate()) {\n        return t1g.equals(t2g);\n    }\n\n    // both terms are structures\n    return handleStructureTerms((Predicate) t1g, (Predicate) t2g);\n}\n\nprivate boolean handleStructureTerms(Predicate t1s, Predicate t2s) {\n    // Check compatibility conditions\n    if (!areCompatibleLiterals(t1s, t2s)) {\n        return false;\n    }\n    \n    if (!areCompatibleAnnotations(t1s, t2s)) {\n        return false;\n    }\n    \n    // Check arity\n    if (t1s.getTermsSize() != t2s.getTermsSize()) {\n        return false;\n    }\n    \n    // Check functor\n    if (t1s.getFunctor() != null && !t1s.getFunctor().equals(t2s.getFunctor())) {\n        return false;\n    }\n\n    // Unify inner terms\n    return unifyInnerTerms(t1s, t2s);\n}\n\nprivate boolean areCompatibleLiterals(Predicate t1s, Predicate t2s) {\n    // Both literals with different negation\n    if (t1s.isLiteral() && t2s.isLiteral() && \n        ((Literal)t1s).negated() != ((Literal)t2s).negated()) {\n        return false;\n    }\n    \n    // One literal negated, other not structure\n    if (t1s.isLiteral() && !t2s.isLiteral() && ((Literal)t1s).negated()) {\n        return false;\n    }\n    \n    if (t2s.isLiteral() && !t1s.isLiteral() && ((Literal)t2s).negated()) {\n        return false;\n    }\n    \n    return true;\n}\n\nprivate boolean areCompatibleAnnotations(Predicate t1s, Predicate t2s) {\n    if (t1s.hasAnnotation() && !t2s.hasAnnotation() && \n        ((PredicatewAnnotation)t1s).hasAnnot()) {\n        return false;\n    }\n    \n    if (t1s.hasAnnotation() && t2s.hasAnnotation()) {\n        PredicatewAnnotation pwa1 = (PredicatewAnnotation) t1s;\n        PredicatewAnnotation pwa2 = (PredicatewAnnotation) t2s;\n        \n        if (pwa1.hasAnnot() && pwa2.hasAnnot() && \n            !pwa1.getAnnot().compatibleAnnotations(pwa2.getAnnot(), this)) {\n            return false;\n        }\n    }\n    \n    return true;\n}\n\nprivate boolean unifyInnerTerms(Predicate t1s, Predicate t2s) {\n    final int termsSize = t1s.getTermsSize();\n    for (int i = 0; i < termsSize; i++) {\n        if (!matchesNG(t1s.getTerm(i), t2s.getTerm(i))) {\n            return false;\n        }\n    }\n    return true;\n}\n\nprivate Term getValueFromFunction(VarTerm varTerm) {\n    Term value = function.get(varTerm);\n    if (value instanceof VarsCluster) {\n        return null;\n    }\n    return value;\n}\n\nprivate void createVariableCluster(VarTerm t1gv, VarTerm t2gv) {\n    VarTerm t1c = (VarTerm) t1gv.clone();\n    VarTerm t2c = (VarTerm) t2gv.clone();\n    VarsCluster cluster = new VarsCluster(t1c, t2c, this);\n    updateWithVarsCluster(cluster);\n}\n```"
+}

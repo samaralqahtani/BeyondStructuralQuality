@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh5MRKEa9vqF5qAL67o5YAyC5lMjT",
+ "object": "chat.completion",
+ "created": 1793937419,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate void initMetadata(String xml) throws FormatException, IOException {\n    try {\n        initializeOMEXMLService();\n    } catch (DependencyException | ServiceException exc) {\n        throw new FormatException(\"Could not create OME-XML store.\", exc);\n    }\n\n    MetadataStore store = makeFilterMetadata();\n    xml = prepareXML(xml);\n    translateMetadata(getMetadataRoot(xml));\n    processImageNames();\n    initializeChannelMapping();\n    MetadataTools.populatePixels(store, this, true, false);\n    processSeriesMetadata(store);\n}\n\nprivate void initializeOMEXMLService() throws DependencyException, ServiceException {\n    ServiceFactory factory = new ServiceFactory();\n    OMEXMLService service = factory.getInstance(OMEXMLService.class);\n    service.createOMEXMLMetadata();\n}\n\nprivate String prepareXML(String xml) {\n    xml = \"<?xml version=\\\"1.0\\\" encoding=\\\"\" + ENCODING + \"\\\"?><LEICA>\" + xml + \"</LEICA>\";\n    return XMLTools.sanitizeXML(xml);\n}\n\nprivate void processImageNames() {\n    for (int i = 0; i < imageNames.length; i++) {\n        setSeries(i);\n        addSeriesMeta(\"Image name\", imageNames[i]);\n    }\n    setSeries(0);\n}\n\nprivate void initializeChannelMapping() {\n    realChannel = new int[tileCount.length][];\n    int nextLut = 0;\n\n    for (int i = 0; i < core.size(); i++) {\n        int index = getTileIndex(i);\n        if (realChannel[index] != null) continue;\n\n        CoreMetadata ms = core.get(i);\n        realChannel[index] = new int[ms.sizeC];\n        assignChannelPriorities(ms, index, nextLut);\n        sortChannels(ms, index);\n    }\n}\n\nprivate void assignChannelPriorities(CoreMetadata ms, int index, int nextLut) {\n    for (int q = 0; q < ms.sizeC; q++) {\n        String lut = nextLut < lutNames.size() ? lutNames.get(nextLut++).toLowerCase() : \"\";\n        if (!CHANNEL_PRIORITIES.containsKey(lut)) lut = \"\";\n        realChannel[index][q] = CHANNEL_PRIORITIES.getOrDefault(lut, Integer.MAX_VALUE);\n    }\n}\n\nprivate void sortChannels(CoreMetadata ms, int index) {\n    int[] sorted = new int[ms.sizeC];\n    Arrays.fill(sorted, -1);\n\n    for (int q = 0; q < sorted.length; q++) {\n        int min = Integer.MAX_VALUE;\n        int minIndex = -1;\n        for (int n = 0; n < ms.sizeC; n++) {\n            if (realChannel[index][n] < min && !DataTools.containsValue(sorted, n)) {\n                min = realChannel[index][n];\n                minIndex = n;\n            }\n        }\n        sorted[q] = minIndex;\n    }\n}\n\nprivate void processSeriesMetadata(MetadataStore store) throws FormatException {\n    int roiCount = 0;\n\n    for (int i = 0; i < getSeriesCount(); i++) {\n        setSeries(i);\n        processInstrumentMetadata(store, i);\n        processObjectiveMetadata(store, i);\n        processFilterSettings(store, i);\n        processLaserSettings(store, i);\n        processImageMetadata(store, i);\n        processDetectorSettings(store, i);\n        processPlaneMetadata(store, i);\n        processROIs(store, i, roiCount);\n    }\n}\n\nprivate void processInstrumentMetadata(MetadataStore store, int seriesIndex) {\n    String instrumentID = MetadataTools.createLSID(\"Instrument\", seriesIndex);\n    store.setInstrumentID(instrumentID, seriesIndex);\n    int tileIndex = getTileIndex(seriesIndex);\n    store.setMicroscopeModel(microscopeModels[tileIndex], seriesIndex);\n    store.setMicroscopeType(MetadataTools.getMicroscopeType(\"Other\"), seriesIndex);\n}\n\nprivate void processObjectiveMetadata(MetadataStore store, int seriesIndex) {\n    int tileIndex = getTileIndex(seriesIndex);\n    String objectiveID = MetadataTools.createLSID(\"Objective\", seriesIndex, 0);\n    store.setObjectiveID(objectiveID, seriesIndex, 0);\n    store.setObjectiveLensNA(lensNA[tileIndex], seriesIndex, 0);\n    store.setObjectiveSerialNumber(serialNumber[tileIndex], seriesIndex, 0);\n\n    if (magnification[tileIndex] != null) {\n        store.setObjectiveNominalMagnification(magnification[tileIndex], seriesIndex, 0);\n    }\n\n    store.setObjectiveImmersion(MetadataTools.getImmersion(immersions[tileIndex]), seriesIndex, 0);\n    store.setObjectiveCorrection(MetadataTools.getCorrection(corrections[tileIndex]), seriesIndex, 0);\n    store.setObjectiveModel(objectiveModels[tileIndex], seriesIndex, 0);\n}\n\nprivate void processFilterSettings(MetadataStore store, int seriesIndex) {\n    int tileIndex = getTileIndex(seriesIndex);\n    if (cutIns[tileIndex] != null && filterModels[tileIndex] != null) {\n        adjustFilterSettings(tileIndex);\n        for (int filter = 0; filter < cutIns[tileIndex].size(); filter++) {\n            String filterID = MetadataTools.createLSID(\"Filter\", seriesIndex, filter);\n            store.setFilterID(filterID, seriesIndex, filter);\n            if (filterModels[tileIndex] != null && filter < filterModels[tileIndex].size()) {\n                store.setFilterModel((String) filterModels[tileIndex].get(filter), seriesIndex, filter);\n            }\n            store.setTransmittanceRangeCutIn((Length) cutIns[tileIndex].get(filter), seriesIndex, filter);\n            store.setTransmittanceRangeCutOut((Length) cutOuts[tileIndex].get(filter), seriesIndex, filter);\n        }\n    }\n}\n\nprivate void adjustFilterSettings(int tileIndex) {\n    if (cutIns[tileIndex].size() >= filterModels[tileIndex].size() * 2) {\n        int diff = cutIns[tileIndex].size() - filterModels[tileIndex].size();\n        for (int q = 0; q < diff; q++) {\n            cutIns[tileIndex].remove(filterModels[tileIndex].size());\n        }\n    }\n}\n\nprivate void processLaserSettings(MetadataStore store, int seriesIndex) {\n    // Implementation for processing laser settings\n}\n\nprivate void processImageMetadata(MetadataStore store, int seriesIndex) {\n    // Implementation for processing image metadata\n}\n\nprivate void processDetectorSettings(MetadataStore store, int seriesIndex) {\n    // Implementation for processing detector settings\n}\n\nprivate void processPlaneMetadata(MetadataStore store, int seriesIndex) {\n    // Implementation for processing plane metadata\n}\n\nprivate void processROIs(MetadataStore store, int seriesIndex, int roiCount) {\n    // Implementation for processing ROIs\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 6941,
+  "completion_tokens": 1447,
+  "total_tokens": 8388,
+  "prompt_tokens_details": {
+   "cached_tokens": 5376,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

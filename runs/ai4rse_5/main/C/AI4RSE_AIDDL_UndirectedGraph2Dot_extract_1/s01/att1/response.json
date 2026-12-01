@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9ZaAANvAWU8a5Qh6KvKlSG6mMSk",
+ "object": "chat.completion",
+ "created": 1794430266,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public String extract(Term graph) {\n\tStringBuilder dot = new StringBuilder(\"graph {\\n\");\n\tMap<Term, Integer> nodeIds = new HashMap<Term, Integer>();\n\n\tSetTerm weights = getOptionalSet(graph, GraphTerm.Weights);\n\tSetTerm labels = getOptionalSet(graph, GraphTerm.Labels);\n\tTerm attributes = graph.get(GraphTerm.Attributes);\n\n\taddNodes(dot, graph, attributes, nodeIds);\n\taddEdges(dot, graph, weights, labels, nodeIds);\n\n\treturn dot.append(\"}\").toString();\n}\n\nprivate SetTerm getOptionalSet(Term graph, Term key) {\n\tif (!graph.asTuple().containsKey(key)) {\n\t\treturn null;\n\t}\n\treturn graph.get(key).asSet();\n}\n\nprivate void addNodes(\n\t\tStringBuilder dot,\n\t\tTerm graph,\n\t\tTerm attributes,\n\t\tMap<Term, Integer> nodeIds) {\n\n\tint nextId = 1;\n\tfor (Term node : graph.get(GraphTerm.Nodes).asCollection()) {\n\t\tTerm nodeAttributes = attributes.get(node);\n\t\tnodeIds.put(node, nextId);\n\n\t\tString label = getNodeLabel(node, nodeAttributes);\n\t\tString additionalAttributes = getNodeAttributes(nodeAttributes);\n\n\t\tdot.append(\"  n\")\n\t\t\t.append(nextId)\n\t\t\t.append(\" [label=\\\"\")\n\t\t\t.append(label)\n\t\t\t.append(\"\\\"\")\n\t\t\t.append(additionalAttributes)\n\t\t\t.append(\"];\\n\");\n\n\t\tnextId++;\n\t}\n}\n\nprivate String getNodeLabel(Term node, Term attributes) {\n\tTerm label = getAttribute(attributes, \"label\");\n\tif (label == null) {\n\t\treturn node.toString();\n\t}\n\treturn label.equals(CommonTerm.NIL) ? \"\" : label.toString();\n}\n\nprivate String getNodeAttributes(Term attributes) {\n\tStringBuilder result = new StringBuilder();\n\n\tTerm position = getAttribute(attributes, \"pos\");\n\tif (position != null) {\n\t\tresult.append(\", pos=\\\"\")\n\t\t\t.append(position.get(0).getIntValue())\n\t\t\t.append(\",\")\n\t\t\t.append(position.get(1).getIntValue())\n\t\t\t.append(\"!\\\"\");\n\t}\n\n\tTerm shape = getAttribute(attributes, \"shape\");\n\tif (shape != null) {\n\t\tresult.append(\", shape=\\\"\")\n\t\t\t.append(shape)\n\t\t\t.append(\"\\\"\");\n\t}\n\n\treturn result.toString();\n}\n\nprivate Term getAttribute(Term attributes, String name) {\n\tif (attributes == null) {\n\t\treturn null;\n\t}\n\n\tTerm key = Term.sym(name);\n\treturn attributes.asCollection().containsKey(key)\n\t\t\t? attributes.get(key)\n\t\t\t: null;\n}\n\nprivate void addEdges(\n\t\tStringBuilder dot,\n\t\tTerm graph,\n\t\tSetTerm weights,\n\t\tSetTerm labels,\n\t\tMap<Term, Integer> nodeIds) {\n\n\tfor (Term edge : graph.get(GraphTerm.Edges).asCollection()) {\n\t\tListTerm endpoints = Term.list(edge.getSetCopy());\n\t\tTerm source = endpoints.get(0);\n\t\tTerm destination = endpoints.get(1);\n\n\t\tdot.append(\"  n\")\n\t\t\t.append(nodeIds.get(source))\n\t\t\t.append(\" -- n\")\n\t\t\t.append(nodeIds.get(destination))\n\t\t\t.append(getEdgeConfiguration(edge, weights, labels))\n\t\t\t.append(\";\\n\");\n\t}\n}\n\nprivate String getEdgeConfiguration(\n\t\tTerm edge,\n\t\tSetTerm weights,\n\t\tSetTerm labels) {\n\n\tStringBuilder label = new StringBuilder();\n\tappendLabelValue(label, getValue(weights, edge));\n\tappendLabelValue(label, getValue(labels, edge));\n\n\tif (label.length() == 0) {\n\t\treturn \"\";\n\t}\n\treturn \"[label=\\\"\" + label + \"\\\"]\";\n}\n\nprivate Term getValue(SetTerm values, Term key) {\n\treturn values == null ? null : values.get(key);\n}\n\nprivate void appendLabelValue(StringBuilder label, Term value) {\n\tif (value == null) {\n\t\treturn;\n\t}\n\tif (label.length() > 0) {\n\t\tlabel.append(\", \");\n\t}\n\tlabel.append(value);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 964,
+  "completion_tokens": 1338,
+  "total_tokens": 2302,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 512,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

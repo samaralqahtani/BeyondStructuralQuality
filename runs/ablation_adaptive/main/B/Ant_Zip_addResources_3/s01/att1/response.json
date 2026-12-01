@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbaO74Za7398xEfTevA1ZqgSp10pr",
+ "object": "chat.completion",
+ "created": 1792626719,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored version of the provided Java method. The refactoring includes extracting some logic into separate methods to reduce complexity and improve maintainability.\n\n```java\nprotected final void addResources(FileSet fileset, Resource[] resources, ZipOutputStream zOut) throws IOException {\n    ArchiveFileSet zfs = getArchiveFileSet(fileset);\n    String prefix = getPrefix(zfs);\n    String fullpath = getFullPath(zfs);\n    int dirMode = getDirMode(zfs);\n    int fileMode = getFileMode(zfs);\n\n    validatePrefixAndFullPath(prefix, fullpath, resources);\n\n    if (isPrefixNotEmpty(prefix)) {\n        addParentDirs(null, prefix, zOut, \"\", dirMode);\n    }\n\n    ZipFile zf = null;\n    try {\n        boolean dealingWithFiles = false;\n        File base = null;\n\n        if (isZfsNullOrSrcNull(zfs)) {\n            dealingWithFiles = true;\n            base = fileset.getDir(getProject());\n        } else if (zfs instanceof ZipFileSet) {\n            zf = new ZipFile(zfs.getSrc(getProject()), encoding);\n        }\n\n        processResources(resources, fullpath, prefix, zOut, dirMode, fileMode, dealingWithFiles, base, zf, zfs);\n    } finally {\n        if (zf != null) {\n            zf.close();\n        }\n    }\n}\n\nprivate ArchiveFileSet getArchiveFileSet(FileSet fileset) {\n    return fileset instanceof ArchiveFileSet ? (ArchiveFileSet) fileset : null;\n}\n\nprivate String getPrefix(ArchiveFileSet zfs) {\n    return zfs != null ? zfs.getPrefix(getProject()) : \"\";\n}\n\nprivate String getFullPath(ArchiveFileSet zfs) {\n    return zfs != null ? zfs.getFullpath(getProject()) : \"\";\n}\n\nprivate int getDirMode(ArchiveFileSet zfs) {\n    return zfs != null ? zfs.getDirMode(getProject()) : ArchiveFileSet.DEFAULT_DIR_MODE;\n}\n\nprivate int getFileMode(ArchiveFileSet zfs) {\n    return zfs != null ? zfs.getFileMode(getProject()) : ArchiveFileSet.DEFAULT_FILE_MODE;\n}\n\nprivate void validatePrefixAndFullPath(String prefix, String fullpath, Resource[] resources) {\n    if (prefix.length() > 0 && fullpath.length() > 0) {\n        throw new BuildException(\"Both prefix and fullpath attributes must not be set on the same fileset.\");\n    }\n\n    if (resources.length != 1 && fullpath.length() > 0) {\n        throw new BuildException(\"fullpath attribute may only be specified for filesets that specify a single file.\");\n    }\n}\n\nprivate boolean isPrefixNotEmpty(String prefix) {\n    return prefix.length() > 0;\n}\n\nprivate boolean isZfsNullOrSrcNull(ArchiveFileSet zfs) {\n    return zfs == null || zfs.getSrc(getProject()) == null;\n}\n\nprivate void processResources(Resource[] resources, String fullpath, String prefix, ZipOutputStream zOut, int dirMode, int fileMode, boolean dealingWithFiles, File base, ZipFile zf, ArchiveFileSet zfs) throws IOException {\n    for (Resource resource : resources) {\n        String name = getResourceName(fullpath, resource);\n\n        if (\"\".equals(name)) {\n            continue;\n        }\n\n        if (resource.isDirectory()) {\n            processDirectoryResource(resource, name, prefix, base, zOut, dirMode, zfs);\n        } else {\n            processFileResource(resource, name, prefix, zOut, fileMode, dealingWithFiles, base, zf, zfs);\n        }\n    }\n}\n\nprivate String getResourceName(String fullpath, Resource resource) {\n    return fullpath.length() > 0 ? fullpath : resource.getName().replace(File.separatorChar, '/');\n}\n\nprivate void processDirectoryResource(Resource resource, String name, String prefix, File base, ZipOutputStream zOut, int dirMode, ArchiveFileSet zfs) throws IOException {\n    if (!doFilesonly) {\n        int thisDirMode = zfs != null && zfs.hasDirModeBeenSet() ? dirMode : getUnixMode(resource, null, dirMode);\n        addDirectoryResource(resource, name, prefix, base, zOut, dirMode, thisDirMode);\n    }\n}\n\nprivate void processFileResource(Resource resource, String name, String prefix, ZipOutputStream zOut, int fileMode, boolean dealingWithFiles, File base, ZipFile zf, ArchiveFileSet zfs) throws IOException {\n    addParentDirs(base, name, zOut, prefix, ArchiveFileSet.DEFAULT_DIR_MODE);\n\n    if (dealingWithFiles) {\n        File f = FILE_UTILS.resolveFile(base, resource.getName());\n        zipFile(f, zOut, prefix + name, fileMode);\n    } else {\n        int thisFileMode = zfs != null && zfs.hasFileModeBeenSet() ? fileMode : getUnixMode(resource, zf, fileMode);\n        addResource(resource, name, prefix, zOut, thisFileMode, zf, zfs == null ? null : zfs.getSrc(getProject()));\n    }\n}\n```\n\nThe refactored code has extracted several pieces of logic into their own methods, making the code easier to read and maintain. Each method now has a single responsibility, which is a key principle of clean code.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2612,
+  "completion_tokens": 1105,
+  "total_tokens": 3717,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

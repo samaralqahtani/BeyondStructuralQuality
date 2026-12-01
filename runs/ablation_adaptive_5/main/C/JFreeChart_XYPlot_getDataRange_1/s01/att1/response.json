@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiClunOl6exNSE7BOtWDWl1TzMm5i",
+ "object": "chat.completion",
+ "created": 1794204234,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Range getDataRange(ValueAxis axis) {\n    List mappedDatasets = new ArrayList();\n    List includedAnnotations = new ArrayList();\n    boolean domainAxis = collectMappedDatasets(\n            axis, mappedDatasets, includedAnnotations);\n\n    Range result = findDatasetBounds(\n            mappedDatasets, includedAnnotations, domainAxis);\n\n    return combineAnnotationBounds(\n            result, includedAnnotations, domainAxis);\n}\n\nprivate boolean collectMappedDatasets(ValueAxis axis,\n                                      List mappedDatasets,\n                                      List includedAnnotations) {\n    boolean domainAxis = true;\n\n    int domainIndex = getDomainAxisIndex(axis);\n    if (domainIndex >= 0) {\n        mappedDatasets.addAll(getDatasetsMappedToDomainAxis(\n                new Integer(domainIndex)));\n        addPlotAnnotations(domainIndex, includedAnnotations);\n    }\n\n    int rangeIndex = getRangeAxisIndex(axis);\n    if (rangeIndex >= 0) {\n        domainAxis = false;\n        mappedDatasets.addAll(getDatasetsMappedToRangeAxis(\n                new Integer(rangeIndex)));\n        addPlotAnnotations(rangeIndex, includedAnnotations);\n    }\n\n    return domainAxis;\n}\n\nprivate void addPlotAnnotations(int axisIndex, List includedAnnotations) {\n    if (axisIndex == 0) {\n        addBoundsAnnotations(this.annotations, includedAnnotations);\n    }\n}\n\nprivate Range findDatasetBounds(List mappedDatasets,\n                                List includedAnnotations,\n                                boolean domainAxis) {\n    Range result = null;\n    Iterator iterator = mappedDatasets.iterator();\n\n    while (iterator.hasNext()) {\n        XYDataset dataset = (XYDataset) iterator.next();\n        if (dataset != null) {\n            XYItemRenderer renderer = getRendererForDataset(dataset);\n            result = Range.combine(\n                    result, findDatasetBounds(dataset, renderer, domainAxis));\n            addRendererAnnotations(renderer, includedAnnotations);\n        }\n    }\n\n    return result;\n}\n\nprivate Range findDatasetBounds(XYDataset dataset,\n                                XYItemRenderer renderer,\n                                boolean domainAxis) {\n    if (domainAxis) {\n        if (renderer != null) {\n            return renderer.findDomainBounds(dataset);\n        }\n        return DatasetUtilities.findDomainBounds(dataset);\n    }\n\n    if (renderer != null) {\n        return renderer.findRangeBounds(dataset);\n    }\n    return DatasetUtilities.findRangeBounds(dataset);\n}\n\nprivate void addRendererAnnotations(XYItemRenderer renderer,\n                                    List includedAnnotations) {\n    if (renderer instanceof AbstractXYItemRenderer) {\n        AbstractXYItemRenderer itemRenderer\n                = (AbstractXYItemRenderer) renderer;\n        addBoundsAnnotations(\n                itemRenderer.getAnnotations(), includedAnnotations);\n    }\n}\n\nprivate void addBoundsAnnotations(Collection source,\n                                  List includedAnnotations) {\n    Iterator iterator = source.iterator();\n    while (iterator.hasNext()) {\n        XYAnnotation annotation = (XYAnnotation) iterator.next();\n        if (annotation instanceof XYAnnotationBoundsInfo) {\n            includedAnnotations.add(annotation);\n        }\n    }\n}\n\nprivate Range combineAnnotationBounds(Range result,\n                                      List includedAnnotations,\n                                      boolean domainAxis) {\n    Iterator iterator = includedAnnotations.iterator();\n\n    while (iterator.hasNext()) {\n        XYAnnotationBoundsInfo annotation\n                = (XYAnnotationBoundsInfo) iterator.next();\n        if (annotation.getIncludeInDataBounds()) {\n            Range annotationRange = domainAxis\n                    ? annotation.getXRange() : annotation.getYRange();\n            result = Range.combine(result, annotationRange);\n        }\n    }\n\n    return result;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2562,
+  "completion_tokens": 984,
+  "total_tokens": 3546,
+  "prompt_tokens_details": {
+   "cached_tokens": 2559,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 277,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

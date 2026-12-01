@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eg3y4DyWiHEP12H3X3mnmZB4zmeGl",
+ "object": "chat.completion",
+ "created": 1793693736,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate void checkIncludePatterns() {\n    Map newRoots = prepareIncludePatterns();\n    initializeRemoteDirectory();\n\n    AntFTPFile baseFTPFile = new AntFTPRootFile(ftp, remotedir);\n    rootPath = baseFTPFile.getAbsolutePath();\n\n    if (newRoots.containsKey(\"\")) {\n        // Scan everything if root pattern is empty\n        scandir(rootPath, \"\", true);\n    } else {\n        scanMatchingDirectories(newRoots, baseFTPFile);\n    }\n}\n\nprivate Map prepareIncludePatterns() {\n    Map newRoots = new HashMap();\n    for (String include : includes) {\n        String newPattern = SelectorUtils.rtrimWildcardTokens(include);\n        newRoots.put(newPattern, include);\n    }\n    return newRoots;\n}\n\nprivate void initializeRemoteDirectory() {\n    if (remotedir == null) {\n        try {\n            remotedir = ftp.printWorkingDirectory();\n        } catch (IOException e) {\n            throw new BuildException(\"Could not read current FTP directory\", getLocation());\n        }\n    }\n}\n\nprivate void scanMatchingDirectories(Map newRoots, AntFTPFile baseFTPFile) {\n    for (Iterator it = newRoots.keySet().iterator(); it.hasNext(); ) {\n        String currentElement = (String) it.next();\n        String originalPattern = (String) newRoots.get(currentElement);\n        AntFTPFile myFile = new AntFTPFile(baseFTPFile, currentElement);\n\n        if (processFile(myFile, currentElement, originalPattern)) {\n            continue;\n        }\n    }\n}\n\nprivate boolean processFile(AntFTPFile myFile, String currentElement, String originalPattern) {\n    boolean isOK = true;\n    boolean traversesSymlinks = false;\n    String path = null;\n\n    if (myFile.exists()) {\n        path = handleExistingFile(myFile);\n        traversesSymlinks = myFile.isTraverseSymlinks();\n    } else {\n        isOK = false;\n    }\n\n    if (isOK) {\n        currentElement = normalizePath(path);\n        if (!isFollowSymlinks() && traversesSymlinks) {\n            return true;\n        }\n\n        if (myFile.isDirectory()) {\n            processDirectory(myFile, currentElement);\n        } else {\n            processFileMatch(currentElement, originalPattern);\n        }\n    }\n    return false;\n}\n\nprivate String handleExistingFile(AntFTPFile myFile) {\n    forceRemoteSensitivityCheck();\n    if (remoteSensitivityChecked && remoteSystemCaseSensitive && isFollowSymlinks()) {\n        return myFile.getFastRelativePath();\n    } else {\n        try {\n            return myFile.getRelativePath();\n        } catch (IOException | BuildException e) {\n            throw new BuildException(e, getLocation());\n        }\n    }\n}\n\nprivate String normalizePath(String path) {\n    return path.replace(remoteFileSep.charAt(0), File.separatorChar);\n}\n\nprivate void processDirectory(AntFTPFile myFile, String currentElement) {\n    if (isIncluded(currentElement) && currentElement.length() > 0) {\n        accountForIncludedDir(currentElement, myFile, true);\n    } else {\n        if (currentElement.length() > 0 && currentElement.charAt(currentElement.length() - 1) != File.separatorChar) {\n            currentElement += File.separatorChar;\n        }\n        scandir(myFile.getAbsolutePath(), currentElement, true);\n    }\n}\n\nprivate void processFileMatch(String currentElement, String originalPattern) {\n    if (isCaseSensitive && originalPattern.equals(currentElement)) {\n        accountForIncludedFile(currentElement);\n    } else if (!isCaseSensitive && originalPattern.equalsIgnoreCase(currentElement)) {\n        accountForIncludedFile(currentElement);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2293,
+  "completion_tokens": 770,
+  "total_tokens": 3063,
+  "prompt_tokens_details": {
+   "cached_tokens": 2176,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

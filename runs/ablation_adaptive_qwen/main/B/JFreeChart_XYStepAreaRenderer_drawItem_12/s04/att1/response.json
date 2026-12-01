@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794581781-WLwRb5sSlNaeSu5G5kKd",
+ "object": "chat.completion",
+ "created": 1794581781,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    PlotOrientation orientation = plot.getOrientation();\n    int itemCount = dataset.getItemCount(series);\n\n    Paint paint = getItemPaint(series, item);\n    Stroke seriesStroke = getItemStroke(series, item);\n    g2.setPaint(paint);\n    g2.setStroke(seriesStroke);\n\n    // Get current data point\n    double x1 = dataset.getXValue(series, item);\n    double y1 = dataset.getYValue(series, item);\n    double x = x1;\n    double y = Double.isNaN(y1) ? getRangeBase() : y1;\n    double transX1 = domainAxis.valueToJava2D(x, dataArea, plot.getDomainAxisEdge());\n    double transY1 = rangeAxis.valueToJava2D(y, dataArea, plot.getRangeAxisEdge());\n    transY1 = restrictValueToDataArea(transY1, plot, dataArea);\n\n    // Initialize polygon area if needed\n    if (this.pArea == null && !Double.isNaN(y1)) {\n        initializePolygonArea(plot, dataArea, transX1, orientation);\n    }\n\n    // Process previous point for step calculation\n    if (item > 0) {\n        processPreviousPoint(g2, plot, dataArea, dataset, series, item, \n                           x1, y1, transX1, transY1, orientation);\n    }\n\n    Shape shape = null;\n    if (!Double.isNaN(y1)) {\n        addToPolygon(transX1, transY1, orientation);\n        \n        shape = createItemShape(g2, series, item, transX1, transY1, orientation);\n    }\n\n    // Complete and render polygon area if needed\n    if (shouldRenderArea(item, itemCount, y1)) {\n        completeAndRenderArea(g2, plot, dataArea, transX1, orientation);\n    }\n\n    // Update crosshairs\n    if (!Double.isNaN(y1)) {\n        int domainAxisIndex = plot.getDomainAxisIndex(domainAxis);\n        int rangeAxisIndex = plot.getRangeAxisIndex(rangeAxis);\n        updateCrosshairValues(crosshairState, x1, y1, domainAxisIndex,\n                rangeAxisIndex, transX1, transY1, orientation);\n    }\n\n    // Collect entity information\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addEntity(entities, shape, dataset, series, item, transX1, transY1);\n    }\n}\n\nprivate void initializePolygonArea(XYPlot plot, Rectangle2D dataArea, \n                                  double transX1, PlotOrientation orientation) {\n    this.pArea = new Polygon();\n    double transY2 = rangeAxis.valueToJava2D(getRangeBase(), dataArea, \n                                           plot.getRangeAxisEdge());\n    transY2 = restrictValueToDataArea(transY2, plot, dataArea);\n    \n    if (orientation == PlotOrientation.VERTICAL) {\n        this.pArea.addPoint((int) transX1, (int) transY2);\n    } else if (orientation == PlotOrientation.HORIZONTAL) {\n        this.pArea.addPoint((int) transY2, (int) transX1);\n    }\n}\n\nprivate void processPreviousPoint(Graphics2D g2, XYPlot plot, Rectangle2D dataArea,\n                                 XYDataset dataset, int series, int item,\n                                 double x1, double y1, double transX1, double transY1,\n                                 PlotOrientation orientation) {\n    double x0 = dataset.getXValue(series, item - 1);\n    double y0 = Double.isNaN(y1) ? y1 : dataset.getYValue(series, item - 1);\n    double x = x0;\n    double y = Double.isNaN(y0) ? getRangeBase() : y0;\n    double transX0 = domainAxis.valueToJava2D(x, dataArea, plot.getDomainAxisEdge());\n    double transY0 = rangeAxis.valueToJava2D(y, dataArea, plot.getRangeAxisEdge());\n    transY0 = restrictValueToDataArea(transY0, plot, dataArea);\n\n    if (Double.isNaN(y1)) {\n        transX1 = transX0;\n        transY0 = transY1;\n    }\n    \n    if (transY0 != transY1) {\n        addToPolygon(transX1, transY0, orientation);\n    }\n}\n\nprivate void addToPolygon(double transX, double transY, PlotOrientation orientation) {\n    if (orientation == PlotOrientation.VERTICAL) {\n        this.pArea.addPoint((int) transX, (int) transY);\n    } else if (orientation == PlotOrientation.HORIZONTAL) {\n        this.pArea.addPoint((int) transY, (int) transX);\n    }\n}\n\nprivate Shape createItemShape(Graphics2D g2, int series, int item, \n                             double transX1, double transY1, PlotOrientation orientation) {\n    Shape shape = null;\n    \n    if (getShapesVisible()) {\n        shape = getItemShape(series, item);\n        if (orientation == PlotOrientation.VERTICAL) {\n            shape = ShapeUtilities.createTranslatedShape(shape, transX1, transY1);\n        } else if (orientation == PlotOrientation.HORIZONTAL) {\n            shape = ShapeUtilities.createTranslatedShape(shape, transY1, transX1);\n        }\n        if (isShapesFilled()) {\n            g2.fill(shape);\n        } else {\n            g2.draw(shape);\n        }\n    } else {\n        if (orientation == PlotOrientation.VERTICAL) {\n            shape = new Rectangle2D.Double(transX1 - 2, transY1 - 2, 4.0, 4.0);\n        } else if (orientation == PlotOrientation.HORIZONTAL) {\n            shape = new Rectangle2D.Double(transY1 - 2, transX1 - 2, 4.0, 4.0);\n        }\n    }\n    \n    return shape;\n}\n\nprivate boolean shouldRenderArea(int item, int itemCount, double y1) {\n    return getPlotArea() && item > 0 && this.pArea != null \n           && (item == (itemCount - 1) || Double.isNaN(y1));\n}\n\nprivate void completeAndRenderArea(Graphics2D g2, XYPlot plot, Rectangle2D dataArea,\n                                  double transX1, PlotOrientation orientation) {\n    double transY2 = rangeAxis.valueToJava2D(getRangeBase(), dataArea,\n                                           plot.getRangeAxisEdge());\n    transY2 = restrictValueToDataArea(transY2, plot, dataArea);\n\n    if (orientation == PlotOrientation.VERTICAL) {\n        this.pArea.addPoint((int) transX1, (int) transY2);\n    } else if (orientation == PlotOrientation.HORIZONTAL) {\n        this.pArea.addPoint((int) transY2, (int) transX1);\n    }\n\n    g2.fill(this.pArea);\n\n    if (isOutline()) {\n        g2.setStroke(plot.getOutlineStroke());\n        g2.setPaint(plot.getOutlinePaint());\n        g2.draw(this.pArea);\n    }\n\n    this.pArea = null;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3504,
+  "completion_tokens": 1552,
+  "total_tokens": 5056,
+  "cost": 0.0035544,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0035544,
+   "upstream_inference_prompt_cost": 0.0012264,
+   "upstream_inference_completions_cost": 0.002328
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

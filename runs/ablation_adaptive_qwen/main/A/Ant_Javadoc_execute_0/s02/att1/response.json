@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794725486-h5pk2XkLKKXeqIrbNod6",
+ "object": "chat.completion",
+ "created": 1794725486,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Execute the task.\n * @throws BuildException on error\n */\npublic void execute() throws BuildException {\n    validateConfiguration();\n    \n    ExecutionContext context = prepareExecutionContext();\n    \n    try {\n        executeJavadoc(context);\n    } finally {\n        cleanupResources(context);\n    }\n}\n\nprivate void validateConfiguration() throws BuildException {\n    checkTaskName();\n    checkPackageAndSourcePath();\n}\n\nprivate ExecutionContext prepareExecutionContext() throws BuildException {\n    ExecutionContext context = new ExecutionContext();\n    \n    setupSourcePaths(context);\n    parsePackages(context);\n    checkPackages(context);\n    addSourceFiles(context);\n    checkPackagesToDoc(context);\n    \n    return context;\n}\n\nprivate void setupSourcePaths(ExecutionContext context) {\n    context.sourceDirs = new Path(getProject());\n    if (sourcePath != null) {\n        context.sourceDirs.addExisting(sourcePath);\n    }\n}\n\nprivate void parsePackages(ExecutionContext context) {\n    context.packagesToDoc = new Vector();\n    parsePackages(context.packagesToDoc, context.sourceDirs);\n}\n\nprivate void checkPackages(ExecutionContext context) {\n    checkPackages(context.packagesToDoc, context.sourceDirs);\n}\n\nprivate void addSourceFiles(ExecutionContext context) {\n    context.sourceFilesToDoc = (Vector) sourceFiles.clone();\n    addSourceFiles(context.sourceFilesToDoc);\n}\n\nprivate void checkPackagesToDoc(ExecutionContext context) {\n    checkPackagesToDoc(context.packagesToDoc, context.sourceFilesToDoc);\n}\n\nprivate void executeJavadoc(ExecutionContext context) throws BuildException {\n    log(\"Generating Javadoc\", Project.MSG_INFO);\n    \n    prepareCommandline(context);\n    setupExternalFiles(context);\n    setupArguments(context);\n    executeCommand(context);\n}\n\nprivate void prepareCommandline(ExecutionContext context) {\n    context.toExecute = (Commandline) cmd.clone();\n    setExecutable(context.toExecute);\n}\n\nprivate void setExecutable(Commandline toExecute) {\n    if (executable != null) {\n        toExecute.setExecutable(executable);\n    } else {\n        toExecute.setExecutable(JavaEnvUtils.getJdkExecutable(\"javadoc\"));\n    }\n}\n\nprivate void setupExternalFiles(ExecutionContext context) throws BuildException {\n    if (useExternalFile) {\n        createTemporaryFile(context);\n    }\n}\n\nprivate void createTemporaryFile(ExecutionContext context) throws BuildException {\n    try {\n        context.tmpList = FILE_UTILS.createTempFile(\"javadoc\", \"\", null, true, true);\n        context.toExecute.createArgument().setValue(\"@\" + context.tmpList.getAbsolutePath());\n        context.srcListWriter = new BufferedWriter(\n            new FileWriter(context.tmpList.getAbsolutePath(), true));\n    } catch (IOException e) {\n        if (context.tmpList != null) {\n            context.tmpList.delete();\n        }\n        throw new BuildException(\"Error creating temporary file\", e, getLocation());\n    }\n}\n\nprivate void setupArguments(ExecutionContext context) {\n    addGeneralArguments(context);\n    addSourcePathArguments(context);\n    addDocletArguments(context);\n    addBootPathArguments(context);\n    addLinkArguments(context);\n    addGroupArguments(context);\n    addGroupsArguments(context);\n    addDocFilesSubDirsArguments(context);\n    addJava14Arguments(context);\n    addBreakIteratorArgument(context);\n    handleExternalFileArguments(context);\n    handlePackageList(context);\n}\n\nprivate void addGeneralArguments(ExecutionContext context) {\n    generalJavadocArguments(context.toExecute);\n}\n\nprivate void addSourcePathArguments(ExecutionContext context) {\n    doSourcePath(context.toExecute, context.sourceDirs);\n}\n\nprivate void addDocletArguments(ExecutionContext context) {\n    doDoclet(context.toExecute);\n}\n\nprivate void addBootPathArguments(ExecutionContext context) {\n    doBootPath(context.toExecute);\n}\n\nprivate void addLinkArguments(ExecutionContext context) {\n    doLinks(context.toExecute);\n}\n\nprivate void addGroupArguments(ExecutionContext context) {\n    doGroup(context.toExecute);\n}\n\nprivate void addGroupsArguments(ExecutionContext context) {\n    doGroups(context.toExecute);\n}\n\nprivate void addDocFilesSubDirsArguments(ExecutionContext context) {\n    doDocFilesSubDirs(context.toExecute);\n}\n\nprivate void addJava14Arguments(ExecutionContext context) {\n    doJava14(context.toExecute);\n}\n\nprivate void addBreakIteratorArgument(ExecutionContext context) {\n    if (breakiterator && (doclet == null || JAVADOC_5)) {\n        context.toExecute.createArgument().setValue(\"-breakiterator\");\n    }\n}\n\nprivate void handleExternalFileArguments(ExecutionContext context) {\n    if (useExternalFile) {\n        writeExternalArgs(context.toExecute);\n    }\n}\n\nprivate void handlePackageList(ExecutionContext context) {\n    if (packageList != null) {\n        context.toExecute.createArgument().setValue(\"@\" + packageList);\n    }\n}\n\nprivate void executeCommand(ExecutionContext context) throws BuildException {\n    log(context.toExecute.describeCommand(), Project.MSG_VERBOSE);\n    log(\"Javadoc execution\", Project.MSG_INFO);\n    \n    runJavadocProcess(context);\n}\n\nprivate void runJavadocProcess(ExecutionContext context) throws BuildException {\n    context.out = new JavadocOutputStream(Project.MSG_INFO);\n    context.err = new JavadocOutputStream(Project.MSG_WARN);\n    Execute exe = new Execute(new PumpStreamHandler(context.out, context.err));\n    exe.setAntRun(getProject());\n    exe.setWorkingDirectory(null);\n    \n    try {\n        exe.setCommandline(context.toExecute.getCommandline());\n        int ret = exe.execute();\n        if (ret != 0 && failOnError) {\n            throw new BuildException(\"Javadoc returned \" + ret, getLocation());\n        }\n    } catch (IOException e) {\n        throw new BuildException(\"Javadoc failed: \" + e, e, getLocation());\n    }\n}\n\nprivate void cleanupResources(ExecutionContext context) {\n    if (context.tmpList != null) {\n        context.tmpList.delete();\n    }\n    \n    if (context.out != null) {\n        context.out.logFlush();\n    }\n    \n    if (context.err != null) {\n        context.err.logFlush();\n    }\n    \n    closeStreams(context);\n    FileUtils.close(context.srcListWriter);\n}\n\nprivate void closeStreams(ExecutionContext context) {\n    try {\n        if (context.out != null) {\n            context.out.close();\n        }\n        if (context.err != null) {\n            context.err.close();\n        }\n    } catch (IOException e) {\n        // ignore\n    }\n}\n\nprivate static class ExecutionContext {\n    Vector packagesToDoc;\n    Path sourceDirs;\n    Vector sourceFilesToDoc;\n    Commandline toExecute;\n    File tmpList;\n    BufferedWriter srcListWriter;\n    JavadocOutputStream out;\n    JavadocOutputStream err;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 931,
+  "completion_tokens": 1344,
+  "total_tokens": 2275,
+  "cost": 0.00205913,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 912,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00205913,
+   "upstream_inference_prompt_cost": 4.313e-05,
+   "upstream_inference_completions_cost": 0.002016
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

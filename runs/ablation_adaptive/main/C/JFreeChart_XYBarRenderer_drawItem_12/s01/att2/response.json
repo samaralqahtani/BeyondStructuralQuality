@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eb9UQYLnGZqIcHSTX9Ainz0k4O5mH",
+ "object": "chat.completion",
+ "created": 1792523322,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    if (!getItemVisible(series, item)) {\n        return;\n    }\n\n    IntervalXYDataset intervalDataset = (IntervalXYDataset) dataset;\n\n    double[] values = calculateValues(intervalDataset, series, item);\n    if (values == null) {\n        return;\n    }\n\n    double translatedValue0 = rangeAxis.valueToJava2D(values[0], dataArea, plot.getRangeAxisEdge());\n    double translatedValue1 = rangeAxis.valueToJava2D(values[1], dataArea, plot.getRangeAxisEdge());\n    double bottom = Math.min(translatedValue0, translatedValue1);\n    double top = Math.max(translatedValue0, translatedValue1);\n\n    double[] xValues = calculateXValues(intervalDataset, series, item, domainAxis, dataArea, plot);\n    if (xValues == null) {\n        return;\n    }\n\n    double translatedWidth = Math.max(1, Math.abs(xValues[1] - xValues[0]));\n    double left = Math.min(xValues[0], xValues[1]);\n\n    if (getMargin() > 0.0) {\n        double cut = translatedWidth * getMargin();\n        translatedWidth = translatedWidth - cut;\n        left = left + cut / 2;\n    }\n\n    PlotOrientation orientation = plot.getOrientation();\n    Rectangle2D bar = calculateBar(plot, dataArea, orientation, bottom, top, left, translatedWidth);\n    if (bar == null) {\n        return;\n    }\n\n    RectangleEdge barBase = calculateBarBase(plot, rangeAxis, orientation, values[1]);\n    if (getShadowsVisible()) {\n        this.barPainter.paintBarShadow(g2, this, series, item, bar, barBase, !this.useYInterval);\n    }\n    this.barPainter.paintBar(g2, this, series, item, bar, barBase);\n\n    if (isItemLabelVisible(series, item)) {\n        XYItemLabelGenerator generator = getItemLabelGenerator(series, item);\n        drawItemLabel(g2, dataset, series, item, plot, generator, bar, values[1] < 0.0);\n    }\n\n    updateCrosshairValues(crosshairState, plot, domainAxis, rangeAxis, dataArea, xValues[0], values[1]);\n\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addEntity(entities, bar, dataset, series, item, 0.0, 0.0);\n    }\n}\n\nprivate double[] calculateValues(IntervalXYDataset intervalDataset, int series, int item) {\n    double value0;\n    double value1;\n    if (this.useYInterval) {\n        value0 = intervalDataset.getStartYValue(series, item);\n        value1 = intervalDataset.getEndYValue(series, item);\n    } else {\n        value0 = this.base;\n        value1 = intervalDataset.getYValue(series, item);\n    }\n    if (Double.isNaN(value0) || Double.isNaN(value1)) {\n        return null;\n    }\n    return new double[]{value0, value1};\n}\n\nprivate double[] calculateXValues(IntervalXYDataset intervalDataset, int series, int item, ValueAxis domainAxis, Rectangle2D dataArea, XYPlot plot) {\n    double startX = intervalDataset.getStartXValue(series, item);\n    if (Double.isNaN(startX)) {\n        return null;\n    }\n    double endX = intervalDataset.getEndXValue(series, item);\n    if (Double.isNaN(endX)) {\n        return null;\n    }\n    if (this.barAlignmentFactor >= 0.0 && this.barAlignmentFactor <= 1.0) {\n        double x = intervalDataset.getXValue(series, item);\n        double interval = endX - startX;\n        startX = x - interval * this.barAlignmentFactor;\n        endX = startX + interval;\n    }\n    RectangleEdge location = plot.getDomainAxisEdge();\n    double translatedStartX = domainAxis.valueToJava2D(startX, dataArea, location);\n    double translatedEndX = domainAxis.valueToJava2D(endX, dataArea, location);\n    return new double[]{translatedStartX, translatedEndX};\n}\n\nprivate Rectangle2D calculateBar(XYPlot plot, Rectangle2D dataArea, PlotOrientation orientation, double bottom, double top, double left, double translatedWidth) {\n    Rectangle2D bar = null;\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        bottom = Math.max(bottom, dataArea.getMinX());\n        top = Math.min(top, dataArea.getMaxX());\n        bar = new Rectangle2D.Double(bottom, left, top - bottom, translatedWidth);\n    } else if (orientation == PlotOrientation.VERTICAL) {\n        bottom = Math.max(bottom, dataArea.getMinY());\n        top = Math.min(top, dataArea.getMaxY());\n        bar = new Rectangle2D.Double(left, bottom, translatedWidth, top - bottom);\n    }\n    return bar;\n}\n\nprivate RectangleEdge calculateBarBase(XYPlot plot, ValueAxis rangeAxis, PlotOrientation orientation, double value1) {\n    boolean positive = (value1 > 0.0);\n    boolean inverted = rangeAxis.isInverted();\n    RectangleEdge barBase;\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        if (positive && inverted || !positive && !inverted) {\n            barBase = RectangleEdge.RIGHT;\n        } else {\n            barBase = RectangleEdge.LEFT;\n        }\n    } else {\n        if (positive && !inverted || !positive && inverted) {\n            barBase = RectangleEdge.BOTTOM;\n        } else {\n            barBase = RectangleEdge.TOP;\n        }\n    }\n    return barBase;\n}\n\nprivate void updateCrosshairValues(CrosshairState crosshairState, XYPlot plot, ValueAxis domainAxis, ValueAxis rangeAxis, Rectangle2D dataArea, double x1, double y1) {\n    double transX1 = domainAxis.valueToJava2D(x1, dataArea, plot.getDomainAxisEdge());\n    double transY1 = rangeAxis.valueToJava2D(y1, dataArea, plot.getRangeAxisEdge());\n    int domainAxisIndex = plot.getDomainAxisIndex(domainAxis);\n    int rangeAxisIndex = plot.getRangeAxisIndex(rangeAxis);\n    updateCrosshairValues(crosshairState, x1, y1, domainAxisIndex, rangeAxisIndex, transX1, transY1, plot.getOrientation());\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4659,
+  "completion_tokens": 1408,
+  "total_tokens": 6067,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

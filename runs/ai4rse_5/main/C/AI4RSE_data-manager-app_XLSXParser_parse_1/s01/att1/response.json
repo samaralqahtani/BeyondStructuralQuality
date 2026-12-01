@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjBPgbgQMS1nXKJDSLlhLZEdGVNRU",
+ "object": "chat.completion",
+ "created": 1794437340,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private ParsingResult parse(XSSFWorkbook workbook) {\n  var sheet = workbook.getSheetAt(0);\n  var header = requireHeaderRow(sheet);\n  var propertyToIndex = parseHeader(header);\n  var rows = parseRows(sheet, header.getRowNum(), propertyToIndex);\n\n  return new ParsingResult(propertyToIndex, rows);\n}\n\nprivate XSSFRow requireHeaderRow(XSSFSheet sheet) {\n  var header = sheet.getRow(0);\n  if (header == null) {\n    throw new ParsingException(\"No header row found\");\n  }\n  return header;\n}\n\nprivate Map<String, Integer> parseHeader(Row header) {\n  Map<String, Integer> propertyToIndex = new HashMap<>();\n\n  for (Cell cell : header) {\n    var property = Sanitizer.headerEncoder(readCellAsString(cell));\n    var previousIndex = propertyToIndex.putIfAbsent(property, cell.getColumnIndex());\n\n    if (previousIndex != null) {\n      throw new ParsingException(\"Duplicate column found: \" + property);\n    }\n  }\n\n  return propertyToIndex;\n}\n\nprivate List<ParsingResult.Row> parseRows(\n    XSSFSheet sheet,\n    int headerRowIndex,\n    Map<String, Integer> propertyToIndex) {\n\n  List<ParsingResult.Row> parsedRows = new ArrayList<>();\n  int rowWidth = propertyToIndex.values().stream()\n      .mapToInt(Integer::intValue)\n      .max()\n      .orElse(-1) + 1;\n\n  for (Row row : sheet) {\n    if (row.getRowNum() <= headerRowIndex) {\n      continue;\n    }\n\n    var rowData = readRow(row, propertyToIndex.values(), rowWidth);\n    if (Sanitizer.containsInformation(rowData)) {\n      parsedRows.add(new ParsingResult.Row(Arrays.asList(rowData)));\n    }\n  }\n\n  return parsedRows;\n}\n\nprivate String[] readRow(Row row, Collection<Integer> columnIndexes, int rowWidth) {\n  String[] rowData = new String[rowWidth];\n\n  for (int columnIndex : columnIndexes) {\n    rowData[columnIndex] = readCellAsString(row.getCell(columnIndex));\n  }\n\n  return rowData;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 488,
+  "completion_tokens": 972,
+  "total_tokens": 1460,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 512,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

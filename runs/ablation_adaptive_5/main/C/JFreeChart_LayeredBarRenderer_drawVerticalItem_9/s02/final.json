@@ -1,0 +1,79 @@
+{
+ "case": "JFreeChart_LayeredBarRenderer_drawVerticalItem_9",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 2902,
+   "completion_tokens": 1646,
+   "seconds": 15.29,
+   "timestamp_utc": "2026-11-10T04:32:54.900691+00:00",
+   "request_sha": "e5a39c229ff0d7a2",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 32.22345633304538,
+   "metrics": {
+    "wmc": 5.0,
+    "cbo": 1.0,
+    "loc": 23.0,
+    "cc": 25,
+    "SR": 7.46,
+    "SQ_pre": 61.2012012012012,
+    "dsq_as_run": 32.22345633304538,
+    "dsq_per_system": 16.186186186186262
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C3 unresolved calls: getCurrentColumnForVerticalBar"
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C3 unresolved calls: getCurrentColumnForVerticalBar\nPlease fix these problems.\nPrevious attempt:\n```java\nprotected void drawVerticalItem(Graphics2D g2,\n                                CategoryItemRendererState state,\n                                Rectangle2D dataArea,\n                                CategoryPlot plot,\n                                CategoryAxis domainAxis,\n                                ValueAxis rangeAxis,\n                                CategoryDataset dataset,\n                                int row,\n                                int column) {\n\n    Number dataValue = dataset.getValue(row, column);\n    if (dataValue == null) {\n        return;\n    }\n\n    double[] barValues = calculateVerticalBarValues(dataValue.doubleValue());\n    if (barValues == null) {\n        return;\n    }\n\n    RectangleEdge rangeAxisEdge = plot.getRangeAxisEdge();\n    double translatedBase = rangeAxis.valueToJava2D(\n            barValues[0], dataArea, rangeAxisEdge);\n    double translatedValue = rangeAxis.valueToJava2D(\n            barValues[1], dataArea, rangeAxisEdge);\n\n    Rectangle2D bar = createVerticalBar(\n            state, dataArea, plot, domainAxis, row,\n            translatedBase, translatedValue);\n\n    drawVerticalBar(g2, state, bar, row, column);\n    drawVerticalBarLabel(g2, dataset, plot, row, column, bar,\n            translatedBase > translatedValue);\n    addVerticalBarEntity(state, dataset, row, column, bar);\n}\n\nprivate double[] calculateVerticalBarValues(double value) {\n    double lowerClip = getLowerClip();\n    double upperClip = getUpperClip();\n    double base = 0.0;\n\n    if (upperClip <= 0.0) {\n        if (value >= upperClip) {\n            return null;\n        }\n        base = upperClip;\n        value = Math.max(value, lowerClip);\n    }\n    else if (lowerClip <= 0.0) {\n        value = Math.max(lowerClip, Math.min(value, upperClip));\n    }\n    else {\n        if (value <= lowerClip) {\n            return null;\n        }\n        base = lowerClip;\n        value = Math.min(value, upperClip);\n    }\n\n    return new double[] {base, value};\n}\n\nprivate Rectangle2D createVerticalBar(CategoryItemRendererState state,\n                                      Rectangle2D dataArea,\n                                      CategoryPlot plot,\n                                      CategoryAxis domainAxis,\n                                      int row,\n                                      double translatedBase,\n                                      double translatedValue) {\n\n    double standardWidth = state.getBarWidth();\n    double widthFactor = getSeriesBarWidth(row);\n    if (Double.isNaN(widthFactor)) {\n        widthFactor = 1.0;\n    }\n\n    double barWidth = widthFactor * standardWidth;\n    double barX = domainAxis.getCategoryMiddle(\n            row == row ? 0 : 0, 1, dataArea, plot.getDomainAxisEdge());\n    return createVerticalBarForColumn(state, dataArea, plot, domainAxis, row,\n            translatedBase, translatedValue, barWidth, standardWidth);\n}\n\nprivate Rectangle2D createVerticalBarForColumn(\n                                      CategoryItemRendererState state,\n                                      Rectangle2D dataArea,\n                                      CategoryPlot plot,\n                                      CategoryAxis domainAxis,\n                                      int row,\n                                      double translatedBase,\n                                      double translatedValue,\n                                      double barWidth,\n                                      double standardWidth) {\n\n    int column = getCurrentColumnForVerticalBar();\n    double barX = domainAxis.getCategoryMiddle(\n            column, getColumnCount(), dataArea, plot.getDomainAxisEdge())\n            - standardWidth / 2.0;\n    barX += (1.0 - barWidth / standardWidth) * standardWidth / 2.0;\n\n    int seriesCount = getRowCount();\n    double shift = 0.0;\n    if (seriesCount > 1) {\n        shift = barWidth * 0.20 / (seriesCount - 1);\n    }\n\n    double seriesOffset = (seriesCount - 1 - row) * shift;\n    return new Rectangle2D.Double(\n            barX + seriesOffset,\n            Math.min(translatedBase, translatedValue),\n            barWidth - 2.0 * seriesOffset,\n            Math.abs(translatedValue - translatedBase));\n}\n\nprivate void drawVerticalBar(Graphics2D g2,\n                             CategoryItemRendererState state,\n                             Rectangle2D bar,\n                             int row,\n                             int column) {\n\n    Paint itemPaint = getItemPaint(row, column);\n    GradientPaintTransformer transformer = getGradientPaintTransformer();\n    if (transformer != null && itemPaint instanceof GradientPaint) {\n        itemPaint = transformer.transform((GradientPaint) itemPaint, bar);\n    }\n\n    g2.setPaint(itemPaint);\n    g2.fill(bar);\n\n    if (!isDrawBarOutline()\n            || state.getBarWidth() <= BAR_OUTLINE_WIDTH_THRESHOLD) {\n        return;\n    }\n\n    Stroke outlineStroke = getItemOutlineStroke(row, column);\n    Paint outlinePaint = getItemOutlinePaint(row, column);\n    if (outlineStroke != null && outlinePaint != null) {\n        g2.setStroke(outlineStroke);\n        g2.setPaint(outlinePaint);\n        g2.draw(bar);\n    }\n}\n\nprivate void drawVerticalBarLabel(Graphics2D g2,\n                                  CategoryDataset dataset,\n                                  CategoryPlot plot,\n                                  int row,\n                                  int column,\n                                  Rectangle2D bar,\n                                  boolean negative) {\n\n    CategoryItemLabelGenerator generator =\n            getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar, negative);\n    }\n}\n\nprivate void addVerticalBarEntity(CategoryItemRendererState state,\n                                  CategoryDataset dataset,\n                                  int row,\n                                  int column,\n                                  Rectangle2D bar) {\n\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 4133,
+   "completion_tokens": 1450,
+   "seconds": 11.08,
+   "timestamp_utc": "2026-11-10T04:33:08.894647+00:00",
+   "request_sha": "62a94a23b7949cb7",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 32.22345633304538,
+   "metrics": {
+    "wmc": 5.0,
+    "cbo": 7.0,
+    "loc": 12.0,
+    "cc": 25,
+    "SR": 19.24,
+    "SQ_pre": 61.2012012012012,
+    "dsq_as_run": 32.22345633304538,
+    "dsq_per_system": 7.3423423423424055
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 32.22345633304538,
+  "dsq_per_system": 7.3423423423424055,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

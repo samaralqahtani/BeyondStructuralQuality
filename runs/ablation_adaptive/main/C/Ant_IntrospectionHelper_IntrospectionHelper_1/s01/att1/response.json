@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eb2OZ4u63s9zYSNRImpd6nlQZGda1",
+ "object": "chat.completion",
+ "created": 1792496051,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate IntrospectionHelper(final Class bean) {\n    this.bean = bean;\n    Method[] methods = bean.getMethods();\n    Method addTextMethod = null;\n    for (Method m : methods) {\n        final String name = m.getName();\n        Class returnType = m.getReturnType();\n        Class[] args = m.getParameterTypes();\n        if (isAddConfiguredPattern(name, returnType, args)) {\n            insertAddTypeMethod(m);\n            continue;\n        }\n        if (isHiddenSetMethod(name, args)) {\n            continue;\n        }\n        if (isAddTaskPattern(name, args)) {\n            continue;\n        }\n        if (isAddTextPattern(name, returnType, args)) {\n            addTextMethod = m;\n        } else if (isSetPattern(name, returnType, args)) {\n            handleSetPattern(m, args);\n        } else if (isCreatePattern(name, returnType, args)) {\n            handleCreatePattern(m, returnType);\n        } else if (isAddConfiguredPattern(name, returnType, args)) {\n            handleAddConfiguredPattern(m, args);\n        } else if (isAddPattern(name, returnType, args)) {\n            handleAddPattern(m, args);\n        }\n    }\n    addText = addTextMethod;\n}\n\nprivate boolean isAddConfiguredPattern(String name, Class returnType, Class[] args) {\n    return args.length == 1 && java.lang.Void.TYPE.equals(returnType)\n            && (\"add\".equals(name) || \"addConfigured\".equals(name));\n}\n\nprivate boolean isHiddenSetMethod(String name, Class[] args) {\n    return org.apache.tools.ant.ProjectComponent.class.isAssignableFrom(bean)\n            && args.length == 1 && isHiddenSetMethod(name, args[0]);\n}\n\nprivate boolean isAddTaskPattern(String name, Class[] args) {\n    return isContainer() && args.length == 1 && \"addTask\".equals(name)\n            && org.apache.tools.ant.Task.class.equals(args[0]);\n}\n\nprivate boolean isAddTextPattern(String name, Class returnType, Class[] args) {\n    return \"addText\".equals(name) && java.lang.Void.TYPE.equals(returnType)\n            && args.length == 1 && java.lang.String.class.equals(args[0]);\n}\n\nprivate boolean isSetPattern(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"set\") && java.lang.Void.TYPE.equals(returnType)\n            && args.length == 1 && !args[0].isArray();\n}\n\nprivate boolean isCreatePattern(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"create\") && !returnType.isArray()\n            && !returnType.isPrimitive() && args.length == 0;\n}\n\nprivate boolean isAddConfiguredPattern(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"addConfigured\")\n            && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n            && !java.lang.String.class.equals(args[0])\n            && !args[0].isArray() && !args[0].isPrimitive();\n}\n\nprivate boolean isAddPattern(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"add\")\n            && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n            && !java.lang.String.class.equals(args[0])\n            && !args[0].isArray() && !args[0].isPrimitive();\n}\n\nprivate void handleSetPattern(Method m, Class[] args) {\n    String propName = getPropertyName(m.getName(), \"set\");\n    AttributeSetter as = (AttributeSetter) attributeSetters.get(propName);\n    if (as != null) {\n        if (shouldIgnoreMethod(args, as)) {\n            return;\n        }\n    }\n    as = createAttributeSetter(m, args[0], propName);\n    if (as != null) {\n        attributeTypes.put(propName, args[0]);\n        attributeSetters.put(propName, as);\n    }\n}\n\nprivate boolean shouldIgnoreMethod(Class[] args, AttributeSetter as) {\n    return java.lang.String.class.equals(args[0])\n            || (java.io.File.class.equals(args[0]) && (Resource.class.equals(as.type) || FileProvider.class.equals(as.type)));\n}\n\nprivate void handleCreatePattern(Method m, Class returnType) {\n    String propName = getPropertyName(m.getName(), \"create\");\n    if (nestedCreators.get(propName) == null) {\n        nestedTypes.put(propName, returnType);\n        nestedCreators.put(propName, new CreateNestedCreator(m));\n    }\n}\n\nprivate void handleAddConfiguredPattern(Method m, Class[] args) {\n    try {\n        Constructor constructor = getConstructor(args);\n        String propName = getPropertyName(m.getName(), \"addConfigured\");\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(m, constructor, AddNestedCreator.ADD_CONFIGURED));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n\nprivate void handleAddPattern(Method m, Class[] args) {\n    try {\n        Constructor constructor = getConstructor(args);\n        String propName = getPropertyName(m.getName(), \"add\");\n        if (nestedTypes.get(propName) != null) {\n            return;\n        }\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(m, constructor, AddNestedCreator.ADD));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n\nprivate Constructor getConstructor(Class[] args) throws NoSuchMethodException {\n    Constructor constructor;\n    try {\n        constructor = args[0].getConstructor(new Class[]{});\n    } catch (NoSuchMethodException ex) {\n        constructor = args[0].getConstructor(new Class[]{Project.class});\n    }\n    return constructor;\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1960,
+  "completion_tokens": 1187,
+  "total_tokens": 3147,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

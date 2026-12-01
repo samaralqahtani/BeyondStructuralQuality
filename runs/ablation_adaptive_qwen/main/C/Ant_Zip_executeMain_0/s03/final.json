@@ -1,0 +1,53 @@
+{
+ "case": "Ant_Zip_executeMain_0",
+ "cond": "C",
+ "sample": 3,
+ "final_att": 1,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 3085,
+   "completion_tokens": 1433,
+   "seconds": 136.32,
+   "timestamp_utc": "2026-11-12T23:55:08.945409+00:00",
+   "request_sha": "22f0126dfb37f993",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 50.916047852228346,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 5.0,
+    "loc": 9.0,
+    "cc": 48,
+    "SR": 13.18,
+    "SQ_pre": 36.20723981900453,
+    "dsq_as_run": 50.916047852228346,
+    "dsq_per_system": 26.791855203619896
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nZip.java:680: error: unreported exception IOException; must be caught or declared to be thrown\n        closeZout(zOut, success);\n                 ^\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void executeMain() throws BuildException {\n    checkAttributesAndElements();\n    processDoUpdate();\n    processGroupFilesets();\n\n    ResourceCollection[] resourceCollections = prepareResourceCollections();\n    ArchiveState state = getResourcesToAdd(resourceCollections, zipFile, false);\n\n    if (!state.isOutOfDate()) {\n        return;\n    }\n\n    handleParentDirectory();\n    \n    if (shouldCreateEmptyZip(state)) {\n        return;\n    }\n\n    File renamedFile = handleUpdateMode();\n    performZipOperation(resourceCollections, state, renamedFile);\n}\n\nprivate ResourceCollection[] prepareResourceCollections() {\n    Vector vfss = new Vector();\n    \n    if (baseDir != null) {\n        FileSet fs = (FileSet) getImplicitFileSet().clone();\n        fs.setDir(baseDir);\n        vfss.addElement(fs);\n    }\n    \n    final int size = resources.size();\n    for (int i = 0; i < size; i++) {\n        ResourceCollection rc = (ResourceCollection) resources.elementAt(i);\n        vfss.addElement(rc);\n    }\n\n    ResourceCollection[] fss = new ResourceCollection[vfss.size()];\n    vfss.copyInto(fss);\n    return fss;\n}\n\nprivate void handleParentDirectory() {\n    File parent = zipFile.getParentFile();\n    if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {\n        throw new BuildException(\"Failed to create missing parent directory for \" + zipFile);\n    }\n    updatedFile = true;\n}\n\nprivate boolean shouldCreateEmptyZip(ArchiveState state) {\n    if (!zipFile.exists() && state.isWithoutAnyResources()) {\n        createEmptyZip(zipFile);\n        return true;\n    }\n    return false;\n}\n\nprivate File handleUpdateMode() {\n    addingNewFiles = true;\n    if (doUpdate) {\n        return renameFile();\n    }\n    return null;\n}\n\nprivate void performZipOperation(ResourceCollection[] resourceCollections, \n                                 ArchiveState state, File renamedFile) {\n    String action = doUpdate ? \"Updating \" : \"Building \";\n    if (!skipWriting) {\n        log(action + archiveType + \": \" + zipFile.getAbsolutePath());\n    }\n\n    ZipOutputStream zOut = null;\n    boolean success = false;\n    \n    try {\n        zOut = initializeZipOutputStream();\n        initZipOutputStream(zOut);\n\n        addResourcesToArchive(resourceCollections, state, zOut);\n        addExistingResourcesToUpdate(renamedFile, zOut);\n        \n        if (zOut != null) {\n            zOut.setComment(comment);\n        }\n        finalizeZipOutputStream(zOut);\n        cleanupUpdateFiles(renamedFile);\n        success = true;\n        \n    } catch (IOException ioe) {\n        handleZipException(ioe, renamedFile);\n    } finally {\n        closeZout(zOut, success);\n        cleanUp();\n    }\n}\n\nprivate ZipOutputStream initializeZipOutputStream() throws IOException {\n    if (skipWriting) {\n        return null;\n    }\n    \n    ZipOutputStream zOut = new ZipOutputStream(zipFile);\n    zOut.setEncoding(encoding);\n    zOut.setUseLanguageEncodingFlag(useLanguageEncodingFlag);\n    zOut.setCreateUnicodeExtraFields(createUnicodeExtraFields.getPolicy());\n    zOut.setFallbackToUTF8(fallBackToUTF8);\n    zOut.setMethod(doCompress ? ZipOutputStream.DEFLATED : ZipOutputStream.STORED);\n    zOut.setLevel(level);\n    return zOut;\n}\n\nprivate void addResourcesToArchive(ResourceCollection[] resourceCollections,\n                                  ArchiveState state, \n                                  ZipOutputStream zOut) throws IOException {\n    Resource[][] addThem = state.getResourcesToAdd();\n    for (int i = 0; i < resourceCollections.length; i++) {\n        if (addThem[i].length != 0) {\n            addResources(resourceCollections[i], addThem[i], zOut);\n        }\n    }\n}\n\nprivate void addExistingResourcesToUpdate(File renamedFile, ZipOutputStream zOut) \n        throws IOException {\n    if (!doUpdate || renamedFile == null) {\n        return;\n    }\n    \n    addingNewFiles = false;\n    ZipFileSet oldFiles = createOldFilesFileSet(renamedFile);\n    Resource[] resourcesToAdd = getRemainingResources(oldFiles);\n    addResources(oldFiles, resourcesToAdd, zOut);\n}\n\nprivate ZipFileSet createOldFilesFileSet(File renamedFile) {\n    ZipFileSet oldFiles = new ZipFileSet();\n    oldFiles.setProject(getProject());\n    oldFiles.setSrc(renamedFile);\n    oldFiles.setDefaultexcludes(false);\n\n    final int addSize = addedFiles.size();\n    for (int i = 0; i < addSize; i++) {\n        PatternSet.NameEntry ne = oldFiles.createExclude();\n        ne.setName((String) addedFiles.elementAt(i));\n    }\n    return oldFiles;\n}\n\nprivate Resource[] getRemainingResources(ZipFileSet oldFiles) {\n    DirectoryScanner ds = oldFiles.getDirectoryScanner(getProject());\n    ((ZipScanner) ds).setEncoding(encoding);\n\n    String[] files = ds.getIncludedFiles();\n    Resource[] fileResources = new Resource[files.length];\n    for (int i = 0; i < files.length; i++) {\n        fileResources[i] = ds.getResource(files[i]);\n    }\n\n    if (doFilesonly) {\n        return fileResources;\n    }\n\n    String[] directories = ds.getIncludedDirectories();\n    Resource[] dirResources = new Resource[directories.length];\n    for (int i = 0; i < directories.length; i++) {\n        dirResources[i] = ds.getResource(directories[i]);\n    }\n    \n    Resource[] allResources = new Resource[fileResources.length + dirResources.length];\n    System.arraycopy(dirResources, 0, allResources, 0, dirResources.length);\n    System.arraycopy(fileResources, 0, allResources, dirResources.length, fileResources.length);\n    return allResources;\n}\n\nprivate void cleanupUpdateFiles(File renamedFile) {\n    if (!doUpdate || renamedFile == null) {\n        return;\n    }\n    \n    if (!renamedFile.delete()) {\n        log(\"Warning: unable to delete temporary file \" + renamedFile.getName(), Project.MSG_WARN);\n    }\n}\n\nprivate void handleZipException(IOException ioe, File renamedFile) {\n    String msg = \"Problem creating \" + archiveType + \": \" + ioe.getMessage();\n\n    // delete a bogus ZIP file (but only if it's not the original one)\n    if ((!doUpdate || renamedFile != null) && !zipFile.delete()) {\n        msg += \" (and the archive is probably corrupt but I could not delete it)\";\n    }\n\n    if (doUpdate && renamedFile != null) {\n        try {\n            FILE_UTILS.rename(renamedFile, zipFile);\n        } catch (IOException e) {\n            msg += \" (and I couldn't rename the temporary file \" \n                   + renamedFile.getName() + \" back)\";\n        }\n    }\n\n    throw new BuildException(msg, ioe, getLocation());\n}\n```"
+  },
+  {
+   "att": 2,
+   "error": "ConnectionResetError(54, 'Connection reset by peer')"
+  }
+ ],
+ "eval": {
+  "behavioral": "COMPILE_ERROR",
+  "language_level": false,
+  "errors": "Zip.java:680: error: unreported exception IOException; must be caught or declared to be thrown\n        closeZout(zOut, success);\n                 ^\nNote: Some input files use or override a deprecated API.",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 50.916047852228346,
+  "dsq_per_system": 26.791855203619896,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": false
+ }
+}

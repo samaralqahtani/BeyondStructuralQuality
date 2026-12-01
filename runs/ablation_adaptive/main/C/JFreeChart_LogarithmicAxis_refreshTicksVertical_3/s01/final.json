@@ -1,0 +1,109 @@
+{
+ "case": "JFreeChart_LogarithmicAxis_refreshTicksVertical_3",
+ "cond": "C",
+ "sample": 1,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 3433,
+   "completion_tokens": 1227,
+   "seconds": 43.9,
+   "timestamp_utc": "2026-10-22T08:09:36.125239+00:00",
+   "request_sha": "3532c2b4ccf54f9e",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 26.39063721255502,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 0.0,
+    "loc": 5.0,
+    "cc": 35,
+    "SR": 3.1,
+    "SQ_pre": 64.2942942942943,
+    "dsq_as_run": 26.39063721255502,
+    "dsq_per_system": 8.95895895895903
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nLogarithmicAxis.java:884: error: cannot find symbol\n    List ticks = new ArrayList();\n                     ^\n  symbol:   class ArrayList\nLogarithmicAxis.java:952: error: cannot find symbol\n    if (i > iBegCount && i < iEndCount && Math.abs(tickVal - 1.0) < 0.0001) {\n            ^\n  symbol:   variable iBegCount\nLogarithmicAxis.java:952: error: cannot find symbol\n    if (i > iBegCount && i < iEndCount && Math.abs(tickVal - 1.0) < 0.0001) {\n                             ^\n  symbol:   variable iEndCount\nLogarithmicAxis.java:998: error: cannot find symbol\n            angle = (edge == RectangleEdge.LEFT) ? -Math.PI / 2.0 : Math.PI / 2.0;\n                     ^\n  symbol:   variable edge\nLogarithmicAxis.java:1000: error: cannot find symbol\n            anchor = (edge == RectangleEdge.LEFT) ? TextAnchor.CENTER_RIGHT : TextAnchor.CENTER_LEFT;\n                      ^\n  symbol:   variable edge\nPlease fix these problems.\nPrevious attempt:\n```java\nprotected List refreshTicksVertical(Graphics2D g2,\n                                    Rectangle2D dataArea,\n                                    RectangleEdge edge) {\n\n    List ticks = new ArrayList();\n\n    double lowerBoundVal = getLowerBoundValue();\n    double upperBoundVal = getRange().getUpperBound();\n\n    int iBegCount = (int) Math.rint(switchedLog10(lowerBoundVal));\n    int iEndCount = (int) Math.rint(switchedLog10(upperBoundVal));\n\n    adjustBeginningCount(iBegCount, lowerBoundVal);\n\n    boolean zeroTickFlag = false;\n    for (int i = iBegCount; i <= iEndCount; i++) {\n        int jEndCount = determineEndCount(i, iEndCount);\n        for (int j = 0; j < jEndCount; j++) {\n            if (this.smallLogFlag) {\n                handleSmallLogFlag(ticks, i, j, upperBoundVal, lowerBoundVal);\n            } else {\n                zeroTickFlag = handleNonSmallLogFlag(ticks, i, j, upperBoundVal, lowerBoundVal, zeroTickFlag, edge);\n            }\n        }\n    }\n    return ticks;\n}\n\nprivate double getLowerBoundValue() {\n    double lowerBoundVal = getRange().getLowerBound();\n    if (this.smallLogFlag && lowerBoundVal < SMALL_LOG_VALUE) {\n        lowerBoundVal = SMALL_LOG_VALUE;\n    }\n    return lowerBoundVal;\n}\n\nprivate void adjustBeginningCount(int iBegCount, double lowerBoundVal) {\n    if (iBegCount > 0 && Math.pow(10, iBegCount) > lowerBoundVal) {\n        --iBegCount;\n    }\n}\n\nprivate int determineEndCount(int i, int iEndCount) {\n    return (i == iEndCount) ? 1 : 10;\n}\n\nprivate void handleSmallLogFlag(List ticks, int i, int j, double upperBoundVal, double lowerBoundVal) {\n    double tickVal = Math.pow(10, i) + (Math.pow(10, i) * j);\n    if (j == 0) {\n        String tickLabel = generateTickLabel(i, tickVal);\n        addTick(ticks, tickVal, tickLabel, upperBoundVal, lowerBoundVal);\n    }\n}\n\nprivate boolean handleNonSmallLogFlag(List ticks, int i, int j, double upperBoundVal, double lowerBoundVal, boolean zeroTickFlag, RectangleEdge edge) {\n    if (zeroTickFlag) {\n        --j;\n    }\n    double tickVal = (i >= 0) ? Math.pow(10, i) + (Math.pow(10, i) * j)\n            : -(Math.pow(10, -i) - (Math.pow(10, -i - 1) * j));\n    if (j == 0) {\n        if (!zeroTickFlag) {\n            zeroTickFlag = handleNonZeroTickFlag(ticks, i, tickVal, upperBoundVal, lowerBoundVal);\n        } else {\n            zeroTickFlag = false;\n        }\n    }\n    return zeroTickFlag;\n}\n\nprivate boolean handleNonZeroTickFlag(List ticks, int i, double tickVal, double upperBoundVal, double lowerBoundVal) {\n    boolean zeroTickFlag = false;\n    if (i > iBegCount && i < iEndCount && Math.abs(tickVal - 1.0) < 0.0001) {\n        tickVal = 0.0;\n        zeroTickFlag = true;\n        addTick(ticks, tickVal, \"0\", upperBoundVal, lowerBoundVal);\n    } else {\n        String tickLabel = generateTickLabel(i, tickVal);\n        addTick(ticks, tickVal, tickLabel, upperBoundVal, lowerBoundVal);\n    }\n    return zeroTickFlag;\n}\n\nprivate String generateTickLabel(int i, double tickVal) {\n    String tickLabel;\n    if (this.log10TickLabelsFlag) {\n        tickLabel = \"10^\" + i;\n    } else if (this.expTickLabelsFlag) {\n        tickLabel = \"1e\" + i;\n    } else {\n        tickLabel = formatTickLabel(i, tickVal);\n    }\n    return tickLabel;\n}\n\nprivate String formatTickLabel(int i, double tickVal) {\n    String tickLabel;\n    NumberFormat format = getNumberFormatOverride();\n    if (i >= 0) {\n        tickLabel = (format != null) ? format.format(tickVal) : Long.toString((long) Math.rint(tickVal));\n    } else {\n        this.numberFormatterObj.setMaximumFractionDigits(-i);\n        tickLabel = this.numberFormatterObj.format(tickVal);\n    }\n    return tickLabel;\n}\n\nprivate void addTick(List ticks, double tickVal, String tickLabel, double upperBoundVal, double lowerBoundVal) {\n    if (tickVal > upperBoundVal) {\n        return;\n    }\n    if (tickVal >= lowerBoundVal - SMALL_LOG_VALUE) {\n        TextAnchor anchor = null;\n        TextAnchor rotationAnchor = null;\n        double angle = 0.0;\n        if (isVerticalTickLabels()) {\n            anchor = TextAnchor.BOTTOM_CENTER;\n            rotationAnchor = TextAnchor.BOTTOM_CENTER;\n            angle = (edge == RectangleEdge.LEFT) ? -Math.PI / 2.0 : Math.PI / 2.0;\n        } else {\n            anchor = (edge == RectangleEdge.LEFT) ? TextAnchor.CENTER_RIGHT : TextAnchor.CENTER_LEFT;\n            rotationAnchor = anchor;\n        }\n        ticks.add(new NumberTick(new Double(tickVal), tickLabel, anchor, rotationAnchor, angle));\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 4894,
+   "completion_tokens": 1228,
+   "seconds": 27.43,
+   "timestamp_utc": "2026-10-22T08:10:11.430808+00:00",
+   "request_sha": "625187a886bcd98f",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 35.7057057057057,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 0.0,
+    "loc": 5.0,
+    "cc": 1,
+    "SR": 3.1,
+    "SQ_pre": 64.2942942942943,
+    "dsq_as_run": 35.7057057057057,
+    "dsq_per_system": 34.14414414414422
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\nimport java.util.ArrayList;\nimport java.util.List;\n\nprotected List<NumberTick> refreshTicksVertical(Graphics2D g2, Rectangle2D dataArea, RectangleEdge edge) {\n    List<NumberTick> ticks = new ArrayList<>();\n\n    double lowerBoundVal = getLowerBoundValue();\n    double upperBoundVal = getRange().getUpperBound();\n\n    int iBegCount = (int) Math.rint(switchedLog10(lowerBoundVal));\n    int iEndCount = (int) Math.rint(switchedLog10(upperBoundVal));\n\n    adjustBeginningCount(iBegCount, lowerBoundVal);\n\n    boolean zeroTickFlag = false;\n    for (int i = iBegCount; i <= iEndCount; i++) {\n        int jEndCount = determineEndCount(i, iEndCount);\n        for (int j = 0; j < jEndCount; j++) {\n            if (this.smallLogFlag) {\n                handleSmallLogFlag(ticks, i, j, upperBoundVal, lowerBoundVal);\n            } else {\n                zeroTickFlag = handleNonSmallLogFlag(ticks, i, j, upperBoundVal, lowerBoundVal, zeroTickFlag, edge);\n            }\n        }\n    }\n    return ticks;\n}\n\nprivate double getLowerBoundValue() {\n    double lowerBoundVal = getRange().getLowerBound();\n    if (this.smallLogFlag && lowerBoundVal < SMALL_LOG_VALUE) {\n        lowerBoundVal = SMALL_LOG_VALUE;\n    }\n    return lowerBoundVal;\n}\n\nprivate void adjustBeginningCount(int iBegCount, double lowerBoundVal) {\n    if (iBegCount > 0 && Math.pow(10, iBegCount) > lowerBoundVal) {\n        --iBegCount;\n    }\n}\n\nprivate int determineEndCount(int i, int iEndCount) {\n    return (i == iEndCount) ? 1 : 10;\n}\n\nprivate void handleSmallLogFlag(List<NumberTick> ticks, int i, int j, double upperBoundVal, double lowerBoundVal) {\n    double tickVal = Math.pow(10, i) + (Math.pow(10, i) * j);\n    if (j == 0) {\n        String tickLabel = generateTickLabel(i, tickVal);\n        addTick(ticks, tickVal, tickLabel, upperBoundVal, lowerBoundVal);\n    }\n}\n\nprivate boolean handleNonSmallLogFlag(List<NumberTick> ticks, int i, int j, double upperBoundVal, double lowerBoundVal, boolean zeroTickFlag, RectangleEdge edge) {\n    if (zeroTickFlag) {\n        --j;\n    }\n    double tickVal = (i >= 0) ? Math.pow(10, i) + (Math.pow(10, i) * j)\n            : -(Math.pow(10, -i) - (Math.pow(10, -i - 1) * j));\n    if (j == 0) {\n        if (!zeroTickFlag) {\n            zeroTickFlag = handleNonZeroTickFlag(ticks, i, tickVal, upperBoundVal, lowerBoundVal);\n        } else {\n            zeroTickFlag = false;\n        }\n    }\n    return zeroTickFlag;\n}\n\nprivate boolean handleNonZeroTickFlag(List<NumberTick> ticks, int i, double tickVal, double upperBoundVal, double lowerBoundVal) {\n    boolean zeroTickFlag = false;\n    if (i > iBegCount && i < iEndCount && Math.abs(tickVal - 1.0) < 0.0001) {\n        tickVal = 0.0;\n        zeroTickFlag = true;\n        addTick(ticks, tickVal, \"0\", upperBoundVal, lowerBoundVal);\n    } else {\n        String tickLabel = generateTickLabel(i, tickVal);\n        addTick(ticks, tickVal, tickLabel, upperBoundVal, lowerBoundVal);\n    }\n    return zeroTickFlag;\n}\n\nprivate String generateTickLabel(int i, double tickVal) {\n    String tickLabel;\n    if (this.log10TickLabelsFlag) {\n        tickLabel = \"10^\" + i;\n    } else if (this.expTickLabelsFlag) {\n        tickLabel = \"1e\" + i;\n    } else {\n        tickLabel = formatTickLabel(i, tickVal);\n    }\n    return tickLabel;\n}\n\nprivate String formatTickLabel(int i, double tickVal) {\n    String tickLabel;\n    NumberFormat format = getNumberFormatOverride();\n    if (i >= 0) {\n        tickLabel = (format != null) ? format.format(tickVal) : Long.toString((long) Math.rint(tickVal));\n    } else {\n        this.numberFormatterObj.setMaximumFractionDigits(-i);\n        tickLabel = this.numberFormatterObj.format(tickVal);\n    }\n    return tickLabel;\n}\n\nprivate void addTick(List<NumberTick> ticks, double tickVal, String tickLabel, double upperBoundVal, double lowerBoundVal) {\n    if (tickVal > upperBoundVal) {\n        return;\n    }\n    if (tickVal >= lowerBoundVal - SMALL_LOG_VALUE) {\n        TextAnchor anchor = null;\n        TextAnchor rotationAnchor = null;\n        double angle = 0.0;\n        if (isVerticalTickLabels()) {\n            anchor = TextAnchor.BOTTOM_CENTER;\n            rotationAnchor = TextAnchor.BOTTOM_CENTER;\n            angle = (edge == RectangleEdge.LEFT) ? -Math.PI / 2.0 : Math.PI / 2.0;\n        } else {\n            anchor = (edge == RectangleEdge.LEFT) ? TextAnchor.CENTER_RIGHT : TextAnchor.CENTER_LEFT;\n            rotationAnchor = anchor;\n        }\n        ticks.add(new NumberTick(new Double(tickVal), tickLabel, anchor, rotationAnchor, angle));\n    }\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 4691,
+   "completion_tokens": 1228,
+   "seconds": 27.33,
+   "timestamp_utc": "2026-10-22T08:10:41.219281+00:00",
+   "request_sha": "d5c6f4a1eec3a7f0",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 35.7057057057057,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 0.0,
+    "loc": 5.0,
+    "cc": 1,
+    "SR": 3.1,
+    "SQ_pre": 64.2942942942943,
+    "dsq_as_run": 35.7057057057057,
+    "dsq_per_system": 34.14414414414422
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\nimport java.util.ArrayList;\nimport java.util.List;\n\nprotected List<NumberTick> refreshTicksVertical(Graphics2D g2, Rectangle2D dataArea, RectangleEdge edge) {\n    List<NumberTick> ticks = new ArrayList<>();\n\n    double lowerBoundVal = getLowerBoundValue();\n    double upperBoundVal = getRange().getUpperBound();\n\n    int iBegCount = (int) Math.rint(switchedLog10(lowerBoundVal));\n    int iEndCount = (int) Math.rint(switchedLog10(upperBoundVal));\n\n    adjustBeginningCount(iBegCount, lowerBoundVal);\n\n    boolean zeroTickFlag = false;\n    for (int i = iBegCount; i <= iEndCount; i++) {\n        int jEndCount = determineEndCount(i, iEndCount);\n        for (int j = 0; j < jEndCount; j++) {\n            if (this.smallLogFlag) {\n                handleSmallLogFlag(ticks, i, j, upperBoundVal, lowerBoundVal);\n            } else {\n                zeroTickFlag = handleNonSmallLogFlag(ticks, i, j, upperBoundVal, lowerBoundVal, zeroTickFlag, edge);\n            }\n        }\n    }\n    return ticks;\n}\n\nprivate double getLowerBoundValue() {\n    double lowerBoundVal = getRange().getLowerBound();\n    if (this.smallLogFlag && lowerBoundVal < SMALL_LOG_VALUE) {\n        lowerBoundVal = SMALL_LOG_VALUE;\n    }\n    return lowerBoundVal;\n}\n\nprivate void adjustBeginningCount(int iBegCount, double lowerBoundVal) {\n    if (iBegCount > 0 && Math.pow(10, iBegCount) > lowerBoundVal) {\n        --iBegCount;\n    }\n}\n\nprivate int determineEndCount(int i, int iEndCount) {\n    return (i == iEndCount) ? 1 : 10;\n}\n\nprivate void handleSmallLogFlag(List<NumberTick> ticks, int i, int j, double upperBoundVal, double lowerBoundVal) {\n    double tickVal = Math.pow(10, i) + (Math.pow(10, i) * j);\n    if (j == 0) {\n        String tickLabel = generateTickLabel(i, tickVal);\n        addTick(ticks, tickVal, tickLabel, upperBoundVal, lowerBoundVal);\n    }\n}\n\nprivate boolean handleNonSmallLogFlag(List<NumberTick> ticks, int i, int j, double upperBoundVal, double lowerBoundVal, boolean zeroTickFlag, RectangleEdge edge) {\n    if (zeroTickFlag) {\n        --j;\n    }\n    double tickVal = (i >= 0) ? Math.pow(10, i) + (Math.pow(10, i) * j)\n            : -(Math.pow(10, -i) - (Math.pow(10, -i - 1) * j));\n    if (j == 0) {\n        if (!zeroTickFlag) {\n            zeroTickFlag = handleNonZeroTickFlag(ticks, i, tickVal, upperBoundVal, lowerBoundVal);\n        } else {\n            zeroTickFlag = false;\n        }\n    }\n    return zeroTickFlag;\n}\n\nprivate boolean handleNonZeroTickFlag(List<NumberTick> ticks, int i, double tickVal, double upperBoundVal, double lowerBoundVal) {\n    boolean zeroTickFlag = false;\n    if (i > iBegCount && i < iEndCount && Math.abs(tickVal - 1.0) < 0.0001) {\n        tickVal = 0.0;\n        zeroTickFlag = true;\n        addTick(ticks, tickVal, \"0\", upperBoundVal, lowerBoundVal);\n    } else {\n        String tickLabel = generateTickLabel(i, tickVal);\n        addTick(ticks, tickVal, tickLabel, upperBoundVal, lowerBoundVal);\n    }\n    return zeroTickFlag;\n}\n\nprivate String generateTickLabel(int i, double tickVal) {\n    String tickLabel;\n    if (this.log10TickLabelsFlag) {\n        tickLabel = \"10^\" + i;\n    } else if (this.expTickLabelsFlag) {\n        tickLabel = \"1e\" + i;\n    } else {\n        tickLabel = formatTickLabel(i, tickVal);\n    }\n    return tickLabel;\n}\n\nprivate String formatTickLabel(int i, double tickVal) {\n    String tickLabel;\n    NumberFormat format = getNumberFormatOverride();\n    if (i >= 0) {\n        tickLabel = (format != null) ? format.format(tickVal) : Long.toString((long) Math.rint(tickVal));\n    } else {\n        this.numberFormatterObj.setMaximumFractionDigits(-i);\n        tickLabel = this.numberFormatterObj.format(tickVal);\n    }\n    return tickLabel;\n}\n\nprivate void addTick(List<NumberTick> ticks, double tickVal, String tickLabel, double upperBoundVal, double lowerBoundVal) {\n    if (tickVal > upperBoundVal) {\n        return;\n    }\n    if (tickVal >= lowerBoundVal - SMALL_LOG_VALUE) {\n        TextAnchor anchor = null;\n        TextAnchor rotationAnchor = null;\n        double angle = 0.0;\n        if (isVerticalTickLabels()) {\n            anchor = TextAnchor.BOTTOM_CENTER;\n            rotationAnchor = TextAnchor.BOTTOM_CENTER;\n            angle = (edge == RectangleEdge.LEFT) ? -Math.PI / 2.0 : Math.PI / 2.0;\n        } else {\n            anchor = (edge == RectangleEdge.LEFT) ? TextAnchor.CENTER_RIGHT : TextAnchor.CENTER_LEFT;\n            rotationAnchor = anchor;\n        }\n        ticks.add(new NumberTick(new Double(tickVal), tickLabel, anchor, rotationAnchor, angle));\n    }\n}\n```"
+  }
+ ],
+ "eval": {
+  "behavioral": "COMPILE_ERROR",
+  "language_level": true,
+  "errors": "LogarithmicAxis.java:880: error: illegal start of type\nimport java.util.ArrayList;\n^\nLogarithmicAxis.java:880: error: ';' expected\nimport java.util.ArrayList;\n      ^\nLogarithmicAxis.java:880: error: illegal start of type\nimport java.util.ArrayList;\n           ^\nLogarithmicAxis.java:880: error: ';' expected\nimport java.util.ArrayList;\n                ^\nLogarithmicAxis.java:880: error: <identifier> expected\nimport java.util.ArrayList;\n                          ^",
+  "gate": "FAIL",
+  "gate_reasons": [
+   "C4 does not parse: JavaSyntaxError: "
+  ],
+  "balanced": true,
+  "dsq_as_run": 35.7057057057057,
+  "dsq_per_system": 34.14414414414422,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": false
+ }
+}

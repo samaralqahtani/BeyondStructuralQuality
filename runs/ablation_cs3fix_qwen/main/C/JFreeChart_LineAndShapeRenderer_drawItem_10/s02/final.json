@@ -1,0 +1,78 @@
+{
+ "case": "JFreeChart_LineAndShapeRenderer_drawItem_10",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 2950,
+   "completion_tokens": 1436,
+   "seconds": 12.41,
+   "timestamp_utc": "2026-11-20T07:48:52.492042+00:00",
+   "request_sha": "2123b93fdd10e3e9",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 33.012053149039446,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 2.0,
+    "loc": 11.0,
+    "cc": 31,
+    "SR": 7.22,
+    "SQ_pre": 58.76876876876878,
+    "dsq_as_run": 33.012053149039446,
+    "dsq_per_system": 14.354354354354427
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nLineAndShapeRenderer.java:951: error: cannot find symbol\n            RectangleEdge domainAxisEdge, int column, int visibleRow, \n            ^\n  symbol:   class RectangleEdge\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void drawItem(Graphics2D g2, CategoryItemRendererState state,\n            Rectangle2D dataArea, CategoryPlot plot, CategoryAxis domainAxis,\n            ValueAxis rangeAxis, CategoryDataset dataset, int row, int column,\n            int pass)\n{\n\n        // do nothing if item is not visible\n        if (!getItemVisible(row, column)) {\n            return;\n        }\n\n        // do nothing if both the line and shape are not visible\n        if (!getItemLineVisible(row, column)\n                && !getItemShapeVisible(row, column)) {\n            return;\n        }\n\n        // nothing is drawn for null...\n        Number v = dataset.getValue(row, column);\n        if (v == null) {\n            return;\n        }\n\n        int visibleRow = state.getVisibleSeriesIndex(row);\n        if (visibleRow < 0) {\n            return;\n        }\n        int visibleRowCount = state.getVisibleSeriesCount();\n\n        PlotOrientation orientation = plot.getOrientation();\n\n        // current data point...\n        double x1 = calculateXCoordinate(domainAxis, dataset, dataArea, \n                plot.getDomainAxisEdge(), column, visibleRow, visibleRowCount);\n        double value = v.doubleValue();\n        double y1 = rangeAxis.valueToJava2D(value, dataArea,\n                plot.getRangeAxisEdge());\n\n        if (pass == 0 && getItemLineVisible(row, column)) {\n            drawLineSegment(g2, state, dataArea, plot, domainAxis, rangeAxis, \n                    dataset, row, column, orientation, x1, y1);\n        }\n\n        if (pass == 1) {\n            drawShapeAndLabels(g2, state, dataArea, plot, dataset, row, column, \n                    orientation, x1, y1, value);\n        }\n\n    }\n\n    private double calculateXCoordinate(CategoryAxis domainAxis, \n            CategoryDataset dataset, Rectangle2D dataArea, \n            RectangleEdge domainAxisEdge, int column, int visibleRow, \n            int visibleRowCount) {\n        if (this.useSeriesOffset) {\n            return domainAxis.getCategorySeriesMiddle(column,\n                    dataset.getColumnCount(), visibleRow, visibleRowCount,\n                    this.itemMargin, dataArea, domainAxisEdge);\n        }\n        else {\n            return domainAxis.getCategoryMiddle(column, getColumnCount(),\n                    dataArea, domainAxisEdge);\n        }\n    }\n\n    private void drawLineSegment(Graphics2D g2, CategoryItemRendererState state,\n            Rectangle2D dataArea, CategoryPlot plot, CategoryAxis domainAxis,\n            ValueAxis rangeAxis, CategoryDataset dataset, int row, int column,\n            PlotOrientation orientation, double x1, double y1) {\n        if (column != 0) {\n            Number previousValue = dataset.getValue(row, column - 1);\n            if (previousValue != null) {\n                // previous data point...\n                double previous = previousValue.doubleValue();\n                double x0 = calculateXCoordinate(domainAxis, dataset, dataArea,\n                        plot.getDomainAxisEdge(), column - 1, \n                        state.getVisibleSeriesIndex(row), \n                        state.getVisibleSeriesCount());\n                double y0 = rangeAxis.valueToJava2D(previous, dataArea,\n                        plot.getRangeAxisEdge());\n\n                Line2D line = createLine(orientation, x0, y0, x1, y1);\n                g2.setPaint(getItemPaint(row, column));\n                g2.setStroke(getItemStroke(row, column));\n                g2.draw(line);\n            }\n        }\n    }\n\n    private Line2D createLine(PlotOrientation orientation, double x0, double y0, \n            double x1, double y1) {\n        if (orientation == PlotOrientation.HORIZONTAL) {\n            return new Line2D.Double(y0, x0, y1, x1);\n        }\n        else { // VERTICAL\n            return new Line2D.Double(x0, y0, x1, y1);\n        }\n    }\n\n    private void drawShapeAndLabels(Graphics2D g2, CategoryItemRendererState state,\n            Rectangle2D dataArea, CategoryPlot plot, CategoryDataset dataset, \n            int row, int column, PlotOrientation orientation, \n            double x1, double y1, double value) {\n        Shape shape = getItemShape(row, column);\n        if (orientation == PlotOrientation.HORIZONTAL) {\n            shape = ShapeUtilities.createTranslatedShape(shape, y1, x1);\n        }\n        else if (orientation == PlotOrientation.VERTICAL) {\n            shape = ShapeUtilities.createTranslatedShape(shape, x1, y1);\n        }\n\n        if (getItemShapeVisible(row, column)) {\n            fillShape(g2, row, column, shape);\n            drawShapeOutline(g2, row, column, shape);\n        }\n\n        // draw the item label if there is one...\n        if (isItemLabelVisible(row, column)) {\n            drawLabel(g2, orientation, dataset, row, column, x1, y1, value);\n        }\n\n        // submit the current data point as a crosshair candidate\n        int datasetIndex = plot.indexOf(dataset);\n        updateCrosshairValues(state.getCrosshairState(),\n                dataset.getRowKey(row), dataset.getColumnKey(column),\n                value, datasetIndex, x1, y1, orientation);\n\n        // add an item entity, if this information is being collected\n        EntityCollection entities = state.getEntityCollection();\n        if (entities != null) {\n            addItemEntity(entities, dataset, row, column, shape);\n        }\n    }\n\n    private void fillShape(Graphics2D g2, int row, int column, Shape shape) {\n        if (getItemShapeFilled(row, column)) {\n            if (this.useFillPaint) {\n                g2.setPaint(getItemFillPaint(row, column));\n            }\n            else {\n                g2.setPaint(getItemPaint(row, column));\n            }\n            g2.fill(shape);\n        }\n    }\n\n    private void drawShapeOutline(Graphics2D g2, int row, int column, Shape shape) {\n        if (this.drawOutlines) {\n            if (this.useOutlinePaint) {\n                g2.setPaint(getItemOutlinePaint(row, column));\n            }\n            else {\n                g2.setPaint(getItemPaint(row, column));\n            }\n            g2.setStroke(getItemOutlineStroke(row, column));\n            g2.draw(shape);\n        }\n    }\n\n    private void drawLabel(Graphics2D g2, PlotOrientation orientation, \n            CategoryDataset dataset, int row, int column, \n            double x, double y, double value) {\n        if (orientation == PlotOrientation.HORIZONTAL) {\n            drawItemLabel(g2, orientation, dataset, row, column, y, x, \n                    (value < 0.0));\n        }\n        else if (orientation == PlotOrientation.VERTICAL) {\n            drawItemLabel(g2, orientation, dataset, row, column, x, y, \n                    (value < 0.0));\n        }\n    }\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 4444,
+   "completion_tokens": 1264,
+   "seconds": 10.78,
+   "timestamp_utc": "2026-11-20T07:49:14.421566+00:00",
+   "request_sha": "69f92639903e3beb",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 33.83397095725863,
+   "metrics": {
+    "wmc": 12.0,
+    "cbo": 8.0,
+    "loc": 44.0,
+    "cc": 28,
+    "SR": 28.88,
+    "SQ_pre": 58.76876876876878,
+    "dsq_as_run": 33.83397095725863,
+    "dsq_per_system": 0.3153153153153596
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 33.83397095725863,
+  "dsq_per_system": 0.3153153153153596,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": true
+ }
+}

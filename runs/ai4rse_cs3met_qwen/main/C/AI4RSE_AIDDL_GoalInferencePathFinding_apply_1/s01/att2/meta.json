@@ -1,0 +1,28 @@
+{
+ "att": 2,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 1735,
+ "completion_tokens": 997,
+ "seconds": 7.33,
+ "timestamp_utc": "2026-11-22T05:35:05.556792+00:00",
+ "request_sha": "9c467057fc8aa3fd",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 11.292388485061934,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 1.0,
+  "loc": 3.0,
+  "cc": 1,
+  "SR": 3.06,
+  "SQ_pre": 88.1986294790099,
+  "dsq_as_run": 11.801370520990105,
+  "dsq_per_system": 11.292388485061934
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=1, CBO=1.0). Please improve further.\nPrevious attempt:\n```java\npublic Term apply(Term args) {\n    SetTerm g = args.get(PlanningTerm.Goal).asSet();\n    SetTerm Q = args.get(Term.sym(\"query\")).asSet();\n    TupleTerm O = args.get(Term.sym(\"ontology\")).asTuple();\n    \n    SetTerm new_goals = g;\n    boolean sat = true;\n    Set<Term> inferredGoals = new HashSet<>();\n    \n    for (Term q : Q) {\n        QueryProcessor processor = new QueryProcessor(q, O, verbose, name);\n        ProcessResult result = processor.process();\n        \n        if (!result.isReachable()) {\n            sat = false;\n            break;\n        }\n        \n        logResult(result.getResultTerm());\n        \n        if (result.getResultTerm() != null) {\n            inferredGoals.add(result.getResultTerm());\n            new_goals = (SetTerm) new_goals.remove(result.getOriginalGoal()).add(result.getResultTerm());\n        }\n    }\n    \n    logFinalGoals(new_goals);\n    \n    return buildResult(sat, new_goals);\n}\n\nprivate void logResult(Term resultTerm) {\n    if (verbose >= 1) {\n        Logger.decDepth();\n        Logger.msg(name, \"Usable goal: \" + resultTerm);\n    }\n}\n\nprivate void logFinalGoals(SetTerm newGoals) {\n    if (verbose >= 1) {\n        Logger.msg(name, \"New set of goals: \" + newGoals);\n    }\n}\n\nprivate Term buildResult(boolean sat, SetTerm newGoals) {\n    LockableList rList = new LockableList();\n    rList.add(Term.keyVal(LogicTerm.SAT, Term.bool(sat)));\n    rList.add(Term.keyVal(PlanningTerm.Goal, newGoals));\n    return Term.list(rList);\n}\n\nprivate static class QueryProcessor {\n    private final Term query;\n    private final TupleTerm ontology;\n    private final int verbose;\n    private final String name;\n    private final Term goal;\n    private final Term sig;\n    private final boolean isKeyValuePair;\n    private final TupleTerm tGoal;\n    private final TupleTerm tSig;\n\n    QueryProcessor(Term query, TupleTerm ontology, int verbose, String name) {\n        this.query = query;\n        this.ontology = ontology;\n        this.verbose = verbose;\n        this.name = name;\n        this.goal = query.get(0);\n        this.sig = query.get(1);\n        this.isKeyValuePair = (goal instanceof KeyValueTerm);\n        this.tGoal = isKeyValuePair ? goal.getKey().asTuple() : goal.asTuple();\n        this.tSig = isKeyValuePair ? sig.getKey().asTuple() : sig.asTuple();\n    }\n\n    ProcessResult process() {\n        logQuery();\n        \n        List<Term> tupleResult = new ArrayList<>();\n        if (!processTupleElements(tupleResult)) {\n            return new ProcessResult(goal, null, false);\n        }\n        \n        if (isKeyValuePair) {\n            return processKeyValue(tupleResult);\n        } else {\n            return new ProcessResult(goal, Term.tuple(tupleResult), true);\n        }\n    }\n\n    private void logQuery() {\n        if (verbose >= 1) {\n            Logger.msg(name, \"Query: \" + query);\n            Logger.incDepth();\n        }\n    }\n\n    private boolean processTupleElements(List<Term> tupleResult) {\n        for (int i = 0; i < tGoal.size(); i++) {\n            Term inferred = inferElement(tGoal.get(i), tSig.get(i));\n            if (inferred == null) {\n                logUnreachableGoal();\n                return false;\n            }\n            tupleResult.add(inferred);\n        }\n        return true;\n    }\n\n    private ProcessResult processKeyValue(List<Term> tupleResult) {\n        Term inferred = inferElement(goal.getValue(), sig.getValue());\n        if (inferred == null) {\n            logUnreachableGoal();\n            return new ProcessResult(goal, null, false);\n        }\n        tupleResult.add(inferred);\n        return new ProcessResult(goal, Term.keyVal(Term.tuple(tupleResult)), true);\n    }\n\n    private Term inferElement(Term goalElement, Term sigElement) {\n        return infer(goalElement, sigElement, ontology);\n    }\n\n    private void logUnreachableGoal() {\n        if (verbose >= 1) {\n            Logger.msg(name, \"Goal unreachable: \" + goal);\n        }\n    }\n}\n\nprivate static class ProcessResult {\n    private final Term originalGoal;\n    private final Term resultTerm;\n    private final boolean reachable;\n\n    ProcessResult(Term originalGoal, Term resultTerm, boolean reachable) {\n        this.originalGoal = originalGoal;\n        this.resultTerm = resultTerm;\n        this.reachable = reachable;\n    }\n\n    public Term getOriginalGoal() { return originalGoal; }\n    public Term getResultTerm() { return resultTerm; }\n    public boolean isReachable() { return reachable; }\n}\n```"
+}

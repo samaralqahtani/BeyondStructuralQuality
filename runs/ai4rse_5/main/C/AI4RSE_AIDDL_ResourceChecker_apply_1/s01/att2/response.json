@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9InTlZGAkJHj5eDNZ2hCzp8dzhx",
+ "object": "chat.completion",
+ "created": 1794429225,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "@Override\npublic Term apply(Term args) {\n\tCollectionTerm initialResources = args.get(0).asCollection();\n\tListTerm plan = args.get(1).asList();\n\tTerm constraints = args.get(2);\n\tSetTerm operators = args.get(3).asSet();\n\n\tMap<Term, LinkedList<NumericalTerm>> resourceProfiles = new HashMap<>();\n\tMap<Term, NumericalTerm> minimumValues = new HashMap<>();\n\tMap<Term, NumericalTerm> maximumValues = new HashMap<>();\n\n\tinitializeResources(\n\t\t\tinitialResources,\n\t\t\tconstraints,\n\t\t\tresourceProfiles,\n\t\t\tminimumValues,\n\t\t\tmaximumValues);\n\n\tboolean consistent = checkPlan(\n\t\t\tplan,\n\t\t\toperators,\n\t\t\tresourceProfiles,\n\t\t\tminimumValues,\n\t\t\tmaximumValues);\n\n\tlogResult(initialResources, constraints, resourceProfiles, consistent);\n\treturn Term.bool(consistent);\n}\n\nprivate void initializeResources(\n\t\tCollectionTerm initialResources,\n\t\tTerm constraints,\n\t\tMap<Term, LinkedList<NumericalTerm>> resourceProfiles,\n\t\tMap<Term, NumericalTerm> minimumValues,\n\t\tMap<Term, NumericalTerm> maximumValues) {\n\n\tfor (Term entry : initialResources) {\n\t\tif (verbose) {\n\t\t\tLogger.msg(name, \"Setting initial resource state: \" + entry);\n\t\t}\n\n\t\tTerm resource = entry.getKey();\n\t\tLinkedList<NumericalTerm> profile = new LinkedList<>();\n\t\tprofile.add(entry.getValue().asNum());\n\t\tresourceProfiles.put(resource, profile);\n\n\t\tTerm resourceConstraints = constraints.get(resource);\n\t\tminimumValues.put(resource, resourceConstraints.get(Term.sym(\"min\")).asNum());\n\t\tmaximumValues.put(resource, resourceConstraints.get(Term.sym(\"max\")).asNum());\n\t}\n}\n\nprivate boolean checkPlan(\n\t\tListTerm plan,\n\t\tSetTerm operators,\n\t\tMap<Term, LinkedList<NumericalTerm>> resourceProfiles,\n\t\tMap<Term, NumericalTerm> minimumValues,\n\t\tMap<Term, NumericalTerm> maximumValues) {\n\n\tboolean consistent = true;\n\tint step = 0;\n\n\tfor (Term action : plan) {\n\t\tstep++;\n\t\tTerm operator = findMatchingOperator(action, operators);\n\n\t\tif (operator != null) {\n\t\t\tif (!applyResourceChanges(\n\t\t\t\t\toperator,\n\t\t\t\t\tresourceProfiles,\n\t\t\t\t\tminimumValues,\n\t\t\t\t\tmaximumValues)) {\n\t\t\t\tconsistent = false;\n\t\t\t}\n\t\t\tadvanceUnusedResources(resourceProfiles, step);\n\t\t}\n\t}\n\n\treturn consistent;\n}\n\nprivate Term findMatchingOperator(Term action, SetTerm operators) {\n\tfor (Term operator : operators) {\n\t\tSubstitution substitution = operator.get(PlanningTerm.Name).match(action);\n\t\tif (substitution != null) {\n\t\t\treturn operator.substitute(substitution);\n\t\t}\n\t}\n\treturn null;\n}\n\nprivate boolean applyResourceChanges(\n\t\tTerm operator,\n\t\tMap<Term, LinkedList<NumericalTerm>> resourceProfiles,\n\t\tMap<Term, NumericalTerm> minimumValues,\n\t\tMap<Term, NumericalTerm> maximumValues) {\n\n\tboolean consistent = true;\n\tCollectionTerm resourceUsages = operator\n\t\t\t.getOrDefault(Term.sym(\"resource\"), Term.set())\n\t\t\t.asCollection();\n\n\tfor (Term resourceUsage : resourceUsages) {\n\t\tTerm resource = resourceUsage.getKey();\n\t\tLinkedList<NumericalTerm> profile = resourceProfiles.get(resource);\n\n\t\tif (profile == null) {\n\t\t\tthrow new IllegalArgumentException(\n\t\t\t\t\t\"Resource \" + resource + \" used in action:\\n\"\n\t\t\t\t\t+ operator\n\t\t\t\t\t+ \"\\nnot part of initial resource setting.\");\n\t\t}\n\n\t\tNumericalTerm currentValue = applyChange(\n\t\t\t\tprofile.getLast(),\n\t\t\t\tresourceUsage.getValue());\n\n\t\tif (isOutsideBounds(\n\t\t\t\tcurrentValue,\n\t\t\t\tminimumValues.get(resource),\n\t\t\t\tmaximumValues.get(resource))) {\n\t\t\tconsistent = false;\n\t\t}\n\n\t\tprofile.addLast(currentValue);\n\t}\n\n\treturn consistent;\n}\n\nprivate NumericalTerm applyChange(NumericalTerm currentValue, Term change) {\n\tTerm operation = change.get(0);\n\tNumericalTerm value = change.get(1).asNum();\n\n\tif (operation.equals(Term.sym(\"+\"))) {\n\t\treturn currentValue.add(value);\n\t}\n\tif (operation.equals(Term.sym(\"-\"))) {\n\t\treturn currentValue.sub(value);\n\t}\n\tif (operation.equals(Term.sym(\"=\"))) {\n\t\treturn value;\n\t}\n\n\tthrow new IllegalArgumentException(\n\t\t\t\"Unsupported resource change \" + change + \".\\n\"\n\t\t\t+ \"\\tUse (= n), (+ n), or (- n) to set, increase, or decrease \"\n\t\t\t+ \"current value to/by numerical n.\");\n}\n\nprivate boolean isOutsideBounds(\n\t\tNumericalTerm value,\n\t\tNumericalTerm minimum,\n\t\tNumericalTerm maximum) {\n\n\treturn value.greaterThan(maximum) || value.lessThan(minimum);\n}\n\nprivate void advanceUnusedResources(\n\t\tMap<Term, LinkedList<NumericalTerm>> resourceProfiles,\n\t\tint step) {\n\n\tfor (LinkedList<NumericalTerm> profile : resourceProfiles.values()) {\n\t\tif (profile.size() < step + 1) {\n\t\t\tprofile.addLast(profile.getLast());\n\t\t}\n\t}\n}\n\nprivate void logResult(\n\t\tCollectionTerm initialResources,\n\t\tTerm constraints,\n\t\tMap<Term, LinkedList<NumericalTerm>> resourceProfiles,\n\t\tboolean consistent) {\n\n\tif (!verbose) {\n\t\treturn;\n\t}\n\n\tLogger.msg(name, \"Profile consistent? \" + consistent);\n\tLogger.incDepth();\n\ttry {\n\t\tfor (Term entry : initialResources) {\n\t\t\tTerm resource = entry.getKey();\n\t\t\tLogger.msg(\n\t\t\t\t\tname,\n\t\t\t\t\tresource + \" \"\n\t\t\t\t\t+ constraints.get(resource)\n\t\t\t\t\t+ resourceProfiles.get(resource));\n\t\t}\n\t} finally {\n\t\tLogger.decDepth();\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1095,
+  "completion_tokens": 1695,
+  "total_tokens": 2790,
+  "prompt_tokens_details": {
+   "cached_tokens": 1092,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 493,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

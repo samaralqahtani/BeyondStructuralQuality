@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795306778-wm6EGcIFJqnfdNqRNLgP",
+ "object": "chat.completion",
+ "created": 1795306778,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Set<Message> generate_messages(String AgName, Action act) {\n    TreeSet<Message> messages = new TreeSet<Message>();\n    \n    if (agName.equals(\"ag1\")) {\n        generateAg1Messages(messages);\n    } else if (agName.equals(\"aglead\")) {\n        generateAgLeadMessages(messages);\n    }\n    \n    return messages;\n}\n\nprivate void generateAg1Messages(TreeSet<Message> messages) {\n    if (!change_message_ag1) {\n        return;\n    }\n    \n    Ag1MessageData data = new Ag1MessageData();\n    \n    if (testing_movement) {\n        populatePositionData(data);\n        populateFormationData(data);\n    }\n    \n    if (changing_formations) {\n        data.dropline = random_bool_generator.nextBoolean();\n        AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \"Random ag1 drop_formation(line): \" + data.dropline);\n        data.dropsquare = random_bool_generator.nextBoolean();\n        AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \"Random ag1 drop_formation(square): \" + data.dropsquare);\n    }\n    \n    addAg1MessagesToList(messages, data);\n    change_message_ag1 = false;\n}\n\nprivate void populatePositionData(Ag1MessageData data) {\n    if (!requesting_positions) {\n        return;\n    }\n    \n    if (formation_line) {\n        data.send_middle = random_bool_generator.nextBoolean();\n        AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \"Random ag1 position(middle): \" + data.send_middle);\n        if (allpositions) {\n            data.send_left = random_bool_generator.nextBoolean();\n            AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \"Random ag1 position(left): \" + data.send_left);\n            data.send_right = random_bool_generator.nextBoolean();                            \n            AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \"Random ag1 position(right): \" + data.send_right);\n        }\n    }\n    \n    if (formation_square) {\n        data.send_topleft = random_bool_generator.nextBoolean();\n        if (allpositions) {\n            data.send_topright = random_bool_generator.nextBoolean();\n            data.send_bottomleft = random_bool_generator.nextBoolean();    \n            data.send_bottomright = random_bool_generator.nextBoolean();                            \n        }\n    }\n}\n\nprivate void populateFormationData(Ag1MessageData data) {\n    if (!requesting_formation) {\n        return;\n    }\n    \n    if (formation_line) {\n        data.send_start_line = random_bool_generator.nextBoolean();\n        AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \"Random ag1 assume_formation(line): \" + data.send_start_line);\n    }\n    \n    if (formation_square) {\n        data.send_start_square = random_bool_generator.nextBoolean();\n    }\n}\n\nprivate void addAg1MessagesToList(TreeSet<Message> messages, Ag1MessageData data) {\n    if (data.send_start_line) {\n        messages.add(new Message(EASSAgent.PERFORM, \"aglead\", \"ag1\", assuming_formation_line));\n    }\n    if (data.send_start_square) {\n        messages.add(new Message(2, \"aglead\", \"ag1\", assuming_formation_square));\n    }\n    if (data.send_middle) {\n        messages.add(new Message(1, \"aglead\", \"ag1\", middle_pos));\n    }\n    if (data.send_left) {\n        messages.add(new Message(1, \"aglead\", \"ag1\", left_pos));\n    }\n    if (data.send_right) {\n        messages.add(new Message(1, \"aglead\", \"ag1\", right_pos));\n    }\n    if (data.send_topleft) {\n        messages.add(new Message(1, \"aglead\", \"ag1\", topleft_pos));\n    }\n    if (data.send_topright) {\n        messages.add(new Message(1, \"aglead\", \"ag1\", topright_pos));\n    }\n    if (data.send_bottomleft) {\n        messages.add(new Message(1, \"aglead\", \"ag1\", bottomleft_pos));\n    }\n    if (data.send_bottomright) {\n        messages.add(new Message(1, \"aglead\", \"ag1\", bottomright_pos));\n    }\n    if (data.send_none) {\n        messages.add(new Message(1, \"aglead\", \"ag1\", none_pos));\n    }\n    if (data.dropline) {\n        messages.add(new Message(2, \"aglead\", \"ag1\", drop_line));\n    }\n    if (data.dropsquare) {\n        messages.add(new Message(2, \"aglead\", \"ag1\", drop_square));\n    }\n}\n\nprivate void generateAgLeadMessages(TreeSet<Message> messages) {\n    if (!change_message_aglead) {\n        return;\n    }\n    \n    AgLeadMessageData data = new AgLeadMessageData();\n    \n    populateMaintainingStatus(data);\n    populateBrokenThrusters(data);\n    populateSendPositions(data);\n    \n    addAgLeadMessagesToList(messages, data);\n    change_message_aglead = false;\n}\n\nprivate void populateMaintainingStatus(AgLeadMessageData data) {\n    for (int i = 0; i < 4; i++) {\n        data.maintains[i] = random_bool_generator.nextBoolean();\n        AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \n                       \"Random aglead maintaining(ag\" + (i+1) + \"): \" + data.maintains[i]);\n    }\n}\n\nprivate void populateBrokenThrusters(AgLeadMessageData data) {\n    if (testing_thrusters) {\n        data.brokens[0] = random_bool_generator.nextBoolean();\n        if (all_can_break) {\n            for (int i = 1; i < 4; i++) {\n                data.brokens[i] = random_bool_generator.nextBoolean();\n            }\n        }\n    }\n}\n\nprivate void populateSendPositions(AgLeadMessageData data) {\n    if (requesting_positions) {\n        for (int i = 0; i < 4; i++) {\n            data.sendPositions[i] = random_bool_generator.nextBoolean();\n            AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \n                           \"Random ag1 send_position(ag\" + (i+1) + \"): \" + data.sendPositions[i]);\n        }\n    }\n}\n\nprivate void addAgLeadMessagesToList(TreeSet<Message> messages, AgLeadMessageData data) {\n    Literal[] maintainingLiterals = {ag1_maintaining, ag2_maintaining, ag3_maintaining, ag4_maintaining};\n    Literal[] brokenLiterals = {ag1_ab_broken, ag2_ab_broken, ag3_ab_broken, ag4_ab_broken};\n    Literal[] sendPosLiterals = {send_pos_ag1, send_pos_ag2, send_pos_ag3, send_pos_ag4};\n    String[] agentNames = {\"ag1\", \"ag2\", \"ag3\", \"ag4\"};\n    \n    for (int i = 0; i < 4; i++) {\n        if (data.maintains[i]) {\n            messages.add(new Message(1, agentNames[i], \"aglead\", maintainingLiterals[i]));\n        }\n        \n        if (data.brokens[i]) {\n            messages.add(new Message(1, agentNames[i], \"aglead\", brokenLiterals[i]));\n        }\n        \n        if (data.sendPositions[i]) {\n            messages.add(new Message(2, agentNames[i], \"aglead\", sendPosLiterals[i]));\n        }\n    }\n}\n\n// Data holder classes to reduce parameter passing\nprivate static class Ag1MessageData {\n    boolean send_start_line = false;\n    boolean send_start_square = false;\n    boolean send_middle = false;\n    boolean send_left = false;\n    boolean send_right = false;\n    boolean send_topleft = false;\n    boolean send_topright = false;\n    boolean send_bottomleft = false;\n    boolean send_bottomright = false;\n    boolean send_none = false;\n    boolean dropline = false;\n    boolean dropsquare = false;\n}\n\nprivate static class AgLeadMessageData {\n    boolean[] maintains = new boolean[4];\n    boolean[] brokens = new boolean[4];\n    boolean[] sendPositions = new boolean[4];\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4856,
+  "completion_tokens": 1757,
+  "total_tokens": 6613,
+  "cost": 0.00337286,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 3104,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00337286,
+   "upstream_inference_prompt_cost": 0.00073736,
+   "upstream_inference_completions_cost": 0.0026355
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

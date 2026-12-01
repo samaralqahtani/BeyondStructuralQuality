@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh3llpj384LeTeorbXliFcMPAoqTi",
+ "object": "chat.completion",
+ "created": 1793931301,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate Term runID3(ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values) {\n    Map<Term, ListTerm> partitions = this.partition(examples, labelIdx, values.get(labelIdx));\n    Term mostCommon = findMostCommonLabel(partitions);\n    Set<Term> leftovers = findLeftovers(partitions);\n\n    if (shouldReturnLeaf(attributes, examples, partitions, mostCommon, leftovers)) {\n        return includeAllLeafes && leftovers.size() > 1 ? Term.set(leftovers) : mostCommon;\n    }\n\n    int bestAttribute = findBestAttribute(attributes, examples, labelIdx, values);\n    return buildDecisionTree(examples, labelIdx, attributes, attNames, values, bestAttribute, mostCommon, leftovers);\n}\n\nprivate Term findMostCommonLabel(Map<Term, ListTerm> partitions) {\n    Term mostCommon = null;\n    int max = 0;\n    for (Map.Entry<Term, ListTerm> entry : partitions.entrySet()) {\n        if (entry.getValue().size() > max) {\n            max = entry.getValue().size();\n            mostCommon = entry.getKey();\n        }\n    }\n    return mostCommon;\n}\n\nprivate Set<Term> findLeftovers(Map<Term, ListTerm> partitions) {\n    Set<Term> leftovers = new LinkedHashSet<>();\n    for (Map.Entry<Term, ListTerm> entry : partitions.entrySet()) {\n        if (!entry.getValue().isEmpty()) {\n            leftovers.add(entry.getKey());\n        }\n    }\n    return leftovers;\n}\n\nprivate boolean shouldReturnLeaf(List<Integer> attributes, ListTerm examples, Map<Term, ListTerm> partitions, Term mostCommon, Set<Term> leftovers) {\n    return attributes.isEmpty() || partitions.get(mostCommon).size() == examples.size();\n}\n\nprivate int findBestAttribute(List<Integer> attributes, ListTerm examples, int labelIdx, List<List<Term>> values) {\n    double maxGain = -1.0;\n    int bestAttribute = -1;\n    for (Integer attIdx : attributes) {\n        double gain = information_gain(examples, attIdx, labelIdx, values.get(attIdx));\n        if (gain > maxGain) {\n            maxGain = gain;\n            bestAttribute = attIdx;\n        }\n    }\n    return bestAttribute;\n}\n\nprivate Term buildDecisionTree(ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values, int bestAttribute, Term mostCommon, Set<Term> leftovers) {\n    List<TupleTerm> children = new ArrayList<>();\n    Map<Term, ListTerm> attPartitions = partition(examples, bestAttribute, values.get(bestAttribute));\n\n    for (Term value : values.get(bestAttribute)) {\n        Term condition = Term.tuple(Term.sym(\"=\"), attNames.get(bestAttribute), value);\n        ListTerm partition = attPartitions.get(value);\n\n        if (partition.isEmpty()) {\n            Term leaf = includeAllLeafes && leftovers.size() > 1 ? Term.set(leftovers) : mostCommon;\n            children.add(Term.tuple(condition, leaf));\n        } else {\n            List<Integer> remainingAttributes = filterAttributes(attributes, bestAttribute);\n            Term subTree = runID3(partition, labelIdx, remainingAttributes, attNames, values);\n            children.add(Term.tuple(condition, subTree));\n        }\n    }\n    return Term.list(children);\n}\n\nprivate List<Integer> filterAttributes(List<Integer> attributes, int excludedAttribute) {\n    List<Integer> filteredAttributes = new ArrayList<>();\n    for (Integer attIdx : attributes) {\n        if (attIdx != excludedAttribute) {\n            filteredAttributes.add(attIdx);\n        }\n    }\n    return filteredAttributes;\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 970,
+  "completion_tokens": 789,
+  "total_tokens": 1759,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

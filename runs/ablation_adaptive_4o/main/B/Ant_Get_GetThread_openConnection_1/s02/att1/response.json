@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgN8NLfcqqmWVZDbolbxiovRe85MB",
+ "object": "chat.completion",
+ "created": 1793767411,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate URLConnection openConnection(URL sourceUrl) throws IOException {\n    URLConnection connection = setupConnection(sourceUrl);\n    handleConnectionHeaders(connection);\n    connectToRemoteSite(connection, sourceUrl);\n    return handleHttpResponse(connection, sourceUrl);\n}\n\nprivate URLConnection setupConnection(URL sourceUrl) throws IOException {\n    URLConnection connection = sourceUrl.openConnection();\n    if (connection instanceof HttpURLConnection) {\n        HttpURLConnection httpConnection = (HttpURLConnection) connection;\n        httpConnection.setInstanceFollowRedirects(false);\n        httpConnection.setUseCaches(httpUseCaches);\n    }\n    return connection;\n}\n\nprivate void handleConnectionHeaders(URLConnection connection) {\n    if (hasTimestamp) {\n        connection.setIfModifiedSince(timestamp);\n    }\n    if (uname != null || pword != null) {\n        String credentials = uname + \":\" + pword;\n        String encodedCredentials = new Base64Converter().encode(credentials.getBytes());\n        connection.setRequestProperty(\"Authorization\", \"Basic \" + encodedCredentials);\n    }\n}\n\nprivate void connectToRemoteSite(URLConnection connection, URL sourceUrl) throws IOException {\n    try {\n        connection.connect();\n    } catch (NullPointerException e) {\n        throw new BuildException(\"Failed to parse \" + sourceUrl.toString(), e);\n    }\n}\n\nprivate URLConnection handleHttpResponse(URLConnection connection, URL sourceUrl) throws IOException {\n    if (!(connection instanceof HttpURLConnection)) {\n        return connection;\n    }\n\n    HttpURLConnection httpConnection = (HttpURLConnection) connection;\n    int responseCode = httpConnection.getResponseCode();\n\n    if (isRedirect(responseCode)) {\n        return handleRedirect(httpConnection, sourceUrl);\n    }\n\n    if (isNotModified(responseCode, httpConnection)) {\n        log(\"Not modified - so not downloaded\", logLevel);\n        return null;\n    }\n\n    if (isUnauthorized(responseCode)) {\n        handleUnauthorized();\n        return null;\n    }\n\n    return connection;\n}\n\nprivate boolean isRedirect(int responseCode) {\n    return responseCode == HttpURLConnection.HTTP_MOVED_PERM ||\n           responseCode == HttpURLConnection.HTTP_MOVED_TEMP ||\n           responseCode == HttpURLConnection.HTTP_SEE_OTHER;\n}\n\nprivate URLConnection handleRedirect(HttpURLConnection httpConnection, URL sourceUrl) throws IOException {\n    String newLocation = httpConnection.getHeaderField(\"Location\");\n    log(sourceUrl + \" moved to \" + newLocation, logLevel);\n    URL newURL = new URL(sourceUrl, newLocation);\n\n    if (!redirectionAllowed(sourceUrl, newURL)) {\n        return null;\n    }\n    return openConnection(newURL);\n}\n\nprivate boolean isNotModified(int responseCode, HttpURLConnection httpConnection) {\n    long lastModified = httpConnection.getLastModified();\n    return responseCode == HttpURLConnection.HTTP_NOT_MODIFIED ||\n           (lastModified != 0 && hasTimestamp && timestamp >= lastModified);\n}\n\nprivate boolean isUnauthorized(int responseCode) {\n    return responseCode == HttpURLConnection.HTTP_UNAUTHORIZED;\n}\n\nprivate void handleUnauthorized() throws BuildException {\n    String message = \"HTTP Authorization failure\";\n    if (ignoreErrors) {\n        log(message, logLevel);\n    } else {\n        throw new BuildException(message);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1185,
+  "completion_tokens": 647,
+  "total_tokens": 1832,
+  "prompt_tokens_details": {
+   "cached_tokens": 1024,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

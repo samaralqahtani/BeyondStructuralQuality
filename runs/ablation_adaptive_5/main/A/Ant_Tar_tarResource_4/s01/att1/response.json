@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ei3pPFrLGfQl0XQgDUtUzAeo1qn0l",
+ "object": "chat.completion",
+ "created": 1794169855,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "protected void tarResource(Resource resource, TarOutputStream output,\n                           String virtualPath, TarFileSet fileSet)\n        throws IOException {\n    if (!resource.isExists()) {\n        return;\n    }\n\n    String entryPath = resolveEntryPath(virtualPath, fileSet);\n    if (entryPath == null) {\n        return;\n    }\n\n    if (resource.isDirectory() && !entryPath.endsWith(\"/\")) {\n        entryPath += \"/\";\n    }\n\n    if (!isPathAccepted(entryPath)) {\n        return;\n    }\n\n    boolean preserveLeadingSlashes =\n            fileSet != null && fileSet.getPreserveLeadingSlashes();\n    TarEntry entry = createTarEntry(\n            resource, entryPath, preserveLeadingSlashes, fileSet);\n\n    writeEntry(resource, entry, output);\n}\n\nprivate String resolveEntryPath(String virtualPath, TarFileSet fileSet) {\n    if (fileSet == null) {\n        return virtualPath;\n    }\n\n    String fullPath = fileSet.getFullpath(getProject());\n    if (!fullPath.isEmpty()) {\n        virtualPath = fullPath;\n    } else {\n        if (virtualPath.isEmpty()) {\n            return null;\n        }\n\n        String prefix = fileSet.getPrefix(getProject());\n        if (!prefix.isEmpty() && !prefix.endsWith(\"/\")) {\n            prefix += \"/\";\n        }\n        virtualPath = prefix + virtualPath;\n    }\n\n    if (virtualPath.startsWith(\"/\")\n            && !fileSet.getPreserveLeadingSlashes()) {\n        return virtualPath.length() == 1 ? null : virtualPath.substring(1);\n    }\n\n    return virtualPath;\n}\n\nprivate boolean isPathAccepted(String path) {\n    if (path.length() < TarConstants.NAMELEN) {\n        return true;\n    }\n\n    if (longFileMode.isOmitMode()) {\n        log(\"Omitting: \" + path, Project.MSG_INFO);\n        return false;\n    }\n\n    if (longFileMode.isWarnMode()) {\n        warnAboutLongPath(path);\n        return true;\n    }\n\n    if (longFileMode.isFailMode()) {\n        throw new BuildException(\n                \"Entry: \" + path + \" longer than \"\n                        + TarConstants.NAMELEN + \" characters.\",\n                getLocation());\n    }\n\n    return true;\n}\n\nprivate void warnAboutLongPath(String path) {\n    log(\"Entry: \" + path + \" longer than \"\n            + TarConstants.NAMELEN + \" characters.\", Project.MSG_WARN);\n\n    if (!longWarningGiven) {\n        log(\"Resulting tar file can only be processed successfully \"\n                + \"by GNU compatible tar commands\", Project.MSG_WARN);\n        longWarningGiven = true;\n    }\n}\n\nprivate TarEntry createTarEntry(Resource resource, String path,\n                                boolean preserveLeadingSlashes,\n                                TarFileSet fileSet) {\n    TarEntry entry = new TarEntry(path, preserveLeadingSlashes);\n    entry.setModTime(resource.getLastModified());\n\n    applyResourceMetadata(resource, entry);\n    applyFileSetMetadata(resource, entry, fileSet);\n\n    return entry;\n}\n\nprivate void applyResourceMetadata(Resource resource, TarEntry entry) {\n    if (!(resource instanceof ArchiveResource)) {\n        return;\n    }\n\n    ArchiveResource archiveResource = (ArchiveResource) resource;\n    entry.setMode(archiveResource.getMode());\n\n    if (resource instanceof TarResource) {\n        TarResource tarResource = (TarResource) resource;\n        entry.setUserName(tarResource.getUserName());\n        entry.setUserId(tarResource.getUid());\n        entry.setGroupName(tarResource.getGroup());\n        entry.setGroupId(tarResource.getGid());\n    }\n}\n\nprivate void applyFileSetMetadata(Resource resource, TarEntry entry,\n                                  TarFileSet fileSet) {\n    if (resource.isDirectory()) {\n        if (fileSet != null && fileSet.hasDirModeBeenSet()) {\n            entry.setMode(fileSet.getDirMode(getProject()));\n        }\n    } else {\n        validateResourceSize(resource);\n        entry.setSize(resource.getSize());\n\n        if (fileSet != null && fileSet.hasFileModeBeenSet()) {\n            entry.setMode(fileSet.getMode());\n        }\n    }\n\n    if (fileSet == null) {\n        return;\n    }\n\n    if (fileSet.hasUserNameBeenSet()) {\n        entry.setUserName(fileSet.getUserName());\n    }\n    if (fileSet.hasGroupBeenSet()) {\n        entry.setGroupName(fileSet.getGroup());\n    }\n    if (fileSet.hasUserIdBeenSet()) {\n        entry.setUserId(fileSet.getUid());\n    }\n    if (fileSet.hasGroupIdBeenSet()) {\n        entry.setGroupId(fileSet.getGid());\n    }\n}\n\nprivate void validateResourceSize(Resource resource) {\n    if (resource.size() > TarConstants.MAXSIZE) {\n        throw new BuildException(\n                \"Resource: \" + resource + \" larger than \"\n                        + TarConstants.MAXSIZE + \" bytes.\");\n    }\n}\n\nprivate void writeEntry(Resource resource, TarEntry entry,\n                        TarOutputStream output) throws IOException {\n    output.putNextEntry(entry);\n\n    if (!resource.isDirectory()) {\n        copyResource(resource, output);\n    }\n\n    output.closeEntry();\n}\n\nprivate void copyResource(Resource resource, TarOutputStream output)\n        throws IOException {\n    InputStream input = null;\n    try {\n        input = resource.getInputStream();\n        byte[] buffer = new byte[BUFFER_SIZE];\n        int count;\n\n        while ((count = input.read(buffer)) != -1) {\n            output.write(buffer, 0, count);\n        }\n    } finally {\n        FileUtils.close(input);\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1063,
+  "completion_tokens": 1728,
+  "total_tokens": 2791,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1060,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 553,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

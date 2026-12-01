@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795098438-Uml8Xxrs9QoFEiYvjdU2",
+ "object": "chat.completion",
+ "created": 1795098438,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Delete the file(s).\n * @exception BuildException if an error occurs\n */\npublic void execute() throws BuildException {\n    validateConfiguration();\n    deleteSingleFile();\n    deleteDirectory();\n    deleteResourceCollections();\n}\n\nprivate void validateConfiguration() throws BuildException {\n    if (usedMatchingTask) {\n        log(\"DEPRECATED - Use of the implicit FileSet is deprecated.  \"\n            + \"Use a nested fileset element instead.\", quiet ? Project.MSG_VERBOSE : verbosity);\n    }\n\n    if (file == null && dir == null && filesets.size() == 0 && rcs == null) {\n        throw new BuildException(\"At least one of the file or dir \"\n                                 + \"attributes, or a nested resource collection, \"\n                                 + \"must be set.\");\n    }\n\n    if (quiet && failonerror) {\n        throw new BuildException(\"quiet and failonerror cannot both be \"\n                                 + \"set to true\", getLocation());\n    }\n}\n\nprivate void deleteSingleFile() {\n    if (file != null) {\n        if (file.exists()) {\n            deleteExistingFile();\n        } else if (isDanglingSymlink(file)) {\n            deleteDanglingSymlink(file, \"file\");\n        } else {\n            log(\"Could not find file \" + file.getAbsolutePath()\n                + \" to delete.\", quiet ? Project.MSG_VERBOSE : verbosity);\n        }\n    }\n}\n\nprivate void deleteExistingFile() {\n    if (file.isDirectory()) {\n        log(\"Directory \" + file.getAbsolutePath()\n            + \" cannot be removed using the file attribute.  \"\n            + \"Use dir instead.\", quiet ? Project.MSG_VERBOSE : verbosity);\n    } else {\n        log(\"Deleting: \" + file.getAbsolutePath());\n        if (!delete(file)) {\n            handle(\"Unable to delete file \" + file.getAbsolutePath());\n        }\n    }\n}\n\nprivate void deleteDanglingSymlink(File target, String type) {\n    log(\"Trying to delete \" + type + \" \" + target.getAbsolutePath()\n        + \" which looks like a broken symlink.\",\n        quiet ? Project.MSG_VERBOSE : verbosity);\n    if (!delete(target)) {\n        handle(\"Unable to delete \" + type + \" \" + target.getAbsolutePath());\n    }\n}\n\nprivate void deleteDirectory() {\n    if (dir != null && !usedMatchingTask) {\n        if (dir.exists() && dir.isDirectory()) {\n            if (verbosity == Project.MSG_VERBOSE) {\n                log(\"Deleting directory \" + dir.getAbsolutePath());\n            }\n            removeDir(dir);\n        } else if (isDanglingSymlink(dir)) {\n            deleteDanglingSymlink(dir, \"directory\");\n        }\n    }\n}\n\nprivate void deleteResourceCollections() {\n    Resources resourcesToDelete = createResourcesToDelete();\n    Resources filesetDirs = createFilesetDirs();\n    \n    FileSet implicit = processImplicitFileset(filesetDirs);\n    \n    processFilesets(resourcesToDelete, filesetDirs);\n    addRcsToResources(resourcesToDelete);\n    \n    try {\n        deleteResources(resourcesToDelete);\n    } catch (Exception e) {\n        handle(e);\n    } finally {\n        cleanupImplicitFileset(implicit);\n    }\n}\n\nprivate Resources createResourcesToDelete() {\n    Resources resourcesToDelete = new Resources();\n    resourcesToDelete.setProject(getProject());\n    resourcesToDelete.setCache(true);\n    return resourcesToDelete;\n}\n\nprivate Resources createFilesetDirs() {\n    Resources filesetDirs = new Resources();\n    filesetDirs.setProject(getProject());\n    filesetDirs.setCache(true);\n    return filesetDirs;\n}\n\nprivate FileSet processImplicitFileset(Resources filesetDirs) {\n    FileSet implicit = null;\n    if (usedMatchingTask && dir != null && dir.isDirectory()) {\n        implicit = getImplicitFileSet();\n        implicit.setProject(getProject());\n        filesets.add(implicit);\n    }\n    return implicit;\n}\n\nprivate void processFilesets(Resources resourcesToDelete, Resources filesetDirs) {\n    final int size = filesets.size();\n    for (int i = 0; i < size; i++) {\n        FileSet fs = (FileSet) filesets.get(i);\n        processSingleFileset(fs, resourcesToDelete, filesetDirs);\n    }\n}\n\nprivate void processSingleFileset(FileSet fs, Resources resourcesToDelete, Resources filesetDirs) {\n    FileSet processedFs = prepareFileset(fs);\n    if (processedFs == null) return;\n    \n    final File fsDir = processedFs.getDir();\n    if (!processedFs.getErrorOnMissingDir() && (fsDir == null || !fsDir.exists())) {\n        return;\n    }\n    \n    if (fsDir == null) {\n        throw new BuildException(\n                \"File or Resource without directory or file specified\");\n    } else if (!fsDir.isDirectory()) {\n        handle(\"Directory does not exist: \" + fsDir);\n    } else {\n        processDirectoryScanner(processedFs, fsDir, resourcesToDelete, filesetDirs);\n    }\n}\n\nprivate FileSet prepareFileset(FileSet fs) {\n    if (fs.getProject() == null) {\n        log(\"Deleting fileset with no project specified;\"\n            + \" assuming executing project\", Project.MSG_VERBOSE);\n        try {\n            fs = (FileSet) fs.clone();\n            fs.setProject(getProject());\n        } catch (Exception e) {\n            handle(e);\n            return null;\n        }\n    }\n    return fs;\n}\n\nprivate void processDirectoryScanner(FileSet fs, File fsDir, Resources resourcesToDelete, Resources filesetDirs) {\n    DirectoryScanner ds = fs.getDirectoryScanner();\n    final String[] files = ds.getIncludedFiles();\n    \n    resourcesToDelete.add(createResourceCollection(getProject(), fsDir, files));\n    \n    if (includeEmpty) {\n        filesetDirs.add(new ReverseDirs(getProject(), fsDir,\n                                        ds.getIncludedDirectories()));\n    }\n\n    if (removeNotFollowedSymlinks) {\n        processNotFollowedSymlinks(ds);\n    }\n}\n\nprivate ResourceCollection createResourceCollection(final Project project, final File fsDir, final String[] files) {\n    return new ResourceCollection() {\n        public boolean isFilesystemOnly() {\n            return true;\n        }\n        public int size() {\n            return files.length;\n        }\n        public Iterator iterator() {\n            return new FileResourceIterator(project, fsDir, files);\n        }\n    };\n}\n\nprivate void processNotFollowedSymlinks(DirectoryScanner ds) {\n    String[] n = ds.getNotFollowedSymlinks();\n    if (n.length > 0) {\n        String[] links = new String[n.length];\n        System.arraycopy(n, 0, links, 0, n.length);\n        Arrays.sort(links, ReverseDirs.REVERSE);\n        for (int l = 0; l < links.length; l++) {\n            try {\n                SYMLINK_UTILS.deleteSymbolicLink(new File(links[l]), this);\n            } catch (java.io.IOException ex) {\n                handle(ex);\n            }\n        }\n    }\n}\n\nprivate void addRcsToResources(Resources resourcesToDelete) {\n    if (rcs != null) {\n        Restrict exists = new Restrict();\n        exists.add(EXISTS);\n        exists.add(rcs);\n        Sort s = new Sort();\n        s.add(REVERSE_FILESYSTEM);\n        s.add(exists);\n        resourcesToDelete.add(s);\n    }\n}\n\nprivate void deleteResources(Resources resourcesToDelete) throws Exception {\n    if (resourcesToDelete.isFilesystemOnly()) {\n        for (Iterator iter = resourcesToDelete.iterator(); iter.hasNext();) {\n            Resource r = (Resource) iter.next();\n            File f = ((FileProvider) r.as(FileProvider.class)).getFile();\n            deleteSingleResource(f);\n        }\n    } else {\n        handle(getTaskName() + \" handles only filesystem resources\");\n    }\n}\n\nprivate void deleteSingleResource(File f) {\n    if (!f.exists()) {\n        return;\n    }\n    if (!(f.isDirectory()) || f.list().length == 0) {\n        log(\"Deleting \" + f, verbosity);\n        if (!delete(f) && failonerror) {\n            handle(\"Unable to delete \"\n                + (f.isDirectory() ? \"directory \" : \"file \") + f);\n        }\n    }\n}\n\nprivate void cleanupImplicitFileset(FileSet implicit) {\n    if (implicit != null) {\n        filesets.remove(implicit);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3155,
+  "completion_tokens": 1699,
+  "total_tokens": 4854,
+  "cost": 0.00365275,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00365275,
+   "upstream_inference_prompt_cost": 0.00110425,
+   "upstream_inference_completions_cost": 0.0025485
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

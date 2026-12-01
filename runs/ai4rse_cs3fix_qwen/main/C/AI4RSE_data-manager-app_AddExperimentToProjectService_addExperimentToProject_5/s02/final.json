@@ -1,0 +1,80 @@
+{
+ "case": "AI4RSE_data-manager-app_AddExperimentToProjectService_addExperimentToProject_5",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 794,
+   "completion_tokens": 505,
+   "seconds": 6.32,
+   "timestamp_utc": "2026-11-21T16:23:54.400947+00:00",
+   "request_sha": "d59df9c04c66fd62",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 17.165860350927872,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 6.0,
+    "loc": 6.0,
+    "cc": 13,
+    "SR": 13.12,
+    "SQ_pre": 57.5088454040003,
+    "dsq_as_run": 40.118695718928166,
+    "dsq_per_system": 17.165860350927872
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nAddExperimentToProjectService.java:[109,28] incompatible types: inference variable E has incompatible bounds\n    equality constraints: java.lang.RuntimeException\n    lower bounds: java.lang.Exception\nAddExperimentToProjectService.java:[109,28] incompatible types: inference variable E has incompatible bounds\nPlease fix these problems.\nPrevious attempt:\n```java\npublic Result<ExperimentId, RuntimeException> addExperimentToProject(ProjectId projectId,\n    String experimentName,\n    List<OntologyTerm> species,\n    List<OntologyTerm> specimens,\n    List<OntologyTerm> analytes) {\n  requireNonNull(projectId, \"project id must not be null during experiment creation\");\n  \n  String validatedExperimentName = validateAndSetDefaultName(experimentName);\n  validateOntologyTerms(species, specimens, analytes);\n  \n  return projectRepository.find(projectId)\n      .map(project -> createAndAddExperiment(project, validatedExperimentName, species, specimens, analytes))\n      .orElseGet(() -> Result.fromError(new ProjectNotFoundException()));\n}\n\nprivate String validateAndSetDefaultName(String experimentName) {\n  return experimentName == null || experimentName.isBlank() ? \"Unnamed Experiment\" : experimentName;\n}\n\nprivate void validateOntologyTerms(List<OntologyTerm> species, List<OntologyTerm> specimens, List<OntologyTerm> analytes) {\n  if (CollectionUtils.isEmpty(species)) {\n    throw new ApplicationException(ErrorCode.NO_SPECIES_DEFINED, ErrorParameters.of(species));\n  }\n  if (CollectionUtils.isEmpty(specimens)) {\n    throw new ApplicationException(ErrorCode.NO_SPECIMEN_DEFINED, ErrorParameters.of(specimens));\n  }\n  if (CollectionUtils.isEmpty(analytes)) {\n    throw new ApplicationException(ErrorCode.NO_ANALYTE_DEFINED, ErrorParameters.of(analytes));\n  }\n}\n\nprivate Result<ExperimentId, RuntimeException> createAndAddExperiment(Project project, \n    String experimentName, \n    List<OntologyTerm> species, \n    List<OntologyTerm> specimens, \n    List<OntologyTerm> analytes) {\n  \n  List<DomainEvent> domainEventsCache = new ArrayList<>();\n  var localDomainEventDispatcher = LocalDomainEventDispatcher.instance();\n  localDomainEventDispatcher.reset();\n  localDomainEventDispatcher.subscribe(new ExperimentCreatedDomainEventSubscriber(domainEventsCache));\n  \n  try {\n    Experiment experiment = Experiment.create(experimentName);\n    experiment.addAnalytes(analytes);\n    experiment.addSpecies(species);\n    experiment.addSpecimens(specimens);\n    \n    project.addExperiment(experiment);\n    projectRepository.update(project);\n    \n    domainEventsCache.forEach(domainEvent -> DomainEventDispatcher.instance().dispatch(domainEvent));\n    \n    return Result.fromValue(experiment.experimentId());\n  } catch (Exception e) {\n    return Result.fromError(e);\n  }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1381,
+   "completion_tokens": 583,
+   "seconds": 5.3,
+   "timestamp_utc": "2026-11-21T16:24:07.594517+00:00",
+   "request_sha": "fe41d0294d16602e",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 27.333381471586407,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 0.0,
+    "loc": 3.0,
+    "cc": 15,
+    "SR": 3.06,
+    "SQ_pre": 57.5088454040003,
+    "dsq_as_run": 41.2411545959997,
+    "dsq_per_system": 27.333381471586407
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 186,
+  "evaluation": "module-tests",
+  "probe": "compile-only",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 41.2411545959997,
+  "dsq_per_system": 27.333381471586407,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

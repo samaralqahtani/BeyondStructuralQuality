@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh4dfoLztXmPYQWv0OLQRVnjEopGi",
+ "object": "chat.completion",
+ "created": 1793934643,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate ParsingResult parse(XSSFWorkbook workbook) {\n    XSSFSheet metadataSheet = workbook.getSheetAt(0);\n    XSSFRow headerRow = getHeaderRow(metadataSheet);\n\n    Map<String, Integer> propertyToIndex = parseHeaderRow(headerRow);\n    List<ParsingResult.Row> rows = parseDataRows(metadataSheet, propertyToIndex);\n\n    return new ParsingResult(propertyToIndex, rows);\n}\n\nprivate XSSFRow getHeaderRow(XSSFSheet metadataSheet) {\n    return Optional.ofNullable(metadataSheet.getRow(0))\n            .orElseThrow(() -> new ParsingException(\"No header row found\"));\n}\n\nprivate Map<String, Integer> parseHeaderRow(XSSFRow headerRow) {\n    Map<String, Integer> propertyToIndex = new HashMap<>();\n    Iterator<Cell> cellIterator = headerRow.cellIterator();\n\n    while (cellIterator.hasNext()) {\n        Cell cell = cellIterator.next();\n        String cellValue = Sanitizer.headerEncoder(readCellAsString(cell));\n        if (propertyToIndex.containsKey(cellValue)) {\n            throw new ParsingException(\"Duplicate column found: \" + cellValue);\n        }\n        propertyToIndex.put(cellValue, cell.getColumnIndex());\n    }\n\n    return propertyToIndex;\n}\n\nprivate List<ParsingResult.Row> parseDataRows(XSSFSheet metadataSheet, Map<String, Integer> propertyToIndex) {\n    List<ParsingResult.Row> rows = new ArrayList<>();\n    Iterator<Row> rowIterator = metadataSheet.rowIterator();\n    rowIterator.next(); // Skip the header row\n\n    while (rowIterator.hasNext()) {\n        Row row = rowIterator.next();\n        String[] rowData = extractRowData(row, propertyToIndex);\n        if (Sanitizer.containsInformation(rowData)) {\n            rows.add(new ParsingResult.Row(Arrays.stream(rowData).toList()));\n        }\n    }\n\n    return rows;\n}\n\nprivate String[] extractRowData(Row row, Map<String, Integer> propertyToIndex) {\n    String[] rowData = new String[propertyToIndex.size()];\n    for (Map.Entry<String, Integer> columnEntry : propertyToIndex.entrySet()) {\n        rowData[columnEntry.getValue()] = readCellAsString(row.getCell(columnEntry.getValue()));\n    }\n    return rowData;\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 463,
+  "completion_tokens": 468,
+  "total_tokens": 931,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_a4257e9c03"
+}

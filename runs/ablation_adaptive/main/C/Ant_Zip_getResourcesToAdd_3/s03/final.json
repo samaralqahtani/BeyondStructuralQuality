@@ -1,0 +1,78 @@
+{
+ "case": "Ant_Zip_getResourcesToAdd_3",
+ "cond": "C",
+ "sample": 3,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 2958,
+   "completion_tokens": 1168,
+   "seconds": 28.67,
+   "timestamp_utc": "2026-10-21T07:47:07.005356+00:00",
+   "request_sha": "36d8a2545b1efd30",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 27.93340358271864,
+   "metrics": {
+    "wmc": 7.0,
+    "cbo": 5.0,
+    "loc": 15.0,
+    "cc": 41,
+    "SR": 17.3,
+    "SQ_pre": 61.10769230769232,
+    "dsq_as_run": 27.93340358271864,
+    "dsq_per_system": 2.8398190045248697
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nZip.java:1401: error: enhanced for loops are not supported in -source 1.4\n    for (Resource[] newerResource : newerResources) {\n                                  ^\n  (use -source 5 or higher to enable for-each loops)\nPlease fix these problems.\nPrevious attempt:\n```java\nprotected ArchiveState getResourcesToAdd(FileSet[] filesets, File zipFile, boolean needsUpdate) throws BuildException {\n    Resource[][] initialResources = grabResources(filesets);\n\n    if (isEmpty(initialResources)) {\n        return handleEmptyResources(zipFile, needsUpdate, initialResources);\n    }\n\n    if (!zipFile.exists() || (needsUpdate && !doUpdate)) {\n        return new ArchiveState(true, initialResources);\n    }\n\n    Resource[][] newerResources = getNewerResources(filesets, initialResources, zipFile);\n\n    needsUpdate = checkNeedsUpdate(newerResources, needsUpdate, doUpdate);\n\n    if (needsUpdate && !doUpdate) {\n        return new ArchiveState(true, initialResources);\n    }\n\n    return new ArchiveState(needsUpdate, newerResources);\n}\n\nprivate ArchiveState handleEmptyResources(File zipFile, boolean needsUpdate, Resource[][] initialResources) {\n    if (Boolean.FALSE.equals(haveNonFileSetResourcesToAdd.get())) {\n        return handleNoResourcesCase(zipFile, needsUpdate, initialResources);\n    }\n\n    return new ArchiveState(needsUpdate, initialResources);\n}\n\nprivate ArchiveState handleNoResourcesCase(File zipFile, boolean needsUpdate, Resource[][] initialResources) {\n    if (needsUpdate && doUpdate) {\n        return new ArchiveState(true, initialResources);\n    }\n\n    if (emptyBehavior.equals(\"skip\")) {\n        logSkipBehavior(zipFile);\n    } else if (emptyBehavior.equals(\"fail\")) {\n        throw new BuildException(\"Cannot create \" + archiveType + \" archive \" + zipFile + \": no files were included.\", getLocation());\n    } else {\n        if (!zipFile.exists()) {\n            needsUpdate = true;\n        }\n    }\n\n    return new ArchiveState(needsUpdate, initialResources);\n}\n\nprivate void logSkipBehavior(File zipFile) {\n    if (doUpdate) {\n        logWhenWriting(archiveType + \" archive \" + zipFile + \" not updated because no new files were included.\", Project.MSG_VERBOSE);\n    } else {\n        logWhenWriting(\"Warning: skipping \" + archiveType + \" archive \" + zipFile + \" because no files were included.\", Project.MSG_WARN);\n    }\n}\n\nprivate Resource[][] getNewerResources(FileSet[] filesets, Resource[][] initialResources, File zipFile) {\n    Resource[][] newerResources = new Resource[filesets.length][];\n\n    for (int i = 0; i < filesets.length; i++) {\n        checkForSelfInclusion(filesets, initialResources, zipFile, i);\n        newerResources[i] = getNewerResourcesForFileset(filesets, initialResources, i);\n    }\n\n    return newerResources;\n}\n\nprivate void checkForSelfInclusion(FileSet[] filesets, Resource[][] initialResources, File zipFile, int i) {\n    if (!(fileset instanceof ZipFileSet) || ((ZipFileSet) fileset).getSrc(getProject()) == null) {\n        File base = filesets[i].getDir(getProject());\n\n        for (int j = 0; j < initialResources[i].length; j++) {\n            File resourceAsFile = FILE_UTILS.resolveFile(base, initialResources[i][j].getName());\n            if (resourceAsFile.equals(zipFile)) {\n                throw new BuildException(\"A zip file cannot include itself\", getLocation());\n            }\n        }\n    }\n}\n\nprivate Resource[] getNewerResourcesForFileset(FileSet[] filesets, Resource[][] initialResources, int i) {\n    if (initialResources[i].length == 0) {\n        return new Resource[]{};\n    }\n\n    FileNameMapper myMapper = getFileNameMapper(filesets, i);\n    return selectOutOfDateResources(initialResources[i], myMapper);\n}\n\nprivate FileNameMapper getFileNameMapper(FileSet[] filesets, int i) {\n    FileNameMapper myMapper = new IdentityMapper();\n    if (filesets[i] instanceof ZipFileSet) {\n        ZipFileSet zfs = (ZipFileSet) filesets[i];\n        myMapper = getMapperForZipFileSet(zfs, myMapper);\n    }\n    return myMapper;\n}\n\nprivate FileNameMapper getMapperForZipFileSet(ZipFileSet zfs, FileNameMapper myMapper) {\n    if (zfs.getFullpath(getProject()) != null && !zfs.getFullpath(getProject()).equals(\"\")) {\n        MergingMapper fm = new MergingMapper();\n        fm.setTo(zfs.getFullpath(getProject()));\n        myMapper = fm;\n    } else if (zfs.getPrefix(getProject()) != null && !zfs.getPrefix(getProject()).equals(\"\")) {\n        GlobPatternMapper gm = new GlobPatternMapper();\n        gm.setFrom(\"*\");\n        String prefix = zfs.getPrefix(getProject());\n        if (!prefix.endsWith(\"/\") && !prefix.endsWith(\"\\\\\")) {\n            prefix += \"/\";\n        }\n        gm.setTo(prefix + \"*\");\n        myMapper = gm;\n    }\n    return myMapper;\n}\n\nprivate boolean checkNeedsUpdate(Resource[][] newerResources, boolean needsUpdate, boolean doUpdate) {\n    for (Resource[] newerResource : newerResources) {\n        needsUpdate = needsUpdate || (newerResource.length > 0);\n\n        if (needsUpdate && !doUpdate) {\n            break;\n        }\n    }\n    return needsUpdate;\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 4111,
+   "completion_tokens": 1123,
+   "seconds": 25.51,
+   "timestamp_utc": "2026-10-21T07:47:37.012399+00:00",
+   "request_sha": "b10335f02855c85c",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 27.93340358271864,
+   "metrics": {
+    "wmc": 7.0,
+    "cbo": 5.0,
+    "loc": 15.0,
+    "cc": 41,
+    "SR": 17.3,
+    "SQ_pre": 61.10769230769232,
+    "dsq_as_run": 27.93340358271864,
+    "dsq_per_system": 2.8398190045248697
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 1637,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 27.93340358271864,
+  "dsq_per_system": 2.8398190045248697,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": true
+ }
+}

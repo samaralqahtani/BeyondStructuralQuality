@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794763870-3iO6qAiZDJ7Z3AK8QlQM",
+ "object": "chat.completion",
+ "created": 1794763870,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void draw(Graphics2D g2,\n                 Rectangle2D area,\n                 Point2D anchor,\n                 PlotState parentState,\n                 PlotRenderingInfo info) {\n\n    prepareDrawingArea(g2, area);\n\n    if (DatasetUtilities.isEmptyOrNull(this.dataset)) {\n        drawNoDataMessage(g2, area);\n        return;\n    }\n\n    GridDimensions gridDims = calculateGridDimensions();\n    prefetchSectionPaints();\n\n    renderPieCharts(g2, area, gridDims, info);\n}\n\nprivate void prepareDrawingArea(Graphics2D g2, Rectangle2D area) {\n    RectangleInsets insets = getInsets();\n    insets.trim(area);\n    drawBackground(g2, area);\n    drawOutline(g2, area);\n}\n\nprivate GridDimensions calculateGridDimensions() {\n    int pieCount = getPieCount();\n    int displayCols = (int) Math.ceil(Math.sqrt(pieCount));\n    int displayRows = (int) Math.ceil((double) pieCount / (double) displayCols);\n\n    // swap rows and columns to match plotArea shape\n    if (displayCols > displayRows && area.getWidth() < area.getHeight()) {\n        int temp = displayCols;\n        displayCols = displayRows;\n        displayRows = temp;\n    }\n\n    return new GridDimensions(pieCount, displayCols, displayRows);\n}\n\nprivate int getPieCount() {\n    return this.dataExtractOrder == TableOrder.BY_ROW ? \n           this.dataset.getRowCount() : \n           this.dataset.getColumnCount();\n}\n\nprivate void renderPieCharts(Graphics2D g2, Rectangle2D area, GridDimensions gridDims, PlotRenderingInfo info) {\n    int width = ((int) area.getWidth()) / gridDims.displayCols;\n    int height = ((int) area.getHeight()) / gridDims.displayRows;\n    int diff = (gridDims.displayRows * gridDims.displayCols) - gridDims.pieCount;\n    \n    int xoffset = 0;\n    Rectangle rect = new Rectangle();\n\n    for (int pieIndex = 0; pieIndex < gridDims.pieCount; pieIndex++) {\n        GridPosition position = calculateGridPosition(pieIndex, gridDims, diff, xoffset);\n        \n        rect.setBounds(\n            (int)area.getX() + position.xoffset + (width * position.column), \n            (int)area.getY() + (height * position.row),\n            width, \n            height\n        );\n\n        renderSinglePieChart(g2, pieIndex, rect, info);\n        \n        xoffset = position.xoffset;\n    }\n}\n\nprivate GridPosition calculateGridPosition(int pieIndex, GridDimensions gridDims, int diff, int currentXOffset) {\n    int column = pieIndex % gridDims.displayCols;\n    int row = pieIndex / gridDims.displayCols;\n    int xoffset = currentXOffset;\n    \n    if (column == gridDims.displayCols - 1 && row == gridDims.displayRows - 2 && diff != 0) {\n        xoffset = (diff * (((int) area.getWidth()) / gridDims.displayCols)) / 2;\n    }\n    \n    return new GridPosition(row, column, xoffset);\n}\n\nprivate void renderSinglePieChart(Graphics2D g2, int pieIndex, Rectangle rect, PlotRenderingInfo info) {\n    String title = getChartTitle(pieIndex);\n    this.pieChart.setTitle(title);\n\n    PieDataset pieDataset = createPieDataset(pieIndex);\n    PiePlot piePlot = (PiePlot) this.pieChart.getPlot();\n    piePlot.setDataset(pieDataset);\n    piePlot.setPieIndex(pieIndex);\n\n    updateSectionColors(pieDataset, piePlot);\n    \n    ChartRenderingInfo subinfo = renderChartWithInfo(g2, rect, info);\n    \n    if (info != null && subinfo != null) {\n        info.getOwner().getEntityCollection().addAll(subinfo.getEntityCollection());\n        info.addSubplotInfo(subinfo.getPlotInfo());\n    }\n}\n\nprivate String getChartTitle(int pieIndex) {\n    if (this.dataExtractOrder == TableOrder.BY_ROW) {\n        return this.dataset.getRowKey(pieIndex).toString();\n    } else {\n        return this.dataset.getColumnKey(pieIndex).toString();\n    }\n}\n\nprivate PieDataset createPieDataset(int pieIndex) {\n    PieDataset dd = new CategoryToPieDataset(this.dataset, this.dataExtractOrder, pieIndex);\n    if (this.limit > 0.0) {\n        return DatasetUtilities.createConsolidatedPieDataset(dd, this.aggregatedItemsKey, this.limit);\n    }\n    return dd;\n}\n\nprivate void updateSectionColors(PieDataset pieDataset, PiePlot piePlot) {\n    for (int i = 0; i < pieDataset.getItemCount(); i++) {\n        Comparable key = pieDataset.getKey(i);\n        Paint paint = key.equals(this.aggregatedItemsKey) ? \n                      this.aggregatedItemsPaint : \n                      (Paint) this.sectionPaints.get(key);\n        piePlot.setSectionPaint(key, paint);\n    }\n}\n\nprivate ChartRenderingInfo renderChartWithInfo(Graphics2D g2, Rectangle rect, PlotRenderingInfo info) {\n    ChartRenderingInfo subinfo = info != null ? new ChartRenderingInfo() : null;\n    this.pieChart.draw(g2, rect, subinfo);\n    return subinfo;\n}\n\n// Helper classes to encapsulate related data\nprivate static class GridDimensions {\n    final int pieCount;\n    final int displayCols;\n    final int displayRows;\n    \n    GridDimensions(int pieCount, int displayCols, int displayRows) {\n        this.pieCount = pieCount;\n        this.displayCols = displayCols;\n        this.displayRows = displayRows;\n    }\n}\n\nprivate static class GridPosition {\n    final int row;\n    final int column;\n    final int xoffset;\n    \n    GridPosition(int row, int column, int xoffset) {\n        this.row = row;\n        this.column = column;\n        this.xoffset = xoffset;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 907,
+  "completion_tokens": 1236,
+  "total_tokens": 2143,
+  "cost": 0.00217145,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00217145,
+   "upstream_inference_prompt_cost": 0.00031745,
+   "upstream_inference_completions_cost": 0.001854
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

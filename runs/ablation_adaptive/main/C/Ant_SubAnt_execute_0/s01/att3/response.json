@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbVjQuNfXEIVRG9Iav5OBFwu55iwk",
+ "object": "chat.completion",
+ "created": 1792608820,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Runs the various sub-builds.\n */\npublic void execute() {\n    validateBuildPath();\n\n    final String[] filenames = buildpath.list();\n    final int count = filenames.length;\n    if (count < 1) {\n        log(\"No sub-builds to iterate on\", Project.MSG_WARN);\n        return;\n    }\n\n    BuildException buildException = null;\n    for (int i = 0; i < count; ++i) {\n        buildException = processFile(filenames[i], buildException);\n    }\n\n    // check if one of the builds failed in keep going mode\n    if (buildException != null) {\n        throw buildException;\n    }\n}\n\nprivate void validateBuildPath() {\n    if (buildpath == null) {\n        throw new BuildException(\"No buildpath specified\");\n    }\n}\n\nprivate BuildException processFile(String filename, BuildException buildException) {\n    File file = null;\n    String subdirPath = null;\n    Throwable thrownException = null;\n    try {\n        File directory = null;\n        file = new File(filename);\n        if (file.isDirectory()) {\n            subdirPath = handleDirectoryEntry(file);\n            directory = handleGenericAntFile(file);\n            file = handleAntFile(file);\n        }\n        execute(file, directory);\n        logExitDirectory(subdirPath);\n    } catch (RuntimeException | Throwable ex) {\n        thrownException = handleException(subdirPath, ex);\n    }\n    return handleThrownException(file, buildException, thrownException);\n}\n\nprivate String handleDirectoryEntry(File file) {\n    String subdirPath = null;\n    if (verbose) {\n        subdirPath = file.getPath();\n        log(\"Entering directory: \" + subdirPath + \"\\n\", Project.MSG_INFO);\n    }\n    return subdirPath;\n}\n\nprivate File handleGenericAntFile(File file) {\n    File directory = null;\n    if (genericantfile != null) {\n        directory = file;\n        file = genericantfile;\n    }\n    return directory;\n}\n\nprivate File handleAntFile(File file) {\n    return new File(file, antfile);\n}\n\nprivate void logExitDirectory(String subdirPath) {\n    if (verbose && subdirPath != null) {\n        log(\"Leaving directory: \" + subdirPath + \"\\n\", Project.MSG_INFO);\n    }\n}\n\nprivate Throwable handleException(String subdirPath, Throwable ex) {\n    if (!(getProject().isKeepGoingMode())) {\n        logExitDirectory(subdirPath);\n        throw (ex instanceof RuntimeException) ? (RuntimeException) ex : new BuildException(ex);\n    }\n    return ex;\n}\n\nprivate BuildException handleThrownException(File file, BuildException buildException, Throwable thrownException) {\n    if (thrownException != null) {\n        logException(file, thrownException);\n        if (buildException == null) {\n            buildException = new BuildException(thrownException);\n        }\n    }\n    return buildException;\n}\n\nprivate void logException(File file, Throwable thrownException) {\n    log(\"File '\" + file\n            + \"' failed with message '\"\n            + thrownException.getMessage() + \"'.\", Project.MSG_ERR);\n    if (!(thrownException instanceof BuildException)) {\n        thrownException.printStackTrace(System.err);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1620,
+  "completion_tokens": 655,
+  "total_tokens": 2275,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

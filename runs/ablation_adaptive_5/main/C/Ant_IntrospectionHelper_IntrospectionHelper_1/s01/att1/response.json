@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EhhSG1BGsgS9dP57pPGfyM89b8OWM",
+ "object": "chat.completion",
+ "created": 1794083852,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private IntrospectionHelper(final Class bean) {\n    this.bean = bean;\n\n    Method addTextMethod = null;\n    Method[] methods = bean.getMethods();\n    for (int i = 0; i < methods.length; i++) {\n        Method textMethod = inspectMethod(methods[i]);\n        if (textMethod != null) {\n            addTextMethod = textMethod;\n        }\n    }\n    addText = addTextMethod;\n}\n\nprivate Method inspectMethod(Method method) {\n    String name = method.getName();\n    Class returnType = method.getReturnType();\n    Class[] parameterTypes = method.getParameterTypes();\n\n    if (isAddTypeMethod(name, returnType, parameterTypes)) {\n        insertAddTypeMethod(method);\n        return null;\n    }\n    if (isHiddenMethod(name, parameterTypes)\n            || isHiddenTaskContainerMethod(name, parameterTypes)) {\n        return null;\n    }\n    if (isAddTextMethod(name, returnType, parameterTypes)) {\n        return method;\n    }\n    if (isAttributeSetter(name, returnType, parameterTypes)) {\n        registerAttributeSetter(method, name, parameterTypes[0]);\n    } else if (isNestedCreator(name, returnType, parameterTypes)) {\n        registerNestedCreator(method, name, returnType);\n    } else if (isNestedAdder(name, \"addConfigured\", returnType,\n                             parameterTypes)) {\n        registerNestedAdder(method, name, \"addConfigured\",\n                            parameterTypes[0],\n                            AddNestedCreator.ADD_CONFIGURED, false);\n    } else if (isNestedAdder(name, \"add\", returnType, parameterTypes)) {\n        registerNestedAdder(method, name, \"add\", parameterTypes[0],\n                            AddNestedCreator.ADD, true);\n    }\n    return null;\n}\n\nprivate boolean isAddTypeMethod(String name, Class returnType,\n                                Class[] parameterTypes) {\n    return parameterTypes.length == 1\n        && java.lang.Void.TYPE.equals(returnType)\n        && (\"add\".equals(name) || \"addConfigured\".equals(name));\n}\n\nprivate boolean isHiddenMethod(String name, Class[] parameterTypes) {\n    return org.apache.tools.ant.ProjectComponent.class.isAssignableFrom(bean)\n        && parameterTypes.length == 1\n        && isHiddenSetMethod(name, parameterTypes[0]);\n}\n\nprivate boolean isHiddenTaskContainerMethod(String name,\n                                            Class[] parameterTypes) {\n    return isContainer()\n        && parameterTypes.length == 1\n        && \"addTask\".equals(name)\n        && org.apache.tools.ant.Task.class.equals(parameterTypes[0]);\n}\n\nprivate boolean isAddTextMethod(String name, Class returnType,\n                                Class[] parameterTypes) {\n    return \"addText\".equals(name)\n        && java.lang.Void.TYPE.equals(returnType)\n        && parameterTypes.length == 1\n        && java.lang.String.class.equals(parameterTypes[0]);\n}\n\nprivate boolean isAttributeSetter(String name, Class returnType,\n                                  Class[] parameterTypes) {\n    return name.startsWith(\"set\")\n        && java.lang.Void.TYPE.equals(returnType)\n        && parameterTypes.length == 1\n        && !parameterTypes[0].isArray();\n}\n\nprivate void registerAttributeSetter(Method method, String methodName,\n                                     Class parameterType) {\n    String propertyName = getPropertyName(methodName, \"set\");\n    AttributeSetter current =\n        (AttributeSetter) attributeSetters.get(propertyName);\n\n    if (shouldKeepAttributeSetter(current, parameterType)) {\n        return;\n    }\n\n    AttributeSetter setter =\n        createAttributeSetter(method, parameterType, propertyName);\n    if (setter != null) {\n        attributeTypes.put(propertyName, parameterType);\n        attributeSetters.put(propertyName, setter);\n    }\n}\n\nprivate boolean shouldKeepAttributeSetter(AttributeSetter current,\n                                          Class parameterType) {\n    if (current == null) {\n        return false;\n    }\n    if (java.lang.String.class.equals(parameterType)) {\n        return true;\n    }\n    return java.io.File.class.equals(parameterType)\n        && (Resource.class.equals(current.type)\n            || FileProvider.class.equals(current.type));\n}\n\nprivate boolean isNestedCreator(String name, Class returnType,\n                                Class[] parameterTypes) {\n    return name.startsWith(\"create\")\n        && !returnType.isArray()\n        && !returnType.isPrimitive()\n        && parameterTypes.length == 0;\n}\n\nprivate void registerNestedCreator(Method method, String methodName,\n                                   Class returnType) {\n    String propertyName = getPropertyName(methodName, \"create\");\n    if (nestedCreators.get(propertyName) == null) {\n        nestedTypes.put(propertyName, returnType);\n        nestedCreators.put(propertyName, new CreateNestedCreator(method));\n    }\n}\n\nprivate boolean isNestedAdder(String name, String prefix, Class returnType,\n                              Class[] parameterTypes) {\n    return name.startsWith(prefix)\n        && java.lang.Void.TYPE.equals(returnType)\n        && parameterTypes.length == 1\n        && !java.lang.String.class.equals(parameterTypes[0])\n        && !parameterTypes[0].isArray()\n        && !parameterTypes[0].isPrimitive();\n}\n\nprivate void registerNestedAdder(Method method, String methodName,\n                                 String prefix, Class parameterType,\n                                 int addType, boolean lowerPriority) {\n    try {\n        Constructor constructor = getNestedConstructor(parameterType);\n        String propertyName = getPropertyName(methodName, prefix);\n\n        if (lowerPriority && nestedTypes.get(propertyName) != null) {\n            return;\n        }\n\n        nestedTypes.put(propertyName, parameterType);\n        nestedCreators.put(propertyName,\n            new AddNestedCreator(method, constructor, addType));\n    } catch (NoSuchMethodException ex) {\n        // The nested type cannot be instantiated by IntrospectionHelper.\n    }\n}\n\nprivate Constructor getNestedConstructor(Class nestedType)\n        throws NoSuchMethodException {\n    try {\n        return nestedType.getConstructor(new Class[] {});\n    } catch (NoSuchMethodException ex) {\n        return nestedType.getConstructor(new Class[] {Project.class});\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1983,
+  "completion_tokens": 1749,
+  "total_tokens": 3732,
+  "prompt_tokens_details": {
+   "cached_tokens": 1980,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 505,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

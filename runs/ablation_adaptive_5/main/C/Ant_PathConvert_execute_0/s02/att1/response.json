@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiSOnmWqHTs0l9gdYM7ur0qsIZqWQ",
+ "object": "chat.completion",
+ "created": 1794264305,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void execute() throws BuildException {\n    Resources savedPath = path;\n    String savedPathSep = pathSep;\n    String savedDirSep = dirSep;\n\n    try {\n        addReferencedResources();\n        validateSetup();\n\n        ResourceCollection resources = getResourcesToConvert();\n        List mappedElements = mapResources(resources);\n        String value = convertElements(mappedElements);\n\n        publishResult(value);\n    } finally {\n        path = savedPath;\n        pathSep = savedPathSep;\n        dirSep = savedDirSep;\n    }\n}\n\nprivate void addReferencedResources() {\n    if (!isReference()) {\n        return;\n    }\n\n    Object referencedObject = refid.getReferencedObject(getProject());\n    if (!(referencedObject instanceof ResourceCollection)) {\n        throw new BuildException(\"refid '\" + refid.getRefId()\n            + \"' does not refer to a resource collection.\");\n    }\n\n    getPath().add((ResourceCollection) referencedObject);\n}\n\nprivate ResourceCollection getResourcesToConvert() {\n    if (isPreserveDuplicates()) {\n        return path;\n    }\n    return new Union(path);\n}\n\nprivate List mapResources(ResourceCollection resources) {\n    List mappedElements = new ArrayList();\n    FileNameMapper mapperImpl = getMapperImplementation();\n\n    for (Iterator iterator = resources.iterator(); iterator.hasNext();) {\n        String resource = String.valueOf(iterator.next());\n        addMappedElements(mappedElements, mapperImpl.mapFileName(resource));\n    }\n\n    return mappedElements;\n}\n\nprivate FileNameMapper getMapperImplementation() {\n    if (mapper == null) {\n        return new IdentityMapper();\n    }\n    return mapper.getImplementation();\n}\n\nprivate void addMappedElements(List elements, String[] mappedElements) {\n    if (mappedElements == null) {\n        return;\n    }\n\n    for (int i = 0; i < mappedElements.length; i++) {\n        elements.add(mappedElements[i]);\n    }\n}\n\nprivate String convertElements(List elements) {\n    StringBuffer result = new StringBuffer();\n    String sourceDirSep = onWindows ? \"\\\\\" : \"/\";\n    boolean first = true;\n\n    for (Iterator iterator = elements.iterator(); iterator.hasNext();) {\n        if (!first) {\n            result.append(pathSep);\n        }\n\n        String element = mapElement((String) iterator.next());\n        appendConvertedElement(result, element, sourceDirSep);\n        first = false;\n    }\n\n    return result.toString();\n}\n\nprivate void appendConvertedElement(StringBuffer result, String element,\n                                    String sourceDirSep) {\n    StringTokenizer tokens = new StringTokenizer(element, sourceDirSep, true);\n\n    while (tokens.hasMoreTokens()) {\n        String token = tokens.nextToken();\n        if (sourceDirSep.equals(token)) {\n            result.append(dirSep);\n        } else {\n            result.append(token);\n        }\n    }\n}\n\nprivate void publishResult(String value) {\n    if (!setonempty && value.length() == 0) {\n        return;\n    }\n\n    if (property == null) {\n        log(value);\n        return;\n    }\n\n    log(\"Set property \" + property + \" = \" + value, Project.MSG_VERBOSE);\n    getProject().setNewProperty(property, value);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1529,
+  "completion_tokens": 1031,
+  "total_tokens": 2560,
+  "prompt_tokens_details": {
+   "cached_tokens": 1526,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 377,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

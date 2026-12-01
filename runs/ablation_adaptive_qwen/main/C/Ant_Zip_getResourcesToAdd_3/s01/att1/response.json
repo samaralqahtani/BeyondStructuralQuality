@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794632594-RT2D9LqK0NuavqEQQGnP",
+ "object": "chat.completion",
+ "created": 1794632594,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected ArchiveState getResourcesToAdd(FileSet[] filesets,\n                                             File zipFile,\n                                             boolean needsUpdate)\n        throws BuildException\n{\n\n        Resource[][] initialResources = grabResources(filesets);\n        if (isEmpty(initialResources)) {\n            return handleEmptyResources(filesets, zipFile, needsUpdate);\n        }\n\n        // initialResources is not empty\n\n        if (!zipFile.exists() || (needsUpdate && !doUpdate)) {\n            // we are recreating the archive, need all resources\n            return new ArchiveState(true, initialResources);\n        }\n\n        validateNoSelfInclusion(filesets, zipFile, initialResources);\n\n        Resource[][] newerResources = new Resource[filesets.length][];\n        boolean foundNewer = false;\n\n        for (int i = 0; i < filesets.length; i++) {\n            if (initialResources[i].length == 0) {\n                newerResources[i] = new Resource[] {};\n                continue;\n            }\n\n            FileNameMapper myMapper = createMapperForFileSet(filesets[i]);\n            \n            newerResources[i] = selectOutOfDateResources(initialResources[i],\n                                                         myMapper);\n            foundNewer = foundNewer || (newerResources[i].length > 0);\n\n            if (foundNewer && !doUpdate) {\n                // we will return initialResources anyway, no reason\n                // to scan further.\n                break;\n            }\n        }\n\n        if (foundNewer && !doUpdate) {\n            // we are recreating the archive, need all resources\n            return new ArchiveState(true, initialResources);\n        }\n\n        return new ArchiveState(foundNewer, newerResources);\n    }\n\n    private ArchiveState handleEmptyResources(FileSet[] filesets, File zipFile, boolean needsUpdate) {\n        if (Boolean.FALSE.equals(haveNonFileSetResourcesToAdd.get())) {\n            if (needsUpdate && doUpdate) {\n                /*\n                 * This is a rather hairy case.\n                 *\n                 * One of our subclasses knows that we need to\n                 * update the archive, but at the same time, there\n                 * are no resources known to us that would need to\n                 * be added.  Only the subclass seems to know\n                 * what's going on.\n                 *\n                 * This happens if <jar> detects that the manifest\n                 * has changed, for example.  The manifest is not\n                 * part of any resources because of our support\n                 * for inline <manifest>s.\n                 *\n                 * If we invoke createEmptyZip like Ant 1.5.2 did,\n                 * we'll loose all stuff that has been in the\n                 * original archive (bugzilla report 17780).\n                 */\n                return new ArchiveState(true, new Resource[filesets.length][]);\n            }\n\n            if (emptyBehavior.equals(\"skip\")) {\n                if (doUpdate) {\n                    logWhenWriting(archiveType + \" archive \" + zipFile\n                                   + \" not updated because no new files were\"\n                                   + \" included.\", Project.MSG_VERBOSE);\n                } else {\n                    logWhenWriting(\"Warning: skipping \" + archiveType\n                                   + \" archive \" + zipFile\n                                   + \" because no files were included.\",\n                                   Project.MSG_WARN);\n                }\n            } else if (emptyBehavior.equals(\"fail\")) {\n                throw new BuildException(\"Cannot create \" + archiveType\n                                         + \" archive \" + zipFile\n                                         + \": no files were included.\",\n                                         getLocation());\n            } else {\n                // Create.\n                if (!zipFile.exists())  {\n                    needsUpdate = true;\n                }\n            }\n        }\n\n        // either there are non-fileset resources or we\n        // (re-)create the archive anyway\n        return new ArchiveState(needsUpdate, new Resource[filesets.length][]);\n    }\n\n    private void validateNoSelfInclusion(FileSet[] filesets, File zipFile, Resource[][] initialResources) {\n        for (int i = 0; i < filesets.length; i++) {\n            if (!(fileset instanceof ZipFileSet)\n                || ((ZipFileSet) fileset).getSrc(getProject()) == null) {\n                File base = filesets[i].getDir(getProject());\n\n                for (int j = 0; j < initialResources[i].length; j++) {\n                    File resourceAsFile =\n                        FILE_UTILS.resolveFile(base,\n                                              initialResources[i][j].getName());\n                    if (resourceAsFile.equals(zipFile)) {\n                        throw new BuildException(\"A zip file cannot include \"\n                                                 + \"itself\", getLocation());\n                    }\n                }\n            }\n        }\n    }\n\n    private FileNameMapper createMapperForFileSet(FileSet fileset) {\n        FileNameMapper myMapper = new IdentityMapper();\n        if (fileset instanceof ZipFileSet) {\n            ZipFileSet zfs = (ZipFileSet) fileset;\n            if (zfs.getFullpath(getProject()) != null\n                && !zfs.getFullpath(getProject()).equals(\"\")) {\n                // in this case all files from origin map to\n                // the fullPath attribute of the zipfileset at\n                // destination\n                MergingMapper fm = new MergingMapper();\n                fm.setTo(zfs.getFullpath(getProject()));\n                myMapper = fm;\n\n            } else if (zfs.getPrefix(getProject()) != null\n                       && !zfs.getPrefix(getProject()).equals(\"\")) {\n                GlobPatternMapper gm = new GlobPatternMapper();\n                gm.setFrom(\"*\");\n                String prefix = zfs.getPrefix(getProject());\n                if (!prefix.endsWith(\"/\") && !prefix.endsWith(\"\\\\\")) {\n                    prefix += \"/\";\n                }\n                gm.setTo(prefix + \"*\");\n                myMapper = gm;\n            }\n        }\n        return myMapper;\n    }\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2967,
+  "completion_tokens": 1184,
+  "total_tokens": 4151,
+  "cost": 0.00281445,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00281445,
+   "upstream_inference_prompt_cost": 0.00103845,
+   "upstream_inference_completions_cost": 0.001776
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

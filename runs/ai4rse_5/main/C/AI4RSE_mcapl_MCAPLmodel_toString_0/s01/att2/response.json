@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej2HZYZ4l501btEHtwvr2rqldcDd2",
+ "object": "chat.completion",
+ "created": 1794402241,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "@Override\npublic String toString() {\n    updateOutputFormatFromConfig();\n\n    switch (output) {\n        case Prism:\n            return buildPrismModel();\n        case Promela:\n            return buildPromelaModel();\n        case Default:\n        default:\n            return buildDefaultModel();\n    }\n}\n\nprivate void updateOutputFormatFromConfig() {\n    if (config == null || !config.containsKey(\"ajpf.target_modelchecker\")) {\n        return;\n    }\n\n    String target = config.getProperty(\"ajpf.target_modelchecker\");\n    if (\"spin\".equals(target)) {\n        output = OutputFormat.Promela;\n    } else if (\"prism\".equals(target)) {\n        output = OutputFormat.Prism;\n    }\n}\n\nprivate String buildPrismModel() {\n    higheststatenum = states_by_num.size() - 1;\n\n    StringBuilder model = new StringBuilder()\n            .append(\"dtmc\\n\\n module jpfModel\\n\")\n            .append(\"state : [0 ..\")\n            .append(higheststatenum)\n            .append(\"] init 0;\\n\");\n\n    appendPrismProperties(model);\n    states_by_num.values().forEach(state -> appendPrismTransitions(model, state));\n\n    return model.append(\"endmodule\").toString();\n}\n\nprivate void appendPrismProperties(StringBuilder model) {\n    if (props.isEmpty()) {\n        return;\n    }\n\n    ModelState initialState = states_by_num.get(0);\n    props.forEach(proposition -> model\n            .append(propertyName(proposition))\n            .append(\": bool init \")\n            .append(initialState.getProps().contains(proposition))\n            .append(\";\\n\"));\n}\n\nprivate void appendPrismTransitions(StringBuilder model, ModelState state) {\n    int source = state.getNum();\n    Set<Integer> destinations = model_edges.get(source);\n    if (destinations == null) {\n        return;\n    }\n\n    java.util.StringJoiner transitions = new java.util.StringJoiner(\" + \");\n    destinations.forEach(destination ->\n            transitions.add(createPrismTransition(source, destination)));\n\n    model.append(\"[] state = \")\n         .append(source)\n         .append(\" -> \")\n         .append(transitions)\n         .append(\";\\n\");\n}\n\nprivate String createPrismTransition(int source, int destination) {\n    StringBuilder transition = new StringBuilder(\n            printEdge(source, destination, OutputFormat.Prism));\n    ModelState destinationState = states_by_num.get(destination);\n\n    props.forEach(proposition -> transition\n            .append(\" & (\")\n            .append(propertyName(proposition))\n            .append(\"'= \")\n            .append(destinationState.getProps().contains(proposition))\n            .append(')'));\n\n    return transition.toString();\n}\n\nprivate String buildPromelaModel() {\n    StringBuilder model = new StringBuilder();\n\n    appendPromelaPropertyDeclarations(model);\n    model.append(\"active proctype JPFModel()\\n\")\n         .append(\"{\\n\");\n\n    states_by_num.values().forEach(state -> appendPromelaState(model, state));\n\n    return model.append('}').toString();\n}\n\nprivate void appendPromelaPropertyDeclarations(StringBuilder model) {\n    if (props.isEmpty()) {\n        return;\n    }\n\n    java.util.StringJoiner declarations = new java.util.StringJoiner(\", \");\n    props.forEach(proposition -> declarations.add(propertyName(proposition)));\n\n    model.append(\"bool \")\n         .append(declarations)\n         .append(\"\\n\\n\");\n}\n\nprivate void appendPromelaState(StringBuilder model, ModelState state) {\n    model.append(promelaStateLabel(state.getNum()))\n         .append(\":\\n\");\n\n    appendPromelaPropertyAssignments(model, state);\n    appendPromelaTransitions(model, state.getNum());\n}\n\nprivate void appendPromelaPropertyAssignments(\n        StringBuilder model, ModelState state) {\n    props.forEach(proposition -> model\n            .append('\\t')\n            .append(propertyName(proposition))\n            .append(\" = \")\n            .append(state.getProps().contains(proposition))\n            .append(\";\\n\"));\n}\n\nprivate void appendPromelaTransitions(StringBuilder model, int source) {\n    Set<Integer> destinations = model_edges.get(source);\n    if (destinations == null) {\n        model.append(\"\\tprintf(\\\"end state\\\\n\\\");\\n\");\n        return;\n    }\n\n    if (destinations.size() > 1) {\n        appendPromelaChoice(model, destinations);\n        return;\n    }\n\n    destinations.forEach(destination -> model\n            .append(\"\\tgoto \")\n            .append(promelaStateLabel(destination))\n            .append(\";\\n\"));\n}\n\nprivate void appendPromelaChoice(\n        StringBuilder model, Set<Integer> destinations) {\n    model.append(\"\\tif\\n\");\n\n    destinations.forEach(destination -> model\n            .append(\"\\t:: goto \")\n            .append(promelaStateLabel(destination))\n            .append(\";\\n\"));\n\n    model.append(\"\\tfi;\\n\");\n}\n\nprivate String promelaStateLabel(int stateNumber) {\n    if (stateNumber < 0) {\n        return \"end_state\" + Math.abs(stateNumber);\n    }\n    return \"state\" + stateNumber;\n}\n\nprivate String buildDefaultModel() {\n    StringBuilder model = new StringBuilder()\n            .append(\"MODEL PRODUCED BY AJPF\\n\")\n            .append(\"Model States:\\n\")\n            .append(\"=============\\n\\n\");\n\n    states_by_num.values().forEach(state -> appendDefaultState(model, state));\n\n    model.append(\"\\n\")\n         .append(\"Model Edges:\\n\")\n         .append(\"=============\\n\\n\");\n\n    model_edges.forEach((source, destinations) ->\n            destinations.forEach(destination ->\n                    model.append(printEdge(\n                            source, destination, OutputFormat.Default))));\n\n    return model.toString();\n}\n\nprivate void appendDefaultState(StringBuilder model, ModelState state) {\n    model.append(state.toVerboseString())\n         .append('\\n');\n\n    props.forEach(proposition -> model\n            .append('\\t')\n            .append(proposition)\n            .append(\" = \")\n            .append(state.getProps().contains(proposition))\n            .append(\";\\n\"));\n}\n\nprivate String propertyName(Proposition proposition) {\n    return convertPropForSpin(proposition.toString());\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3211,
+  "completion_tokens": 2315,
+  "total_tokens": 5526,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 3208,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1024,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

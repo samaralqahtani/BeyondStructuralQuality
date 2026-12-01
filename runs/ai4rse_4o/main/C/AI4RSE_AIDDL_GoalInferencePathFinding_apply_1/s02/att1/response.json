@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh3Ww2cEMrB8g8F8RJ80UGE3c8V30",
+ "object": "chat.completion",
+ "created": 1793930382,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Term apply(Term args) {\n    SetTerm goals = args.get(PlanningTerm.Goal).asSet();\n    SetTerm queries = args.get(Term.sym(\"query\")).asSet();\n    TupleTerm ontology = args.get(Term.sym(\"ontology\")).asTuple();\n\n    SetTerm updatedGoals = goals;\n    boolean isSatisfiable = true;\n    Set<Term> inferredGoals = new HashSet<>();\n\n    for (Term query : queries) {\n        if (verbose >= 1) {\n            Logger.msg(name, \"Query: \" + query);\n            Logger.incDepth();\n        }\n\n        Term goal = query.get(0);\n        Term signature = query.get(1);\n\n        TupleTerm goalTuple = extractTuple(goal);\n        TupleTerm signatureTuple = extractTuple(signature);\n\n        boolean isGoalReachable = processGoal(goal, signature, ontology, goalTuple, signatureTuple, inferredGoals);\n\n        if (!isGoalReachable) {\n            isSatisfiable = false;\n        } else {\n            updatedGoals = updateGoals(updatedGoals, goal, inferredGoals);\n        }\n\n        if (verbose >= 1) {\n            Logger.decDepth();\n        }\n    }\n\n    if (verbose >= 1) {\n        Logger.msg(name, \"New set of goals: \" + updatedGoals);\n    }\n\n    return createResult(isSatisfiable, updatedGoals);\n}\n\nprivate TupleTerm extractTuple(Term term) {\n    if (term instanceof KeyValueTerm) {\n        return term.getKey().asTuple();\n    }\n    return term.asTuple();\n}\n\nprivate boolean processGoal(Term goal, Term signature, TupleTerm ontology, TupleTerm goalTuple, TupleTerm signatureTuple, Set<Term> inferredGoals) {\n    boolean isGoalReachable = true;\n    List<Term> tupleResult = new ArrayList<>();\n\n    for (int i = 0; i < goalTuple.size(); i++) {\n        Term inferred = infer(goalTuple.get(i), signatureTuple.get(i), ontology);\n        if (inferred != null) {\n            tupleResult.add(inferred);\n        } else {\n            logUnreachableGoal(goal);\n            isGoalReachable = false;\n            break;\n        }\n    }\n\n    if (isGoalReachable) {\n        Term result = createResultTerm(goal, signature, ontology, tupleResult);\n        if (result != null) {\n            inferredGoals.add(result);\n        } else {\n            isGoalReachable = false;\n        }\n    }\n\n    return isGoalReachable;\n}\n\nprivate void logUnreachableGoal(Term goal) {\n    if (verbose >= 1) {\n        Logger.msg(name, \"Goal unreachable: \" + goal);\n    }\n}\n\nprivate Term createResultTerm(Term goal, Term signature, TupleTerm ontology, List<Term> tupleResult) {\n    if (goal instanceof KeyValueTerm) {\n        Term inferredValue = infer(goal.getValue(), signature.getValue(), ontology);\n        if (inferredValue != null) {\n            return Term.keyVal(Term.tuple(tupleResult), inferredValue);\n        }\n    } else {\n        return Term.tuple(tupleResult);\n    }\n    return null;\n}\n\nprivate SetTerm updateGoals(SetTerm currentGoals, Term originalGoal, Set<Term> inferredGoals) {\n    Term inferredGoal = inferredGoals.iterator().next();\n    return (SetTerm) currentGoals.remove(originalGoal).add(inferredGoal);\n}\n\nprivate Term createResult(boolean isSatisfiable, SetTerm updatedGoals) {\n    LockableList resultList = new LockableList();\n    resultList.add(Term.keyVal(LogicTerm.SAT, Term.bool(isSatisfiable)));\n    resultList.add(Term.keyVal(PlanningTerm.Goal, updatedGoals));\n    return Term.list(resultList);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1028,
+  "completion_tokens": 772,
+  "total_tokens": 1800,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

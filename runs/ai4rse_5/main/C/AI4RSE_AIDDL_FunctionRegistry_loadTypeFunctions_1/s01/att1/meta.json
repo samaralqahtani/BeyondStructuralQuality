@@ -1,0 +1,28 @@
+{
+ "att": 1,
+ "model_returned": "gpt-5.6-sol",
+ "finish_reason": "stop",
+ "prompt_tokens": 1083,
+ "completion_tokens": 1020,
+ "seconds": 10.24,
+ "timestamp_utc": "2026-11-11T20:55:30.163797+00:00",
+ "request_sha": "43e8d5e19d683213",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 4.695955682218411,
+ "metrics": {
+  "wmc": 2.0,
+  "cbo": 4.0,
+  "loc": 7.0,
+  "cc": 20,
+  "SR": 10.14,
+  "SQ_pre": 88.9644240929905,
+  "dsq_as_run": 8.42351169304095,
+  "dsq_per_system": 4.695955682218411
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=20, CBO=4.0). Please improve further.\nPrevious attempt:\n```java\npublic void loadTypeFunctions(Container container) {\n    Evaluator evaluator = (Evaluator) getFunction(Uri.EVAL);\n\n    for (int i = container.getModuleNames().size() - 1; i >= 0; i--) {\n        Term module = container.getModuleNames().get(i);\n        loadModuleTypeFunctions(container, module, evaluator);\n    }\n}\n\nprivate void loadModuleTypeFunctions(\n        Container container,\n        Term module,\n        Evaluator evaluator) {\n    beginTypeModule(module);\n    try {\n        Collection<Entry> entries = container.getMatchingEntries(\n                module,\n                Term.sym(\"#type\"),\n                Term.anonymousVar());\n\n        for (Entry entry : entries) {\n            registerTypeFunction(module.asSym(), entry, evaluator);\n        }\n    } finally {\n        endTypeModule();\n    }\n}\n\nprivate void registerTypeFunction(\n        SymbolicTerm module,\n        Entry entry,\n        Evaluator evaluator) {\n    Term name = entry.getName();\n    Term typeDefinition = evaluateTypeDefinition(entry.getValue(), evaluator);\n\n    if (name instanceof SymbolicTerm) {\n        registerSimpleType(module, name.asSym(), typeDefinition, evaluator);\n        return;\n    }\n\n    if (name instanceof TupleTerm) {\n        registerGenericType(module, name, typeDefinition, evaluator);\n        return;\n    }\n\n    throw new IllegalArgumentException(\n            \"#type entry name not symbolic or tuple: \" + name);\n}\n\nprivate Term evaluateTypeDefinition(Term definition, Evaluator evaluator) {\n    evaluator.setEvalAllReferences(true);\n    try {\n        return evaluator.apply(definition);\n    } finally {\n        evaluator.setEvalAllReferences(false);\n    }\n}\n\nprivate void registerSimpleType(\n        SymbolicTerm module,\n        SymbolicTerm name,\n        Term typeDefinition,\n        Evaluator evaluator) {\n    SymbolicTerm typeUri = module.concat(name);\n    addFunction(typeUri, new TypeChecker(typeDefinition, evaluator));\n    logTypeRegistration(\"Registered type: \", typeUri);\n}\n\nprivate void registerGenericType(\n        SymbolicTerm module,\n        Term name,\n        Term typeDefinition,\n        Evaluator evaluator) {\n    SymbolicTerm baseUri = module.concat(name.get(0).asSym());\n    Term genericArguments = getGenericArguments(name);\n\n    Function checker = new GenericTypeChecker(\n            baseUri,\n            genericArguments,\n            typeDefinition,\n            evaluator,\n            this);\n\n    addFunction(baseUri, checker);\n    logTypeRegistration(\"Registered generic type: \", baseUri);\n}\n\nprivate Term getGenericArguments(Term name) {\n    LockableList arguments = new LockableList();\n    for (int i = 1; i < name.size(); i++) {\n        arguments.add(name.get(i));\n    }\n    return arguments.size() == 1\n            ? arguments.get(0)\n            : Term.tuple(arguments);\n}\n\nprivate void beginTypeModule(Term module) {\n    if (verbose) {\n        Logger.msg(\"FunReg\", \"Looking for types in module: \" + module);\n        Logger.incDepth();\n    }\n}\n\nprivate void endTypeModule() {\n    if (verbose) {\n        Logger.decDepth();\n    }\n}\n\nprivate void logTypeRegistration(String message, Term typeUri) {\n    if (verbose) {\n        Logger.msg(\"FunReg\", message + typeUri);\n    }\n}\n```"
+}

@@ -1,0 +1,28 @@
+{
+ "att": 2,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 1753,
+ "completion_tokens": 582,
+ "seconds": 3.38,
+ "timestamp_utc": "2026-11-06T02:06:52.016539+00:00",
+ "request_sha": "b73a40c530be81a0",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 6.045582631528333,
+ "metrics": {
+  "wmc": 2.0,
+  "cbo": 3.0,
+  "loc": 8.0,
+  "cc": 16,
+  "SR": 8.16,
+  "SQ_pre": 88.9644240929905,
+  "dsq_as_run": 9.03672214513142,
+  "dsq_per_system": 6.045582631528333
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nFunctionRegistry.java:339: error: cannot find symbol\n    List<Term> genericArguments = name.subList(1, name.size());\n                                      ^\n  symbol:   method subList(int,Integer)\nFunctionRegistry.java:339: error: cannot find symbol\n      List<Term> genericArguments = name.subList(1, name.size());\n                                        ^\n    symbol:   method subList(int,Integer)\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void loadTypeFunctions(Container container) {\n    Evaluator evaluator = (Evaluator) this.getFunction(Uri.EVAL);\n\n    for (Term module : reverse(container.getModuleNames())) {\n        logVerbose(() -> Logger.msg(\"FunReg\", \"Looking for types in module: \" + module), true);\n\n        container.getMatchingEntries(module, Term.sym(\"#type\"), Term.anonymousVar())\n                 .forEach(entry -> processTypeEntry(entry, module, evaluator));\n\n        logVerbose(Logger::decDepth, false);\n    }\n}\n\nprivate void processTypeEntry(Entry entry, Term module, Evaluator evaluator) {\n    Term name = entry.getName();\n\n    if (name instanceof SymbolicTerm) {\n        registerType(entry, module, evaluator, false);\n    } else if (name instanceof TupleTerm) {\n        registerType(entry, module, evaluator, true);\n    } else {\n        throw new IllegalArgumentException(\"#type entry name not symbolic or tuple: \" + name);\n    }\n}\n\nprivate void registerType(Entry entry, Term module, Evaluator evaluator, boolean isGeneric) {\n    SymbolicTerm baseUri = module.asSym().concat(entry.getName().asSym());\n    Term typeDefinition = evaluateTypeDefinition(entry, evaluator);\n\n    Function typeFunction = isGeneric\n            ? createGenericTypeChecker(entry, baseUri, typeDefinition, evaluator)\n            : new TypeChecker(typeDefinition, evaluator);\n\n    logVerbose(() -> Logger.msg(\"FunReg\", \"Registered \" + (isGeneric ? \"generic \" : \"\") + \"type: \" + baseUri), false);\n    this.addFunction(baseUri, typeFunction);\n}\n\nprivate Function createGenericTypeChecker(Entry entry, SymbolicTerm baseUri, Term typeDefinition, Evaluator evaluator) {\n    TupleTerm name = (TupleTerm) entry.getName();\n    Term genericArguments = extractGenericArguments(name);\n    return new GenericTypeChecker(baseUri, genericArguments, typeDefinition, evaluator, this);\n}\n\nprivate Term evaluateTypeDefinition(Entry entry, Evaluator evaluator) {\n    evaluator.setEvalAllReferences(true);\n    Term typeDefinition = evaluator.apply(entry.getValue());\n    evaluator.setEvalAllReferences(false);\n    return typeDefinition;\n}\n\nprivate Term extractGenericArguments(TupleTerm name) {\n    List<Term> genericArguments = name.subList(1, name.size());\n    return genericArguments.size() == 1 ? genericArguments.get(0) : Term.tuple(genericArguments);\n}\n\nprivate List<Term> reverse(List<Term> list) {\n    List<Term> reversed = new ArrayList<>(list);\n    Collections.reverse(reversed);\n    return reversed;\n}\n\nprivate void logVerbose(Runnable logAction, boolean increaseDepth) {\n    if (verbose) {\n        logAction.run();\n        if (increaseDepth) {\n            Logger.incDepth();\n        }\n    }\n}\n```"
+}

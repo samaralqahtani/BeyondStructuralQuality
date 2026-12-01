@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej4RYDRjyvOSfi3oglj2FgGbAt805",
+ "object": "chat.completion",
+ "created": 1794410548,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "@Override\npublic String toString() {\n    String target = config.getProperty(\"ajpf.target_modelchecker\");\n    if (\"spin\".equals(target)) {\n        output = OutputFormat.Promela;\n    } else if (\"prism\".equals(target)) {\n        output = OutputFormat.Prism;\n    }\n\n    switch (output) {\n        case Prism:\n            return renderPrismModel();\n        case Promela:\n            return renderPromelaModel();\n        case Default:\n        default:\n            return renderDefaultModel();\n    }\n}\n\nprivate String renderPrismModel() {\n    higheststatenum = states_by_num.size() - 1;\n\n    StringBuilder model = new StringBuilder()\n            .append(\"dtmc\\n\\n module jpfModel\\n\")\n            .append(\"state : [0 ..\")\n            .append(higheststatenum)\n            .append(\"] init 0;\\n\");\n\n    props.forEach(proposition -> model\n            .append(convertPropForSpin(proposition.toString()))\n            .append(\": bool init \")\n            .append(states_by_num.get(0).getProps().contains(proposition))\n            .append(\";\\n\"));\n\n    states_by_num.values().forEach(state ->\n            java.util.Optional.ofNullable(model_edges.get(state.getNum()))\n                    .ifPresent(destinations -> {\n                        java.util.StringJoiner transitions =\n                                new java.util.StringJoiner(\" + \");\n\n                        destinations.forEach(destination -> {\n                            StringBuilder transition = new StringBuilder(\n                                    printEdge(\n                                            state.getNum(),\n                                            destination,\n                                            OutputFormat.Prism));\n\n                            ModelState destinationState =\n                                    states_by_num.get(destination);\n\n                            props.forEach(proposition -> transition\n                                    .append(\" & (\")\n                                    .append(convertPropForSpin(\n                                            proposition.toString()))\n                                    .append(\"'= \")\n                                    .append(destinationState.getProps()\n                                            .contains(proposition))\n                                    .append(')'));\n\n                            transitions.add(transition);\n                        });\n\n                        model.append(\"[] state = \")\n                                .append(state.getNum())\n                                .append(\" -> \")\n                                .append(transitions)\n                                .append(\";\\n\");\n                    }));\n\n    return model.append(\"endmodule\").toString();\n}\n\nprivate String renderPromelaModel() {\n    StringBuilder model = new StringBuilder();\n    java.util.Map<Proposition, String> propositionNames =\n            new java.util.HashMap<>();\n\n    props.forEach(proposition -> propositionNames.put(\n            proposition,\n            convertPropForSpin(proposition.toString())));\n\n    if (!propositionNames.isEmpty()) {\n        model.append(\"bool \")\n                .append(String.join(\", \", propositionNames.values()))\n                .append(\"\\n\\n\");\n    }\n\n    java.util.function.IntFunction<String> stateLabel = stateNumber ->\n            stateNumber < 0\n                    ? \"end_state\" + Math.abs(stateNumber)\n                    : \"state\" + stateNumber;\n\n    model.append(\"active proctype JPFModel()\\n\")\n            .append(\"{\\n\");\n\n    states_by_num.values().forEach(state -> {\n        model.append(stateLabel.apply(state.getNum())).append(\":\\n\");\n\n        props.forEach(proposition -> model\n                .append('\\t')\n                .append(propositionNames.get(proposition))\n                .append(\" = \")\n                .append(state.getProps().contains(proposition))\n                .append(\";\\n\"));\n\n        java.util.Set<Integer> destinations =\n                model_edges.get(state.getNum());\n\n        if (destinations == null) {\n            model.append(\"\\tprintf(\\\"end state\\\\n\\\");\\n\");\n        } else if (destinations.size() > 1) {\n            model.append(\"\\tif\\n\");\n            destinations.forEach(destination -> model\n                    .append(\"\\t:: goto \")\n                    .append(stateLabel.apply(destination))\n                    .append(\";\\n\"));\n            model.append(\"\\tfi;\\n\");\n        } else {\n            destinations.forEach(destination -> model\n                    .append(\"\\tgoto \")\n                    .append(stateLabel.apply(destination))\n                    .append(\";\\n\"));\n        }\n    });\n\n    return model.append('}').toString();\n}\n\nprivate String renderDefaultModel() {\n    StringBuilder model = new StringBuilder()\n            .append(\"MODEL PRODUCED BY AJPF\\n\")\n            .append(\"Model States:\\n\")\n            .append(\"=============\\n\\n\");\n\n    states_by_num.values().forEach(state -> {\n        model.append(state.toVerboseString()).append('\\n');\n\n        props.forEach(proposition -> model\n                .append('\\t')\n                .append(proposition)\n                .append(\" = \")\n                .append(state.getProps().contains(proposition))\n                .append(\";\\n\"));\n    });\n\n    model.append('\\n')\n            .append(\"Model Edges:\\n\")\n            .append(\"=============\\n\\n\");\n\n    model_edges.forEach((from, destinations) ->\n            destinations.forEach(destination ->\n                    model.append(printEdge(\n                            from,\n                            destination,\n                            OutputFormat.Default))));\n\n    return model.toString();\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2840,
+  "completion_tokens": 3682,
+  "total_tokens": 6522,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2837,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2631,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

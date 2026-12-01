@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EifRgHZoW1WT5keZ2hj7RQ3hjlCry",
+ "object": "chat.completion",
+ "created": 1794314456,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public static Range iterateToFindRangeBounds(CategoryDataset dataset,\n        List visibleSeriesKeys, boolean includeInterval) {\n\n    if (dataset == null) {\n        throw new IllegalArgumentException(\"Null 'dataset' argument.\");\n    }\n    if (visibleSeriesKeys == null) {\n        throw new IllegalArgumentException(\n                \"Null 'visibleSeriesKeys' argument.\");\n    }\n\n    Bounds bounds = new Bounds();\n\n    if (!includeInterval) {\n        findStandardBounds(dataset, visibleSeriesKeys, bounds);\n    } else if (dataset instanceof BoxAndWhiskerCategoryDataset) {\n        findBoxAndWhiskerBounds(\n                (BoxAndWhiskerCategoryDataset) dataset,\n                visibleSeriesKeys, bounds);\n    } else if (dataset instanceof IntervalCategoryDataset) {\n        findIntervalBounds(\n                (IntervalCategoryDataset) dataset,\n                visibleSeriesKeys, bounds);\n    } else if (dataset instanceof StatisticalCategoryDataset) {\n        findStatisticalBounds(\n                (StatisticalCategoryDataset) dataset,\n                visibleSeriesKeys, bounds);\n    } else {\n        findStandardBounds(dataset, visibleSeriesKeys, bounds);\n    }\n\n    return bounds.toRange();\n}\n\nprivate static void findBoxAndWhiskerBounds(\n        BoxAndWhiskerCategoryDataset dataset, List visibleSeriesKeys,\n        Bounds bounds) {\n\n    int columnCount = dataset.getColumnCount();\n    for (Object key : visibleSeriesKeys) {\n        int series = dataset.getRowIndex((Comparable) key);\n        for (int column = 0; column < columnCount; column++) {\n            Number lower = dataset.getMinRegularValue(series, column);\n            if (lower == null) {\n                lower = dataset.getValue(series, column);\n            }\n\n            Number upper = dataset.getMaxRegularValue(series, column);\n            if (upper == null) {\n                upper = dataset.getValue(series, column);\n            }\n\n            bounds.includeLower(lower, false);\n            bounds.includeUpper(upper, false);\n        }\n    }\n}\n\nprivate static void findIntervalBounds(IntervalCategoryDataset dataset,\n        List visibleSeriesKeys, Bounds bounds) {\n\n    int columnCount = dataset.getColumnCount();\n    for (Object key : visibleSeriesKeys) {\n        int series = dataset.getRowIndex((Comparable) key);\n        for (int column = 0; column < columnCount; column++) {\n            bounds.includeLower(\n                    dataset.getStartValue(series, column), true);\n            bounds.includeUpper(\n                    dataset.getEndValue(series, column), true);\n        }\n    }\n}\n\nprivate static void findStatisticalBounds(\n        StatisticalCategoryDataset dataset, List visibleSeriesKeys,\n        Bounds bounds) {\n\n    int columnCount = dataset.getColumnCount();\n    for (Object key : visibleSeriesKeys) {\n        int series = dataset.getRowIndex((Comparable) key);\n        for (int column = 0; column < columnCount; column++) {\n            includeStatisticalValue(dataset, series, column, bounds);\n        }\n    }\n}\n\nprivate static void includeStatisticalValue(\n        StatisticalCategoryDataset dataset, int series, int column,\n        Bounds bounds) {\n\n    Number meanValue = dataset.getMeanValue(series, column);\n    if (meanValue == null) {\n        return;\n    }\n\n    double mean = meanValue.doubleValue();\n    if (Double.isNaN(mean)) {\n        return;\n    }\n\n    double standardDeviation = 0.0;\n    Number deviationValue = dataset.getStdDevValue(series, column);\n    if (deviationValue != null\n            && !Double.isNaN(deviationValue.doubleValue())) {\n        standardDeviation = deviationValue.doubleValue();\n    }\n\n    bounds.include(mean - standardDeviation, mean + standardDeviation);\n}\n\nprivate static void findStandardBounds(CategoryDataset dataset,\n        List visibleSeriesKeys, Bounds bounds) {\n\n    int columnCount = dataset.getColumnCount();\n    for (Object key : visibleSeriesKeys) {\n        int series = dataset.getRowIndex((Comparable) key);\n        for (int column = 0; column < columnCount; column++) {\n            bounds.include(dataset.getValue(series, column), true);\n        }\n    }\n}\n\nprivate static final class Bounds {\n\n    private double minimum = Double.POSITIVE_INFINITY;\n    private double maximum = Double.NEGATIVE_INFINITY;\n\n    private void include(Number value, boolean ignoreNaN) {\n        if (value == null) {\n            return;\n        }\n\n        double numericValue = value.doubleValue();\n        if (ignoreNaN && Double.isNaN(numericValue)) {\n            return;\n        }\n\n        include(numericValue, numericValue);\n    }\n\n    private void includeLower(Number value, boolean ignoreNaN) {\n        if (value == null) {\n            return;\n        }\n\n        double numericValue = value.doubleValue();\n        if (!ignoreNaN || !Double.isNaN(numericValue)) {\n            this.minimum = Math.min(this.minimum, numericValue);\n        }\n    }\n\n    private void includeUpper(Number value, boolean ignoreNaN) {\n        if (value == null) {\n            return;\n        }\n\n        double numericValue = value.doubleValue();\n        if (!ignoreNaN || !Double.isNaN(numericValue)) {\n            this.maximum = Math.max(this.maximum, numericValue);\n        }\n    }\n\n    private void include(double lower, double upper) {\n        this.minimum = Math.min(this.minimum, lower);\n        this.maximum = Math.max(this.maximum, upper);\n    }\n\n    private Range toRange() {\n        if (this.minimum == Double.POSITIVE_INFINITY) {\n            return null;\n        }\n        return new Range(this.minimum, this.maximum);\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1077,
+  "completion_tokens": 1473,
+  "total_tokens": 2550,
+  "prompt_tokens_details": {
+   "cached_tokens": 1074,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 314,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

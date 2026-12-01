@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ebd6UTzDFAVIdMvxinrMtUPvc2oHX",
+ "object": "chat.completion",
+ "created": 1792637158,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored version of the `filesystemLookup` method. The refactoring includes extracting some parts of the method into separate methods to reduce complexity and improve readability.\n\n```java\nprivate InputSource filesystemLookup(ResourceLocation matchingEntry) {\n    String uri = normalizeUri(matchingEntry.getLocation());\n    URL baseURL = getBaseURL(matchingEntry);\n    URL url = getURL(baseURL, uri);\n    return getInputSource(url);\n}\n\nprivate String normalizeUri(String uri) {\n    return uri.replace(File.separatorChar, '/');\n}\n\nprivate URL getBaseURL(ResourceLocation matchingEntry) {\n    if (matchingEntry.getBase() != null) {\n        return matchingEntry.getBase();\n    } else {\n        try {\n            return FILE_UTILS.getFileURL(getProject().getBaseDir());\n        } catch (MalformedURLException ex) {\n            throw new BuildException(\"Project basedir cannot be converted to a URL\");\n        }\n    }\n}\n\nprivate URL getURL(URL baseURL, String uri) {\n    try {\n        return new URL(baseURL, uri);\n    } catch (MalformedURLException ex) {\n        return getURLFromFile(uri);\n    }\n}\n\nprivate URL getURLFromFile(String uri) {\n    File testFile = new File(uri);\n    if (testFile.exists() && testFile.canRead()) {\n        log(\"uri : '\" + uri + \"' matches a readable file\", Project.MSG_DEBUG);\n        try {\n            return FILE_UTILS.getFileURL(testFile);\n        } catch (MalformedURLException ex1) {\n            throw new BuildException(\"could not find an URL for :\" + testFile.getAbsolutePath());\n        }\n    } else {\n        log(\"uri : '\" + uri + \"' does not match a readable file\", Project.MSG_DEBUG);\n        return null;\n    }\n}\n\nprivate InputSource getInputSource(URL url) {\n    if (url != null && url.getProtocol().equals(\"file\")) {\n        String fileName = FILE_UTILS.fromURI(url.toString());\n        if (fileName != null) {\n            log(\"fileName \" + fileName, Project.MSG_DEBUG);\n            File resFile = new File(fileName);\n            if (resFile.exists() && resFile.canRead()) {\n                return createInputSource(resFile);\n            }\n        }\n    }\n    return null;\n}\n\nprivate InputSource createInputSource(File resFile) {\n    try {\n        InputSource source = new InputSource(new FileInputStream(resFile));\n        String sysid = JAXPUtils.getSystemId(resFile);\n        source.setSystemId(sysid);\n        log(\"catalog entry matched a readable file: '\" + sysid + \"'\", Project.MSG_DEBUG);\n        return source;\n    } catch (IOException ex) {\n        return null;\n    }\n}\n```\nThis refactoring reduces the complexity of the original method by breaking it down into smaller, more manageable methods. Each new method has a single responsibility, making the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1406,
+  "completion_tokens": 581,
+  "total_tokens": 1987,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

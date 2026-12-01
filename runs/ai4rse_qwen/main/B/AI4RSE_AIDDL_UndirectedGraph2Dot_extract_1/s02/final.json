@@ -1,0 +1,97 @@
+{
+ "case": "AI4RSE_AIDDL_UndirectedGraph2Dot_extract_1",
+ "cond": "B",
+ "sample": 2,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 946,
+   "completion_tokens": 942,
+   "seconds": 6.0,
+   "timestamp_utc": "2026-11-17T16:13:03.775219+00:00",
+   "request_sha": "d08e31fc9c684990",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 3.2737999935956594,
+   "metrics": {
+    "wmc": 6.0,
+    "cbo": 2.0,
+    "loc": 19.0,
+    "cc": 27,
+    "SR": 10.38,
+    "SQ_pre": 88.82937333888373,
+    "dsq_as_run": 7.902523950790425,
+    "dsq_per_system": 3.2737999935956594
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=27, CBO=2.0). Please improve further.\nPrevious attempt:\n```java\npublic String extract( Term G ) {\n\t\tStringBuilder sB = new StringBuilder();\n\t\tsB.append(\"graph {\\n\");\n\t\tMap<Term, Integer> nodeMap = new HashMap<>();\n\t\tint next_free = 0;\n\t\t\n\t\tSetTerm weights = getWeights(G);\n\t\tSetTerm labels = getLabels(G);\n\t\tTerm attributes = G.get(GraphTerm.Attributes);\n\t\t\n\t\tprocessNodes(G, sB, nodeMap, attributes, next_free);\n\t\tprocessEdges(G, sB, nodeMap, weights, labels);\n\t\t\n\t\tsB.append(\"}\");\n\t\treturn sB.toString();\n\t}\n\n\tprivate SetTerm getWeights(Term G) {\n\t\tif (G.asTuple().containsKey(GraphTerm.Weights)) {\n\t\t\treturn G.get(GraphTerm.Weights).asSet();\n\t\t}\n\t\treturn null;\n\t}\n\n\tprivate SetTerm getLabels(Term G) {\n\t\tif (G.asTuple().containsKey(GraphTerm.Labels)) {\n\t\t\treturn G.get(GraphTerm.Labels).asSet();\n\t\t}\n\t\treturn null;\n\t}\n\n\tprivate void processNodes(Term G, StringBuilder sB, Map<Term, Integer> nodeMap, Term attributes, int next_free) {\n\t\tfor (Term u : G.get(GraphTerm.Nodes).asCollection()) {\n\t\t\tTerm node_atts = attributes.get(u);\n\t\t\tnodeMap.put(u, (++next_free));\n\t\t\t\n\t\t\tString additional = getNodeAttributes(node_atts);\n\t\t\tString label = getNodeLabel(u, node_atts);\n\t\t\t\n\t\t\tsB.append(String.format(\"  n%d [label=\\\"%s\\\"%s];\\n\", next_free, label, additional));\n\t\t}\n\t}\n\n\tprivate String getNodeAttributes(Term node_atts) {\n\t\tStringBuilder additional = new StringBuilder();\n\t\t\n\t\tif (node_atts != null && node_atts.asCollection().containsKey(Term.sym(\"pos\"))) {\n\t\t\tTerm pos = node_atts.get(Term.sym(\"pos\"));\n\t\t\tadditional.append(String.format(\", pos=\\\"%d,%d!\\\"\", pos.get(0).getIntValue(), pos.get(1).getIntValue()));\n\t\t}\n\t\t\n\t\tif (node_atts != null && node_atts.asCollection().containsKey(Term.sym(\"shape\"))) {\n\t\t\tadditional.append(String.format(\", shape=\\\"%s\\\"\", node_atts.get(Term.sym(\"shape\")).toString()));\n\t\t}\n\t\t\n\t\treturn additional.toString();\n\t}\n\n\tprivate String getNodeLabel(Term u, Term node_atts) {\n\t\tString label = u.toString();\n\t\t\n\t\tif (node_atts != null && node_atts.asCollection().containsKey(Term.sym(\"label\"))) {\n\t\t\tif (node_atts.get(Term.sym(\"label\")).equals(CommonTerm.NIL)) {\n\t\t\t\tlabel = \"\";\n\t\t\t} else {\n\t\t\t\tlabel = node_atts.get(Term.sym(\"label\")).toString();\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn label;\n\t}\n\n\tprivate void processEdges(Term G, StringBuilder sB, Map<Term, Integer> nodeMap, SetTerm weights, SetTerm labels) {\n\t\tfor (Term e : G.get(GraphTerm.Edges).asCollection()) {\n\t\t\tListTerm L = Term.list(e.getSetCopy());\n\t\t\tTerm source = L.get(0);\n\t\t\tTerm dest = L.get(1);\n\t\t\t\n\t\t\tString config = getEdgeConfig(e, weights, labels);\n\t\t\tsB.append(String.format(\"  n%d -- n%d%s;\\n\", nodeMap.get(source), nodeMap.get(dest), config));\n\t\t}\n\t}\n\n\tprivate String getEdgeConfig(Term e, SetTerm weights, SetTerm labels) {\n\t\tStringBuilder configBuilder = new StringBuilder();\n\t\tString labelStr = buildEdgeLabel(e, weights, labels);\n\t\t\n\t\tif (!labelStr.isEmpty()) {\n\t\t\tconfigBuilder.append(String.format(\"label=\\\"%s\\\"\", labelStr));\n\t\t}\n\t\t\n\t\tString config = configBuilder.toString();\n\t\tif (!config.isEmpty()) {\n\t\t\tconfig = \"[\" + config + \"]\";\n\t\t}\n\t\t\n\t\treturn config;\n\t}\n\n\tprivate String buildEdgeLabel(Term e, SetTerm weights, SetTerm labels) {\n\t\tStringBuilder labelBuilder = new StringBuilder();\n\t\t\n\t\tif (weights != null) {\n\t\t\tTerm weight = weights.get(e);\n\t\t\tif (weight != null) {\n\t\t\t\tlabelBuilder.append(weight.toString());\n\t\t\t}\n\t\t}\n\t\t\n\t\tif (labels != null) {\n\t\t\tTerm label = labels.get(e);\n\t\t\tif (label != null) {\n\t\t\t\tif (labelBuilder.length() > 0) {\n\t\t\t\t\tlabelBuilder.append(\", \");\n\t\t\t\t}\n\t\t\t\tlabelBuilder.append(label.toString());\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn labelBuilder.toString();\n\t}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1916,
+   "completion_tokens": 848,
+   "seconds": 4.82,
+   "timestamp_utc": "2026-11-17T16:13:11.083433+00:00",
+   "request_sha": "377e6323ce625fff",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 3.1713311345223616,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 5.0,
+    "loc": 11.0,
+    "cc": 23,
+    "SR": 14.22,
+    "SQ_pre": 88.82937333888373,
+    "dsq_as_run": 7.763050866216673,
+    "dsq_per_system": 3.1713311345223616
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=23, CBO=5.0). Please improve further.\nPrevious attempt:\n```java\npublic String extract(Term G) {\n    StringBuilder sB = new StringBuilder();\n    sB.append(\"graph {\\n\");\n    \n    Map<Term, Integer> nodeMap = new HashMap<>();\n    Term attributes = G.get(GraphTerm.Attributes);\n    \n    appendNodes(G, sB, nodeMap, attributes);\n    appendEdges(G, sB, nodeMap);\n    \n    sB.append(\"}\");\n    return sB.toString();\n}\n\nprivate void appendNodes(Term G, StringBuilder sB, Map<Term, Integer> nodeMap, Term attributes) {\n    int nodeId = 0;\n    for (Term node : G.get(GraphTerm.Nodes).asCollection()) {\n        nodeId++;\n        nodeMap.put(node, nodeId);\n        \n        String label = getNodeLabel(node, attributes);\n        String additionalAttrs = getNodeAdditionalAttributes(node, attributes);\n        \n        sB.append(String.format(\"  n%d [label=\\\"%s\\\"%s];\\n\", nodeId, label, additionalAttrs));\n    }\n}\n\nprivate String getNodeLabel(Term node, Term attributes) {\n    Term nodeAtts = attributes.get(node);\n    if (nodeAtts == null) {\n        return node.toString();\n    }\n    \n    if (!nodeAtts.asCollection().containsKey(Term.sym(\"label\"))) {\n        return node.toString();\n    }\n    \n    Term labelTerm = nodeAtts.get(Term.sym(\"label\"));\n    return labelTerm.equals(CommonTerm.NIL) ? \"\" : labelTerm.toString();\n}\n\nprivate String getNodeAdditionalAttributes(Term node, Term attributes) {\n    Term nodeAtts = attributes.get(node);\n    if (nodeAtts == null) {\n        return \"\";\n    }\n    \n    StringBuilder additional = new StringBuilder();\n    \n    if (nodeAtts.asCollection().containsKey(Term.sym(\"pos\"))) {\n        Term pos = nodeAtts.get(Term.sym(\"pos\"));\n        additional.append(String.format(\", pos=\\\"%d,%d!\\\"\", pos.get(0).getIntValue(), pos.get(1).getIntValue()));\n    }\n    \n    if (nodeAtts.asCollection().containsKey(Term.sym(\"shape\"))) {\n        additional.append(String.format(\", shape=\\\"%s\\\"\", nodeAtts.get(Term.sym(\"shape\")).toString()));\n    }\n    \n    return additional.toString();\n}\n\nprivate void appendEdges(Term G, StringBuilder sB, Map<Term, Integer> nodeMap) {\n    SetTerm weights = G.asTuple().containsKey(GraphTerm.Weights) ? \n                     G.get(GraphTerm.Weights).asSet() : null;\n    SetTerm labels = G.asTuple().containsKey(GraphTerm.Labels) ? \n                     G.get(GraphTerm.Labels).asSet() : null;\n    \n    for (Term edge : G.get(GraphTerm.Edges).asCollection()) {\n        ListTerm edgeNodes = Term.list(edge.getSetCopy());\n        Term source = edgeNodes.get(0);\n        Term dest = edgeNodes.get(1);\n        \n        String edgeConfig = getEdgeConfiguration(edge, weights, labels);\n        sB.append(String.format(\"  n%d -- n%d%s;\\n\", \n                               nodeMap.get(source), \n                               nodeMap.get(dest), \n                               edgeConfig));\n    }\n}\n\nprivate String getEdgeConfiguration(Term edge, SetTerm weights, SetTerm labels) {\n    String labelStr = buildEdgeLabelString(edge, weights, labels);\n    if (labelStr.isEmpty()) {\n        return \"\";\n    }\n    \n    return \"[\" + String.format(\"label=\\\"%s\\\"\", labelStr) + \"]\";\n}\n\nprivate String buildEdgeLabelString(Term edge, SetTerm weights, SetTerm labels) {\n    StringBuilder labelBuilder = new StringBuilder();\n    \n    if (weights != null) {\n        Term weight = weights.get(edge);\n        if (weight != null) {\n            labelBuilder.append(weight.toString());\n        }\n    }\n    \n    if (labels != null) {\n        Term label = labels.get(edge);\n        if (label != null) {\n            if (labelBuilder.length() > 0) {\n                labelBuilder.append(\", \");\n            }\n            labelBuilder.append(label.toString());\n        }\n    }\n    \n    return labelBuilder.toString();\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1822,
+   "completion_tokens": 848,
+   "seconds": 7.06,
+   "timestamp_utc": "2026-11-17T16:13:20.602670+00:00",
+   "request_sha": "21ba5184aceba8e3",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 3.1713311345223616,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 5.0,
+    "loc": 11.0,
+    "cc": 23,
+    "SR": 14.22,
+    "SQ_pre": 88.82937333888373,
+    "dsq_as_run": 7.763050866216673,
+    "dsq_per_system": 3.1713311345223616
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=23, CBO=5.0). Please improve further.\nPrevious attempt:\n```java\npublic String extract(Term G) {\n    StringBuilder sB = new StringBuilder();\n    sB.append(\"graph {\\n\");\n    \n    Map<Term, Integer> nodeMap = new HashMap<>();\n    Term attributes = G.get(GraphTerm.Attributes);\n    \n    appendNodes(G, sB, nodeMap, attributes);\n    appendEdges(G, sB, nodeMap);\n    \n    sB.append(\"}\");\n    return sB.toString();\n}\n\nprivate void appendNodes(Term G, StringBuilder sB, Map<Term, Integer> nodeMap, Term attributes) {\n    int nodeId = 0;\n    for (Term node : G.get(GraphTerm.Nodes).asCollection()) {\n        nodeId++;\n        nodeMap.put(node, nodeId);\n        \n        String label = getNodeLabel(node, attributes);\n        String additionalAttrs = getNodeAdditionalAttributes(node, attributes);\n        \n        sB.append(String.format(\"  n%d [label=\\\"%s\\\"%s];\\n\", nodeId, label, additionalAttrs));\n    }\n}\n\nprivate String getNodeLabel(Term node, Term attributes) {\n    Term nodeAtts = attributes.get(node);\n    if (nodeAtts == null) {\n        return node.toString();\n    }\n    \n    if (!nodeAtts.asCollection().containsKey(Term.sym(\"label\"))) {\n        return node.toString();\n    }\n    \n    Term labelTerm = nodeAtts.get(Term.sym(\"label\"));\n    return labelTerm.equals(CommonTerm.NIL) ? \"\" : labelTerm.toString();\n}\n\nprivate String getNodeAdditionalAttributes(Term node, Term attributes) {\n    Term nodeAtts = attributes.get(node);\n    if (nodeAtts == null) {\n        return \"\";\n    }\n    \n    StringBuilder additional = new StringBuilder();\n    \n    if (nodeAtts.asCollection().containsKey(Term.sym(\"pos\"))) {\n        Term pos = nodeAtts.get(Term.sym(\"pos\"));\n        additional.append(String.format(\", pos=\\\"%d,%d!\\\"\", pos.get(0).getIntValue(), pos.get(1).getIntValue()));\n    }\n    \n    if (nodeAtts.asCollection().containsKey(Term.sym(\"shape\"))) {\n        additional.append(String.format(\", shape=\\\"%s\\\"\", nodeAtts.get(Term.sym(\"shape\")).toString()));\n    }\n    \n    return additional.toString();\n}\n\nprivate void appendEdges(Term G, StringBuilder sB, Map<Term, Integer> nodeMap) {\n    SetTerm weights = G.asTuple().containsKey(GraphTerm.Weights) ? \n                     G.get(GraphTerm.Weights).asSet() : null;\n    SetTerm labels = G.asTuple().containsKey(GraphTerm.Labels) ? \n                     G.get(GraphTerm.Labels).asSet() : null;\n    \n    for (Term edge : G.get(GraphTerm.Edges).asCollection()) {\n        ListTerm edgeNodes = Term.list(edge.getSetCopy());\n        Term source = edgeNodes.get(0);\n        Term dest = edgeNodes.get(1);\n        \n        String edgeConfig = getEdgeConfiguration(edge, weights, labels);\n        sB.append(String.format(\"  n%d -- n%d%s;\\n\", \n                               nodeMap.get(source), \n                               nodeMap.get(dest), \n                               edgeConfig));\n    }\n}\n\nprivate String getEdgeConfiguration(Term edge, SetTerm weights, SetTerm labels) {\n    String labelStr = buildEdgeLabelString(edge, weights, labels);\n    if (labelStr.isEmpty()) {\n        return \"\";\n    }\n    \n    return \"[\" + String.format(\"label=\\\"%s\\\"\", labelStr) + \"]\";\n}\n\nprivate String buildEdgeLabelString(Term edge, SetTerm weights, SetTerm labels) {\n    StringBuilder labelBuilder = new StringBuilder();\n    \n    if (weights != null) {\n        Term weight = weights.get(edge);\n        if (weight != null) {\n            labelBuilder.append(weight.toString());\n        }\n    }\n    \n    if (labels != null) {\n        Term label = labels.get(edge);\n        if (label != null) {\n            if (labelBuilder.length() > 0) {\n                labelBuilder.append(\", \");\n            }\n            labelBuilder.append(label.toString());\n        }\n    }\n    \n    return labelBuilder.toString();\n}\n```"
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "tests": 0,
+  "evaluation": "compile-only",
+  "probe": "class-tests",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 7.763050866216673,
+  "dsq_per_system": 3.1713311345223616,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": true
+ }
+}

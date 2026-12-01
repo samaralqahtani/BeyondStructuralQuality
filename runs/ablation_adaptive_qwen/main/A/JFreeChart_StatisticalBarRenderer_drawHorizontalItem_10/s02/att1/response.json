@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794756857-fymnpMfFmKwmrDWSV0Gd",
+ "object": "chat.completion",
+ "created": 1794756857,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawHorizontalItem(Graphics2D g2,\n                                  CategoryItemRendererState state,\n                                  Rectangle2D dataArea,\n                                  CategoryPlot plot,\n                                  CategoryAxis domainAxis,\n                                  ValueAxis rangeAxis,\n                                  StatisticalCategoryDataset dataset,\n                                  int visibleRow,\n                                  int row,\n                                  int column) {\n\n    double rectY = calculateRectY(domainAxis, dataArea, plot, visibleRow, state);\n    \n    Number meanValue = dataset.getMeanValue(row, column);\n    if (meanValue == null) {\n        return;\n    }\n    \n    ValueBounds bounds = calculateValueBounds(meanValue.doubleValue());\n    if (!bounds.isVisible()) {\n        return;\n    }\n\n    RectangleEdge yAxisLocation = plot.getRangeAxisEdge();\n    double transY1 = rangeAxis.valueToJava2D(bounds.base, dataArea, yAxisLocation);\n    double transY2 = rangeAxis.valueToJava2D(bounds.value, dataArea, yAxisLocation);\n    \n    double rectX = Math.min(transY2, transY1);\n    double rectHeight = state.getBarWidth();\n    double rectWidth = Math.abs(transY2 - transY1);\n\n    Rectangle2D bar = new Rectangle2D.Double(rectX, rectY, rectWidth, rectHeight);\n    \n    drawBar(g2, bar, row, column, state);\n    drawErrorIndicators(g2, dataset, row, column, meanValue, rangeAxis, dataArea, \n                       yAxisLocation, rectY, rectHeight);\n    drawItemLabels(g2, dataset, row, column, plot, bar, bounds.value);\n    addItemEntities(state, dataset, row, column, bar);\n}\n\nprivate double calculateRectY(CategoryAxis domainAxis, Rectangle2D dataArea, \n                             CategoryPlot plot, int visibleRow, \n                             CategoryItemRendererState state) {\n    RectangleEdge xAxisLocation = plot.getDomainAxisEdge();\n    double rectY = domainAxis.getCategoryStart(visibleRow, getColumnCount(), \n                                              dataArea, xAxisLocation);\n\n    int seriesCount = state.getVisibleSeriesCount() >= 0 \n            ? state.getVisibleSeriesCount() : getRowCount();\n    int categoryCount = getColumnCount();\n    \n    if (seriesCount > 1) {\n        double seriesGap = dataArea.getHeight() * getItemMargin() \n                          / (categoryCount * (seriesCount - 1));\n        rectY = rectY + visibleRow * (state.getBarWidth() + seriesGap);\n    } else {\n        rectY = rectY + visibleRow * state.getBarWidth();\n    }\n    \n    return rectY;\n}\n\nprivate ValueBounds calculateValueBounds(double value) {\n    double base = 0.0;\n    double lclip = getLowerClip();\n    double uclip = getUpperClip();\n\n    if (uclip <= 0.0) {\n        if (value >= uclip) {\n            return new ValueBounds(false, 0, 0); // not visible\n        }\n        base = uclip;\n        if (value <= lclip) {\n            value = lclip;\n        }\n    } else if (lclip <= 0.0) {\n        if (value >= uclip) {\n            value = uclip;\n        } else if (value <= lclip) {\n            value = lclip;\n        }\n    } else {\n        if (value <= lclip) {\n            return new ValueBounds(false, 0, 0); // not visible\n        }\n        base = getLowerClip();\n        if (value >= uclip) {\n            value = uclip;\n        }\n    }\n    \n    return new ValueBounds(true, base, value);\n}\n\nprivate void drawBar(Graphics2D g2, Rectangle2D bar, int row, int column, \n                     CategoryItemRendererState state) {\n    Paint itemPaint = getItemPaint(row, column);\n    GradientPaintTransformer t = getGradientPaintTransformer();\n    if (t != null && itemPaint instanceof GradientPaint) {\n        itemPaint = t.transform((GradientPaint) itemPaint, bar);\n    }\n    g2.setPaint(itemPaint);\n    g2.fill(bar);\n\n    if (isDrawBarOutline() && state.getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {\n        Stroke stroke = getItemOutlineStroke(row, column);\n        Paint paint = getItemOutlinePaint(row, column);\n        if (stroke != null && paint != null) {\n            g2.setStroke(stroke);\n            g2.setPaint(paint);\n            g2.draw(bar);\n        }\n    }\n}\n\nprivate void drawErrorIndicators(Graphics2D g2, StatisticalCategoryDataset dataset, \n                                int row, int column, Number meanValue, \n                                ValueAxis rangeAxis, Rectangle2D dataArea, \n                                RectangleEdge yAxisLocation, \n                                double rectY, double rectHeight) {\n    Number n = dataset.getStdDevValue(row, column);\n    if (n != null) {\n        double valueDelta = n.doubleValue();\n        double highVal = rangeAxis.valueToJava2D(meanValue.doubleValue() + valueDelta, \n                                                dataArea, yAxisLocation);\n        double lowVal = rangeAxis.valueToJava2D(meanValue.doubleValue() - valueDelta, \n                                               dataArea, yAxisLocation);\n\n        setIndicatorPaintAndStroke(g2, row, column);\n        \n        Line2D line = new Line2D.Double(lowVal, rectY + rectHeight / 2.0d,\n                                       highVal, rectY + rectHeight / 2.0d);\n        g2.draw(line);\n        line = new Line2D.Double(highVal, rectY + rectHeight * 0.25,\n                                highVal, rectY + rectHeight * 0.75);\n        g2.draw(line);\n        line = new Line2D.Double(lowVal, rectY + rectHeight * 0.25,\n                                lowVal, rectY + rectHeight * 0.75);\n        g2.draw(line);\n    }\n}\n\nprivate void setIndicatorPaintAndStroke(Graphics2D g2, int row, int column) {\n    if (this.errorIndicatorPaint != null) {\n        g2.setPaint(this.errorIndicatorPaint);\n    } else {\n        g2.setPaint(getItemOutlinePaint(row, column));\n    }\n    if (this.errorIndicatorStroke != null) {\n        g2.setStroke(this.errorIndicatorStroke);\n    } else {\n        g2.setStroke(getItemOutlineStroke(row, column));\n    }\n}\n\nprivate void drawItemLabels(Graphics2D g2, StatisticalCategoryDataset dataset, \n                           int row, int column, CategoryPlot plot, \n                           Rectangle2D bar, double value) {\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar, (value < 0.0));\n    }\n}\n\nprivate void addItemEntities(CategoryItemRendererState state, \n                            StatisticalCategoryDataset dataset, \n                            int row, int column, Rectangle2D bar) {\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n\nprivate static class ValueBounds {\n    final boolean visible;\n    final double base;\n    final double value;\n    \n    ValueBounds(boolean visible, double base, double value) {\n        this.visible = visible;\n        this.base = base;\n        this.value = value;\n    }\n    \n    boolean isVisible() {\n        return visible;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1271,
+  "completion_tokens": 1568,
+  "total_tokens": 2839,
+  "cost": 0.00279685,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00279685,
+   "upstream_inference_prompt_cost": 0.00044485,
+   "upstream_inference_completions_cost": 0.002352
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

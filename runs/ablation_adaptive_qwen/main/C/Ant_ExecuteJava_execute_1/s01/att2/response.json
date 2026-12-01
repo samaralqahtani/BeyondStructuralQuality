@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794616389-q1VgJ81KfM3x6FcaTJhT",
+ "object": "chat.completion",
+ "created": 1794616389,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void execute(Project project) throws BuildException {\n    final String classname = javaCommand.getExecutable();\n    AntClassLoader loader = null;\n    \n    try {\n        setupSystemProperties();\n        Class target = loadTargetClass(project, classname, loader);\n        validateMainMethod(target, classname);\n        \n        if (timeout == null) {\n            run();\n        } else {\n            executeWithTimeout(project);\n        }\n        \n        handleCaughtException();\n    } finally {\n        cleanupResources(loader);\n    }\n}\n\nprivate void setupSystemProperties() throws BuildException {\n    if (sysProperties != null) {\n        sysProperties.setSystem();\n    }\n}\n\nprivate Class loadTargetClass(Project project, String classname, AntClassLoader loader) \n        throws BuildException {\n    try {\n        if (classpath == null) {\n            return Class.forName(classname);\n        } else {\n            return loadClassWithCustomLoader(project, classname);\n        }\n    } catch (ClassNotFoundException e) {\n        throw new BuildException(\"Could not find \" + classname + \".\"\n                                 + \" Make sure you have it in your\"\n                                 + \" classpath\");\n    }\n}\n\nprivate Class loadClassWithCustomLoader(Project project, String classname) \n        throws BuildException, ClassNotFoundException {\n    AntClassLoader loader = project.createClassLoader(classpath);\n    loader.setParent(project.getCoreLoader());\n    loader.setParentFirst(false);\n    loader.addJavaLibraries();\n    loader.setIsolated(true);\n    loader.setThreadContextLoader();\n    loader.forceLoadClass(classname);\n    return Class.forName(classname, true, loader);\n}\n\nprivate void validateMainMethod(Class target, String classname) throws BuildException {\n    try {\n        main = target.getMethod(\"main\", new Class[] {String[].class});\n        if (main == null) {\n            throw new BuildException(\"Could not find main() method in \" + classname);\n        }\n        if ((main.getModifiers() & Modifier.STATIC) == 0) {\n            throw new BuildException(\"main() method in \" + classname\n                + \" is not declared static\");\n        }\n    } catch (NoSuchMethodException e) {\n        throw new BuildException(\"Could not find main() method in \" + classname);\n    }\n}\n\nprivate void executeWithTimeout(Project project) {\n    thread = new Thread(this, \"ExecuteJava\");\n    Task currentThreadTask = project.getThreadTask(Thread.currentThread());\n    project.registerThreadTask(thread, currentThreadTask);\n    thread.setDaemon(true);\n    \n    Watchdog w = new Watchdog(timeout.longValue());\n    w.addTimeoutObserver(this);\n    \n    synchronized (this) {\n        thread.start();\n        w.start();\n        try {\n            wait();\n        } catch (InterruptedException e) {\n            // ignore\n        }\n        if (timedOut) {\n            project.log(\"Timeout: sub-process interrupted\", Project.MSG_WARN);\n        } else {\n            thread = null;\n            w.stop();\n        }\n    }\n}\n\nprivate void handleCaughtException() throws BuildException {\n    if (caught != null) {\n        if (caught instanceof BuildException) {\n            throw (BuildException) caught;\n        } else if (caught instanceof SecurityException) {\n            throw (SecurityException) caught;\n        } else if (caught instanceof ThreadDeath) {\n            throw (ThreadDeath) caught;\n        } else {\n            throw new BuildException(caught);\n        }\n    }\n}\n\nprivate void cleanupResources(AntClassLoader loader) {\n    if (loader != null) {\n        loader.resetThreadContextLoader();\n        loader.cleanup();\n    }\n    if (sysProperties != null) {\n        sysProperties.restoreSystem();\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1900,
+  "completion_tokens": 734,
+  "total_tokens": 2634,
+  "cost": 0.00143864,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1056,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00143864,
+   "upstream_inference_prompt_cost": 0.00033764,
+   "upstream_inference_completions_cost": 0.001101
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

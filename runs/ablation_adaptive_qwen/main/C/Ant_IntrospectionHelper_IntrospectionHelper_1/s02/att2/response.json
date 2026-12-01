@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794540595-LRl9Ei0IfXyu0M9nHhC7",
+ "object": "chat.completion",
+ "created": 1794540595,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @see #getHelper(Class)\n */\nprivate IntrospectionHelper(final Class bean) {\n    this.bean = bean;\n    attributeTypes = new Hashtable();\n    attributeSetters = new Hashtable();\n    nestedTypes = new Hashtable();\n    nestedCreators = new Hashtable();\n    addTypeMethods = new ArrayList();\n    \n    Method[] methods = bean.getMethods();\n    Method addTextMethod = null;\n    \n    for (int i = 0; i < methods.length; i++) {\n        final Method m = methods[i];\n        final String name = m.getName();\n        Class returnType = m.getReturnType();\n        Class[] args = m.getParameterTypes();\n\n        // check of add[Configured](Class) pattern\n        if (args.length == 1 && java.lang.Void.TYPE.equals(returnType)\n                && (\"add\".equals(name) || \"addConfigured\".equals(name))) {\n            insertAddTypeMethod(m);\n            continue;\n        }\n        \n        // not really user settable properties on tasks/project components\n        if (org.apache.tools.ant.ProjectComponent.class.isAssignableFrom(bean)\n                && args.length == 1 && isHiddenSetMethod(name, args[0])) {\n            continue;\n        }\n        \n        // hide addTask for TaskContainers\n        if (isContainer() && args.length == 1 && \"addTask\".equals(name)\n                && org.apache.tools.ant.Task.class.equals(args[0])) {\n            continue;\n        }\n        \n        if (\"addText\".equals(name) && java.lang.Void.TYPE.equals(returnType)\n                && args.length == 1 && java.lang.String.class.equals(args[0])) {\n            addTextMethod = m;\n        } else if (name.startsWith(\"set\") && java.lang.Void.TYPE.equals(returnType)\n                && args.length == 1 && !args[0].isArray()) {\n            handleSetterMethod(m, name, args);\n        } else if (name.startsWith(\"create\") && !returnType.isArray()\n                && !returnType.isPrimitive() && args.length == 0) {\n            handleCreateMethod(m, name);\n        } else if (name.startsWith(\"addConfigured\")\n                && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n                && !java.lang.String.class.equals(args[0])\n                && !args[0].isArray() && !args[0].isPrimitive()) {\n            handleAddConfiguredMethod(m, args);\n        } else if (name.startsWith(\"add\")\n                && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n                && !java.lang.String.class.equals(args[0])\n                && !args[0].isArray() && !args[0].isPrimitive()) {\n            handleAddMethod(m, args);\n        }\n    }\n    addText = addTextMethod;\n}\n\nprivate void handleSetterMethod(Method m, String name, Class[] args) {\n    String propName = getPropertyName(name, \"set\");\n    AttributeSetter as = (AttributeSetter) attributeSetters.get(propName);\n    if (as != null) {\n        if (java.lang.String.class.equals(args[0])) {\n            /*\n                Ignore method m, as there is an overloaded\n                form of this method that takes in a\n                non-string argument, which gains higher\n                priority.\n            */\n            return;\n        }\n        if (java.io.File.class.equals(args[0])) {\n            // Ant Resources/FileProviders override java.io.File\n            if (Resource.class.equals(as.type) || FileProvider.class.equals(as.type)) {\n                return;\n            }\n        }\n        /*\n            In cases other than those just explicitly covered,\n            we just override that with the new one.\n            This mechanism does not guarantee any specific order\n            in which the methods will be selected: so any code\n            that depends on the order in which \"set\" methods have\n            been defined, is not guaranteed to be selected in any\n            particular order.\n        */\n    }\n    as = createAttributeSetter(m, args[0], propName);\n    if (as != null) {\n        attributeTypes.put(propName, args[0]);\n        attributeSetters.put(propName, as);\n    }\n}\n\nprivate void handleCreateMethod(Method m, String name) {\n    String propName = getPropertyName(name, \"create\");\n    // Check if a create of this property is already present\n    // add takes preference over create for CB purposes\n    if (nestedCreators.get(propName) == null) {\n        nestedTypes.put(propName, m.getReturnType());\n        nestedCreators.put(propName, new CreateNestedCreator(m));\n    }\n}\n\nprivate void handleAddConfiguredMethod(Method m, Class[] args) {\n    try {\n        Constructor constructor = null;\n        try {\n            constructor = args[0].getConstructor(new Class[] {});\n        } catch (NoSuchMethodException ex) {\n            constructor = args[0].getConstructor(new Class[] {Project.class});\n        }\n        String propName = getPropertyName(m.getName(), \"addConfigured\");\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(m,\n            constructor, AddNestedCreator.ADD_CONFIGURED));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n\nprivate void handleAddMethod(Method m, Class[] args) {\n    try {\n        Constructor constructor = null;\n        try {\n            constructor = args[0].getConstructor(new Class[] {});\n        } catch (NoSuchMethodException ex) {\n            constructor = args[0].getConstructor(new Class[] {Project.class});\n        }\n        String propName = getPropertyName(m.getName(), \"add\");\n        if (nestedTypes.get(propName) != null) {\n            /*\n             *  Ignore this method as there is an addConfigured\n             *  form of this method that has a higher\n             *  priority\n             */\n            return;\n        }\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(m,\n                constructor, AddNestedCreator.ADD));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3307,
+  "completion_tokens": 1259,
+  "total_tokens": 4566,
+  "cost": 0.00304595,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00304595,
+   "upstream_inference_prompt_cost": 0.00115745,
+   "upstream_inference_completions_cost": 0.0018885
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

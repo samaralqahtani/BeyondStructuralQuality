@@ -1,0 +1,28 @@
+{
+ "att": 2,
+ "model_returned": "gpt-5.6-sol",
+ "finish_reason": "stop",
+ "prompt_tokens": 2299,
+ "completion_tokens": 2004,
+ "seconds": 22.65,
+ "timestamp_utc": "2026-11-11T21:40:23.334961+00:00",
+ "request_sha": "53e25a0ce5af8d63",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 3.2391900690597026,
+ "metrics": {
+  "wmc": 4.0,
+  "cbo": 4.0,
+  "loc": 12.0,
+  "cc": 15,
+  "SR": 12.24,
+  "SQ_pre": 90.96675632691836,
+  "dsq_as_run": 6.596021187415403,
+  "dsq_per_system": 3.2391900690597026
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=15, CBO=4.0). Please improve further.\nPrevious attempt:\n```java\npublic void toggleNamespaces(boolean flag) {\n    Map<Term, Substitution> moduleSubstitutions = new HashMap<>();\n\n    for (int i = moduleList.size() - 1; i >= 0; i--) {\n        Module module = moduleList.get(i);\n        Substitution substitution = module.getNamespaceSubstitution();\n        moduleSubstitutions.put(\n                module.getName(),\n                flag ? substitution : substitution.inverse()\n        );\n    }\n\n    for (int i = moduleList.size() - 1; i >= 0; i--) {\n        Module module = moduleList.get(i);\n        module.substitute(buildNamespaceSubstitution(\n                module,\n                moduleSubstitutions\n        ));\n    }\n}\n\nprivate Substitution buildNamespaceSubstitution(\n        Module module,\n        Map<Term, Substitution> moduleSubstitutions) {\n    Collection<Entry> namespaces = new ArrayList<>(\n            getMatchingEntries(\n                    module.getName(),\n                    Term.sym(\"#namespace\"),\n                    null\n            )\n    );\n    namespaces.addAll(getMatchingEntries(\n            module.getName(),\n            Term.sym(\"#nms\"),\n            null\n    ));\n\n    Substitution result = new Substitution(true);\n    for (Entry namespace : namespaces) {\n        Term value = namespace.getValue();\n\n        if (value instanceof TupleTerm) {\n            mergeTupleNamespace(module, value, result);\n        } else if (value instanceof SymbolicTerm) {\n            mergeDeprecatedNamespace(\n                    module,\n                    namespace,\n                    result,\n                    moduleSubstitutions\n            );\n        } else {\n            mergeResolvedNamespace(module, namespace, result);\n        }\n    }\n    return result;\n}\n\nprivate void mergeTupleNamespace(\n        Module module,\n        Term namespace,\n        Substitution target) {\n    final Term namespaceName = namespace.get(0);\n    Term table = resolveReference(namespace.get(1).asRef());\n    final Substitution substitution = new Substitution();\n\n    table.asCollection().forEach(entry ->\n            substitution.add(entry.get(namespaceName), entry.get(0))\n    );\n\n    mergeOrThrow(\n            target,\n            substitution,\n            \"Name space conflict in module: \" + module.getName()\n                    + \"\\nConsider using #req instead of #namespace and use references.\",\n            \"Namespace term: \" + namespace,\n            \"Substitution before: \" + target,\n            \"Substitution failed: \" + substitution\n    );\n}\n\nprivate void mergeDeprecatedNamespace(\n        Module module,\n        Entry namespace,\n        Substitution target,\n        Map<Term, Substitution> moduleSubstitutions) {\n    System.out.println(\n            \"[Warning] Deprecated #nms/#namespace usage: \" + namespace\n                    + \". Use (reference to) set of key-values instead.\"\n    );\n\n    Term namespaceModule = resolveModuleAlias(\n            module.getName(),\n            namespace.getName()\n    );\n    Substitution substitution = moduleSubstitutions.get(namespaceModule);\n\n    mergeOrThrow(\n            target,\n            substitution,\n            \"Name space conflict in module: \" + module.getName()\n                    + \"\\nConsider using #req instead of #namespace and use references.\",\n            String.valueOf(moduleSubstitutions),\n            String.valueOf(namespace),\n            String.valueOf(target),\n            String.valueOf(namespaceModule),\n            String.valueOf(substitution)\n    );\n}\n\nprivate void mergeResolvedNamespace(\n        Module module,\n        Entry namespace,\n        Substitution target) {\n    Substitution substitution = new Substitution(\n            namespace.getValue().resolve(this)\n    );\n\n    mergeOrThrow(\n            target,\n            substitution,\n            \"Name space \" + namespace.getName()\n                    + \" creates conflict in module: \" + module.getName()\n                    + \"\\nConsider using #req instead of #namespace and use \"\n                    + \"references or use a different namespace.\",\n            String.valueOf(namespace),\n            String.valueOf(target)\n    );\n}\n\nprivate void mergeOrThrow(\n        Substitution target,\n        Substitution source,\n        String message,\n        String... diagnostics) {\n    if (!target.add(source)) {\n        for (String diagnostic : diagnostics) {\n            System.err.println(diagnostic);\n        }\n        throw new IllegalStateException(message);\n    }\n}\n```"
+}

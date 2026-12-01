@@ -1,0 +1,28 @@
+{
+ "att": 1,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 983,
+ "completion_tokens": 716,
+ "seconds": 5.05,
+ "timestamp_utc": "2026-11-06T01:58:56.668853+00:00",
+ "request_sha": "c2c4bfd3b252555a",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 2.765805287820058,
+ "metrics": {
+  "wmc": 6.0,
+  "cbo": 8.0,
+  "loc": 33.0,
+  "cc": 18,
+  "SR": 22.66,
+  "SQ_pre": 88.1986294790099,
+  "dsq_as_run": 7.748702842287813,
+  "dsq_per_system": 2.765805287820058
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=18, CBO=8.0). Please improve further.\nPrevious attempt:\n```java\npublic Term apply(Term args) {\n    SetTerm goals = args.get(PlanningTerm.Goal).asSet();\n    SetTerm queries = args.get(Term.sym(\"query\")).asSet();\n    Term knowledgeBase = args.get(Term.sym(\"kb\"));\n\n    SetTerm updatedGoals = goals;\n    boolean isSatisfiable = true;\n    Set<Term> inferredGoals = new HashSet<>();\n\n    for (Term query : queries) {\n        processQuery(query, knowledgeBase, inferredGoals, updatedGoals);\n    }\n\n    if (verbose >= 1) {\n        Logger.msg(name, \"New set of goals: \" + updatedGoals);\n    }\n\n    return buildResult(isSatisfiable, updatedGoals);\n}\n\nprivate void processQuery(Term query, Term knowledgeBase, Set<Term> inferredGoals, SetTerm updatedGoals) {\n    if (verbose >= 1) {\n        Logger.msg(name, \"Query: \" + query);\n        Logger.incDepth();\n    }\n\n    Term goal = query.get(0);\n    Term signature = query.get(1);\n\n    TupleTerm goalTuple = extractTuple(goal);\n    TupleTerm signatureTuple = extractTuple(signature);\n\n    boolean isKeyValuePair = goal instanceof KeyValueTerm;\n    boolean goalReachable = true;\n\n    List<Term> tupleResult = new ArrayList<>();\n    for (int i = 0; i < goalTuple.size(); i++) {\n        Term result = infer(goalTuple.get(i), signatureTuple.get(i), knowledgeBase);\n        if (result != null) {\n            tupleResult.add(result);\n        } else {\n            logUnreachableGoal(goal);\n            goalReachable = false;\n            break;\n        }\n    }\n\n    Term result = buildResultForQuery(goal, signature, knowledgeBase, isKeyValuePair, goalReachable, tupleResult);\n    if (result != null) {\n        inferredGoals.add(result);\n        updatedGoals = (SetTerm) updatedGoals.remove(goal).add(result);\n    }\n\n    if (verbose >= 1) {\n        Logger.decDepth();\n        Logger.msg(name, \"Usable goal: \" + result);\n    }\n}\n\nprivate TupleTerm extractTuple(Term term) {\n    if (term instanceof KeyValueTerm) {\n        return term.getKey().asTuple();\n    }\n    return term.asTuple();\n}\n\nprivate void logUnreachableGoal(Term goal) {\n    if (verbose >= 1) {\n        Logger.msg(name, \"Goal unreachable: \" + goal);\n    }\n}\n\nprivate Term buildResultForQuery(Term goal, Term signature, Term knowledgeBase, boolean isKeyValuePair, boolean goalReachable, List<Term> tupleResult) {\n    if (!goalReachable) {\n        return null;\n    }\n\n    if (isKeyValuePair) {\n        Term valueResult = infer(goal.getValue(), signature.getValue(), knowledgeBase);\n        if (valueResult != null) {\n            return Term.keyVal(Term.tuple(tupleResult), valueResult);\n        } else {\n            logUnreachableGoal(goal);\n            return null;\n        }\n    }\n\n    return Term.tuple(tupleResult);\n}\n\nprivate Term buildResult(boolean isSatisfiable, SetTerm updatedGoals) {\n    LockableList resultList = new LockableList();\n    resultList.add(Term.keyVal(LogicTerm.SAT, Term.bool(isSatisfiable)));\n    resultList.add(Term.keyVal(PlanningTerm.Goal, updatedGoals));\n    return Term.list(resultList);\n}\n```"
+}

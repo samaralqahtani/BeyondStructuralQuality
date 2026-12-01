@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795185476-iU5nTeWipvQ1BXafcY2t",
+ "object": "chat.completion",
+ "created": 1795185476,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate URLConnection openConnection(URL aSource) throws IOException {\n    // set up the URL connection\n    URLConnection connection = aSource.openConnection();\n    \n    // configure connection headers\n    configureConnectionHeaders(connection, aSource);\n    \n    // connect to the remote site (may take some time)\n    try {\n        connection.connect();\n    } catch (NullPointerException e) {\n        // bad URLs can trigger NPEs in some JVMs\n        throw new BuildException(\"Failed to parse \" + source.toString(), e);\n    }\n\n    // Handle HTTP-specific responses\n    if (connection instanceof HttpURLConnection) {\n        HttpURLConnection httpConnection = (HttpURLConnection) connection;\n        int responseCode = httpConnection.getResponseCode();\n        \n        // Handle redirects\n        if (isRedirectResponse(responseCode)) {\n            if (!handleRedirect(aSource, httpConnection, responseCode)) {\n                return null;\n            }\n        }\n        // Handle not modified response\n        else if (isNotModifiedResponse(httpConnection, responseCode)) {\n            log(\"Not modified - so not downloaded\", logLevel);\n            return null;\n        }\n        // Handle authorization failure\n        else if (responseCode == HttpURLConnection.HTTP_UNAUTHORIZED) {\n            return handleUnauthorizedResponse();\n        }\n    }\n\n    return connection;\n}\n\nprivate void configureConnectionHeaders(URLConnection connection, URL aSource) throws IOException {\n    // modify the headers\n    // NB: things like user authentication could go in here too.\n    if (hasTimestamp) {\n        connection.setIfModifiedSince(timestamp);\n    }\n    \n    // prepare Java 1.1 style credentials\n    if (uname != null || pword != null) {\n        String up = uname + \":\" + pword;\n        String encoding;\n        // we do not use the sun impl for portability,\n        // and always use our own implementation for consistent\n        // testing\n        Base64Converter encoder = new Base64Converter();\n        encoding = encoder.encode(up.getBytes());\n        connection.setRequestProperty(\"Authorization\", \"Basic \" + encoding);\n    }\n\n    if (connection instanceof HttpURLConnection) {\n        ((HttpURLConnection) connection).setInstanceFollowRedirects(false);\n        ((HttpURLConnection) connection).setUseCaches(httpUseCaches);\n    }\n}\n\nprivate boolean isRedirectResponse(int responseCode) {\n    return responseCode == HttpURLConnection.HTTP_MOVED_PERM || \n           responseCode == HttpURLConnection.HTTP_MOVED_TEMP ||\n           responseCode == HttpURLConnection.HTTP_SEE_OTHER;\n}\n\nprivate boolean handleRedirect(URL aSource, HttpURLConnection httpConnection, int responseCode) \n        throws IOException {\n    String newLocation = httpConnection.getHeaderField(\"Location\");\n    String message = aSource\n            + (responseCode == HttpURLConnection.HTTP_MOVED_PERM ? \" permanently\" : \"\") \n            + \" moved to \" + newLocation;\n    log(message, logLevel);\n    \n    URL newURL = new URL(aSource, newLocation);\n    if (!redirectionAllowed(aSource, newURL)) {\n        return false;\n    }\n    \n    // Recursive call for the new location\n    URLConnection redirectedConnection = openConnection(newURL);\n    if (redirectedConnection == null) {\n        return false;\n    }\n    \n    return true;\n}\n\nprivate boolean isNotModifiedResponse(HttpURLConnection httpConnection, int responseCode) \n        throws IOException {\n    long lastModified = httpConnection.getLastModified();\n    return responseCode == HttpURLConnection.HTTP_NOT_MODIFIED\n            || (lastModified != 0 && hasTimestamp && timestamp >= lastModified);\n}\n\nprivate URLConnection handleUnauthorizedResponse() {\n    String message = \"HTTP Authorization failure\";\n    if (ignoreErrors) {\n        log(message, logLevel);\n        return null;\n    } else {\n        throw new BuildException(message);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1174,
+  "completion_tokens": 762,
+  "total_tokens": 1936,
+  "cost": 0.0015539,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0015539,
+   "upstream_inference_prompt_cost": 0.0004109,
+   "upstream_inference_completions_cost": 0.001143
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

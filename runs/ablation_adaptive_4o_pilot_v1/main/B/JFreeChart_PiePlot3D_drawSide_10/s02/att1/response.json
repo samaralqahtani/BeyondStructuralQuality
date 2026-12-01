@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EfPNl3dKNajSdxrq1zuQT6pcNf0eE",
+ "object": "chat.completion",
+ "created": 1793537725,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawSide(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back, Paint paint, Paint outlinePaint, Stroke outlineStroke, boolean drawFront, boolean drawBack) {\n    if (getDarkerSides() && paint instanceof Color) {\n        paint = ((Color) paint).darker();\n    }\n\n    double start = arc.getAngleStart();\n    double extent = arc.getAngleExtent();\n    double end = start + extent;\n\n    g2.setStroke(outlineStroke);\n\n    if (extent == 0.0) {\n        return;\n    }\n\n    boolean isClockwise = extent < 0.0;\n    boolean startAtFront = isAngleAtFront(start);\n    boolean endAtFront = isAngleAtFront(end);\n    boolean startAtBack = isAngleAtBack(start);\n    boolean endAtBack = isAngleAtBack(end);\n\n    if (isClockwise) {\n        handleClockwise(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, startAtFront, endAtFront, startAtBack, endAtBack, extent);\n    } else {\n        handleCounterClockwise(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, startAtFront, endAtFront, startAtBack, endAtBack, extent);\n    }\n}\n\nprivate void handleClockwise(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back, Paint paint, Paint outlinePaint, boolean drawFront, boolean drawBack, boolean startAtFront, boolean endAtFront, boolean startAtBack, boolean endAtBack, double extent) {\n    if (startAtFront) {\n        if (!endAtBack) {\n            if (extent > -180.0) {\n                drawSegment(g2, plotArea, arc.getEndPoint().getX(), arc.getStartPoint().getX(), front, paint, outlinePaint, drawFront);\n            } else {\n                drawWrappedSegment(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack);\n            }\n        } else {\n            drawSplitSegment(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, true);\n        }\n    } else if (startAtBack) {\n        if (!endAtFront) {\n            if (extent > -180.0) {\n                drawSegment(g2, plotArea, arc.getStartPoint().getX(), arc.getEndPoint().getX(), back, paint, outlinePaint, drawBack);\n            } else {\n                drawWrappedSegment(g2, plotArea, arc, back, front, paint, outlinePaint, drawBack, drawFront);\n            }\n        } else {\n            drawSplitSegment(g2, plotArea, arc, back, front, paint, outlinePaint, drawBack, drawFront, false);\n        }\n    }\n}\n\nprivate void handleCounterClockwise(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back, Paint paint, Paint outlinePaint, boolean drawFront, boolean drawBack, boolean startAtFront, boolean endAtFront, boolean startAtBack, boolean endAtBack, double extent) {\n    if (startAtFront) {\n        if (!endAtBack) {\n            if (extent < 180.0) {\n                drawSegment(g2, plotArea, arc.getStartPoint().getX(), arc.getEndPoint().getX(), front, paint, outlinePaint, drawFront);\n            } else {\n                drawWrappedSegment(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack);\n            }\n        } else {\n            drawSplitSegment(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, false);\n        }\n    } else if (startAtBack) {\n        if (!endAtFront) {\n            if (extent < 180.0) {\n                drawSegment(g2, plotArea, arc.getEndPoint().getX(), arc.getStartPoint().getX(), back, paint, outlinePaint, drawBack);\n            } else {\n                drawWrappedSegment(g2, plotArea, arc, back, front, paint, outlinePaint, drawBack, drawFront);\n            }\n        } else {\n            drawSplitSegment(g2, plotArea, arc, back, front, paint, outlinePaint, drawBack, drawFront, true);\n        }\n    }\n}\n\nprivate void drawSegment(Graphics2D g2, Rectangle2D plotArea, double startX, double endX, Area area, Paint paint, Paint outlinePaint, boolean draw) {\n    if (!draw) return;\n\n    Area side = new Area(new Rectangle2D.Double(startX, plotArea.getY(), endX - startX, plotArea.getHeight()));\n    side.intersect(area);\n    g2.setPaint(paint);\n    g2.fill(side);\n    g2.setPaint(outlinePaint);\n    g2.draw(side);\n}\n\nprivate void drawWrappedSegment(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area primary, Area secondary, Paint paint, Paint outlinePaint, boolean drawPrimary, boolean drawSecondary) {\n    Area side1 = new Area(new Rectangle2D.Double(arc.getStartPoint().getX(), plotArea.getY(), plotArea.getMaxX() - arc.getStartPoint().getX(), plotArea.getHeight()));\n    side1.intersect(primary);\n\n    Area side2 = new Area(new Rectangle2D.Double(plotArea.getX(), plotArea.getY(), arc.getEndPoint().getX() - plotArea.getX(), plotArea.getHeight()));\n    side2.intersect(primary);\n\n    g2.setPaint(paint);\n    if (drawPrimary) {\n        g2.fill(side1);\n        g2.fill(side2);\n    }\n\n    if (drawSecondary) {\n        g2.fill(secondary);\n    }\n\n    g2.setPaint(outlinePaint);\n    if (drawPrimary) {\n        g2.draw(side1);\n        g2.draw(side2);\n    }\n\n    if (drawSecondary) {\n        g2.draw(secondary);\n    }\n}\n\nprivate void drawSplitSegment(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area primary, Area secondary, Paint paint, Paint outlinePaint, boolean drawPrimary, boolean drawSecondary, boolean isClockwise) {\n    double startX = isClockwise ? plotArea.getX() : arc.getStartPoint().getX();\n    double endX = isClockwise ? arc.getEndPoint().getX() : plotArea.getMaxX();\n\n    if (drawSecondary) {\n        Area sideSecondary = new Area(new Rectangle2D.Double(startX, plotArea.getY(), endX - startX, plotArea.getHeight()));\n        sideSecondary.intersect(secondary);\n        g2.setPaint(paint);\n        g2.fill(sideSecondary);\n        g2.setPaint(outlinePaint);\n        g2.draw(sideSecondary);\n    }\n\n    if (drawPrimary) {\n        Area sidePrimary = new Area(new Rectangle2D.Double(startX, plotArea.getY(), endX - startX, plotArea.getHeight()));\n        sidePrimary.intersect(primary);\n        g2.setPaint(paint);\n        g2.fill(sidePrimary);\n        g2.setPaint(outlinePaint);\n        g2.draw(sidePrimary);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4426,
+  "completion_tokens": 1567,
+  "total_tokens": 5993,
+  "prompt_tokens_details": {
+   "cached_tokens": 4224,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_4066e8bf11"
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiRxwCH49L0lcw8aNDWJNq2TAXQPn",
+ "object": "chat.completion",
+ "created": 1794262640,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "/**\n * Execute the task.\n *\n * @throws BuildException on error\n */\npublic void execute() throws BuildException {\n    checkTaskName();\n    checkPackageAndSourcePath();\n\n    Path sourceDirs = createSourceDirectories();\n    Vector packagesToDoc = collectPackages(sourceDirs);\n    Vector sourceFilesToDoc = collectSourceFiles();\n\n    checkPackagesToDoc(packagesToDoc, sourceFilesToDoc);\n    log(\"Generating Javadoc\", Project.MSG_INFO);\n\n    Commandline command = createJavadocCommand(sourceDirs);\n    File temporarySourceList = addSourceAndPackageArguments(\n        command, packagesToDoc, sourceFilesToDoc);\n\n    addPackageListArgument(command);\n    log(command.describeCommand(), Project.MSG_VERBOSE);\n    log(\"Javadoc execution\", Project.MSG_INFO);\n\n    executeJavadoc(command, temporarySourceList);\n}\n\nprivate Path createSourceDirectories() {\n    Path sourceDirs = new Path(getProject());\n    if (sourcePath != null) {\n        sourceDirs.addExisting(sourcePath);\n    }\n    return sourceDirs;\n}\n\nprivate Vector collectPackages(Path sourceDirs) {\n    Vector packagesToDoc = new Vector();\n    parsePackages(packagesToDoc, sourceDirs);\n    checkPackages(packagesToDoc, sourceDirs);\n    return packagesToDoc;\n}\n\nprivate Vector collectSourceFiles() {\n    Vector sourceFilesToDoc = (Vector) sourceFiles.clone();\n    addSourceFiles(sourceFilesToDoc);\n    return sourceFilesToDoc;\n}\n\nprivate Commandline createJavadocCommand(Path sourceDirs)\n        throws BuildException {\n    Commandline command = (Commandline) cmd.clone();\n    command.setExecutable(getJavadocExecutable());\n\n    generalJavadocArguments(command);\n    doSourcePath(command, sourceDirs);\n    doDoclet(command);\n    doBootPath(command);\n    doLinks(command);\n    doGroup(command);\n    doGroups(command);\n    doDocFilesSubDirs(command);\n    doJava14(command);\n    addBreakIteratorArgument(command);\n\n    if (useExternalFile) {\n        writeExternalArgs(command);\n    }\n\n    return command;\n}\n\nprivate String getJavadocExecutable() {\n    if (executable != null) {\n        return executable;\n    }\n    return JavaEnvUtils.getJdkExecutable(\"javadoc\");\n}\n\nprivate void addBreakIteratorArgument(Commandline command) {\n    if (breakiterator && (doclet == null || JAVADOC_5)) {\n        command.createArgument().setValue(\"-breakiterator\");\n    }\n}\n\nprivate File addSourceAndPackageArguments(\n        Commandline command,\n        Vector packagesToDoc,\n        Vector sourceFilesToDoc) throws BuildException {\n    File temporarySourceList = null;\n    BufferedWriter writer = null;\n\n    try {\n        if (useExternalFile) {\n            temporarySourceList = createTemporarySourceList(command);\n            writer = new BufferedWriter(\n                new FileWriter(temporarySourceList.getAbsolutePath(), true));\n        }\n\n        doSourceAndPackageNames(\n            command,\n            packagesToDoc,\n            sourceFilesToDoc,\n            useExternalFile,\n            temporarySourceList,\n            writer);\n\n        return temporarySourceList;\n    } catch (IOException e) {\n        deleteTemporaryFile(temporarySourceList);\n        throw new BuildException(\n            \"Error creating temporary file\", e, getLocation());\n    } finally {\n        FileUtils.close(writer);\n    }\n}\n\nprivate File createTemporarySourceList(Commandline command)\n        throws IOException {\n    File temporarySourceList = FILE_UTILS.createTempFile(\n        \"javadoc\", \"\", null, true, true);\n\n    command.createArgument().setValue(\n        \"@\" + temporarySourceList.getAbsolutePath());\n\n    return temporarySourceList;\n}\n\nprivate void addPackageListArgument(Commandline command) {\n    if (packageList != null) {\n        command.createArgument().setValue(\"@\" + packageList);\n    }\n}\n\nprivate void executeJavadoc(\n        Commandline command,\n        File temporarySourceList) throws BuildException {\n    JavadocOutputStream out = new JavadocOutputStream(Project.MSG_INFO);\n    JavadocOutputStream err = new JavadocOutputStream(Project.MSG_WARN);\n\n    try {\n        int returnCode = createExecutor(out, err, command).execute();\n        checkReturnCode(returnCode);\n    } catch (IOException e) {\n        throw new BuildException(\n            \"Javadoc failed: \" + e, e, getLocation());\n    } finally {\n        deleteTemporaryFile(temporarySourceList);\n        closeOutputStreams(out, err);\n    }\n}\n\nprivate Execute createExecutor(\n        JavadocOutputStream out,\n        JavadocOutputStream err,\n        Commandline command) {\n    Execute executor = new Execute(new PumpStreamHandler(out, err));\n    executor.setAntRun(getProject());\n    executor.setWorkingDirectory(null);\n    executor.setCommandline(command.getCommandline());\n    return executor;\n}\n\nprivate void checkReturnCode(int returnCode) throws BuildException {\n    if (returnCode != 0 && failOnError) {\n        throw new BuildException(\n            \"Javadoc returned \" + returnCode, getLocation());\n    }\n}\n\nprivate void deleteTemporaryFile(File temporaryFile) {\n    if (temporaryFile != null) {\n        temporaryFile.delete();\n    }\n}\n\nprivate void closeOutputStreams(\n        JavadocOutputStream out,\n        JavadocOutputStream err) {\n    out.logFlush();\n    err.logFlush();\n    FileUtils.close(out);\n    FileUtils.close(err);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 942,
+  "completion_tokens": 1439,
+  "total_tokens": 2381,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 333,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

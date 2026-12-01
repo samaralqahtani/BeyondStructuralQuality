@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794767628-UFwr1uhfppUoAbX6dU4f",
+ "object": "chat.completion",
+ "created": 1794767628,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawItemPass1(Graphics2D x_graphics,\n                             Rectangle2D x_dataArea,\n                             PlotRenderingInfo x_info,\n                             XYPlot x_plot,\n                             ValueAxis x_domainAxis,\n                             ValueAxis x_rangeAxis,\n                             XYDataset x_dataset,\n                             int x_series,\n                             int x_item,\n                             CrosshairState x_crosshairState) {\n\n    EntityCollection l_entities = getEntityCollection(x_info);\n    Paint l_seriesPaint = getItemPaint(x_series, x_item);\n    Stroke l_seriesStroke = getItemStroke(x_series, x_item);\n    \n    x_graphics.setPaint(l_seriesPaint);\n    x_graphics.setStroke(l_seriesStroke);\n\n    PlotOrientation l_orientation = x_plot.getOrientation();\n    RectangleEdge l_domainAxisLocation = x_plot.getDomainAxisEdge();\n    RectangleEdge l_rangeAxisLocation = x_plot.getRangeAxisEdge();\n\n    double l_x0 = x_dataset.getXValue(x_series, x_item);\n    double l_y0 = x_dataset.getYValue(x_series, x_item);\n    double l_x1 = x_domainAxis.valueToJava2D(l_x0, x_dataArea, l_domainAxisLocation);\n    double l_y1 = x_rangeAxis.valueToJava2D(l_y0, x_dataArea, l_rangeAxisLocation);\n\n    Shape l_entityArea = drawShapeIfVisible(x_graphics, x_dataArea, x_dataset, \n                                           x_series, x_item, l_orientation, \n                                           l_x1, l_y1);\n\n    if (null != l_entities) {\n        l_entityArea = createEntityArea(l_entityArea, l_x1, l_y1);\n        addEntityToCollection(l_entities, l_entityArea, x_dataset, x_series, \n                              x_item, l_x0, l_y0);\n    }\n\n    drawItemLabelIfVisible(x_graphics, l_orientation, x_dataset, x_series,\n                          x_item, l_x1, l_y1);\n\n    updateCrosshair(x_crosshairState, x_plot, l_x0, l_y0, l_x1, l_y1, l_orientation);\n\n    if (0 == x_item) {\n        return;\n    }\n\n    drawConnectingLine(x_graphics, x_dataArea, x_dataset, x_series, x_item,\n                      x_domainAxis, x_rangeAxis, l_orientation, \n                      l_domainAxisLocation, l_rangeAxisLocation, l_x1, l_y1);\n}\n\nprivate EntityCollection getEntityCollection(PlotRenderingInfo x_info) {\n    if (null != x_info) {\n        return x_info.getOwner().getEntityCollection();\n    }\n    return null;\n}\n\nprivate Shape drawShapeIfVisible(Graphics2D graphics, Rectangle2D dataArea,\n                                XYDataset dataset, int series, int item,\n                                PlotOrientation orientation, \n                                double x, double y) {\n    if (!getShapesVisible()) {\n        return null;\n    }\n        \n    Shape shape = getItemShape(series, item);\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        shape = ShapeUtilities.createTranslatedShape(shape, y, x);\n    } else {\n        shape = ShapeUtilities.createTranslatedShape(shape, x, y);\n    }\n    \n    if (shape.intersects(dataArea)) {\n        graphics.setPaint(getItemPaint(series, item));\n        graphics.fill(shape);\n    }\n    return shape;\n}\n\nprivate Shape createEntityArea(Shape existingArea, double x, double y) {\n    if (null == existingArea) {\n        return new Rectangle2D.Double((x - 2), (y - 2), 4, 4);\n    }\n    return existingArea;\n}\n\nprivate void addEntityToCollection(EntityCollection entities, Shape area,\n                                 XYDataset dataset, int series, int item,\n                                 double x, double y) {\n    String tip = null;\n    XYToolTipGenerator tipGenerator = getToolTipGenerator(series, item);\n    if (null != tipGenerator) {\n        tip = tipGenerator.generateToolTip(dataset, series, item);\n    }\n    \n    String url = null;\n    XYURLGenerator urlGenerator = getURLGenerator();\n    if (null != urlGenerator) {\n        url = urlGenerator.generateURL(dataset, series, item);\n    }\n    \n    XYItemEntity entity = new XYItemEntity(area, dataset, series, item, tip, url);\n    entities.add(entity);\n}\n\nprivate void drawItemLabelIfVisible(Graphics2D graphics, PlotOrientation orientation,\n                                   XYDataset dataset, int series, int item,\n                                   double x, double y) {\n    if (isItemLabelVisible(series, item)) {\n        drawItemLabel(graphics, orientation, dataset, series, item, x, y, (y < 0.0));\n    }\n}\n\nprivate void updateCrosshair(CrosshairState crosshairState, XYPlot plot,\n                            double x0, double y0, double x1, double y1,\n                            PlotOrientation orientation) {\n    int domainAxisIndex = plot.getDomainAxisIndex(plot.getDomainAxis());\n    int rangeAxisIndex = plot.getRangeAxisIndex(plot.getRangeAxis());\n    updateCrosshairValues(crosshairState, x0, y0, domainAxisIndex,\n                         rangeAxisIndex, x1, y1, orientation);\n}\n\nprivate void drawConnectingLine(Graphics2D graphics, Rectangle2D dataArea,\n                               XYDataset dataset, int series, int item,\n                               ValueAxis domainAxis, ValueAxis rangeAxis,\n                               PlotOrientation orientation,\n                               RectangleEdge domainAxisLocation,\n                               RectangleEdge rangeAxisLocation,\n                               double x1, double y1) {\n                                   \n    double x2 = domainAxis.valueToJava2D(dataset.getXValue(series, (item - 1)), \n                                        dataArea, domainAxisLocation);\n    double y2 = rangeAxis.valueToJava2D(dataset.getYValue(series, (item - 1)), \n                                       dataArea, rangeAxisLocation);\n\n    Line2D line = createLine(orientation, x1, y1, x2, y2);\n    \n    if ((null != line) && line.intersects(dataArea)) {\n        graphics.setPaint(getItemPaint(series, item));\n        graphics.setStroke(getItemStroke(series, item));\n        graphics.draw(line);\n    }\n}\n\nprivate Line2D createLine(PlotOrientation orientation, \n                         double x1, double y1, double x2, double y2) {\n    if (PlotOrientation.HORIZONTAL == orientation) {\n        return new Line2D.Double(y1, x1, y2, x2);\n    } else if (PlotOrientation.VERTICAL == orientation) {\n        return new Line2D.Double(x1, y1, x2, y2);\n    }\n    return null;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2910,
+  "completion_tokens": 1367,
+  "total_tokens": 4277,
+  "cost": 0.00305908,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 32,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00305908,
+   "upstream_inference_prompt_cost": 0.00100858,
+   "upstream_inference_completions_cost": 0.0020505
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

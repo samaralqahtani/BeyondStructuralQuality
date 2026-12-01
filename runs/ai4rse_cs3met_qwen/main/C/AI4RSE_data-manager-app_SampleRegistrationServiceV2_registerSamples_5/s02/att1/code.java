@@ -1,0 +1,57 @@
+public CompletableFuture<Void> registerSamples(Collection<SampleMetadata> sampleMetadata,
+    ProjectId projectId, String batchLabel, boolean batchIsPilot, ExperimentReference experiment)
+    throws RegistrationException {
+  
+  ValidationResultWithPayload<BatchId> batchResult = batchRegistrationService.registerBatch(
+      batchLabel, batchIsPilot, projectId, ExperimentId.parse(experiment.id()));
+      
+  if (batchResult.isError()) {
+    throw new RegistrationException("Batch registration failed");
+  }
+  
+  BatchId batchId = batchResult.getValue();
+  
+  try {
+    processSampleRegistration(sampleMetadata, projectId, experiment, batchId);
+  } catch (RuntimeException e) {
+    handleRegistrationFailure(projectId, experiment, batchId, sampleMetadata, e);
+    throw e;
+  }
+  
+  return CompletableFuture.completedFuture(null);
+}
+
+private void processSampleRegistration(Collection<SampleMetadata> sampleMetadata,
+    ProjectId projectId, ExperimentReference experiment, BatchId batchId) throws RegistrationException {
+  Map<Sample, SampleMetadata> registeredSamples = registerSamples(sampleMetadata, batchId, projectId);
+  updateConfoundingVariables(projectId, experiment, registeredSamples);
+  associateSamplesWithBatch(registeredSamples.keySet(), batchId, projectId);
+}
+
+private void updateConfoundingVariables(ProjectId projectId, ExperimentReference experiment,
+    Map<Sample, SampleMetadata> registeredSamples) {
+  for (Entry<Sample, SampleMetadata> entry : registeredSamples.entrySet()) {
+    Map<VariableReference, String> levels = entry.getValue().confoundingVariables()
+        .entrySet().stream()
+        .collect(Collectors.toMap(entry2 -> entry2.getKey().id(), Entry::getValue));
+        
+    SampleReference sampleReference = new SampleReference(entry.getKey().sampleId().value());
+    confoundingVariableService.setVariableLevelsForSample(projectId.value(), experiment,
+        sampleReference, levels);
+  }
+}
+
+private void associateSamplesWithBatch(Set<Sample> samples, BatchId batchId, ProjectId projectId) {
+  Set<SampleId> sampleIds = samples.stream().map(Sample::sampleId).collect(Collectors.toSet());
+  batchRegistrationService.addSamplesToBatch(sampleIds, batchId, projectId);
+}
+
+private void handleRegistrationFailure(ProjectId projectId, ExperimentReference experiment,
+    BatchId batchId, Collection<SampleMetadata> sampleMetadata, RuntimeException e) {
+  log.error(e.getMessage(), e);
+  rollbackSampleRegistration(batchId);
+  
+  deletionService.deleteSamples(projectId, batchId,
+      sampleMetadata.stream().map(SampleMetadata::sampleId).toList());
+  deletionService.deleteBatch(projectId, batchId);
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EifSQyWFPZ6T2ptp0RmybkjBu6JA7",
+ "object": "chat.completion",
+ "created": 1794314502,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public static Range iterateToFindRangeBounds(CategoryDataset dataset,\n        List visibleSeriesKeys, boolean includeInterval) {\n\n    validateRangeArguments(dataset, visibleSeriesKeys);\n\n    double[] bounds = new double[] {\n        Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY\n    };\n\n    Iterator iterator = visibleSeriesKeys.iterator();\n    while (iterator.hasNext()) {\n        Comparable seriesKey = (Comparable) iterator.next();\n        int series = dataset.getRowIndex(seriesKey);\n        updateCategoryBounds(dataset, series, includeInterval, bounds);\n    }\n\n    if (bounds[0] == Double.POSITIVE_INFINITY) {\n        return null;\n    }\n    return new Range(bounds[0], bounds[1]);\n}\n\nprivate static void validateRangeArguments(CategoryDataset dataset,\n        List visibleSeriesKeys) {\n\n    if (dataset == null) {\n        throw new IllegalArgumentException(\"Null 'dataset' argument.\");\n    }\n    if (visibleSeriesKeys == null) {\n        throw new IllegalArgumentException(\n                \"Null 'visibleSeriesKeys' argument.\");\n    }\n}\n\nprivate static void updateCategoryBounds(CategoryDataset dataset, int series,\n        boolean includeInterval, double[] bounds) {\n\n    if (!includeInterval) {\n        updateStandardCategoryBounds(dataset, series, bounds);\n    }\n    else if (dataset instanceof BoxAndWhiskerCategoryDataset) {\n        updateBoxAndWhiskerBounds(\n                (BoxAndWhiskerCategoryDataset) dataset, series, bounds);\n    }\n    else if (dataset instanceof IntervalCategoryDataset) {\n        updateIntervalCategoryBounds(\n                (IntervalCategoryDataset) dataset, series, bounds);\n    }\n    else if (dataset instanceof StatisticalCategoryDataset) {\n        updateStatisticalCategoryBounds(\n                (StatisticalCategoryDataset) dataset, series, bounds);\n    }\n    else {\n        updateStandardCategoryBounds(dataset, series, bounds);\n    }\n}\n\nprivate static void updateBoxAndWhiskerBounds(\n        BoxAndWhiskerCategoryDataset dataset, int series, double[] bounds) {\n\n    int itemCount = dataset.getColumnCount();\n    for (int item = 0; item < itemCount; item++) {\n        Number lower = dataset.getMinRegularValue(series, item);\n        if (lower == null) {\n            lower = dataset.getValue(series, item);\n        }\n\n        Number upper = dataset.getMaxRegularValue(series, item);\n        if (upper == null) {\n            upper = dataset.getValue(series, item);\n        }\n\n        if (lower != null) {\n            bounds[0] = Math.min(bounds[0], lower.doubleValue());\n        }\n        if (upper != null) {\n            bounds[1] = Math.max(bounds[1], upper.doubleValue());\n        }\n    }\n}\n\nprivate static void updateIntervalCategoryBounds(\n        IntervalCategoryDataset dataset, int series, double[] bounds) {\n\n    int columnCount = dataset.getColumnCount();\n    for (int column = 0; column < columnCount; column++) {\n        updateMinimum(bounds, dataset.getStartValue(series, column));\n        updateMaximum(bounds, dataset.getEndValue(series, column));\n    }\n}\n\nprivate static void updateStatisticalCategoryBounds(\n        StatisticalCategoryDataset dataset, int series, double[] bounds) {\n\n    int columnCount = dataset.getColumnCount();\n    for (int column = 0; column < columnCount; column++) {\n        Number meanValue = dataset.getMeanValue(series, column);\n        if (meanValue == null) {\n            continue;\n        }\n\n        double mean = meanValue.doubleValue();\n        if (Double.isNaN(mean)) {\n            continue;\n        }\n\n        double standardDeviation = 0.0;\n        Number deviationValue = dataset.getStdDevValue(series, column);\n        if (deviationValue != null) {\n            standardDeviation = deviationValue.doubleValue();\n            if (Double.isNaN(standardDeviation)) {\n                standardDeviation = 0.0;\n            }\n        }\n\n        bounds[0] = Math.min(bounds[0], mean - standardDeviation);\n        bounds[1] = Math.max(bounds[1], mean + standardDeviation);\n    }\n}\n\nprivate static void updateStandardCategoryBounds(CategoryDataset dataset,\n        int series, double[] bounds) {\n\n    int columnCount = dataset.getColumnCount();\n    for (int column = 0; column < columnCount; column++) {\n        Number value = dataset.getValue(series, column);\n        updateMinimum(bounds, value);\n        updateMaximum(bounds, value);\n    }\n}\n\nprivate static void updateMinimum(double[] bounds, Number value) {\n    if (value != null) {\n        double v = value.doubleValue();\n        if (!Double.isNaN(v)) {\n            bounds[0] = Math.min(bounds[0], v);\n        }\n    }\n}\n\nprivate static void updateMaximum(double[] bounds, Number value) {\n    if (value != null) {\n        double v = value.doubleValue();\n        if (!Double.isNaN(v)) {\n            bounds[1] = Math.max(bounds[1], v);\n        }\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2039,
+  "completion_tokens": 1497,
+  "total_tokens": 3536,
+  "prompt_tokens_details": {
+   "cached_tokens": 2036,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 457,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794931917-BnCMBa4Ii2d9rufT5WW0",
+ "object": "chat.completion",
+ "created": 1794931917,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n\tpublic String extract(Term G) {\n\t\tStringBuilder sB = new StringBuilder();\n\t\tsB.append(\"graph {\\n\");\n\t\t\n\t\tMap<Term, Integer> nodeMap = new HashMap<>();\n\t\tint nextFree = 0;\n\t\t\n\t\tSetTerm weights = getWeights(G);\n\t\tSetTerm labels = getLabels(G);\n\t\tTerm attributes = G.get(GraphTerm.Attributes);\n\t\t\n\t\tprocessNodes(G, attributes, nodeMap, sB, nextFree);\n\t\tprocessEdges(G, nodeMap, weights, labels, sB);\n\t\t\n\t\tsB.append(\"}\");\n\t\treturn sB.toString();\n\t}\n\t\n\tprivate SetTerm getWeights(Term G) {\n\t\tif (G.asTuple().containsKey(GraphTerm.Weights)) {\n\t\t\treturn G.get(GraphTerm.Weights).asSet();\n\t\t}\n\t\treturn null;\n\t}\n\t\n\tprivate SetTerm getLabels(Term G) {\n\t\tif (G.asTuple().containsKey(GraphTerm.Labels)) {\n\t\t\treturn G.get(GraphTerm.Labels).asSet();\n\t\t}\n\t\treturn null;\n\t}\n\t\n\tprivate void processNodes(Term G, Term attributes, Map<Term, Integer> nodeMap, \n\t\t\t\t\t\t\t  StringBuilder sB, int nextFree) {\n\t\tfor (Term u : G.get(GraphTerm.Nodes).asCollection()) {\n\t\t\tTerm nodeAtts = attributes.get(u);\n\t\t\tint nodeId = nextFree + 1;\n\t\t\tnodeMap.put(u, nodeId);\n\t\t\t\n\t\t\tNodeInfo nodeInfo = buildNodeInfo(u, nodeAtts);\n\t\t\tsB.append(formatNode(nodeId, nodeInfo));\n\t\t}\n\t}\n\t\n\tprivate NodeInfo buildNodeInfo(Term node, Term nodeAtts) {\n\t\tNodeInfo info = new NodeInfo();\n\t\tinfo.label = node.toString();\n\t\t\n\t\tif (nodeAtts != null) {\n\t\t\tif (nodeAtts.asCollection().containsKey(Term.sym(\"pos\"))) {\n\t\t\t\tTerm pos = nodeAtts.get(Term.sym(\"pos\"));\n\t\t\t\tinfo.position = String.format(\"%d,%d!\", pos.get(0).getIntValue(), pos.get(1).getIntValue());\n\t\t\t}\n\t\t\t\n\t\t\tif (nodeAtts.asCollection().containsKey(Term.sym(\"label\"))) {\n\t\t\t\tTerm labelTerm = nodeAtts.get(Term.sym(\"label\"));\n\t\t\t\tif (labelTerm.equals(CommonTerm.NIL)) {\n\t\t\t\t\tinfo.label = \"\";\n\t\t\t\t} else {\n\t\t\t\t\tinfo.label = labelTerm.toString();\n\t\t\t\t}\n\t\t\t}\n\t\t\t\n\t\t\tif (nodeAtts.asCollection().containsKey(Term.sym(\"shape\"))) {\n\t\t\t\tinfo.shape = nodeAtts.get(Term.sym(\"shape\")).toString();\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn info;\n\t}\n\t\n\tprivate String formatNode(int nodeId, NodeInfo info) {\n\t\tStringBuilder additional = new StringBuilder();\n\t\t\n\t\tif (info.position != null) {\n\t\t\tadditional.append(String.format(\", pos=\\\"%s\\\"\", info.position));\n\t\t}\n\t\t\n\t\tif (info.shape != null) {\n\t\t\tadditional.append(String.format(\", shape=\\\"%s\\\"\", info.shape));\n\t\t}\n\t\t\n\t\treturn String.format(\"  n%d [label=\\\"%s\\\"%s];\\n\", nodeId, info.label, additional.toString());\n\t}\n\t\n\tprivate void processEdges(Term G, Map<Term, Integer> nodeMap, SetTerm weights, \n\t\t\t\t\t\t\t  SetTerm labels, StringBuilder sB) {\n\t\tfor (Term e : G.get(GraphTerm.Edges).asCollection()) {\n\t\t\tListTerm edgeList = Term.list(e.getSetCopy());\n\t\t\tTerm source = edgeList.get(0);\n\t\t\tTerm dest = edgeList.get(1);\n\t\t\t\n\t\t\tString edgeConfig = buildEdgeConfig(e, weights, labels);\n\t\t\tsB.append(String.format(\"  n%d -- n%d%s;\\n\", \n\t\t\t\t\t  nodeMap.get(source), nodeMap.get(dest), edgeConfig));\n\t\t}\n\t}\n\t\n\tprivate String buildEdgeConfig(Term edge, SetTerm weights, SetTerm labels) {\n\t\tStringBuilder labelBuilder = new StringBuilder();\n\t\t\n\t\tif (weights != null) {\n\t\t\tTerm weight = weights.get(edge);\n\t\t\tif (weight != null) {\n\t\t\t\tlabelBuilder.append(weight.toString());\n\t\t\t}\n\t\t}\n\t\t\n\t\tif (labels != null) {\n\t\t\tTerm label = labels.get(edge);\n\t\t\tif (label != null) {\n\t\t\t\tif (labelBuilder.length() > 0) {\n\t\t\t\t\tlabelBuilder.append(\", \");\n\t\t\t\t}\n\t\t\t\tlabelBuilder.append(label.toString());\n\t\t\t}\n\t\t}\n\t\t\n\t\tif (labelBuilder.length() > 0) {\n\t\t\treturn String.format(\"[label=\\\"%s\\\"]\", labelBuilder.toString());\n\t\t}\n\t\t\n\t\treturn \"\";\n\t}\n\t\n\tprivate static class NodeInfo {\n\t\tString label;\n\t\tString position;\n\t\tString shape;\n\t}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 765,
+  "completion_tokens": 983,
+  "total_tokens": 1748,
+  "cost": 0.00151409,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 736,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00151409,
+   "upstream_inference_prompt_cost": 3.959e-05,
+   "upstream_inference_completions_cost": 0.0014745
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

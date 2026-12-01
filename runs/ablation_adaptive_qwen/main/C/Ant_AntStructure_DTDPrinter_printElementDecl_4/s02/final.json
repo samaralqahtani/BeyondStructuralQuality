@@ -1,0 +1,78 @@
+{
+ "case": "Ant_AntStructure_DTDPrinter_printElementDecl_4",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1375,
+   "completion_tokens": 1335,
+   "seconds": 6.47,
+   "timestamp_utc": "2026-11-14T03:43:55.360582+00:00",
+   "request_sha": "79116390d72a3711",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 26.320337197049525,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 5.0,
+    "loc": 13.0,
+    "cc": 47,
+    "SR": 12.26,
+    "SQ_pre": 61.07692307692308,
+    "dsq_as_run": 26.320337197049525,
+    "dsq_per_system": 3.218099547511301
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nAntStructure.java:340: error: cannot find symbol\n    if (TaskContainer.class.isAssignableFrom(ih.getElementClass())) {\n                                               ^\n  symbol:   method getElementClass()\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void printElementDecl(PrintWriter out, Project p,\n                             String name, Class element)\n{\n    if (visited.containsKey(name)) {\n        return;\n    }\n    visited.put(name, \"\");\n\n    IntrospectionHelper ih = getIntrospectionHelper(p, element);\n    if (ih == null) {\n        return;\n    }\n\n    printElementDefinition(out, name, element, ih);\n    printAttributeList(out, name, ih);\n    printNestedElements(out, p, ih);\n}\n\nprivate IntrospectionHelper getIntrospectionHelper(Project p, Class element) {\n    try {\n        return IntrospectionHelper.getHelper(p, element);\n    } catch (Throwable t) {\n        return null;\n    }\n}\n\nprivate void printElementDefinition(PrintWriter out, String name, Class element, \n                                   IntrospectionHelper ih) {\n    StringBuffer sb = new StringBuffer(\"<!ELEMENT \");\n    sb.append(name).append(\" \");\n\n    if (Reference.class.equals(element)) {\n        appendReferenceDefinition(sb, name);\n        out.println(sb);\n        return;\n    }\n\n    Vector contentElements = getContentElements(ih);\n    appendContentModel(sb, contentElements);\n    sb.append(\">\");\n    out.println(sb);\n}\n\nprivate void appendReferenceDefinition(StringBuffer sb, String name) {\n    sb.append(\"EMPTY>\").append(LINE_SEP);\n    sb.append(\"<!ATTLIST \").append(name);\n    sb.append(LINE_SEP).append(\"          id ID #IMPLIED\");\n    sb.append(LINE_SEP).append(\"          refid IDREF #IMPLIED\");\n    sb.append(\">\").append(LINE_SEP);\n}\n\nprivate Vector getContentElements(IntrospectionHelper ih) {\n    Vector v = new Vector();\n    if (ih.supportsCharacters()) {\n        v.addElement(\"#PCDATA\");\n    }\n\n    if (TaskContainer.class.isAssignableFrom(ih.getElementClass())) {\n        v.addElement(TASKS);\n    }\n\n    Enumeration e = ih.getNestedElements();\n    while (e.hasMoreElements()) {\n        v.addElement(e.nextElement());\n    }\n    return v;\n}\n\nprivate void appendContentModel(StringBuffer sb, Vector elements) {\n    if (elements.isEmpty()) {\n        sb.append(\"EMPTY\");\n    } else {\n        sb.append(\"(\");\n        final int count = elements.size();\n        for (int i = 0; i < count; i++) {\n            if (i != 0) {\n                sb.append(\" | \");\n            }\n            sb.append(elements.elementAt(i));\n        }\n        sb.append(\")\");\n        if (count > 1 || !elements.elementAt(0).equals(\"#PCDATA\")) {\n            sb.append(\"*\");\n        }\n    }\n}\n\nprivate void printAttributeList(PrintWriter out, String name, IntrospectionHelper ih) {\n    StringBuffer sb = new StringBuffer(\"<!ATTLIST \");\n    sb.append(name);\n    sb.append(LINE_SEP).append(\"          id ID #IMPLIED\");\n\n    Enumeration e = ih.getAttributes();\n    while (e.hasMoreElements()) {\n        String attrName = (String) e.nextElement();\n        if (\"id\".equals(attrName)) {\n            continue;\n        }\n\n        sb.append(LINE_SEP).append(\"          \")\n            .append(attrName).append(\" \");\n        \n        Class type = ih.getAttributeType(attrName);\n        appendAttributeType(sb, type);\n        sb.append(\"#IMPLIED\");\n    }\n    sb.append(\">\").append(LINE_SEP);\n    out.println(sb);\n}\n\nprivate void appendAttributeType(StringBuffer sb, Class type) {\n    if (type.equals(Boolean.class) || type.equals(Boolean.TYPE)) {\n        sb.append(BOOLEAN).append(\" \");\n    } else if (Reference.class.isAssignableFrom(type)) {\n        sb.append(\"IDREF \");\n    } else if (EnumeratedAttribute.class.isAssignableFrom(type)) {\n        appendEnumeratedAttributeType(sb, type);\n    } else if (isEnumClass(type)) {\n        appendEnumType(sb, type);\n    } else {\n        sb.append(\"CDATA \");\n    }\n}\n\nprivate boolean isEnumClass(Class type) {\n    return type.getSuperclass() != null \n        && type.getSuperclass().getName().equals(\"java.lang.Enum\");\n}\n\nprivate void appendEnumeratedAttributeType(StringBuffer sb, Class type) {\n    try {\n        EnumeratedAttribute ea = (EnumeratedAttribute) type.newInstance();\n        String[] values = ea.getValues();\n        if (values == null || values.length == 0 || !areNmtokens(values)) {\n            sb.append(\"CDATA \");\n        } else {\n            appendEnumeratedValues(sb, values);\n        }\n    } catch (InstantiationException ie) {\n        sb.append(\"CDATA \");\n    } catch (IllegalAccessException ie) {\n        sb.append(\"CDATA \");\n    }\n}\n\nprivate void appendEnumeratedValues(StringBuffer sb, String[] values) {\n    sb.append(\"(\");\n    for (int i = 0; i < values.length; i++) {\n        if (i != 0) {\n            sb.append(\" | \");\n        }\n        sb.append(values[i]);\n    }\n    sb.append(\") \");\n}\n\nprivate void appendEnumType(StringBuffer sb, Class type) {\n    try {\n        Object[] values = (Object[]) type.getMethod(\"values\", (Class[]) null)\n            .invoke(null, (Object[]) null);\n        if (values.length == 0) {\n            sb.append(\"CDATA \");\n        } else {\n            sb.append('(');\n            for (int i = 0; i < values.length; i++) {\n                if (i != 0) {\n                    sb.append(\" | \");\n                }\n                sb.append(type.getMethod(\"name\", (Class[]) null)\n                          .invoke(values[i], (Object[]) null));\n            }\n            sb.append(\") \");\n        }\n    } catch (Exception x) {\n        sb.append(\"CDATA \");\n    }\n}\n\nprivate void printNestedElements(PrintWriter out, Project p, IntrospectionHelper ih) {\n    Vector v = getContentElements(ih);\n    final int count = v.size();\n    for (int i = 0; i < count; i++) {\n        String nestedName = (String) v.elementAt(i);\n        if (!\"#PCDATA\".equals(nestedName)\n            && !TASKS.equals(nestedName)\n            && !TYPES.equals(nestedName)) {\n            printElementDecl(out, p, nestedName, ih.getElementType(nestedName));\n        }\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 2728,
+   "completion_tokens": 1268,
+   "seconds": 5.75,
+   "timestamp_utc": "2026-11-14T03:44:06.745450+00:00",
+   "request_sha": "ec525162d4d141a5",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 26.868282402528976,
+   "metrics": {
+    "wmc": 5.0,
+    "cbo": 0.0,
+    "loc": 21.0,
+    "cc": 45,
+    "SR": 5.42,
+    "SQ_pre": 61.07692307692308,
+    "dsq_as_run": 26.868282402528976,
+    "dsq_per_system": 9.656108597285055
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 1637,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 26.868282402528976,
+  "dsq_per_system": 9.656108597285055,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

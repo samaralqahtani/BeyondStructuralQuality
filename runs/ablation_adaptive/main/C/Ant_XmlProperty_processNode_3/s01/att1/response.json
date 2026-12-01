@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EaziT9HUIO3F2rDEiBS6gpV5EH95p",
+ "object": "chat.completion",
+ "created": 1792485753,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "The provided method is quite long and complex. It can be refactored by breaking it down into smaller, more manageable methods. Here's how it can be refactored:\n\n```java\npublic Object processNode(Node node, String prefix, Object container) {\n    Object addedPath = null;\n    String id = null;\n\n    if (node.hasAttributes()) {\n        NamedNodeMap nodeAttributes = node.getAttributes();\n        id = processNodeAttributes(node, prefix, container, nodeAttributes, id);\n    }\n\n    String nodeText = processNodeText(node);\n    if (nodeText != null) {\n        if (semanticAttributes && id == null && container instanceof String) {\n            id = (String) container;\n        }\n        if (nodeText.trim().length() != 0 || isEmptyNode(node)) {\n            addProperty(prefix, nodeText, id);\n        }\n    }\n\n    return (addedPath != null ? addedPath : id);\n}\n\nprivate String processNodeAttributes(Node node, String prefix, Object container, NamedNodeMap nodeAttributes, String id) {\n    Node idNode = nodeAttributes.getNamedItem(ID);\n    id = semanticAttributes && idNode != null ? idNode.getNodeValue() : null;\n\n    for (int i = 0; i < nodeAttributes.getLength(); i++) {\n        Node attributeNode = nodeAttributes.item(i);\n        processAttributeNode(attributeNode, prefix, container, id);\n    }\n    return id;\n}\n\nprivate void processAttributeNode(Node attributeNode, String prefix, Object container, String id) {\n    if (!semanticAttributes) {\n        String attributeName = getAttributeName(attributeNode);\n        String attributeValue = getAttributeValue(attributeNode);\n        addProperty(prefix + attributeName, attributeValue, null);\n    } else {\n        processSemanticAttributeNode(attributeNode, prefix, container, id);\n    }\n}\n\nprivate void processSemanticAttributeNode(Node attributeNode, String prefix, Object container, String id) {\n    String nodeName = attributeNode.getNodeName();\n    String attributeValue = getAttributeValue(attributeNode);\n    Path containingPath = ((container != null) && (container instanceof Path)) ? (Path) container : null;\n\n    if (nodeName.equals(ID)) {\n        return;\n    }\n\n    if (containingPath != null && nodeName.equals(PATH)) {\n        containingPath.setPath(attributeValue);\n    } else if (container instanceof Path && nodeName.equals(REF_ID)) {\n        containingPath.setPath(attributeValue);\n    } else if (container instanceof Path && nodeName.equals(LOCATION)) {\n        containingPath.setLocation(resolveFile(attributeValue));\n    } else if (nodeName.equals(PATHID)) {\n        processPathIdNode(attributeValue, container);\n    } else {\n        String attributeName = getAttributeName(attributeNode);\n        addProperty(prefix + attributeName, attributeValue, id);\n    }\n}\n\nprivate void processPathIdNode(String attributeValue, Object container) {\n    if (container != null) {\n        throw new BuildException(\"XmlProperty does not support nested paths\");\n    }\n    Path addedPath = new Path(getProject());\n    getProject().addReference(attributeValue, addedPath);\n}\n\nprivate String processNodeText(Node node) {\n    String nodeText = null;\n    if (node.getNodeType() == Node.TEXT_NODE) {\n        nodeText = getAttributeValue(node);\n    } else if (isElementNode(node)) {\n        nodeText = processElementNode(node);\n    }\n    return nodeText;\n}\n\nprivate boolean isElementNode(Node node) {\n    return node.getNodeType() == Node.ELEMENT_NODE;\n}\n\nprivate String processElementNode(Node node) {\n    String nodeText = null;\n    if (node.getChildNodes().getLength() == 1 && node.getFirstChild().getNodeType() == Node.CDATA_SECTION_NODE) {\n        nodeText = node.getFirstChild().getNodeValue();\n    } else if (isEmptyNode(node)) {\n        nodeText = \"\";\n    }\n    return nodeText;\n}\n\nprivate boolean isEmptyNode(Node node) {\n    return node.getChildNodes().getLength() == 0 || (node.getChildNodes().getLength() == 1 && node.getFirstChild().getNodeType() == Node.TEXT_NODE && \"\".equals(node.getFirstChild().getNodeValue()));\n}\n```\n\nThis refactoring breaks down the original method into smaller, more manageable methods. Each method now has a single responsibility, which makes the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1802,
+  "completion_tokens": 887,
+  "total_tokens": 2689,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794534245-uFMxS9vQoKZKGugNgEM2",
+ "object": "chat.completion",
+ "created": 1794534245,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * order to avoid scanning everything under base dir.\n * @since Ant 1.6\n */\nprivate void checkIncludePatterns() {\n    ensureNonPatternSetsReady();\n    Map newroots = collectNewRoots();\n    \n    if (shouldScanEverything(newroots)) {\n        scandir(basedir, \"\", true);\n    } else {\n        processRoots(newroots);\n    }\n}\n\nprivate Map collectNewRoots() {\n    Map newroots = new HashMap();\n    \n    // put in the newroots map the include patterns without\n    // wildcard tokens\n    for (int i = 0; i < includePatterns.length; i++) {\n        String pattern = includePatterns[i].toString();\n        if (!shouldSkipPattern(pattern)) {\n            newroots.put(includePatterns[i].rtrimWildcardTokens(), pattern);\n        }\n    }\n    \n    for (Iterator iter = includeNonPatterns.entrySet().iterator();\n         iter.hasNext(); ) {\n        Map.Entry entry = (Map.Entry) iter.next();\n        String pattern = (String) entry.getKey();\n        if (!shouldSkipPattern(pattern)) {\n            newroots.put((TokenizedPath) entry.getValue(), pattern);\n        }\n    }\n    \n    return newroots;\n}\n\nprivate boolean shouldScanEverything(Map newroots) {\n    return newroots.containsKey(TokenizedPath.EMPTY_PATH) && basedir != null;\n}\n\nprivate void processRoots(Map newroots) {\n    File canonBase = getCanonicalBase();\n    \n    Iterator it = newroots.entrySet().iterator();\n    while (it.hasNext()) {\n        Map.Entry entry = (Map.Entry) it.next();\n        TokenizedPath currentPath = (TokenizedPath) entry.getKey();\n        String currentelement = currentPath.toString();\n        \n        if (basedir == null && !FileUtils.isAbsolutePath(currentelement)) {\n            continue;\n        }\n        \n        File myfile = new File(basedir, currentelement);\n        myfile = resolveFileCaseIssues(myfile, currentPath, currentelement, canonBase);\n        \n        if (myfile != null && myfile.exists()) {\n            if (!followSymlinks && currentPath.isSymlink(basedir)) {\n                handleSymlink(myfile, currentPath);\n                continue;\n            }\n            \n            if (myfile.isDirectory()) {\n                processDirectory(myfile, currentPath, currentelement);\n            } else {\n                processFile(myfile, currentPath, entry);\n            }\n        }\n    }\n}\n\nprivate File getCanonicalBase() {\n    File canonBase = null;\n    if (basedir != null) {\n        try {\n            canonBase = basedir.getCanonicalFile();\n        } catch (IOException ex) {\n            throw new BuildException(ex);\n        }\n    }\n    return canonBase;\n}\n\nprivate File resolveFileCaseIssues(File myfile, TokenizedPath currentPath, \n                                  String currentelement, File canonBase) {\n    if (myfile.exists()) {\n        // may be on a case insensitive file system.  We want\n        // the results to show what's really on the disk, so\n        // we need to double check.\n        try {\n            String path = (basedir == null)\n                ? myfile.getCanonicalPath()\n                : FILE_UTILS.removeLeadingPath(canonBase, myfile.getCanonicalFile());\n            if (!path.equals(currentelement) || ON_VMS) {\n                myfile = currentPath.findFile(basedir, true);\n                if (myfile != null && basedir != null) {\n                    currentelement = FILE_UTILS.removeLeadingPath(\n                        basedir, myfile);\n                    if (!currentPath.toString().equals(currentelement)) {\n                        TokenizedPath newPath = new TokenizedPath(currentelement);\n                        currentPath = newPath;\n                    }\n                }\n            }\n        } catch (IOException ex) {\n            throw new BuildException(ex);\n        }\n    }\n\n    if ((myfile == null || !myfile.exists()) && !isCaseSensitive()) {\n        File f = currentPath.findFile(basedir, false);\n        if (f != null && f.exists()) {\n            // adapt currentelement to the case we've actually found\n            currentelement = (basedir == null)\n                ? f.getAbsolutePath()\n                : FILE_UTILS.removeLeadingPath(basedir, f);\n            myfile = f;\n            TokenizedPath newPath = new TokenizedPath(currentelement);\n            currentPath = newPath;\n        }\n    }\n    \n    return myfile;\n}\n\nprivate void handleSymlink(File myfile, TokenizedPath currentPath) {\n    if (!isExcluded(currentPath)) {\n        notFollowedSymlinks.add(myfile.getAbsolutePath());\n    }\n}\n\nprivate void processDirectory(File myfile, TokenizedPath currentPath, String currentelement) {\n    if (isIncluded(currentPath) && currentelement.length() > 0) {\n        accountForIncludedDir(currentPath, myfile, true);\n    } else {\n        scandir(myfile, currentPath, true);\n    }\n}\n\nprivate void processFile(File myfile, TokenizedPath currentPath, Map.Entry entry) {\n    String originalpattern = (String) entry.getValue();\n    boolean included = isCaseSensitive()\n        ? originalpattern.equals(currentPath.toString())\n        : originalpattern.equalsIgnoreCase(currentPath.toString());\n    if (included) {\n        accountForIncludedFile(currentPath, myfile);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2148,
+  "completion_tokens": 1074,
+  "total_tokens": 3222,
+  "cost": 0.0023628,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0023628,
+   "upstream_inference_prompt_cost": 0.0007518,
+   "upstream_inference_completions_cost": 0.001611
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

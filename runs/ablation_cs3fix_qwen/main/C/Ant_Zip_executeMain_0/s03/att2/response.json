@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795105608-7TQ7YY57DnCb25IPD90A",
+ "object": "chat.completion",
+ "created": 1795105608,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void executeMain() throws BuildException {\n    checkAttributesAndElements();\n    processDoUpdate();\n    processGroupFilesets();\n\n    ResourceCollection[] resourceCollections = prepareResourceCollections();\n    \n    boolean success = false;\n    File renamedFile = null;\n    addingNewFiles = true;\n\n    try {\n        ArchiveState state = processArchiveState(resourceCollections);\n        if (!state.isOutOfDate()) {\n            return;\n        }\n\n        prepareOutputDirectory();\n        \n        if (shouldCreateEmptyArchive(state)) {\n            return;\n        }\n\n        Resource[][] resourcesToAdd = state.getResourcesToAdd();\n        \n        if (doUpdate) {\n            renamedFile = renameFile();\n        }\n\n        ZipOutputStream zipStream = null;\n        try {\n            zipStream = createZipOutputStream();\n            \n            initZipOutputStream(zipStream);\n            \n            addResourcesToArchive(resourceCollections, resourcesToAdd, zipStream);\n            \n            if (doUpdate) {\n                addExistingFiles(renamedFile, zipStream);\n            }\n            \n            if (zipStream != null) {\n                zipStream.setComment(comment);\n            }\n            finalizeZipOutputStream(zipStream);\n            handleUpdateCleanup(renamedFile);\n            success = true;\n            \n        } finally {\n            closeZout(zipStream, success);\n        }\n    } catch (IOException e) {\n        handleIOException(e, renamedFile);\n        throw new BuildException(\"Problem creating \" + archiveType + \": \" + e.getMessage(), e, getLocation());\n    } finally {\n        cleanUp();\n    }\n}\n\nprivate ResourceCollection[] prepareResourceCollections() {\n    Vector vfss = new Vector();\n    \n    if (baseDir != null) {\n        FileSet fs = (FileSet) getImplicitFileSet().clone();\n        fs.setDir(baseDir);\n        vfss.addElement(fs);\n    }\n    \n    final int size = resources.size();\n    for (int i = 0; i < size; i++) {\n        ResourceCollection rc = (ResourceCollection) resources.elementAt(i);\n        vfss.addElement(rc);\n    }\n\n    ResourceCollection[] fss = new ResourceCollection[vfss.size()];\n    vfss.copyInto(fss);\n    return fss;\n}\n\nprivate ArchiveState processArchiveState(ResourceCollection[] resourceCollections) throws BuildException {\n    return getResourcesToAdd(resourceCollections, zipFile, false);\n}\n\nprivate void prepareOutputDirectory() throws BuildException {\n    File parent = zipFile.getParentFile();\n    if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {\n        throw new BuildException(\"Failed to create missing parent directory for \" + zipFile);\n    }\n    updatedFile = true;\n}\n\nprivate boolean shouldCreateEmptyArchive(ArchiveState state) throws BuildException {\n    if (!zipFile.exists() && state.isWithoutAnyResources()) {\n        createEmptyZip(zipFile);\n        return true;\n    }\n    return false;\n}\n\nprivate ZipOutputStream createZipOutputStream() throws BuildException {\n    if (skipWriting) {\n        return null;\n    }\n    \n    String action = doUpdate ? \"Updating \" : \"Building \";\n    log(action + archiveType + \": \" + zipFile.getAbsolutePath());\n    \n    try {\n        ZipOutputStream zOut = new ZipOutputStream(zipFile);\n        zOut.setEncoding(encoding);\n        zOut.setUseLanguageEncodingFlag(useLanguageEncodingFlag);\n        zOut.setCreateUnicodeExtraFields(createUnicodeExtraFields.getPolicy());\n        zOut.setFallbackToUTF8(fallBackToUTF8);\n        zOut.setMethod(doCompress ? ZipOutputStream.DEFLATED : ZipOutputStream.STORED);\n        zOut.setLevel(level);\n        return zOut;\n    } catch (IOException e) {\n        throw new BuildException(\"Failed to create ZipOutputStream\", e);\n    }\n}\n\nprivate void addResourcesToArchive(ResourceCollection[] collections, \n                                  Resource[][] resourcesToAdd, \n                                  ZipOutputStream zipStream) throws IOException {\n    for (int i = 0; i < collections.length; i++) {\n        if (resourcesToAdd[i].length != 0) {\n            addResources(collections[i], resourcesToAdd[i], zipStream);\n        }\n    }\n}\n\nprivate void addExistingFiles(File renamedFile, ZipOutputStream zipStream) throws BuildException {\n    try {\n        addingNewFiles = false;\n        ZipFileSet oldFiles = new ZipFileSet();\n        oldFiles.setProject(getProject());\n        oldFiles.setSrc(renamedFile);\n        oldFiles.setDefaultexcludes(false);\n\n        final int addSize = addedFiles.size();\n        for (int i = 0; i < addSize; i++) {\n            PatternSet.NameEntry ne = oldFiles.createExclude();\n            ne.setName((String) addedFiles.elementAt(i));\n        }\n        \n        DirectoryScanner ds = oldFiles.getDirectoryScanner(getProject());\n        ((ZipScanner) ds).setEncoding(encoding);\n\n        String[] files = ds.getIncludedFiles();\n        Resource[] fileResources = new Resource[files.length];\n        for (int i = 0; i < files.length; i++) {\n            fileResources[i] = ds.getResource(files[i]);\n        }\n\n        Resource[] allResources = fileResources;\n        if (!doFilesonly) {\n            String[] dirs = ds.getIncludedDirectories();\n            Resource[] dirResources = new Resource[dirs.length];\n            for (int i = 0; i < dirs.length; i++) {\n                dirResources[i] = ds.getResource(dirs[i]);\n            }\n            \n            allResources = new Resource[dirResources.length + fileResources.length];\n            System.arraycopy(dirResources, 0, allResources, 0, dirResources.length);\n            System.arraycopy(fileResources, 0, allResources, dirResources.length, fileResources.length);\n        }\n        \n        addResources(oldFiles, allResources, zipStream);\n    } catch (IOException e) {\n        throw new BuildException(\"Failed to add existing files\", e);\n    }\n}\n\nprivate void handleUpdateCleanup(File renamedFile) {\n    if (doUpdate && renamedFile != null) {\n        if (!renamedFile.delete()) {\n            log(\"Warning: unable to delete temporary file \" + renamedFile.getName(), Project.MSG_WARN);\n        }\n    }\n}\n\nprivate void handleIOException(IOException e, File renamedFile) {\n    String msg = \"Problem creating \" + archiveType + \": \" + e.getMessage();\n\n    if ((!doUpdate || renamedFile != null) && !zipFile.delete()) {\n        msg += \" (and the archive is probably corrupt but I could not delete it)\";\n    }\n\n    if (doUpdate && renamedFile != null) {\n        try {\n            FILE_UTILS.rename(renamedFile, zipFile);\n        } catch (IOException renameException) {\n            msg += \" (and I couldn't rename the temporary file \" + renamedFile.getName() + \" back)\";\n        }\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4487,
+  "completion_tokens": 1382,
+  "total_tokens": 5869,
+  "cost": 0.00364345,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00364345,
+   "upstream_inference_prompt_cost": 0.00157045,
+   "upstream_inference_completions_cost": 0.002073
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

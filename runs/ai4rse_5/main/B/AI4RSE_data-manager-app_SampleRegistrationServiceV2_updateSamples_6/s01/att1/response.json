@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjBDcMVjYvEKXjnm3fTVdjzpjFNqk",
+ "object": "chat.completion",
+ "created": 1794436592,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public CompletableFuture<Void> updateSamples(\n    Collection<SampleMetadata> sampleMetadata,\n    ProjectId projectId,\n    BatchId batchId,\n    String batchLabel,\n    boolean isPilot,\n    ExperimentReference experiment)\n    throws RegistrationException {\n\n  Batch batch = batchRepository.find(batchId)\n      .orElseThrow(() -> new RegistrationException(\"Batch not found.\"));\n  batch.setLabel(batchLabel);\n  batch.setPilot(isPilot);\n\n  List<SampleId> sampleIds = sampleMetadata.stream()\n      .map(SampleMetadata::sampleId)\n      .toList();\n\n  Map<String, Sample> samplesByCode = sampleRepository.findSamplesBySampleId(sampleIds).stream()\n      .collect(Collectors.toMap(\n          sample -> sample.sampleCode().code(),\n          Function.identity()));\n\n  Map<Sample, SampleMetadata> updatedSamples =\n      updateSamples(samplesByCode, sampleMetadata);\n\n  sampleRepository.updateAll(projectId, updatedSamples.keySet());\n\n  updatedSamples.forEach((sample, metadata) -> {\n    Map<VariableReference, String> variableLevels = metadata.confoundingVariables()\n        .entrySet()\n        .stream()\n        .collect(Collectors.toMap(\n            entry -> entry.getKey().id(),\n            Entry::getValue));\n\n    var sampleReference = new SampleReference(sample.sampleId().value());\n    confoundingVariableService.setVariableLevelsForSample(\n        projectId.value(),\n        experiment,\n        sampleReference,\n        variableLevels);\n  });\n\n  batchRegistrationService.addSamplesToBatch(sampleIds, batchId, projectId);\n  batchRepository.update(batch);\n\n  return CompletableFuture.completedFuture(null);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1086,
+  "completion_tokens": 614,
+  "total_tokens": 1700,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1083,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 278,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

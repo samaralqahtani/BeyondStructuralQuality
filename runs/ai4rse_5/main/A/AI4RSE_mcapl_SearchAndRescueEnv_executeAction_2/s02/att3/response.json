@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej7VKDHslYEGdnMVrFs2t1uZ7Uwiv",
+ "object": "chat.completion",
+ "created": 1794422314,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Unifier executeAction(String agName, Action act) throws AILexception {\n\tswitch (act.getFunctor()) {\n\tcase \"move_to\":\n\t\tmoveRobot(agName, act);\n\t\tbreak;\n\tcase \"lift_rubble\":\n\t\tliftRubble(agName);\n\t\tbreak;\n\tcase \"drop\":\n\t\tdropRubble(agName);\n\t\tbreak;\n\tdefault:\n\t\tbreak;\n\t}\n\n\tsuper.executeAction(agName, act);\n\tlogWarningChanges();\n\n\treturn new Unifier();\n}\n\nprivate void moveRobot(String agName, Action act) {\n\tdouble x = ((NumberTerm) act.getTerm(0)).solve();\n\tdouble y = ((NumberTerm) act.getTerm(1)).solve();\n\n\tremovePercept(agName, createLocatedPredicate(\"at\", robot_x, robot_y));\n\taddPercept(agName, createLocatedPredicate(\"at\", x, y));\n\n\trobot_x = x;\n\trobot_y = y;\n\n\trevealRubble(agName, rubble1_x, rubble1_y, robot_rubble1);\n\trevealRubble(agName, rubble2_x, rubble2_y, robot_rubble2);\n\trevealRubble(agName, rubble3_x, rubble3_y, robot_rubble3);\n\tupdateWarningPercept(agName);\n}\n\nprivate void revealRubble(\n\t\tString agName, double rubbleX, double rubbleY, boolean carried) {\n\tif (!carried && isRobotAt(rubbleX, rubbleY)) {\n\t\taddPercept(\n\t\t\t\tagName,\n\t\t\t\tcreateLocatedPredicate(\"rubble\", rubbleX, rubbleY));\n\t}\n}\n\nprivate void updateWarningPercept(String agName) {\n\tif (isRobotAt(siren_x, siren_y)) {\n\t\twarning_message = true;\n\t\taddPercept(agName, new Predicate(\"warning\"));\n\t}\n\n\tif (isRobotAt(allclear_x, allclear_y)) {\n\t\tnowarning_message = true;\n\t\tremovePercept(agName, new Predicate(\"warning\"));\n\t}\n}\n\nprivate void liftRubble(String agName) {\n\tif (robot_x == rubble1_x) {\n\t\tliftFirstRubble(agName);\n\t\treturn;\n\t}\n\n\tif (robot_x == rubble2_x) {\n\t\tliftSecondRubble(agName);\n\t}\n}\n\nprivate void liftFirstRubble(String agName) {\n\tif (robot_y != rubble1_y || robot_rubble1) {\n\t\treturn;\n\t}\n\n\tremovePercept(\n\t\t\tagName,\n\t\t\tcreateLocatedPredicate(\"rubble\", rubble1_x, rubble1_y));\n\taddPercept(agName, createHoldingRubblePredicate());\n\trobot_rubble1 = true;\n}\n\nprivate void liftSecondRubble(String agName) {\n\tif (robot_y != rubble2_y || robot_rubble2) {\n\t\treturn;\n\t}\n\n\tremovePercept(\n\t\t\tagName,\n\t\t\tcreateLocatedPredicate(\"rubble\", rubble2_x, rubble2_y));\n\taddPercept(agName, createHoldingRubblePredicate());\n\trobot_rubble2 = true;\n}\n\nprivate void dropRubble(String agName) {\n\tif (robot_rubble1) {\n\t\tdropFirstRubble(agName);\n\t\treturn;\n\t}\n\n\tif (robot_rubble2) {\n\t\tdropSecondRubble(agName);\n\t}\n}\n\nprivate void dropFirstRubble(String agName) {\n\trobot_rubble1 = false;\n\trubble1_x = robot_x;\n\trubble1_y = robot_y;\n\tupdatePerceptsAfterDrop(agName, rubble1_x, rubble1_y);\n}\n\nprivate void dropSecondRubble(String agName) {\n\trobot_rubble2 = false;\n\trubble2_x = robot_x;\n\trubble2_y = robot_y;\n\tupdatePerceptsAfterDrop(agName, rubble2_x, rubble2_y);\n}\n\nprivate void updatePerceptsAfterDrop(\n\t\tString agName, double rubbleX, double rubbleY) {\n\tremovePercept(agName, createHoldingRubblePredicate());\n\taddPercept(\n\t\t\tagName,\n\t\t\tcreateLocatedPredicate(\"rubble\", rubbleX, rubbleY));\n}\n\nprivate void logWarningChanges() {\n\tif (warning_message) {\n\t\tAJPFLogger.info(logname, \"Warning is Sounding\");\n\t\twarning_message = false;\n\t}\n\n\tif (nowarning_message) {\n\t\tAJPFLogger.info(logname, \"Warning Ceases\");\n\t\tnowarning_message = false;\n\t}\n}\n\nprivate boolean isRobotAt(double x, double y) {\n\treturn robot_x == x && robot_y == y;\n}\n\nprivate Predicate createLocatedPredicate(\n\t\tString functor, double x, double y) {\n\tPredicate predicate = new Predicate(functor);\n\tpredicate.addTerm(new NumberTermImpl(x));\n\tpredicate.addTerm(new NumberTermImpl(y));\n\treturn predicate;\n}\n\nprivate Predicate createHoldingRubblePredicate() {\n\tPredicate holding = new Predicate(\"holding\");\n\tholding.addTerm(new Predicate(\"rubble\"));\n\treturn holding;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2152,
+  "completion_tokens": 1512,
+  "total_tokens": 3664,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2149,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 482,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

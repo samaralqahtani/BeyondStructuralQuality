@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eb0FMeOp5g1qbo4c3s3nnLymPyQbg",
+ "object": "chat.completion",
+ "created": 1792487792,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "The provided code is quite complex and has a high cyclomatic complexity. It can be refactored by breaking down the large method into smaller, more manageable methods. This will make the code easier to understand, maintain, and test. Here's a refactored version of the code:\n\n```java\npublic Object processNode(Node node, String prefix, Object container) {\n    Object addedPath = null;\n    String id = processNodeAttributes(node, prefix, container, addedPath);\n\n    String nodeText = processNodeText(node, id, container);\n    if (nodeText != null) {\n        addProperty(prefix, nodeText, id);\n    }\n\n    return (addedPath != null ? addedPath : id);\n}\n\nprivate String processNodeAttributes(Node node, String prefix, Object container, Object addedPath) {\n    String id = null;\n    if (node.hasAttributes()) {\n        NamedNodeMap nodeAttributes = node.getAttributes();\n        Node idNode = nodeAttributes.getNamedItem(ID);\n        id = semanticAttributes && idNode != null ? idNode.getNodeValue() : null;\n\n        for (int i = 0; i < nodeAttributes.getLength(); i++) {\n            Node attributeNode = nodeAttributes.item(i);\n            processAttributeNode(attributeNode, prefix, container, id, addedPath);\n        }\n    }\n    return id;\n}\n\nprivate void processAttributeNode(Node attributeNode, String prefix, Object container, String id, Object addedPath) {\n    if (!semanticAttributes) {\n        String attributeName = getAttributeName(attributeNode);\n        String attributeValue = getAttributeValue(attributeNode);\n        addProperty(prefix + attributeName, attributeValue, null);\n    } else {\n        processSemanticAttributeNode(attributeNode, prefix, container, id, addedPath);\n    }\n}\n\nprivate void processSemanticAttributeNode(Node attributeNode, String prefix, Object container, String id, Object addedPath) {\n    String nodeName = attributeNode.getNodeName();\n    String attributeValue = getAttributeValue(attributeNode);\n\n    Path containingPath = ((container != null) && (container instanceof Path)) ? (Path) container : null;\n\n    if (nodeName.equals(ID)) {\n        return;\n    }\n\n    if (containingPath != null && nodeName.equals(PATH)) {\n        containingPath.setPath(attributeValue);\n    } else if (container instanceof Path && nodeName.equals(REF_ID)) {\n        containingPath.setPath(attributeValue);\n    } else if (container instanceof Path && nodeName.equals(LOCATION)) {\n        containingPath.setLocation(resolveFile(attributeValue));\n    } else if (nodeName.equals(PATHID)) {\n        if (container != null) {\n            throw new BuildException(\"XmlProperty does not support nested paths\");\n        }\n        addedPath = new Path(getProject());\n        getProject().addReference(attributeValue, addedPath);\n    } else {\n        String attributeName = getAttributeName(attributeNode);\n        addProperty(prefix + attributeName, attributeValue, id);\n    }\n}\n\nprivate String processNodeText(Node node, String id, Object container) {\n    String nodeText = null;\n    boolean emptyNode = false;\n    boolean semanticEmptyOverride = false;\n\n    if (node.getNodeType() == Node.ELEMENT_NODE && semanticAttributes && node.hasAttributes() && isSemanticEmptyOverride(node)) {\n        semanticEmptyOverride = true;\n    }\n\n    if (node.getNodeType() == Node.TEXT_NODE) {\n        nodeText = getAttributeValue(node);\n    } else if (node.getNodeType() == Node.ELEMENT_NODE && node.getChildNodes().getLength() == 1 && node.getFirstChild().getNodeType() == Node.CDATA_SECTION_NODE) {\n        nodeText = node.getFirstChild().getNodeValue();\n        emptyNode = \"\".equals(nodeText) && !semanticEmptyOverride;\n    } else if (node.getNodeType() == Node.ELEMENT_NODE && node.getChildNodes().getLength() == 0 && !semanticEmptyOverride) {\n        nodeText = \"\";\n        emptyNode = true;\n    } else if (node.getNodeType() == Node.ELEMENT_NODE && node.getChildNodes().getLength() == 1 && node.getFirstChild().getNodeType() == Node.TEXT_NODE && \"\".equals(node.getFirstChild().getNodeValue()) && !semanticEmptyOverride) {\n        nodeText = \"\";\n        emptyNode = true;\n    }\n\n    if (semanticAttributes && id == null && container instanceof String) {\n        id = (String) container;\n    }\n\n    if (nodeText != null && (nodeText.trim().length() != 0 || emptyNode)) {\n        return nodeText;\n    }\n\n    return null;\n}\n\nprivate boolean isSemanticEmptyOverride(Node node) {\n    return node.getAttributes().getNamedItem(VALUE) != null || node.getAttributes().getNamedItem(LOCATION) != null || node.getAttributes().getNamedItem(REF_ID) != null || node.getAttributes().getNamedItem(PATH) != null || node.getAttributes().getNamedItem(PATHID) != null;\n}\n```\n\nThis refactoring breaks down the original method into smaller methods, each with a single responsibility. This makes the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1802,
+  "completion_tokens": 1033,
+  "total_tokens": 2835,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

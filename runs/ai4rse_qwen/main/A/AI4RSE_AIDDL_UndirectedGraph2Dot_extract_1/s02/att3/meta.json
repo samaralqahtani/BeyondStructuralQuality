@@ -1,0 +1,25 @@
+{
+ "att": 3,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 1769,
+ "completion_tokens": 846,
+ "seconds": 5.7,
+ "timestamp_utc": "2026-11-17T16:12:25.500617+00:00",
+ "request_sha": "f5e2597623b6afb2",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 4.9733954550791,
+ "metrics": {
+  "wmc": 4.0,
+  "cbo": 1.0,
+  "loc": 7.0,
+  "cc": 24,
+  "SR": 6.14,
+  "SQ_pre": 88.82937333888373,
+  "dsq_as_run": 8.71872786262631,
+  "dsq_per_system": 4.9733954550791
+ },
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=24, CBO=1.0). Please improve further.\nPrevious attempt:\n```java\npublic String extract(Term G) {\n    StringBuilder sB = new StringBuilder();\n    sB.append(\"graph {\\n\");\n    \n    Map<Term, Integer> nodeMap = processNodes(G, sB);\n    processEdges(G, sB, nodeMap);\n    \n    sB.append(\"}\");\n    return sB.toString();\n}\n\nprivate Map<Term, Integer> processNodes(Term G, StringBuilder sB) {\n    Map<Term, Integer> nodeMap = new HashMap<>();\n    int nextFree = 0;\n    Term attributes = G.get(GraphTerm.Attributes);\n    \n    for (Term node : G.get(GraphTerm.Nodes).asCollection()) {\n        nextFree++;\n        nodeMap.put(node, nextFree);\n        sB.append(buildNodeDefinition(node, attributes, nextFree));\n    }\n    \n    return nodeMap;\n}\n\nprivate String buildNodeDefinition(Term node, Term attributes, int nodeId) {\n    Term nodeAtts = attributes.get(node);\n    String label = getNodeLabel(node, nodeAtts);\n    String additionalAttrs = getAdditionalNodeAttributes(nodeAtts);\n    return String.format(\"  n%d [label=\\\"%s\\\"%s];\\n\", nodeId, label, additionalAttrs);\n}\n\nprivate String getNodeLabel(Term node, Term nodeAtts) {\n    if (nodeAtts == null || !nodeAtts.asCollection().containsKey(Term.sym(\"label\"))) {\n        return node.toString();\n    }\n    \n    Term labelTerm = nodeAtts.get(Term.sym(\"label\"));\n    return labelTerm.equals(CommonTerm.NIL) ? \"\" : labelTerm.toString();\n}\n\nprivate String getAdditionalNodeAttributes(Term nodeAtts) {\n    if (nodeAtts == null) {\n        return \"\";\n    }\n    \n    StringBuilder additional = new StringBuilder();\n    \n    if (nodeAtts.asCollection().containsKey(Term.sym(\"pos\"))) {\n        Term pos = nodeAtts.get(Term.sym(\"pos\"));\n        additional.append(String.format(\", pos=\\\"%d,%d!\\\"\", pos.get(0).getIntValue(), pos.get(1).getIntValue()));\n    }\n    \n    if (nodeAtts.asCollection().containsKey(Term.sym(\"shape\"))) {\n        additional.append(String.format(\", shape=\\\"%s\\\"\", nodeAtts.get(Term.sym(\"shape\")).toString()));\n    }\n    \n    return additional.toString();\n}\n\nprivate void processEdges(Term G, StringBuilder sB, Map<Term, Integer> nodeMap) {\n    SetTerm weights = G.asTuple().containsKey(GraphTerm.Weights) ? \n                     G.get(GraphTerm.Weights).asSet() : null;\n    SetTerm labels = G.asTuple().containsKey(GraphTerm.Labels) ? \n                     G.get(GraphTerm.Labels).asSet() : null;\n    \n    for (Term edge : G.get(GraphTerm.Edges).asCollection()) {\n        ListTerm edgeList = Term.list(edge.getSetCopy());\n        Term source = edgeList.get(0);\n        Term dest = edgeList.get(1);\n        \n        String edgeConfig = buildEdgeConfiguration(edge, weights, labels);\n        sB.append(String.format(\"  n%d -- n%d%s;\\n\", \n                  nodeMap.get(source), nodeMap.get(dest), edgeConfig));\n    }\n}\n\nprivate String buildEdgeConfiguration(Term edge, SetTerm weights, SetTerm labels) {\n    String labelStr = buildEdgeLabel(edge, weights, labels);\n    return labelStr.isEmpty() ? \"\" : String.format(\"[%s]\", labelStr);\n}\n\nprivate String buildEdgeLabel(Term edge, SetTerm weights, SetTerm labels) {\n    StringBuilder labelBuilder = new StringBuilder();\n    \n    if (weights != null) {\n        Term weight = weights.get(edge);\n        if (weight != null) {\n            labelBuilder.append(weight.toString());\n        }\n    }\n    \n    if (labels != null) {\n        Term label = labels.get(edge);\n        if (label != null) {\n            if (labelBuilder.length() > 0) {\n                labelBuilder.append(\", \");\n            }\n            labelBuilder.append(label.toString());\n        }\n    }\n    \n    return labelBuilder.toString();\n}\n```"
+}

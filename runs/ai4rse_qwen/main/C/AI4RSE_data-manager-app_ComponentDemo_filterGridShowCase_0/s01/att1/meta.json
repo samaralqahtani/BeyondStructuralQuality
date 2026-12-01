@@ -1,0 +1,28 @@
+{
+ "att": 1,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 963,
+ "completion_tokens": 923,
+ "seconds": 16.66,
+ "timestamp_utc": "2026-11-17T23:07:53.671206+00:00",
+ "request_sha": "3d5206f32b99384d",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 17.8532746046646,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 6.0,
+  "loc": 12.0,
+  "cc": 6,
+  "SR": 13.24,
+  "SQ_pre": 63.04209690230342,
+  "dsq_as_run": 35.194924972446394,
+  "dsq_per_system": 17.8532746046646
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nComponentDemo.java:[165,9] cannot find symbol\n  symbol:   class FilterGridConfiguration\n  location: class life.qbic.datamanager.views.demo.ComponentDemo\nComponentDemo.java:[186,9] cannot find symbol\n  symbol:   class FilterGridConfiguration\n  location: class life.qbic.datamanager.views.demo.ComponentDemo\nComponentDemo.java:[165,9] cannot find symbol\nComponentDemo.java:[186,9] cannot find symbol\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate Div filterGridShowCase() {\n    var personDataBackend = createPersonDataBackend();\n    var lazyConfiguration = createLazyConfiguration(personDataBackend);\n    \n    var personGrid = createConfiguredGrid(Person.class, SimplePersonFilter.class, lazyConfiguration);\n    var contactGrid = createConfiguredGrid(Person.class, SimplePersonFilter.class, lazyConfiguration);\n    var inMemoryPersonGrid = createInMemoryGrid(personDataBackend);\n    \n    var filterTab = new FilterGridTab<>(\"Persons\", personGrid);\n    var filterTabContacts = new FilterGridTab<>(\"Contacts\", contactGrid);\n    var filterTabInMemoryPerson = new FilterGridTab<>(\"In Memory Persons\", inMemoryPersonGrid);\n    \n    var tabSheet = configureTabSheet(filterTab, filterTabContacts, filterTabInMemoryPerson);\n    \n    return new Div(tabSheet);\n}\n\nprivate PseudoDataBackend<Person, SimplePersonFilter> createPersonDataBackend() {\n    FilterTester<Person, SimplePersonFilter> nameContainsFilterTerm = (person, filter) ->\n        filter.test(person);\n    \n    return new PseudoDataBackend<>(examples, personFilter -> (personFilter::test));\n}\n\nprivate FilterGridConfiguration<Person, SimplePersonFilter> createLazyConfiguration(\n        PseudoDataBackend<Person, SimplePersonFilter> personDataBackend) {\n    \n    FetchCallback<Person, SimplePersonFilter> contactFetchCallback = query -> {\n        var filter = query.getFilter().orElse(new SimplePersonFilter(\"\"));\n        var offset = query.getOffset();\n        var limit = query.getLimit();\n        return personDataBackend.fetch(offset, limit, filter);\n    };\n\n    CountCallback<Person, SimplePersonFilter> contactCountCallback = query -> {\n        var filter = query.getFilter().orElse(new SimplePersonFilter(\"\"));\n        return personDataBackend.count(filter);\n    };\n\n    return FilterGridConfigurations.lazy(contactFetchCallback, contactCountCallback);\n}\n\nprivate <T extends FilterGrid<?, ?>> T createConfiguredGrid(\n        Class<Person> entityClass,\n        Class<SimplePersonFilter> filterClass,\n        FilterGridConfiguration<Person, SimplePersonFilter> configuration) {\n    \n    var grid = new Grid<Person>();\n    grid.addColumn(Person::firstName).setHeader(\"First Name\").setKey(\"firstName\");\n    grid.addColumn(Person::lastName).setHeader(\"Last Name\").setKey(\"lastName\");\n    grid.addColumn(Person::age).setHeader(\"Age\").setKey(\"age\");\n\n    var filterGrid = FilterGrid.create(\n        entityClass,\n        filterClass,\n        configuration.applyConfiguration(grid),\n        () -> new SimplePersonFilter(\"\"),\n        (searchTerm, filter) -> new SimplePersonFilter(searchTerm)\n    );\n\n    filterGrid.addFilterUpdateListener(\n        event -> log.info(\"Changed filter to \" + event.getUpdatedFilter()));\n    \n    filterGrid.setSecondaryActionGroup(new Button(\"Edit\"), new Button(\"Delete\"));\n    filterGrid.itemDisplayLabel(\"person\");\n    \n    return filterGrid;\n}\n\nprivate FilterGrid<Person, SimplePersonFilter> createInMemoryGrid(\n        PseudoDataBackend<Person, SimplePersonFilter> personDataBackend) {\n    \n    FilterTester<Person, SimplePersonFilter> nameContainsFilterTerm = (person, filter) ->\n        filter.test(person);\n        \n    var contactInMemoryConfiguration = FilterGridConfigurations.inMemory(\n        examples,\n        nameContainsFilterTerm\n    );\n    \n    return createConfiguredGrid(Person.class, SimplePersonFilter.class, contactInMemoryConfiguration);\n}\n\nprivate FilterGridTabSheet configureTabSheet(FilterGridTab<Person> filterTab,\n                                           FilterGridTab<Person> filterTabContacts,\n                                           FilterGridTab<Person> filterTabInMemoryPerson) {\n    var tabSheet = new FilterGridTabSheet();\n    tabSheet.addTab(filterTab);\n    tabSheet.addTab(filterTabContacts);\n    tabSheet.addTab(filterTabInMemoryPerson);\n    \n    TabAction<FilterGridTab<Person>, Person> featureAction = \n        tab -> log.info(\"feature for tab: \" + tab);\n    TabAction<FilterGridTab<Person>, Person> primaryAction = \n        tab -> log.info(\"primary action for tab: \" + tab);\n\n    tabSheet.addFeatureAction(filterTab, featureAction);\n    tabSheet.addFeatureAction(filterTabInMemoryPerson, featureAction);\n    tabSheet.addFeatureAction(filterTab, featureAction);\n\n    tabSheet.addPrimaryAction(filterTab, primaryAction);\n    tabSheet.addPrimaryAction(filterTabInMemoryPerson, primaryAction);\n    tabSheet.addPrimaryAction(filterTab, primaryAction);\n    \n    return tabSheet;\n}\n```"
+}

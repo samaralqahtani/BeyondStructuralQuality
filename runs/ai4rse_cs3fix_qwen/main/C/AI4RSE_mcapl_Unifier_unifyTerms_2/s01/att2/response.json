@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795248047-0pWe2oSDaOtzcxEDpXZv",
+ "object": "chat.completion",
+ "created": 1795248047,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic boolean unifyTerms(Term t1g, Term t2g) {\n    // Handle arithmetic expressions\n    t1g = handleArithmeticExpression(t1g);\n    t2g = handleArithmeticExpression(t2g);\n\n    // Both are variables\n    if (t1g.isVar() && t2g.isVar()) {\n        return unifyVariables((VarTerm) t1g, (VarTerm) t2g);\n    }\n\n    // t1 is variable\n    if (t1g.isVar()) {\n        return unifyVariableWithTerm((VarTerm) t1g, t2g);\n    }\n\n    // t2 is variable\n    if (t2g.isVar()) {\n        return unifyVariableWithTerm((VarTerm) t2g, t1g);\n    }\n\n    // Both terms are not variables\n    return unifyNonVariableTerms(t1g, t2g);\n}\n\nprivate Term handleArithmeticExpression(Term term) {\n    if (term.isArithExpr()) {\n        Term clonedTerm = (Term) term.clone();\n        clonedTerm.apply(this);\n        return clonedTerm;\n    }\n    return term;\n}\n\nprivate boolean unifyVariables(VarTerm t1, VarTerm t2) {\n    Term t1Value = getValueIfNotCluster(t1);\n    Term t2Value = getValueIfNotCluster(t2);\n\n    // Both have values\n    if (t1Value != null && t2Value != null) {\n        return unifies(t1Value, t2Value);\n    }\n    \n    // Only t1 has value\n    if (t1Value != null) {\n        return unifies(t2, t1Value);\n    }\n    \n    // Only t2 has value\n    if (t2Value != null) {\n        return unifies(t1, t2Value);\n    }\n\n    // Both are vars with no value\n    if (!t1.isUnnamedVar() && !t2.isUnnamedVar()) {\n        handleVariableClustering(t1, t2);\n    }\n    \n    return true;\n}\n\nprivate Term getValueIfNotCluster(VarTerm var) {\n    Term value = function.get(var);\n    return (value instanceof VarsCluster) ? null : value;\n}\n\nprivate void handleVariableClustering(VarTerm t1, VarTerm t2) {\n    VarTerm t1Clone = (VarTerm) t1.clone();\n    VarTerm t2Clone = (VarTerm) t2.clone();\n    \n    if (!vars_not_varclusters) {\n        VarsCluster cluster = new VarsCluster(t1Clone, t2Clone, this);\n        updateWithVarsCluster(cluster);\n    } else {\n        setVarValue(t1Clone, t2Clone);\n    }\n}\n\nprivate boolean unifyVariableWithTerm(VarTerm var, Term term) {\n    Term varValue = getValueIfNotCluster(var);\n    \n    if (varValue != null) {\n        return unifies(varValue, term);\n    } else if (!term.hasVar(var)) {\n        return setVarValue(var, term);\n    }\n    \n    return false;\n}\n\nprivate boolean unifyNonVariableTerms(Term t1, Term t2) {\n    // Handle non-structure terms\n    if (!t1.isPredicate() || !t2.isPredicate()) {\n        return handleNonStructureTerms(t1, t2);\n    }\n\n    // Both terms are structures\n    if (!validateStructureCompatibility(t1, t2)) {\n        return false;\n    }\n\n    return unifyStructureTerms((Predicate) t1, (Predicate) t2);\n}\n\nprivate boolean handleNonStructureTerms(Term t1, Term t2) {\n    if (t1 instanceof VarTerm && ((VarTerm) t1).getValue() instanceof VarsCluster) {\n        return handleVarsClusterCase((VarTerm) t1, t2);\n    }\n    return t1.equals(t2);\n}\n\nprivate boolean handleVarsClusterCase(VarTerm varTerm, Term otherTerm) {\n    VarsCluster cluster = (VarsCluster) varTerm.getValue();\n    \n    if (otherTerm instanceof VarsCluster) {\n        AJPFLogger.warning(logname, \"Warning unifying two vars clusters\");\n        return true;\n    } else {\n        if (cluster.hasValue()) {\n            return cluster.equals(otherTerm);\n        } else {\n            cluster.setValue(otherTerm);\n            compose(cluster.getVarUnifier());\n            return true;\n        }\n    }\n}\n\nprivate boolean validateStructureCompatibility(Term t1, Term t2) {\n    // Check literal negation compatibility\n    if (t1.isLiteral() && t2.isLiteral() && \n        ((Literal)t1).negated() != ((Literal)t2).negated()) {\n        return false;\n    }\n\n    if (t1.isLiteral() && !t2.isLiteral() && ((Literal)t1).negated()) {\n        return false;\n    }\n\n    if (t2.isLiteral() && !t1.isLiteral() && ((Literal)t2).negated()) {\n        return false;\n    }\n\n    // Check annotation compatibility\n    if (t1.hasAnnotation() && !t2.hasAnnotation() && \n        ((PredicatewAnnotation)t1).hasAnnot()) {\n        return false;\n    }\n\n    if (t1.hasAnnotation() && t2.hasAnnotation()) {\n        PredicatewAnnotation pwa1 = (PredicatewAnnotation) t1;\n        PredicatewAnnotation pwa2 = (PredicatewAnnotation) t2;\n        \n        if (pwa1.hasAnnot() && pwa2.hasAnnot() && \n            !pwa1.getAnnot().compatibleAnnotations(pwa2.getAnnot(), this)) {\n            return false;\n        }\n    }\n\n    return true;\n}\n\nprivate boolean unifyStructureTerms(Predicate p1, Predicate p2) {\n    // Check arity\n    if ((p1.getTerms() == null && p2.getTerms() != null) || \n        (p1.getTerms() != null && p2.getTerms() == null)) {\n        return false;\n    }\n    \n    if (p1.getTermsSize() != p2.getTermsSize()) {\n        return false;\n    }\n\n    // Check functor\n    if (p1.getFunctor() != null && \n        !p1.getFunctor().equals(p2.getFunctor())) {\n        return false;\n    }\n\n    // Unify inner terms\n    final int termsSize = p1.getTermsSize();\n    for (int i = 0; i < termsSize; i++) {\n        if (!unifies(p1.getTerm(i), p2.getTerm(i))) {\n            return false;\n        }\n    }\n    \n    return true;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3452,
+  "completion_tokens": 1387,
+  "total_tokens": 4839,
+  "cost": 0.0026687,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 2000,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0026687,
+   "upstream_inference_prompt_cost": 0.0005882,
+   "upstream_inference_completions_cost": 0.0020805
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

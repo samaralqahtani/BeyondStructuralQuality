@@ -1,0 +1,78 @@
+{
+ "case": "AI4RSE_AIDDL_ID3_runID3_5",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 975,
+   "completion_tokens": 845,
+   "seconds": 9.12,
+   "timestamp_utc": "2026-11-21T15:46:28.443775+00:00",
+   "request_sha": "ae54b19100b7e1ba",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 8.188596069892256,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 2.0,
+    "loc": 6.0,
+    "cc": 1,
+    "SR": 7.12,
+    "SQ_pre": 90.28944784228337,
+    "dsq_as_run": 9.185484261005854,
+    "dsq_per_system": 8.188596069892256
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nID3.java:127: error: cannot find symbol\n\t\tif ( shouldReturnLeaf(attributes, max, examples.size()) ) {\n\t\t                                  ^\n  symbol:   variable max\nID3.java:127: error: cannot find symbol\n  \t\tif ( shouldReturnLeaf(attributes, max, examples.size()) ) {\n  \t\t                                  ^\n    symbol:   variable max\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate Term runID3( ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values ) {\n\t\tMap<Term, ListTerm> partitions = this.partition(examples, labelIdx, values.get(labelIdx));\n\t\t\n\t\tPartitionStats stats = calculatePartitionStats(partitions);\n\t\t\n\t\tif ( shouldReturnLeaf(attributes, max, examples.size()) ) {\n\t\t\treturn createLeafNode(stats.leftovers, stats.mostCommon);\n\t\t}\n\n\t\tint bestAttributeIndex = findBestAttribute(attributes, examples, labelIdx, values);\n\t\t\n\t\treturn buildDecisionTree(bestAttributeIndex, examples, labelIdx, attNames, values, attributes, stats);\n\t}\n\t\n\tprivate static class PartitionStats {\n\t\tfinal Set<Term> leftovers;\n\t\tfinal Term mostCommon;\n\t\tfinal int max;\n\t\t\n\t\tPartitionStats(Set<Term> leftovers, Term mostCommon, int max) {\n\t\t\tthis.leftovers = leftovers;\n\t\t\tthis.mostCommon = mostCommon;\n\t\t\tthis.max = max;\n\t\t}\n\t}\n\t\n\tprivate PartitionStats calculatePartitionStats(Map<Term, ListTerm> partitions) {\n\t\tSet<Term> leftovers = new LinkedHashSet<>();\n\t\tint max = 0;\n\t\tTerm mostCommon = null;\n\t\t\n\t\tfor (Term k : partitions.keySet()) {\n\t\t\tint size = partitions.get(k).size();\n\t\t\tif (size > max) {\n\t\t\t\tmax = size;\n\t\t\t\tmostCommon = k;\n\t\t\t}\n\t\t\tif (size > 0) {\n\t\t\t\tleftovers.add(k);\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn new PartitionStats(leftovers, mostCommon, max);\n\t}\n\t\n\tprivate boolean shouldReturnLeaf(List<Integer> attributes, int max, int examplesSize) {\n\t\treturn attributes.isEmpty() || max == examplesSize;\n\t}\n\t\n\tprivate Term createLeafNode(Set<Term> leftovers, Term mostCommon) {\n\t\tif (includeAllLeafes && leftovers.size() > 1) {\n\t\t\treturn Term.set(leftovers);\n\t\t}\n\t\treturn mostCommon;\n\t}\n\t\n\tprivate int findBestAttribute(List<Integer> attributes, ListTerm examples, int labelIdx, List<List<Term>> values) {\n\t\tdouble maxGain = -1.0;\n\t\tint argMax = -1;\n\t\t\n\t\tfor (Integer attIdx : attributes) {\n\t\t\tdouble gain = information_gain(examples, attIdx, labelIdx, values.get(attIdx));\n\t\t\tif (gain > maxGain) {\n\t\t\t\tmaxGain = gain;\n\t\t\t\targMax = attIdx;\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn argMax;\n\t}\n\t\n\tprivate Term buildDecisionTree(int bestAttributeIndex, ListTerm examples, int labelIdx, \n\t\t\tList<Term> attNames, List<List<Term>> values, List<Integer> attributes, PartitionStats stats) {\n\t\t\n\t\tList<TupleTerm> children = new ArrayList<>();\n\t\tMap<Term, ListTerm> attPartitions = partition(examples, bestAttributeIndex, values.get(bestAttributeIndex));\n\t\t\n\t\tList<Integer> remainingAttributes = createRemainingAttributes(attributes, bestAttributeIndex);\n\t\t\n\t\tfor (Term v : values.get(bestAttributeIndex)) {\n\t\t\tTerm condition = Term.tuple(Term.sym(\"=\"), attNames.get(bestAttributeIndex), v);\n\t\t\t\n\t\t\tif (attPartitions.get(v).size() == 0) {\n\t\t\t\tTerm leafValue = createLeafNode(stats.leftovers, stats.mostCommon);\n\t\t\t\tchildren.add(Term.tuple(condition, leafValue));\n\t\t\t} else {\n\t\t\t\tTerm subTree = runID3(attPartitions.get(v), labelIdx, remainingAttributes, attNames, values);\n\t\t\t\tchildren.add(Term.tuple(condition, subTree));\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn Term.list(children);\n\t}\n\t\n\tprivate List<Integer> createRemainingAttributes(List<Integer> attributes, int excludeIndex) {\n\t\tList<Integer> remaining = new ArrayList<>();\n\t\tfor (Integer idx : attributes) {\n\t\t\tif (idx != excludeIndex) {\n\t\t\t\tremaining.add(idx);\n\t\t\t}\n\t\t}\n\t\treturn remaining;\n\t}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1915,
+   "completion_tokens": 793,
+   "seconds": 8.1,
+   "timestamp_utc": "2026-11-21T15:46:39.617511+00:00",
+   "request_sha": "f520e8f59ab3f908",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 8.692588085860322,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 2.0,
+    "loc": 5.0,
+    "cc": 1,
+    "SR": 5.1,
+    "SQ_pre": 90.28944784228337,
+    "dsq_as_run": 9.446724938679694,
+    "dsq_per_system": 8.692588085860322
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "tests": 0,
+  "evaluation": "compile-only",
+  "probe": "class-tests",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 9.446724938679694,
+  "dsq_per_system": 8.692588085860322,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

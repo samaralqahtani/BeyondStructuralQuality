@@ -1,0 +1,79 @@
+{
+ "case": "JFreeChart_StatisticalBarRenderer_drawVerticalItem_10",
+ "cond": "C",
+ "sample": 1,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 3162,
+   "completion_tokens": 1824,
+   "seconds": 16.12,
+   "timestamp_utc": "2026-11-10T05:57:58.944436+00:00",
+   "request_sha": "598e613ec3c42719",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 30.40314286889629,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 2.0,
+    "loc": 3.0,
+    "cc": 30,
+    "SR": 5.06,
+    "SQ_pre": 61.651651651651655,
+    "dsq_as_run": 30.40314286889629,
+    "dsq_per_system": 13.833833833833914
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C3 unresolved calls: calculateBarW0"
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C3 unresolved calls: calculateBarW0\nPlease fix these problems.\nPrevious attempt:\n```java\nprotected void drawVerticalItem(Graphics2D g2,\n                                CategoryItemRendererState state,\n                                Rectangle2D dataArea,\n                                CategoryPlot plot,\n                                CategoryAxis domainAxis,\n                                ValueAxis rangeAxis,\n                                StatisticalCategoryDataset dataset,\n                                int visibleRow,\n                                int row,\n                                int column) {\n\n    Number meanValue = dataset.getMeanValue(row, column);\n    if (meanValue == null) {\n        return;\n    }\n\n    double[] barValues = clipVerticalBar(meanValue.doubleValue());\n    if (barValues == null) {\n        return;\n    }\n\n    double rectX = calculateBarW0(plot, PlotOrientation.VERTICAL, dataArea,\n            domainAxis, state, visibleRow, column);\n    RectangleEdge rangeAxisEdge = plot.getRangeAxisEdge();\n    Rectangle2D bar = createVerticalBar(rectX, state.getBarWidth(),\n            barValues[0], barValues[1], rangeAxis, dataArea, rangeAxisEdge);\n\n    drawBar(g2, state, bar, row, column);\n    drawVerticalErrorIndicator(g2, dataset, row, column, meanValue.doubleValue(),\n            bar, rangeAxis, dataArea, rangeAxisEdge);\n    drawVerticalItemLabel(g2, dataset, row, column, plot, bar, barValues[1]);\n    addEntity(state, dataset, row, column, bar);\n}\n\nprivate double[] clipVerticalBar(double value) {\n    double lowerClip = getLowerClip();\n    double upperClip = getUpperClip();\n    double base = 0.0;\n\n    if (upperClip <= 0.0) {\n        if (value >= upperClip) {\n            return null;\n        }\n        base = upperClip;\n        if (value <= lowerClip) {\n            value = lowerClip;\n        }\n    }\n    else if (lowerClip <= 0.0) {\n        if (value >= upperClip) {\n            value = upperClip;\n        }\n        else if (value <= lowerClip) {\n            value = lowerClip;\n        }\n    }\n    else {\n        if (value <= lowerClip) {\n            return null;\n        }\n        base = lowerClip;\n        if (value >= upperClip) {\n            value = upperClip;\n        }\n    }\n\n    return new double[] {base, value};\n}\n\nprivate Rectangle2D createVerticalBar(double rectX,\n                                      double rectWidth,\n                                      double base,\n                                      double value,\n                                      ValueAxis rangeAxis,\n                                      Rectangle2D dataArea,\n                                      RectangleEdge rangeAxisEdge) {\n\n    double translatedBase = rangeAxis.valueToJava2D(\n            base, dataArea, rangeAxisEdge);\n    double translatedValue = rangeAxis.valueToJava2D(\n            value, dataArea, rangeAxisEdge);\n\n    return new Rectangle2D.Double(\n            rectX,\n            Math.min(translatedBase, translatedValue),\n            rectWidth,\n            Math.abs(translatedValue - translatedBase));\n}\n\nprivate void drawBar(Graphics2D g2,\n                     CategoryItemRendererState state,\n                     Rectangle2D bar,\n                     int row,\n                     int column) {\n\n    Paint itemPaint = getItemPaint(row, column);\n    GradientPaintTransformer transformer = getGradientPaintTransformer();\n    if (transformer != null && itemPaint instanceof GradientPaint) {\n        itemPaint = transformer.transform((GradientPaint) itemPaint, bar);\n    }\n\n    g2.setPaint(itemPaint);\n    g2.fill(bar);\n\n    if (!isDrawBarOutline()\n            || state.getBarWidth() <= BAR_OUTLINE_WIDTH_THRESHOLD) {\n        return;\n    }\n\n    Stroke outlineStroke = getItemOutlineStroke(row, column);\n    Paint outlinePaint = getItemOutlinePaint(row, column);\n    if (outlineStroke != null && outlinePaint != null) {\n        g2.setStroke(outlineStroke);\n        g2.setPaint(outlinePaint);\n        g2.draw(bar);\n    }\n}\n\nprivate void drawVerticalErrorIndicator(Graphics2D g2,\n                                        StatisticalCategoryDataset dataset,\n                                        int row,\n                                        int column,\n                                        double mean,\n                                        Rectangle2D bar,\n                                        ValueAxis rangeAxis,\n                                        Rectangle2D dataArea,\n                                        RectangleEdge rangeAxisEdge) {\n\n    Number deviation = dataset.getStdDevValue(row, column);\n    if (deviation == null) {\n        return;\n    }\n\n    double delta = deviation.doubleValue();\n    double high = rangeAxis.valueToJava2D(\n            mean + delta, dataArea, rangeAxisEdge);\n    double low = rangeAxis.valueToJava2D(\n            mean - delta, dataArea, rangeAxisEdge);\n    double centerX = bar.getCenterX();\n\n    Paint paint = this.errorIndicatorPaint;\n    if (paint == null) {\n        paint = getItemOutlinePaint(row, column);\n    }\n    g2.setPaint(paint);\n\n    Stroke stroke = this.errorIndicatorStroke;\n    if (stroke == null) {\n        stroke = getItemOutlineStroke(row, column);\n    }\n    g2.setStroke(stroke);\n\n    drawErrorIndicatorLine(g2, centerX, low, centerX, high);\n    drawErrorIndicatorLine(g2, centerX - 5.0, high, centerX + 5.0, high);\n    drawErrorIndicatorLine(g2, centerX - 5.0, low, centerX + 5.0, low);\n}\n\nprivate void drawErrorIndicatorLine(Graphics2D g2,\n                                    double x1,\n                                    double y1,\n                                    double x2,\n                                    double y2) {\n    g2.draw(new Line2D.Double(x1, y1, x2, y2));\n}\n\nprivate void drawVerticalItemLabel(Graphics2D g2,\n                                   StatisticalCategoryDataset dataset,\n                                   int row,\n                                   int column,\n                                   CategoryPlot plot,\n                                   Rectangle2D bar,\n                                   double value) {\n\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar,\n                value < 0.0);\n    }\n}\n\nprivate void addEntity(CategoryItemRendererState state,\n                       StatisticalCategoryDataset dataset,\n                       int row,\n                       int column,\n                       Rectangle2D bar) {\n\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 4518,
+   "completion_tokens": 1875,
+   "seconds": 18.41,
+   "timestamp_utc": "2026-11-10T05:58:20.246084+00:00",
+   "request_sha": "d045c72fa59098f8",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 30.40314286889629,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 5.0,
+    "loc": 13.0,
+    "cc": 30,
+    "SR": 13.26,
+    "SQ_pre": 61.651651651651655,
+    "dsq_as_run": 30.40314286889629,
+    "dsq_per_system": 7.6776776776777425
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 30.40314286889629,
+  "dsq_per_system": 7.6776776776777425,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

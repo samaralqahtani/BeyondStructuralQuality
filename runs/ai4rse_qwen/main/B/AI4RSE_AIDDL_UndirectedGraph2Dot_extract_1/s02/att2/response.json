@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794931986-7zKLKjtZPGJpEIKMrIok",
+ "object": "chat.completion",
+ "created": 1794931986,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic String extract(Term G) {\n    StringBuilder sB = new StringBuilder();\n    sB.append(\"graph {\\n\");\n    \n    Map<Term, Integer> nodeMap = new HashMap<>();\n    Term attributes = G.get(GraphTerm.Attributes);\n    \n    appendNodes(G, sB, nodeMap, attributes);\n    appendEdges(G, sB, nodeMap);\n    \n    sB.append(\"}\");\n    return sB.toString();\n}\n\nprivate void appendNodes(Term G, StringBuilder sB, Map<Term, Integer> nodeMap, Term attributes) {\n    int nodeId = 0;\n    for (Term node : G.get(GraphTerm.Nodes).asCollection()) {\n        nodeId++;\n        nodeMap.put(node, nodeId);\n        \n        String label = getNodeLabel(node, attributes);\n        String additionalAttrs = getNodeAdditionalAttributes(node, attributes);\n        \n        sB.append(String.format(\"  n%d [label=\\\"%s\\\"%s];\\n\", nodeId, label, additionalAttrs));\n    }\n}\n\nprivate String getNodeLabel(Term node, Term attributes) {\n    Term nodeAtts = attributes.get(node);\n    if (nodeAtts == null) {\n        return node.toString();\n    }\n    \n    if (!nodeAtts.asCollection().containsKey(Term.sym(\"label\"))) {\n        return node.toString();\n    }\n    \n    Term labelTerm = nodeAtts.get(Term.sym(\"label\"));\n    return labelTerm.equals(CommonTerm.NIL) ? \"\" : labelTerm.toString();\n}\n\nprivate String getNodeAdditionalAttributes(Term node, Term attributes) {\n    Term nodeAtts = attributes.get(node);\n    if (nodeAtts == null) {\n        return \"\";\n    }\n    \n    StringBuilder additional = new StringBuilder();\n    \n    if (nodeAtts.asCollection().containsKey(Term.sym(\"pos\"))) {\n        Term pos = nodeAtts.get(Term.sym(\"pos\"));\n        additional.append(String.format(\", pos=\\\"%d,%d!\\\"\", pos.get(0).getIntValue(), pos.get(1).getIntValue()));\n    }\n    \n    if (nodeAtts.asCollection().containsKey(Term.sym(\"shape\"))) {\n        additional.append(String.format(\", shape=\\\"%s\\\"\", nodeAtts.get(Term.sym(\"shape\")).toString()));\n    }\n    \n    return additional.toString();\n}\n\nprivate void appendEdges(Term G, StringBuilder sB, Map<Term, Integer> nodeMap) {\n    SetTerm weights = G.asTuple().containsKey(GraphTerm.Weights) ? \n                     G.get(GraphTerm.Weights).asSet() : null;\n    SetTerm labels = G.asTuple().containsKey(GraphTerm.Labels) ? \n                     G.get(GraphTerm.Labels).asSet() : null;\n    \n    for (Term edge : G.get(GraphTerm.Edges).asCollection()) {\n        ListTerm edgeNodes = Term.list(edge.getSetCopy());\n        Term source = edgeNodes.get(0);\n        Term dest = edgeNodes.get(1);\n        \n        String edgeConfig = getEdgeConfiguration(edge, weights, labels);\n        sB.append(String.format(\"  n%d -- n%d%s;\\n\", \n                               nodeMap.get(source), \n                               nodeMap.get(dest), \n                               edgeConfig));\n    }\n}\n\nprivate String getEdgeConfiguration(Term edge, SetTerm weights, SetTerm labels) {\n    String labelStr = buildEdgeLabelString(edge, weights, labels);\n    if (labelStr.isEmpty()) {\n        return \"\";\n    }\n    \n    return \"[\" + String.format(\"label=\\\"%s\\\"\", labelStr) + \"]\";\n}\n\nprivate String buildEdgeLabelString(Term edge, SetTerm weights, SetTerm labels) {\n    StringBuilder labelBuilder = new StringBuilder();\n    \n    if (weights != null) {\n        Term weight = weights.get(edge);\n        if (weight != null) {\n            labelBuilder.append(weight.toString());\n        }\n    }\n    \n    if (labels != null) {\n        Term label = labels.get(edge);\n        if (label != null) {\n            if (labelBuilder.length() > 0) {\n                labelBuilder.append(\", \");\n            }\n            labelBuilder.append(label.toString());\n        }\n    }\n    \n    return labelBuilder.toString();\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1916,
+  "completion_tokens": 848,
+  "total_tokens": 2764,
+  "cost": 0.00165988,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 912,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00165988,
+   "upstream_inference_prompt_cost": 0.00038788,
+   "upstream_inference_completions_cost": 0.001272
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

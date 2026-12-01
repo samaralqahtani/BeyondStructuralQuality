@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9W8RUSD19sMHDCr4xjveych98bO",
+ "object": "chat.completion",
+ "created": 1794430052,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "@FunctionalInterface\nprivate interface TermParser {\n    Term parse(Container db, FunctionRegistry freg) throws ParseException;\n}\n\nprivate final java.util.Map<Integer, TermParser> baseTermParsers =\n        java.util.Map.ofEntries(\n                java.util.Map.entry(RATIONAL, (db, freg) -> RationalTerm()),\n                java.util.Map.entry(SCIREAL, (db, freg) -> RealTerm()),\n                java.util.Map.entry(REAL, (db, freg) -> RealTerm()),\n                java.util.Map.entry(INF, (db, freg) -> InfTerm()),\n                java.util.Map.entry(NAN, (db, freg) -> NanTerm()),\n                java.util.Map.entry(VARIABLE, (db, freg) -> VariableTerm()),\n                java.util.Map.entry(STRING, (db, freg) -> StringTerm()),\n                java.util.Map.entry(SYMBOL, (db, freg) -> SymbolicTerm()),\n                java.util.Map.entry(SREF, this::SelfReferenceTerm),\n                java.util.Map.entry(FREF, this::FunctionReferenceTerm),\n                java.util.Map.entry(OTUPLE, this::parseCompositeTerm),\n                java.util.Map.entry(OLIST, this::parseCompositeTerm),\n                java.util.Map.entry(OSET, this::parseCompositeTerm),\n                java.util.Map.entry(ANY, this::parseCompositeTerm)\n        );\n\nprivate final java.util.Map<Integer, TermParser> compositeTermParsers =\n        java.util.Map.of(\n                OLIST, (db, freg) -> ListTerm(db, freg),\n                OSET, (db, freg) -> SetTerm(db, freg),\n                ANY, (db, freg) -> AnonymousVariableTerm()\n        );\n\nprivate final java.util.Map<Integer, TermParser> referenceNameParsers =\n        java.util.Map.of(\n                SYMBOL, (db, freg) -> SymbolicTerm(),\n                VARIABLE, (db, freg) -> VariableTerm()\n        );\n\npublic final Term Term(Container db, FunctionRegistry freg) throws ParseException {\n    Term term = parseBaseTerm(db, freg);\n    term = parseSuffix(term, db, freg);\n\n    if (verbose) {\n        System.out.println(term);\n    }\n\n    return term;\n}\n\nprivate Term parseBaseTerm(Container db, FunctionRegistry freg)\n        throws ParseException {\n    if (jj_2_2(4)) {\n        return IntegerTerm();\n    }\n\n    return parseUsing(baseTermParsers, db, freg, 2);\n}\n\nprivate Term parseCompositeTerm(Container db, FunctionRegistry freg)\n        throws ParseException {\n    if (jj_2_1(6)) {\n        return TupleTerm(db, freg);\n    }\n\n    return parseUsing(compositeTermParsers, db, freg, 1);\n}\n\nprivate Term parseSuffix(Term term, Container db, FunctionRegistry freg)\n        throws ParseException {\n    if (!jj_2_5(2)) {\n        return term;\n    }\n\n    if (jj_2_4(2)) {\n        return parseAssociation(term, db, freg);\n    }\n\n    return parseReference(term, db, freg);\n}\n\nprivate Term parseReference(Term term, Container db, FunctionRegistry freg)\n        throws ParseException {\n    consumeExpected(REF, 4);\n\n    Term moduleName = parseUsing(referenceNameParsers, db, freg, 3);\n    Term reference = createReference(term, moduleName, db);\n\n    if (jj_2_3(2)) {\n        return parseAssociation(reference, db, freg);\n    }\n\n    return reference;\n}\n\nprivate Term createReference(Term term, Term moduleName, Container db) {\n    Term resolvedModuleName =\n            db.resolveModuleAlias(Parser.getCurrentModule(), moduleName);\n\n    if (resolvedModuleName == null) {\n        return Term.ref(term, moduleName);\n    }\n\n    return Term.ref(term, moduleName, resolvedModuleName);\n}\n\nprivate Term parseAssociation(\n        Term key,\n        Container db,\n        FunctionRegistry freg) throws ParseException {\n    jj_consume_token(ASSOC);\n    return Term.keyVal(key, Term(db, freg));\n}\n\nprivate Term parseUsing(\n        java.util.Map<Integer, TermParser> parsers,\n        Container db,\n        FunctionRegistry freg,\n        int lookaheadIndex) throws ParseException {\n    TermParser parser = parsers.get(nextTokenKind());\n\n    if (parser == null) {\n        throw unexpectedToken(lookaheadIndex);\n    }\n\n    return parser.parse(db, freg);\n}\n\nprivate void consumeExpected(int tokenKind, int lookaheadIndex)\n        throws ParseException {\n    if (nextTokenKind() != tokenKind) {\n        throw unexpectedToken(lookaheadIndex);\n    }\n\n    jj_consume_token(tokenKind);\n}\n\nprivate ParseException unexpectedToken(int lookaheadIndex)\n        throws ParseException {\n    jj_la1[lookaheadIndex] = jj_gen;\n    jj_consume_token(-1);\n    return new ParseException();\n}\n\nprivate int nextTokenKind() {\n    if (jj_ntk == -1) {\n        return jj_ntk();\n    }\n\n    return jj_ntk;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1584,
+  "completion_tokens": 2121,
+  "total_tokens": 3705,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1581,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1063,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

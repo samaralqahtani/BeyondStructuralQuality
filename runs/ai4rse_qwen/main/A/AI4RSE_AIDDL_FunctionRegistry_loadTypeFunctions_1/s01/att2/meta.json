@@ -1,0 +1,25 @@
+{
+ "att": 2,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 1184,
+ "completion_tokens": 644,
+ "seconds": 3.19,
+ "timestamp_utc": "2026-11-17T16:14:31.405494+00:00",
+ "request_sha": "cd251aae12b35e25",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 4.395887369645692,
+ "metrics": {
+  "wmc": 2.0,
+  "cbo": 5.0,
+  "loc": 10.0,
+  "cc": 19,
+  "SR": 12.2,
+  "SQ_pre": 88.9644240929905,
+  "dsq_as_run": 8.246383646926603,
+  "dsq_per_system": 4.395887369645692
+ },
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=19, CBO=5.0). Please improve further.\nPrevious attempt:\n```java\npublic void loadTypeFunctions( Container C ) {\n    Evaluator eval = (Evaluator)this.getFunction(Uri.EVAL);\n    \n    for ( int j = C.getModuleNames().size()-1 ; j >= 0; j-- ) {\n        Term m = C.getModuleNames().get(j);\n        logModuleStart(m);\n\n        Collection<Entry> all = C.getMatchingEntries(m, Term.sym(\"#type\"), Term.anonymousVar());\n        processTypeEntries(all, m, eval);\n        \n        logModuleEnd();\n    }\n}\n\nprivate void logModuleStart(Term module) {\n    if ( verbose ) {\n        Logger.msg(\"FunReg\", \"Looking for types in module: \" + module);\n        Logger.incDepth();\n    }\n}\n\nprivate void logModuleEnd() {\n    if ( verbose ) Logger.decDepth();\n}\n\nprivate void processTypeEntries(Collection<Entry> entries, Term module, Evaluator eval) {\n    for ( Entry e : entries ) {\n        Term name = e.getName();\n        if ( name instanceof SymbolicTerm ) {\n            processSymbolicTypeEntry(e, module, eval);\n        } else if ( name instanceof TupleTerm ) {\n            processTupleTypeEntry(e, module, eval);\n        } else {\n            throw new IllegalArgumentException(\"#type entry name not symbolic or tuple: \" + name);\n        }\n    }\n}\n\nprivate void processSymbolicTypeEntry(Entry entry, Term module, Evaluator eval) {\n    Term name = entry.getName();\n    Term typeUri = module.asSym().concat(name.asSym());\n\n    Term typeDef = evaluateTypeDef(eval, entry.getValue());\n    Function typeFun = new TypeChecker(typeDef, eval);\n    \n    logRegisteredType(\"Registered type: \" + typeUri);\n    this.addFunction(typeUri, typeFun);\n}\n\nprivate void processTupleTypeEntry(Entry entry, Term module, Evaluator eval) {\n    Term name = entry.getName();\n    SymbolicTerm baseUri = module.asSym().concat(name.get(0).asSym());\n\n    Term typeDef = evaluateTypeDef(eval, entry.getValue());\n    LockableList genArgsList = extractGenericArguments(name);\n    Term genArgs = genArgsList.size() == 1 ? genArgsList.get(0) : Term.tuple(genArgsList);\n\n    Function genericTypeChecker = new GenericTypeChecker(baseUri, genArgs, typeDef, eval, this);\n    \n    logRegisteredType(\"Registered generic type: \" + baseUri);\n    this.addFunction(baseUri, genericTypeChecker);\n}\n\nprivate Term evaluateTypeDef(Evaluator eval, Term value) {\n    eval.setEvalAllReferences(true);\n    try {\n        return eval.apply(value);\n    } finally {\n        eval.setEvalAllReferences(false);\n    }\n}\n\nprivate LockableList extractGenericArguments(Term name) {\n    LockableList genArgsList = new LockableList();\n    for ( int i = 1 ; i < name.size() ; i++ ) {\n        genArgsList.add(name.get(i));\n    }\n    return genArgsList;\n}\n\nprivate void logRegisteredType(String message) {\n    if ( verbose ) Logger.msg(\"FunReg\", message);\n}\n```"
+}

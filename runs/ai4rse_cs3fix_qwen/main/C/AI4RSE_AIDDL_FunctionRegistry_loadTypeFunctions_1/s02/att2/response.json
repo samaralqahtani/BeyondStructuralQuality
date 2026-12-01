@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795275732-UPYpQeDvEfNQHF5398Mo",
+ "object": "chat.completion",
+ "created": 1795275732,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void loadTypeFunctions(Container C) {\n    Evaluator eval = (Evaluator) this.getFunction(Uri.EVAL);\n    \n    List<Term> moduleNames = C.getModuleNames();\n    for (int j = moduleNames.size() - 1; j >= 0; j--) {\n        Term module = moduleNames.get(j);\n        if (verbose) {\n            Logger.msg(\"FunReg\", \"Looking for types in module: \" + module);\n            Logger.incDepth();\n        }\n\n        processModuleTypes(C, module, eval);\n        \n        if (verbose) {\n            Logger.decDepth();\n        }\n    }\n}\n\nprivate void processModuleTypes(Container container, Term module, Evaluator eval) {\n    Collection<Entry> entries = container.getMatchingEntries(module, Term.sym(\"#type\"), Term.anonymousVar());\n    \n    for (Entry entry : entries) {\n        Term name = entry.getName();\n        \n        if (name instanceof SymbolicTerm) {\n            processSymbolicType(container, module, eval, entry, name.asSym());\n        } else if (name instanceof TupleTerm) {\n            processTupleType(container, module, eval, entry, name.asTuple());\n        } else {\n            throw new IllegalArgumentException(\"#type entry name not symbolic or tuple: \" + name);\n        }\n    }\n}\n\nprivate void processSymbolicType(Container container, Term module, Evaluator eval, Entry entry, SymbolicTerm name) {\n    Term typeUri = module.asSym().concat(name);\n    \n    Term typeDef = evaluateTerm(eval, entry.getValue());\n    \n    Function typeFun = new TypeChecker(typeDef, eval);\n    if (verbose) {\n        Logger.msg(\"FunReg\", \"Registered type: \" + typeUri);\n    }\n    this.addFunction(typeUri, typeFun);\n}\n\nprivate void processTupleType(Container container, Term module, Evaluator eval, Entry entry, TupleTerm name) {\n    SymbolicTerm baseUri = module.asSym().concat(name.get(0).asSym());\n    \n    Term typeDef = evaluateTerm(eval, entry.getValue());\n    Term genArgs = createGenericArguments(name);\n    \n    Function genericTypeChecker = new GenericTypeChecker(baseUri, genArgs, typeDef, eval, this);\n    if (verbose) {\n        Logger.msg(\"FunReg\", \"Registered generic type: \" + baseUri);\n    }\n    this.addFunction(baseUri, genericTypeChecker);\n}\n\nprivate Term evaluateTerm(Evaluator eval, Term term) {\n    eval.setEvalAllReferences(true);\n    Term result = eval.apply(term);\n    eval.setEvalAllReferences(false);\n    return result;\n}\n\nprivate Term createGenericArguments(TupleTerm name) {\n    LockableList genArgsList = new LockableList();\n    for (int i = 1; i < name.size(); i++) {\n        genArgsList.add(name.get(i));\n    }\n    return genArgsList.size() == 1 ? genArgsList.get(0) : Term.tuple(genArgsList);\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1708,
+  "completion_tokens": 614,
+  "total_tokens": 2322,
+  "cost": 0.00119144,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1056,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00119144,
+   "upstream_inference_prompt_cost": 0.00027044,
+   "upstream_inference_completions_cost": 0.000921
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794930076-cdODc01OLBoQCIHwqOVY",
+ "object": "chat.completion",
+ "created": 1794930076,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n\tpublic Term apply( Term args ) {\n\t\tResourceState state = initializeResourceState(args);\n\t\tprocessPlanSteps(args, state);\n\t\t\n\t\tif ( verbose ) {\n\t\t\tlogResourceProfiles(state);\n\t\t}\n\t\n\t\treturn Term.bool(state.consistent);\n\t}\n\n\tprivate ResourceState initializeResourceState(Term args) {\n\t\tCollectionTerm r0 = args.get(0).asCollection();\n\t\tTerm constraints = args.get(2);\n\t\tSetTerm O = args.get(3).asSet();\n\t\t\n\t\tMap<Term, LinkedList<NumericalTerm>> resource_profile = new HashMap<>();\n\t\tMap<Term, NumericalTerm> min_value = new HashMap<>();\n\t\tMap<Term, NumericalTerm> max_value = new HashMap<>();\n\t\t\n\t\tfor ( Term r0_entry : r0 ) {\n\t\t\tif ( verbose ) {\n\t\t\t\tLogger.msg(name, \"Setting initial resource state: \" + r0_entry);\n\t\t\t}\n\t\t\tTerm resource = r0_entry.getKey();\n\t\t\tLinkedList<NumericalTerm> profile = new LinkedList<>();\n\t\t\tprofile.add((NumericalTerm)r0_entry.getValue());\n\t\t\tresource_profile.put(resource, profile);\n\t\t\t\n\t\t\tNumericalTerm min = constraints.get(resource).get(Term.sym(\"min\")).asNum();\n\t\t\tNumericalTerm max = constraints.get(resource).get(Term.sym(\"max\")).asNum();\n\t\t\t\n\t\t\tmin_value.put(resource, min);\n\t\t\tmax_value.put(resource, max);\n\t\t}\n\t\t\n\t\treturn new ResourceState(resource_profile, min_value, max_value, O);\n\t}\n\n\tprivate void processPlanSteps(Term args, ResourceState state) {\n\t\tListTerm plan = args.get(1).asList();\n\t\tint step = 0;\n\t\t\n\t\tfor ( Term action : plan ) {\n\t\t\tstep += 1;\n\t\t\tprocessAction(action, state, step);\n\t\t}\n\t}\n\n\tprivate void processAction(Term action, ResourceState state, int step) {\n\t\tfor ( Term o : state.O ) {\n\t\t\tTerm o_name = o.get(PlanningTerm.Name);\n\t\t\tSubstitution s = o_name.match(action);\n\t\t\tif ( s != null ) {\n\t\t\t\tTerm o_sub = o.substitute(s);\n\t\t\t\tupdateResourceUsage(o_sub, state);\n\t\t\t\tadvanceUnusedResources(state, step);\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t}\n\n\tprivate void updateResourceUsage(Term o_sub, ResourceState state) {\n\t\tfor ( Term r_usage : o_sub.getOrDefault(Term.sym(\"resource\"), Term.set()).asCollection() ) {\n\t\t\tTerm resource = r_usage.getKey();\n\t\t\tTerm change = r_usage.getValue();\n\t\t\t\n\t\t\tif ( !state.resource_profile.containsKey(resource) ) {\n\t\t\t\tthrow new IllegalArgumentException(\"Resource \" + resource + \" used in action:\\n\" + o_sub + \"\\nnot part of initial resource setting.\" );\n\t\t\t}\n\t\t\t\n\t\t\tNumericalTerm current = state.resource_profile.get(resource).getLast();\n\t\t\tcurrent = calculateNewValue(current, change);\n\t\t\t\n\t\t\tif ( isOutOfBounds(current, resource, state) ) {\n\t\t\t\tstate.consistent = false;\n\t\t\t}\n\t\t\t\n\t\t\tstate.resource_profile.get(resource).addLast(current);\n\t\t}\n\t}\n\n\tprivate NumericalTerm calculateNewValue(NumericalTerm current, Term change) {\n\t\tTerm operation = change.get(0);\n\t\tNumericalTerm operand = (NumericalTerm)change.get(1);\n\t\t\n\t\tif ( operation.equals(Term.sym(\"+\")) ) {\n\t\t\treturn current.add(operand);\n\t\t} else if ( operation.equals(Term.sym(\"-\")) ) {\n\t\t\treturn current.sub(operand);\n\t\t} else if ( operation.equals(Term.sym(\"=\")) ) {\n\t\t\treturn operand;\n\t\t} else {\n\t\t\tthrow new IllegalArgumentException(\"Unsupported resource change \" + change + \".\\n\"\n\t\t\t\t\t+ \"\\tUse (= n), (+ n), or (- n) to set, increase, or decrese current value to/by numerical n.\");\n\t\t}\n\t}\n\n\tprivate boolean isOutOfBounds(NumericalTerm current, Term resource, ResourceState state) {\n\t\treturn current.greaterThan(state.max_value.get(resource)) \n\t\t\t  || current.lessThan(state.min_value.get(resource));\n\t}\n\n\tprivate void advanceUnusedResources(ResourceState state, int step) {\n\t\tfor ( Term resource : state.resource_profile.keySet() ) {\n\t\t\tif ( state.resource_profile.get(resource).size() < step+1 ) {\n\t\t\t\tstate.resource_profile.get(resource).add(state.resource_profile.get(resource).getLast());\n\t\t\t}\n\t\t}\n\t}\n\n\tprivate void logResourceProfiles(ResourceState state) {\n\t\tLogger.msg(name, \"Profile consistent? \" + state.consistent);\n\t\tLogger.incDepth();\n\t\tfor ( Map.Entry<Term, LinkedList<NumericalTerm>> entry : state.resource_profile.entrySet() ) {\n\t\t\tLogger.msg(name, entry.getKey() + \" \" + entry.getValue());\n\t\t}\n\t\tLogger.decDepth();\n\t}\n\n\tprivate static class ResourceState {\n\t\tfinal Map<Term, LinkedList<NumericalTerm>> resource_profile;\n\t\tfinal Map<Term, NumericalTerm> min_value;\n\t\tfinal Map<Term, NumericalTerm> max_value;\n\t\tfinal SetTerm O;\n\t\tboolean consistent = true;\n\t\t\n\t\tResourceState(Map<Term, LinkedList<NumericalTerm>> resource_profile,\n\t\t\t\t\t  Map<Term, NumericalTerm> min_value,\n\t\t\t\t\t  Map<Term, NumericalTerm> max_value,\n\t\t\t\t\t  SetTerm O) {\n\t\t\tthis.resource_profile = resource_profile;\n\t\t\tthis.min_value = min_value;\n\t\t\tthis.max_value = max_value;\n\t\t\tthis.O = O;\n\t\t}\n\t}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1082,
+  "completion_tokens": 1145,
+  "total_tokens": 2227,
+  "cost": 0.0020962,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0020962,
+   "upstream_inference_prompt_cost": 0.0003787,
+   "upstream_inference_completions_cost": 0.0017175
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

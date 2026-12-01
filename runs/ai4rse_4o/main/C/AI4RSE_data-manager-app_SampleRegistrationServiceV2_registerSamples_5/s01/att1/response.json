@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh4J1Z0gdolPAVCZgjUh55ZumNuYR",
+ "object": "chat.completion",
+ "created": 1793933363,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic CompletableFuture<Void> registerSamples(Collection<SampleMetadata> sampleMetadata,\n    ProjectId projectId, String batchLabel, boolean batchIsPilot, ExperimentReference experiment)\n    throws RegistrationException {\n  var batchId = registerBatch(batchLabel, batchIsPilot, projectId, experiment);\n  try {\n    var registeredSamples = registerSamples(sampleMetadata, batchId, projectId);\n    processRegisteredSamples(registeredSamples, projectId, experiment);\n    addSamplesToBatch(registeredSamples.keySet(), batchId, projectId);\n  } catch (RuntimeException e) {\n    handleRegistrationFailure(e, batchId, projectId, sampleMetadata);\n    throw e;\n  }\n  return CompletableFuture.completedFuture(null);\n}\n\nprivate BatchId registerBatch(String batchLabel, boolean batchIsPilot, ProjectId projectId, ExperimentReference experiment) throws RegistrationException {\n  var result = batchRegistrationService.registerBatch(batchLabel, batchIsPilot, projectId, ExperimentId.parse(experiment.id()));\n  if (result.isError()) {\n    throw new RegistrationException(\"Batch registration failed\");\n  }\n  return result.getValue();\n}\n\nprivate void processRegisteredSamples(Map<Sample, SampleMetadata> registeredSamples, ProjectId projectId, ExperimentReference experiment) {\n  registeredSamples.forEach((sample, metadata) -> {\n    Map<VariableReference, String> levels = metadata.confoundingVariables().entrySet().stream()\n        .collect(Collectors.toMap(entry -> entry.getKey().id(), Entry::getValue));\n    SampleReference sampleReference = new SampleReference(sample.sampleId().value());\n    confoundingVariableService.setVariableLevelsForSample(projectId.value(), experiment, sampleReference, levels);\n  });\n}\n\nprivate void addSamplesToBatch(Set<Sample> samples, BatchId batchId, ProjectId projectId) {\n  Set<SampleId> sampleIds = samples.stream().map(Sample::sampleId).collect(Collectors.toSet());\n  batchRegistrationService.addSamplesToBatch(sampleIds, batchId, projectId);\n}\n\nprivate void handleRegistrationFailure(RuntimeException e, BatchId batchId, ProjectId projectId, Collection<SampleMetadata> sampleMetadata) {\n  log.error(e.getMessage(), e);\n  rollbackSampleRegistration(batchId);\n  deletionService.deleteSamples(projectId, batchId, sampleMetadata.stream().map(SampleMetadata::sampleId).toList());\n  deletionService.deleteBatch(projectId, batchId);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1115,
+  "completion_tokens": 493,
+  "total_tokens": 1608,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_746283e93b"
+}

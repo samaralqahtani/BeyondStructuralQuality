@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbjOSxuOgXyjB4GGwtBbINpRcb5Bh",
+ "object": "chat.completion",
+ "created": 1792661336,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here's the refactored code:\n\n```java\npublic static Range iterateToFindRangeBounds(CategoryDataset dataset, List visibleSeriesKeys, boolean includeInterval) {\n    validateArguments(dataset, visibleSeriesKeys);\n\n    double minimum = Double.POSITIVE_INFINITY;\n    double maximum = Double.NEGATIVE_INFINITY;\n    int columnCount = dataset.getColumnCount();\n\n    if (includeInterval) {\n        if (dataset instanceof BoxAndWhiskerCategoryDataset) {\n            minimum = findMinMaxForBoxAndWhiskerDataset(dataset, visibleSeriesKeys, minimum, maximum);\n        } else if (dataset instanceof IntervalCategoryDataset) {\n            minimum = findMinMaxForIntervalCategoryDataset(dataset, visibleSeriesKeys, columnCount, minimum, maximum);\n        } else if (dataset instanceof StatisticalCategoryDataset) {\n            minimum = findMinMaxForStatisticalCategoryDataset(dataset, visibleSeriesKeys, columnCount, minimum, maximum);\n        } else {\n            minimum = findMinMaxForCategoryDataset(dataset, visibleSeriesKeys, columnCount, minimum, maximum);\n        }\n    }\n\n    return (minimum == Double.POSITIVE_INFINITY) ? null : new Range(minimum, maximum);\n}\n\nprivate static void validateArguments(CategoryDataset dataset, List visibleSeriesKeys) {\n    if (dataset == null) {\n        throw new IllegalArgumentException(\"Null 'dataset' argument.\");\n    }\n    if (visibleSeriesKeys == null) {\n        throw new IllegalArgumentException(\"Null 'visibleSeriesKeys' argument.\");\n    }\n}\n\nprivate static double findMinMaxForBoxAndWhiskerDataset(CategoryDataset dataset, List visibleSeriesKeys, double minimum, double maximum) {\n    BoxAndWhiskerCategoryDataset bx = (BoxAndWhiskerCategoryDataset) dataset;\n    for (Comparable seriesKey : visibleSeriesKeys) {\n        int series = dataset.getRowIndex(seriesKey);\n        int itemCount = dataset.getColumnCount();\n        for (int item = 0; item < itemCount; item++) {\n            minimum = calculateMinimum(bx.getMinRegularValue(series, item), bx.getValue(series, item), minimum);\n            maximum = calculateMaximum(bx.getMaxRegularValue(series, item), bx.getValue(series, item), maximum);\n        }\n    }\n    return minimum;\n}\n\nprivate static double findMinMaxForIntervalCategoryDataset(CategoryDataset dataset, List visibleSeriesKeys, int columnCount, double minimum, double maximum) {\n    IntervalCategoryDataset icd = (IntervalCategoryDataset) dataset;\n    for (Comparable seriesKey : visibleSeriesKeys) {\n        int series = dataset.getRowIndex(seriesKey);\n        for (int column = 0; column < columnCount; column++) {\n            minimum = calculateMinimum(icd.getStartValue(series, column), minimum);\n            maximum = calculateMaximum(icd.getEndValue(series, column), maximum);\n        }\n    }\n    return minimum;\n}\n\nprivate static double findMinMaxForStatisticalCategoryDataset(CategoryDataset dataset, List visibleSeriesKeys, int columnCount, double minimum, double maximum) {\n    StatisticalCategoryDataset scd = (StatisticalCategoryDataset) dataset;\n    for (Comparable seriesKey : visibleSeriesKeys) {\n        int series = dataset.getRowIndex(seriesKey);\n        for (int column = 0; column < columnCount; column++) {\n            Number meanN = scd.getMeanValue(series, column);\n            if (meanN != null) {\n                double std = getStdDevValue(scd, series, column);\n                double mean = meanN.doubleValue();\n                if (!Double.isNaN(mean)) {\n                    minimum = Math.min(minimum, mean - std);\n                    maximum = Math.max(maximum, mean + std);\n                }\n            }\n        }\n    }\n    return minimum;\n}\n\nprivate static double findMinMaxForCategoryDataset(CategoryDataset dataset, List visibleSeriesKeys, int columnCount, double minimum, double maximum) {\n    for (Comparable seriesKey : visibleSeriesKeys) {\n        int series = dataset.getRowIndex(seriesKey);\n        for (int column = 0; column < columnCount; column++) {\n            Number value = dataset.getValue(series, column);\n            if (value != null) {\n                double v = value.doubleValue();\n                if (!Double.isNaN(v)) {\n                    minimum = Math.min(minimum, v);\n                    maximum = Math.max(maximum, v);\n                }\n            }\n        }\n    }\n    return minimum;\n}\n\nprivate static double calculateMinimum(Number value1, Number value2, double minimum) {\n    if (value1 == null) {\n        value1 = value2;\n    }\n    if (value1 != null) {\n        minimum = Math.min(minimum, value1.doubleValue());\n    }\n    return minimum;\n}\n\nprivate static double calculateMaximum(Number value1, Number value2, double maximum) {\n    if (value1 == null) {\n        value1 = value2;\n    }\n    if (value1 != null) {\n        maximum = Math.max(maximum, value1.doubleValue());\n    }\n    return maximum;\n}\n\nprivate static double calculateMinimum(Number value, double minimum) {\n    if (value != null && !Double.isNaN(value.doubleValue())) {\n        minimum = Math.min(minimum, value.doubleValue());\n    }\n    return minimum;\n}\n\nprivate static double calculateMaximum(Number value, double maximum) {\n    if (value != null && !Double.isNaN(value.doubleValue())) {\n        maximum = Math.max(maximum, value.doubleValue());\n    }\n    return maximum;\n}\n\nprivate static double getStdDevValue(StatisticalCategoryDataset scd, int series, int column) {\n    double std = 0.0;\n    Number stdN = scd.getStdDevValue(series, column);\n    if (stdN != null) {\n        std = stdN.doubleValue();\n        if (Double.isNaN(std)) {\n            std = 0.0;\n        }\n    }\n    return std;\n}\n```\n\nThe refactored code has been broken down into smaller, more manageable methods. Each method now has a single responsibility, which makes the code easier to read, understand, and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1049,
+  "completion_tokens": 1225,
+  "total_tokens": 2274,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

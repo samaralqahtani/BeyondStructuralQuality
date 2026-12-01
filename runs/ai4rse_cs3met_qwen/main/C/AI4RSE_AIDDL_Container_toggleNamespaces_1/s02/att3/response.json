@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795326687-SHha6cFPYkKPtlhVNFGO",
+ "object": "chat.completion",
+ "created": 1795326687,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void toggleNamespaces(boolean flag) {\n    Map<Term, Substitution> substitutionMap = buildSubstitutionMap(flag);\n    processModulesWithNamespaces(substitutionMap);\n}\n\nprivate Map<Term, Substitution> buildSubstitutionMap(boolean flag) {\n    Map<Term, Substitution> substitutionMap = new HashMap<>();\n    for (Module module : moduleList) {\n        Substitution substitution = module.getNamespaceSubstitution();\n        if (!flag) {\n            substitution = substitution.inverse();\n        }\n        substitutionMap.put(module.getName(), substitution);\n    }\n    return substitutionMap;\n}\n\nprivate void processModulesWithNamespaces(Map<Term, Substitution> substitutionMap) {\n    // Process modules in reverse order\n    for (int i = moduleList.size() - 1; i >= 0; i--) {\n        Module module = moduleList.get(i);\n        Substitution moduleSubstitution = buildModuleSubstitution(module, substitutionMap);\n        module.substitute(moduleSubstitution);\n    }\n}\n\nprivate Substitution buildModuleSubstitution(Module module, Map<Term, Substitution> substitutionMap) {\n    Collection<Entry> namespaceEntries = collectNamespaceEntries(module);\n    Substitution combinedSubstitution = new Substitution(true);\n    \n    for (Entry entry : namespaceEntries) {\n        integrateNamespaceEntry(entry, module, substitutionMap, combinedSubstitution);\n    }\n    \n    return combinedSubstitution;\n}\n\nprivate Collection<Entry> collectNamespaceEntries(Module module) {\n    Collection<Entry> namespaces = getMatchingEntries(module.getName(), Term.sym(\"#namespace\"), null);\n    namespaces.addAll(getMatchingEntries(module.getName(), Term.sym(\"#nms\"), null));\n    return namespaces;\n}\n\nprivate void integrateNamespaceEntry(Entry namespaceEntry, Module module, \n                                   Map<Term, Substitution> substitutionMap, \n                                   Substitution combinedSubstitution) {\n    Term value = namespaceEntry.getValue();\n    \n    if (value instanceof TupleTerm) {\n        processTupleNamespace(namespaceEntry, module, combinedSubstitution);\n    } else if (value instanceof SymbolicTerm) {\n        processSymbolicNamespace(namespaceEntry, module, substitutionMap, combinedSubstitution);\n    } else {\n        processDefaultNamespace(namespaceEntry, module, combinedSubstitution);\n    }\n}\n\nprivate void processTupleNamespace(Entry namespaceEntry, Module module, Substitution combinedSubstitution) {\n    TupleTerm tuple = namespaceEntry.getValue().asTuple();\n    Term namespaceName = tuple.get(0);\n    Term tableReference = resolveReference(tuple.get(1).asRef());\n    \n    Substitution namespaceSubstitution = createSubstitutionFromTable(tableReference, namespaceName);\n    \n    if (!combinedSubstitution.add(namespaceSubstitution)) {\n        handleNamespaceConflict(namespaceEntry, combinedSubstitution, namespaceSubstitution, module);\n    }\n}\n\nprivate Substitution createSubstitutionFromTable(Term tableReference, Term namespaceName) {\n    Substitution namespaceSubstitution = new Substitution();\n    for (Term entry : tableReference.asCollection()) {\n        namespaceSubstitution.add(entry.get(namespaceName), entry.get(0));\n    }\n    return namespaceSubstitution;\n}\n\nprivate void processSymbolicNamespace(Entry namespaceEntry, Module module,\n                                    Map<Term, Substitution> substitutionMap, \n                                    Substitution combinedSubstitution) {\n    System.out.println(\"[Warning] Deprecated #nms/#namespace usage: \" + namespaceEntry + \n                      \". Use (reference to) set of key-values instead.\");\n    \n    Term resolvedModuleName = resolveModuleAlias(module.getName(), namespaceEntry.getName());\n    Substitution mappedSubstitution = substitutionMap.get(resolvedModuleName);\n    \n    if (!combinedSubstitution.add(mappedSubstitution)) {\n        handleNamespaceConflict(namespaceEntry, combinedSubstitution, mappedSubstitution, module);\n    }\n}\n\nprivate void processDefaultNamespace(Entry namespaceEntry, Module module, \n                                  Substitution combinedSubstitution) {\n    Term resolvedTerm = namespaceEntry.getValue().resolve(this);\n    Substitution namespaceSubstitution = new Substitution(resolvedTerm);\n    \n    if (!combinedSubstitution.add(namespaceSubstitution)) {\n        handleNamespaceConflict(namespaceEntry, combinedSubstitution, namespaceSubstitution, module);\n    }\n}\n\nprivate void handleNamespaceConflict(Entry namespaceEntry, Substitution currentSubstitution, \n                                   Substitution conflictingSubstitution, Module module) {\n    System.err.println(\"Namespace term: \" + namespaceEntry);\n    System.err.println(\"Substitution before: \" + currentSubstitution);\n    System.err.println(\"Substitution failed: \" + conflictingSubstitution);\n    throw new IllegalStateException(\"Name space conflict in module: \" + module.getName() + \n                                  \"\\nConsider using #req instead of #namespace and use references.\");\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2152,
+  "completion_tokens": 946,
+  "total_tokens": 3098,
+  "cost": 0.0017754,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1280,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0017754,
+   "upstream_inference_prompt_cost": 0.0003564,
+   "upstream_inference_completions_cost": 0.001419
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

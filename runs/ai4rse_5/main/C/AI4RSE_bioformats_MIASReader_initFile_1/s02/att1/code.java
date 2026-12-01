@@ -1,0 +1,832 @@
+protected void initFile(String id) throws FormatException, IOException {
+  super.initFile(id);
+
+  if (checkSuffix(id, "txt")) {
+    initFromRelatedTiff(id);
+    return;
+  }
+
+  if (!isGroupFiles()) {
+    initSingleFile(id);
+    return;
+  }
+
+  analysisFiles = new ArrayList<AnalysisFile>();
+
+  LOGGER.info("Building list of TIFF files");
+
+  Location baseFile = new Location(id).getAbsoluteFile();
+  Location plate = findPlateDirectory(baseFile);
+  String plateName = plate.getName();
+  int plateNumber = Integer.parseInt(plateName.substring(0, 3));
+  Location experiment = plate.getParentFile();
+
+  collectExperimentAnalysisFiles(experiment, plateNumber);
+
+  PlateContents plateContents = inspectPlate(plate);
+  List<String> wellDirectories = plateContents.wellDirectories;
+  int nWells = wellDirectories.size();
+
+  LOGGER.debug("Found {} wells.", nWells);
+
+  WellLayout layout = buildWellLayout(wellDirectories);
+  populateCoreMetadata(layout);
+  populateAnalysisMetadata();
+
+  LOGGER.info("Populating MetadataStore");
+
+  MetadataStore store = makeFilterMetadata();
+  MetadataTools.populatePixels(store, this, true);
+
+  determineWellColumns(nWells);
+  populatePlateMetadata(store, nWells);
+
+  MetadataLevel level = getMetadataOptions().getMetadataLevel();
+  if (level != MetadataLevel.MINIMUM) {
+    populateExtendedMetadata(
+      store, experiment, plateName, nWells, level);
+  }
+}
+
+private void initFromRelatedTiff(String id)
+  throws FormatException, IOException
+{
+  Location base = new Location(id).getAbsoluteFile();
+  Location plate = findPlateForResultsFile(base);
+  String[] plateEntries = plate.list(true);
+  Arrays.sort(plateEntries);
+
+  for (String entry : plateEntries) {
+    if (!entry.startsWith("Well")) {
+      continue;
+    }
+
+    Location well = new Location(plate, entry);
+    String[] wellEntries = well.list(true);
+    Arrays.sort(wellEntries);
+
+    for (String filename : wellEntries) {
+      String path = new Location(well, filename).getAbsolutePath();
+      if (isThisType(path) &&
+        checkSuffix(path, new String[] {"tif", "tiff"}))
+      {
+        initFile(path);
+        return;
+      }
+    }
+  }
+
+  throw new FormatException("Could not locate an appropriate TIFF file.");
+}
+
+private Location findPlateForResultsFile(Location base) {
+  Location parent = base.getParentFile();
+  if ("Batchresults".equals(parent.getName())) {
+    Location experiment = parent.getParentFile();
+    String[] plates = experiment.list(true);
+    Arrays.sort(plates);
+    return new Location(experiment, plates[0]);
+  }
+
+  if ("results".equals(parent.getName())) {
+    return parent.getParentFile();
+  }
+  return parent;
+}
+
+private void initSingleFile(String id) throws FormatException, IOException {
+  tiffs = new String[][] {{id}};
+  readers = new MinimalTiffReader[1][1];
+  readers[0][0] = new MinimalTiffReader();
+
+  TiffReader reader = new TiffReader();
+  reader.setMetadataStore(getMetadataStore());
+  reader.setId(id);
+
+  core = new ArrayList<CoreMetadata>(reader.getCoreMetadataList());
+  metadataStore = reader.getMetadataStore();
+
+  for (Map.Entry<String, Object> entry :
+    reader.getGlobalMetadata().entrySet())
+  {
+    addGlobalMeta(entry.getKey(), entry.getValue());
+  }
+
+  reader.close();
+  tileRows = 1;
+  tileCols = 1;
+}
+
+private Location findPlateDirectory(Location baseFile) {
+  Location plate = baseFile.getParentFile().getParentFile();
+  if (!isPlateDirectoryName(plate.getName())) {
+    plate = plate.getParentFile();
+  }
+  return plate;
+}
+
+private boolean isPlateDirectoryName(String name) {
+  return name.length() == 3 ||
+    (name.length() > 3 && name.replaceAll("\\d", "").startsWith("-"));
+}
+
+private void collectExperimentAnalysisFiles(
+  Location experiment, int plateNumber)
+{
+  String[] directories = experiment.list(true);
+  Arrays.sort(directories);
+
+  for (String directory : directories) {
+    if (!"Batchresults".equals(directory)) {
+      continue;
+    }
+
+    Location batchResults = new Location(experiment, directory);
+    String[] results = batchResults.list(true);
+    Arrays.sort(results);
+
+    for (String result : results) {
+      collectBatchResult(batchResults, result, plateNumber);
+    }
+  }
+}
+
+private void collectBatchResult(
+  Location directory, String result, int plateNumber)
+{
+  Location file = new Location(directory, result);
+
+  if (result.startsWith("NEO_Results")) {
+    resultFile = file.getAbsolutePath();
+    addAnalysisFile(resultFile, null, null);
+    return;
+  }
+
+  if (result.startsWith("NEO_PlateOutput_")) {
+    int resultPlate = Integer.parseInt(result.substring(16, 19));
+    if (resultPlate == plateNumber) {
+      addAnalysisFile(file.getAbsolutePath(), 0, null);
+    }
+  }
+}
+
+private PlateContents inspectPlate(Location plate) {
+  PlateContents contents = new PlateContents();
+  String[] entries = plate.list(true);
+  Arrays.sort(entries);
+
+  for (String entry : entries) {
+    Location file = new Location(plate, entry);
+
+    if (isWellDirectory(file) && containsImageData(file)) {
+      contents.wellDirectories.add(file.getAbsolutePath());
+    }
+    else if ("results".equals(file.getName())) {
+      collectPlateResults(file);
+    }
+    else if ("Nugenesistemplate.txt".equals(file.getName())) {
+      templateFile = file.getAbsolutePath();
+    }
+  }
+
+  return contents;
+}
+
+private boolean isWellDirectory(Location directory) {
+  String name = directory.getName();
+  return name.startsWith("Well") || name.length() == 4;
+}
+
+private boolean containsImageData(Location well) {
+  String[] entries = well.list(true);
+  if (entries == null) {
+    return false;
+  }
+
+  Arrays.sort(entries);
+  for (String entry : entries) {
+    if (entry.toLowerCase().endsWith(".tif") ||
+      new Location(well, entry).isDirectory())
+    {
+      return true;
+    }
+  }
+  return false;
+}
+
+private void collectPlateResults(Location resultsDirectory) {
+  String[] results = resultsDirectory.list(true);
+  Arrays.sort(results);
+
+  for (String result : results) {
+    if (isProprietaryStateFile(result)) {
+      continue;
+    }
+
+    Location file = new Location(resultsDirectory, result);
+    Integer well = null;
+    if (result.toLowerCase().startsWith("well")) {
+      well = Integer.parseInt(result.substring(4, 8)) - 1;
+    }
+    addAnalysisFile(file.getAbsolutePath(), 0, well);
+  }
+}
+
+private boolean isProprietaryStateFile(String filename) {
+  return filename.endsWith(".sav") ||
+    filename.endsWith(".dsv") ||
+    filename.endsWith(".dat");
+}
+
+private void addAnalysisFile(
+  String filename, Integer plate, Integer well)
+{
+  AnalysisFile analysisFile = new AnalysisFile();
+  analysisFile.filename = filename;
+  if (plate != null) {
+    analysisFile.plate = plate;
+  }
+  if (well != null) {
+    analysisFile.well = well;
+  }
+  analysisFiles.add(analysisFile);
+}
+
+private WellLayout buildWellLayout(List<String> wellDirectories)
+  throws FormatException
+{
+  int wellCount = wellDirectories.size();
+  WellLayout layout = new WellLayout(wellCount);
+
+  readers = new MinimalTiffReader[wellCount][];
+  tiffs = new String[wellCount][];
+  wellNumber = new int[wellCount];
+
+  String[] wells = wellDirectories.toArray(new String[wellCount]);
+  Arrays.sort(wells);
+
+  for (int wellIndex = 0; wellIndex < wellCount; wellIndex++) {
+    initializeWell(wells[wellIndex], wellIndex, layout);
+  }
+
+  return layout;
+}
+
+private void initializeWell(
+  String wellPath, int wellIndex, WellLayout layout)
+  throws FormatException
+{
+  Location well = new Location(wellPath);
+  String wellName = well.getName().replaceAll("Well", "");
+  wellNumber[wellIndex] = Integer.parseInt(wellName) - 1;
+
+  String[] wellEntries = well.list(true);
+  Arrays.sort(wellEntries);
+
+  List<String> imageFiles = collectDirectTiffs(well, wellEntries);
+  if (imageFiles.isEmpty()) {
+    LOGGER.debug("No TIFFs in well directory {}", wellPath);
+    collectChannelTiffs(
+      well, wellEntries, imageFiles, layout.cCount, wellIndex);
+  }
+
+  String[] wellTiffs = imageFiles.toArray(new String[0]);
+  if (ArrayUtils.isEmpty(wellTiffs)) {
+    throw new FormatException(
+      "Empty dataset - No tiff files were found.");
+  }
+
+  layout.order[wellIndex] = determineDimensionOrder(
+    wellTiffs[0], wellIndex, layout);
+
+  Arrays.sort(wellTiffs);
+  tiffs[wellIndex] = wellTiffs;
+  readers[wellIndex] = createReaders(wellTiffs.length);
+
+  LOGGER.debug("Well {} has {} files.", wellIndex, wellTiffs.length);
+}
+
+private List<String> collectDirectTiffs(
+  Location directory, String[] entries)
+{
+  List<String> files = new ArrayList<String>();
+  for (String entry : entries) {
+    if (isTiff(entry)) {
+      files.add(new Location(directory, entry).getAbsolutePath());
+    }
+  }
+  return files;
+}
+
+private void collectChannelTiffs(
+  Location well, String[] entries, List<String> imageFiles,
+  int[] channelCounts, int wellIndex)
+{
+  for (String entry : entries) {
+    Location channelDirectory = new Location(well, entry);
+    if (entry.length() != 1 || !channelDirectory.isDirectory()) {
+      continue;
+    }
+
+    channelCounts[wellIndex]++;
+    String[] channelFiles = channelDirectory.list(true);
+    Arrays.sort(channelFiles);
+
+    for (String channelFile : channelFiles) {
+      if (isTiff(channelFile)) {
+        imageFiles.add(
+          new Location(channelDirectory, channelFile).getAbsolutePath());
+      }
+    }
+  }
+}
+
+private boolean isTiff(String filename) {
+  String lowerCaseName = filename.toLowerCase();
+  return lowerCaseName.endsWith(".tif") ||
+    lowerCaseName.endsWith(".tiff");
+}
+
+private MinimalTiffReader[] createReaders(int count) {
+  MinimalTiffReader[] result = new MinimalTiffReader[count];
+  for (int i = 0; i < count; i++) {
+    result[i] = new MinimalTiffReader();
+  }
+  return result;
+}
+
+private String determineDimensionOrder(
+  String firstTiffPath, int wellIndex, WellLayout layout)
+  throws FormatException
+{
+  Location firstTiff = new Location(firstTiffPath);
+  Location parent = firstTiff.getParentFile();
+  String[] files = parent.list();
+  Arrays.sort(files);
+
+  List<String> names = new ArrayList<String>();
+  for (String file : files) {
+    names.add(new Location(parent, file).getName());
+  }
+
+  String pattern = FilePattern.findPattern(
+    firstTiff.getName(), null, names.toArray(new String[names.size()]));
+  FilePattern filePattern = new FilePattern(pattern);
+
+  String[] blocks = filePattern.getPrefixes();
+  int[] counts = filePattern.getCount();
+  StringBuilder order = new StringBuilder("XY");
+
+  for (int block = blocks.length - 1; block >= 0; block--) {
+    String normalized = normalizePatternBlock(blocks[block]);
+    processPatternBlock(
+      normalized, block, counts[block], wellIndex, layout, order);
+  }
+
+  return order.toString();
+}
+
+private String normalizePatternBlock(String block) {
+  String normalized = block.toLowerCase();
+  return normalized.substring(normalized.lastIndexOf("_") + 1);
+}
+
+private void processPatternBlock(
+  String blockName, int blockIndex, int count, int wellIndex,
+  WellLayout layout, StringBuilder order)
+  throws FormatException
+{
+  if ("z".equals(blockName)) {
+    layout.zCount[wellIndex] = count;
+    order.append('Z');
+  }
+  else if ("t".equals(blockName)) {
+    layout.tCount[wellIndex] = count;
+    order.append('T');
+  }
+  else if ("mode".equals(blockName)) {
+    layout.cCount[wellIndex] = count;
+    order.append('C');
+  }
+  else if ("im".equals(blockName)) {
+    tileRows = count;
+  }
+  else if (blockName.length() == 0) {
+    tileCols = count;
+  }
+  else if (isNumericBlock(blockName)) {
+    processNumericPatternBlock(
+      blockIndex, count, wellIndex, layout, order);
+  }
+  else {
+    throw new FormatException("Unsupported block '" + blockName);
+  }
+}
+
+private boolean isNumericBlock(String blockName) {
+  return blockName.replaceAll("\\d", "").length() == 0;
+}
+
+private void processNumericPatternBlock(
+  int blockIndex, int count, int wellIndex,
+  WellLayout layout, StringBuilder order)
+{
+  switch (blockIndex) {
+    case 3:
+      tileRows = count;
+      break;
+    case 2:
+      tileCols = count;
+      break;
+    case 0:
+      layout.zCount[wellIndex] = count;
+      order.append('Z');
+      break;
+    case 1:
+      layout.tCount[wellIndex] = count;
+      order.append('T');
+      break;
+    default:
+      break;
+  }
+}
+
+private void populateCoreMetadata(WellLayout layout)
+  throws FormatException, IOException
+{
+  LOGGER.info("Populating core metadata");
+
+  int seriesCount = tiffs.length;
+  bpp = new int[seriesCount];
+
+  if (readers.length == 0) {
+    throw new FormatException("No wells were found.");
+  }
+
+  MinimalTiffReader referenceReader = readers[0][0];
+  referenceReader.setId(tiffs[0][0]);
+  tileWidth = referenceReader.getSizeX();
+  tileHeight = referenceReader.getSizeY();
+
+  if (tileCols == 0) {
+    tileCols = 1;
+  }
+  if (tileRows == 0) {
+    tileRows = 1;
+  }
+
+  core.clear();
+  for (int series = 0; series < seriesCount; series++) {
+    CoreMetadata metadata = createCoreMetadata(
+      referenceReader, layout, series);
+    core.add(metadata);
+    bpp[series] = FormatTools.getBytesPerPixel(metadata.pixelType);
+  }
+}
+
+private CoreMetadata createCoreMetadata(
+  MinimalTiffReader referenceReader, WellLayout layout, int series)
+{
+  CoreMetadata metadata = new CoreMetadata();
+
+  metadata.sizeZ = atLeastOne(layout.zCount[series]);
+  metadata.sizeC = atLeastOne(layout.cCount[series]);
+  metadata.sizeT = atLeastOne(layout.tCount[series]);
+  metadata.sizeX = tileWidth * tileCols;
+  metadata.sizeY = tileHeight * tileRows;
+  metadata.pixelType = referenceReader.getPixelType();
+  metadata.sizeC *= referenceReader.getSizeC();
+  metadata.rgb = referenceReader.isRGB();
+  metadata.littleEndian = referenceReader.isLittleEndian();
+  metadata.interleaved = referenceReader.isInterleaved();
+  metadata.indexed = referenceReader.isIndexed();
+  metadata.falseColor = referenceReader.isFalseColor();
+  metadata.dimensionOrder =
+    completeDimensionOrder(layout.order[series]);
+
+  metadata.imageCount =
+    metadata.sizeZ * metadata.sizeT * layout.cCount[series];
+  if (metadata.imageCount == 0) {
+    metadata.imageCount = 1;
+  }
+
+  return metadata;
+}
+
+private int atLeastOne(int value) {
+  return value == 0 ? 1 : value;
+}
+
+private String completeDimensionOrder(String order) {
+  StringBuilder completeOrder = new StringBuilder(order);
+  appendDimensionIfMissing(completeOrder, 'Z');
+  appendDimensionIfMissing(completeOrder, 'C');
+  appendDimensionIfMissing(completeOrder, 'T');
+  return completeOrder.toString();
+}
+
+private void appendDimensionIfMissing(
+  StringBuilder dimensionOrder, char dimension)
+{
+  if (dimensionOrder.indexOf(String.valueOf(dimension)) < 0) {
+    dimensionOrder.append(dimension);
+  }
+}
+
+private void populateAnalysisMetadata() throws IOException {
+  LOGGER.info("Populating metadata hashtable");
+
+  if (resultFile == null ||
+    getMetadataOptions().getMetadataLevel() == MetadataLevel.MINIMUM)
+  {
+    return;
+  }
+
+  String[] columns = null;
+  List<String> rows = new ArrayList<String>();
+  boolean keyValueSection = true;
+  int separatorCount = 0;
+
+  String[] lines = DataTools.readFile(resultFile).split("\n");
+  for (String rawLine : lines) {
+    String line = rawLine.trim();
+    if (line.length() == 0) {
+      continue;
+    }
+
+    if (line.startsWith("******") && line.endsWith("******")) {
+      separatorCount++;
+    }
+
+    if (keyValueSection) {
+      addKeyValueMetadata(line);
+    }
+    else if (columns == null) {
+      columns = line.split("\t");
+    }
+    else {
+      rows.add(line);
+    }
+
+    if (separatorCount == 2) {
+      keyValueSection = false;
+    }
+  }
+
+  if (columns != null) {
+    addAnalysisRows(columns, rows);
+  }
+}
+
+private void addKeyValueMetadata(String line) {
+  String[] values = line.split("\t");
+  if (values[0].endsWith(":")) {
+    values[0] = values[0].substring(0, values[0].length() - 1);
+  }
+  if (values.length >= 2) {
+    addGlobalMeta(values[0], values[1]);
+  }
+}
+
+private void addAnalysisRows(String[] columns, List<String> rows) {
+  for (String row : rows) {
+    String[] values = row.split("\t");
+    for (int column = 3; column < columns.length; column++) {
+      addGlobalMeta(
+        "Plate " + values[0] + ", Well " + values[2] + " " +
+          columns[column],
+        values[column]);
+
+      if ("AreaCode".equals(columns[column])) {
+        String wellID = values[column].replaceAll("\\D", "");
+        wellColumns = Integer.parseInt(wellID);
+      }
+    }
+  }
+}
+
+private void determineWellColumns(int wellCount) {
+  if (wellColumns != 0) {
+    return;
+  }
+
+  if (wellCount == 96) {
+    wellColumns = 12;
+  }
+  else if (wellCount == 384) {
+    wellColumns = 24;
+  }
+  else {
+    LOGGER.warn("Could not determine the plate dimensions.");
+    wellColumns = 24;
+  }
+}
+
+private void populatePlateMetadata(
+  MetadataStore store, int wellCount)
+{
+  store.setPlateID(MetadataTools.createLSID("Plate", 0), 0);
+
+  String acquisitionID =
+    MetadataTools.createLSID("PlateAcquisition", 0, 0);
+  store.setPlateAcquisitionID(acquisitionID, 0, 0);
+  store.setPlateAcquisitionMaximumFieldCount(
+    new PositiveInteger(1), 0, 0);
+
+  int rowCount = wellCount >= wellColumns ?
+    wellCount / wellColumns : 1;
+  store.setPlateRows(new PositiveInteger(rowCount), 0);
+  store.setPlateColumns(new PositiveInteger(wellColumns), 0);
+
+  for (int well = 0; well < wellCount; well++) {
+    populateWellMetadata(store, well);
+  }
+}
+
+private void populateWellMetadata(
+  MetadataStore store, int well)
+{
+  int wellIndex = wellNumber[well];
+  int row = wellIndex / wellColumns;
+  int column = wellIndex % wellColumns;
+  String rowName = FormatTools.getWellRowName(row);
+
+  store.setWellID(
+    MetadataTools.createLSID("Well", 0, well), 0, well);
+  store.setWellRow(new NonNegativeInteger(row), 0, well);
+  store.setWellColumn(new NonNegativeInteger(column), 0, well);
+
+  String imageID = MetadataTools.createLSID("Image", well);
+  String sampleID =
+    MetadataTools.createLSID("WellSample", 0, well, 0);
+
+  store.setWellSampleID(sampleID, 0, well, 0);
+  store.setWellSampleIndex(
+    new NonNegativeInteger(well), 0, well, 0);
+  store.setImageID(imageID, well);
+  store.setImageName(
+    "Well " + rowName + (column + 1), well);
+  store.setWellSampleImageRef(imageID, 0, well, 0);
+  store.setPlateAcquisitionWellSampleRef(
+    sampleID, 0, 0, well);
+}
+
+private void populateExtendedMetadata(
+  MetadataStore store, Location experiment, String plateName,
+  int wellCount, MetadataLevel level)
+  throws FormatException, IOException
+{
+  String experimentID = MetadataTools.createLSID("Experiment", 0);
+  store.setExperimentID(experimentID, 0);
+  store.setExperimentType(
+    MetadataTools.getExperimentType("Other"), 0);
+  store.setExperimentDescription(experiment.getName(), 0);
+
+  store.setPlateColumnNamingConvention(
+    MetadataTools.getNamingConvention("Number"), 0);
+  store.setPlateRowNamingConvention(
+    MetadataTools.getNamingConvention("Letter"), 0);
+
+  parseTemplateFile(store);
+
+  String displayPlateName =
+    plateName.substring(plateName.indexOf('-') + 1);
+  store.setPlateName(displayPlateName, 0);
+  store.setPlateExternalIdentifier(displayPlateName, 0);
+
+  String instrumentID = MetadataTools.createLSID("Instrument", 0);
+  for (int well = 0; well < wellCount; well++) {
+    store.setImageExperimentRef(experimentID, well);
+    store.setInstrumentID(instrumentID, 0);
+    store.setImageInstrumentRef(instrumentID, well);
+  }
+
+  collectRoiFiles();
+
+  if (level != MetadataLevel.NO_OVERLAYS) {
+    populateOverlays(store);
+  }
+}
+
+private void collectRoiFiles() {
+  roiFiles = new ArrayList<AnalysisFile>();
+
+  for (AnalysisFile analysisFile : analysisFiles) {
+    String name = new Location(analysisFile.filename).getName();
+    if (name.startsWith("Well") &&
+      (name.endsWith("AllModesOverlay.tif") ||
+        name.endsWith("overlay.tif")))
+    {
+      roiFiles.add(analysisFile);
+    }
+  }
+}
+
+private void populateOverlays(MetadataStore store)
+  throws FormatException, IOException
+{
+  Color[] colors = new Color[getSizeC()];
+  int nextROI = 0;
+
+  for (AnalysisFile analysisFile : analysisFiles) {
+    String file = analysisFile.filename;
+    String name = new Location(file).getName();
+    if (!name.startsWith("Well")) {
+      continue;
+    }
+
+    int[] position = getPositionFromFile(file);
+    if (name.endsWith("detail.txt")) {
+      nextROI = populateDetailRois(
+        file, position, nextROI, store);
+    }
+    else if (name.endsWith("AllModesOverlay.tif")) {
+      nextROI = populateAllModesOverlay(
+        file, position, colors, nextROI, store);
+    }
+    else if (name.endsWith("overlay.tif")) {
+      nextROI += parseMasks(
+        store, position[0], nextROI, file);
+    }
+  }
+}
+
+private int populateDetailRois(
+  String file, int[] position, int nextROI, MetadataStore store)
+  throws IOException
+{
+  String[] lines = DataTools.readFile(file).split("\n");
+  int header = findDetailHeader(lines);
+  if (header >= lines.length) {
+    return nextROI;
+  }
+
+  List<String> columns =
+    Arrays.asList(lines[header].split("\t"));
+  for (int line = header + 1; line < lines.length; line++) {
+    populateROI(
+      columns, lines[line].split("\t"), position[0],
+      nextROI++, position[1], position[2], store);
+  }
+  return nextROI;
+}
+
+private int findDetailHeader(String[] lines) {
+  int header = 0;
+  while (header < lines.length &&
+    !lines[header].startsWith("Label"))
+  {
+    header++;
+  }
+  return header;
+}
+
+private int populateAllModesOverlay(
+  String file, int[] position, Color[] colors,
+  int nextROI, MetadataStore store)
+  throws FormatException, IOException
+{
+  int channel = position[3];
+  if (colors[channel] != null) {
+    return nextROI;
+  }
+
+  try {
+    colors[channel] = getChannelColorFromFile(file);
+  }
+  catch (IOException e) {
+    // Color metadata is optional.
+  }
+
+  if (colors[channel] == null) {
+    return nextROI;
+  }
+
+  for (int series = 0; series < getSeriesCount(); series++) {
+    store.setChannelColor(colors[channel], series, channel);
+  }
+
+  if (channel == 0) {
+    nextROI += parseMasks(store, position[0], nextROI, file);
+  }
+  return nextROI;
+}
+
+private static final class PlateContents {
+  private final List<String> wellDirectories =
+    new ArrayList<String>();
+}
+
+private static final class WellLayout {
+  private final int[] zCount;
+  private final int[] cCount;
+  private final int[] tCount;
+  private final String[] order;
+
+  private WellLayout(int wellCount) {
+    zCount = new int[wellCount];
+    cCount = new int[wellCount];
+    tCount = new int[wellCount];
+    order = new String[wellCount];
+  }
+}

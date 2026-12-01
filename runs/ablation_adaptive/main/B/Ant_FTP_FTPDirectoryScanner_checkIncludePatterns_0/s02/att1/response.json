@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbHak7ouYnIPsY1f2w0v91EJkD0DA",
+ "object": "chat.completion",
+ "created": 1792554466,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored Java method:\n\n```java\nprivate void checkIncludePatterns() {\n    Map<String, String> newRoots = createNewRootsMap();\n    initializeRemoteDir();\n    AntFTPFile baseFTPFile = new AntFTPRootFile(ftp, remotedir);\n    rootPath = baseFTPFile.getAbsolutePath();\n\n    if (newRoots.containsKey(\"\")) {\n        scandir(rootPath, \"\", true);\n    } else {\n        scanDirectories(newRoots, baseFTPFile);\n    }\n}\n\nprivate Map<String, String> createNewRootsMap() {\n    Map<String, String> newRoots = new HashMap<>();\n    for (String include : includes) {\n        String newPattern = SelectorUtils.rtrimWildcardTokens(include);\n        newRoots.put(newPattern, include);\n    }\n    return newRoots;\n}\n\nprivate void initializeRemoteDir() {\n    if (remotedir == null) {\n        try {\n            remotedir = ftp.printWorkingDirectory();\n        } catch (IOException e) {\n            throw new BuildException(\"could not read current ftp directory\", getLocation());\n        }\n    }\n}\n\nprivate void scanDirectories(Map<String, String> newRoots, AntFTPFile baseFTPFile) {\n    for (Map.Entry<String, String> entry : newRoots.entrySet()) {\n        String currentElement = entry.getKey();\n        String originalPattern = entry.getValue();\n        AntFTPFile myFile = new AntFTPFile(baseFTPFile, currentElement);\n\n        if (myFile.exists()) {\n            String path = getPath(myFile);\n            currentElement = path.replace(remoteFileSep.charAt(0), File.separatorChar);\n\n            if (myFile.isTraverseSymlinks() && !isFollowSymlinks()) {\n                continue;\n            }\n\n            if (myFile.isDirectory()) {\n                handleDirectory(currentElement, myFile);\n            } else {\n                handleFile(currentElement, originalPattern);\n            }\n        }\n    }\n}\n\nprivate String getPath(AntFTPFile myFile) {\n    forceRemoteSensitivityCheck();\n    if (remoteSensitivityChecked && remoteSystemCaseSensitive && isFollowSymlinks()) {\n        return myFile.getFastRelativePath();\n    } else {\n        try {\n            return myFile.getRelativePath();\n        } catch (IOException | BuildException e) {\n            throw new BuildException(e, getLocation());\n        }\n    }\n}\n\nprivate void handleDirectory(String currentElement, AntFTPFile myFile) {\n    if (isIncluded(currentElement) && currentElement.length() > 0) {\n        accountForIncludedDir(currentElement, myFile, true);\n    } else {\n        if (currentElement.length() > 0 && currentElement.charAt(currentElement.length() - 1) != File.separatorChar) {\n            currentElement += File.separatorChar;\n        }\n        scandir(myFile.getAbsolutePath(), currentElement, true);\n    }\n}\n\nprivate void handleFile(String currentElement, String originalPattern) {\n    if ((isCaseSensitive && originalPattern.equals(currentElement)) || (!isCaseSensitive && originalPattern.equalsIgnoreCase(currentElement))) {\n        accountForIncludedFile(currentElement);\n    }\n}\n```\n\nThis refactoring breaks down the original method into smaller, more manageable methods. Each new method has a single responsibility, which makes the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2273,
+  "completion_tokens": 674,
+  "total_tokens": 2947,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

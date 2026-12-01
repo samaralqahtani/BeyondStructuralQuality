@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9ugxz2eUFzhLl2WoS85Bxj5pXfl",
+ "object": "chat.completion",
+ "created": 1794431574,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private Term runID3(ListTerm examples, int labelIdx, List<Integer> attributes,\n\t\tList<Term> attNames, List<List<Term>> values) {\n\tLabelSummary labels = summarizeLabels(examples, labelIdx, values);\n\tTerm defaultLeaf = createLeaf(labels);\n\n\tif (attributes.isEmpty() || labels.mostCommonCount == examples.size()) {\n\t\treturn defaultLeaf;\n\t}\n\n\tint selectedAttribute = selectBestAttribute(examples, labelIdx, attributes, values);\n\tMap<Term, ListTerm> attributePartitions =\n\t\t\tpartition(examples, selectedAttribute, values.get(selectedAttribute));\n\tList<Integer> remainingAttributes =\n\t\t\twithoutAttribute(attributes, selectedAttribute);\n\n\tList<TupleTerm> children = new ArrayList<>();\n\tfor (Term value : values.get(selectedAttribute)) {\n\t\tTerm condition = Term.tuple(\n\t\t\t\tTerm.sym(\"=\"),\n\t\t\t\tattNames.get(selectedAttribute),\n\t\t\t\tvalue);\n\n\t\tListTerm matchingExamples = attributePartitions.get(value);\n\t\tTerm child = matchingExamples.size() == 0\n\t\t\t\t? defaultLeaf\n\t\t\t\t: runID3(matchingExamples, labelIdx, remainingAttributes, attNames, values);\n\n\t\tchildren.add(Term.tuple(condition, child));\n\t}\n\n\treturn Term.list(children);\n}\n\nprivate LabelSummary summarizeLabels(ListTerm examples, int labelIdx,\n\t\tList<List<Term>> values) {\n\tMap<Term, ListTerm> labelPartitions =\n\t\t\tpartition(examples, labelIdx, values.get(labelIdx));\n\n\tSet<Term> presentLabels = new LinkedHashSet<>();\n\tTerm mostCommonLabel = null;\n\tint mostCommonCount = 0;\n\n\tfor (Map.Entry<Term, ListTerm> entry : labelPartitions.entrySet()) {\n\t\tint count = entry.getValue().size();\n\t\tif (count > mostCommonCount) {\n\t\t\tmostCommonCount = count;\n\t\t\tmostCommonLabel = entry.getKey();\n\t\t}\n\t\tif (count > 0) {\n\t\t\tpresentLabels.add(entry.getKey());\n\t\t}\n\t}\n\n\treturn new LabelSummary(presentLabels, mostCommonLabel, mostCommonCount);\n}\n\nprivate Term createLeaf(LabelSummary labels) {\n\tif (includeAllLeafes && labels.presentLabels.size() > 1) {\n\t\treturn Term.set(labels.presentLabels);\n\t}\n\treturn labels.mostCommonLabel;\n}\n\nprivate int selectBestAttribute(ListTerm examples, int labelIdx,\n\t\tList<Integer> attributes, List<List<Term>> values) {\n\tdouble highestGain = -1.0;\n\tint bestAttribute = -1;\n\n\tfor (Integer attribute : attributes) {\n\t\tdouble gain = information_gain(\n\t\t\t\texamples, attribute, labelIdx, values.get(attribute));\n\t\tif (gain > highestGain) {\n\t\t\thighestGain = gain;\n\t\t\tbestAttribute = attribute;\n\t\t}\n\t}\n\n\treturn bestAttribute;\n}\n\nprivate List<Integer> withoutAttribute(List<Integer> attributes,\n\t\tint excludedAttribute) {\n\tList<Integer> remaining = new ArrayList<>();\n\tfor (Integer attribute : attributes) {\n\t\tif (attribute.intValue() != excludedAttribute) {\n\t\t\tremaining.add(attribute);\n\t\t}\n\t}\n\treturn remaining;\n}\n\nprivate static final class LabelSummary {\n\tprivate final Set<Term> presentLabels;\n\tprivate final Term mostCommonLabel;\n\tprivate final int mostCommonCount;\n\n\tprivate LabelSummary(Set<Term> presentLabels, Term mostCommonLabel,\n\t\t\tint mostCommonCount) {\n\t\tthis.presentLabels = presentLabels;\n\t\tthis.mostCommonLabel = mostCommonLabel;\n\t\tthis.mostCommonCount = mostCommonCount;\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 969,
+  "completion_tokens": 1121,
+  "total_tokens": 2090,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 392,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

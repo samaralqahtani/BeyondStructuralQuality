@@ -1,0 +1,25 @@
+{
+ "att": 2,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 2026,
+ "completion_tokens": 949,
+ "seconds": 10.81,
+ "timestamp_utc": "2026-11-17T17:59:25.792463+00:00",
+ "request_sha": "8699b5f5755ee42b",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 1.934473299390504,
+ "metrics": {
+  "wmc": 3.0,
+  "cbo": 6.0,
+  "loc": 13.0,
+  "cc": 19,
+  "SR": 15.26,
+  "SQ_pre": 90.66236510935347,
+  "dsq_as_run": 6.152701802008224,
+  "dsq_per_system": 1.934473299390504
+ },
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=19, CBO=6.0). Please improve further.\nPrevious attempt:\n```java\npublic Term apply( Term args ) {\n    Random r = new Random();\n    int n = args.getIntValue();\n    \n    Set<Term> actions = new LinkedHashSet<>();\n    List<Term> state_transitions = new ArrayList<Term>();\n    \n    List<List<Term>> choices = createStateChoices(n);\n    ComboIterator<Term> stateCombos = new ComboIterator<>(choices);\n    \n    for ( List<Term> combo : stateCombos ) {\n        processStateCombination(combo, n, r, actions, state_transitions);\n    }\n    \n    logResults(state_transitions, actions);\n\n    LockableList rList = new LockableList();\n    rList.add(Term.keyVal(TransKey, Term.list(state_transitions)));\n    rList.add(Term.keyVal(ActionsKey, Term.set(actions)));\n    return Term.list(rList);\n}\n\nprivate List<List<Term>> createStateChoices(int n) {\n    List<List<Term>> choices = new ArrayList<List<Term>>();\n    for ( int i = 0 ; i < n ; i++ ) {\n        List<Term> stateChoice = new ArrayList<Term>();\n        stateChoice.add(Term.sym(\"true\"));\n        stateChoice.add(Term.sym(\"false\"));\n        choices.add(stateChoice);\n    }\n    return choices;\n}\n\nprivate void processStateCombination(List<Term> combo, int n, Random r, Set<Term> actions, List<Term> state_transitions) {\n    SetTerm s = createCurrentState(combo);\n    \n    if ( verbose ) {\n        Logger.msg(name, \"State: \" + s);\n        Logger.incDepth();\n    }\n    \n    Set<Term> transitions_for_s = new LinkedHashSet<>();\n    int transitionCount = r.nextInt(3) + 1;\n    for ( int j = 0 ; j < transitionCount ; j++ ) {\n        processTransition(s, n, r, actions, state_transitions, transitions_for_s);\n    }\n    Logger.decDepth();\n}\n\nprivate SetTerm createCurrentState(List<Term> combo) {\n    Set<Term> s_set = new HashSet<>();\n    for ( int i = 1 ; i <= combo.size() ; i++ ) {\n        s_set.add(\n                Term.keyVal(Term.tuple(Term.sym(\"light\"), Term.integer(i)),\n                        Term.bool(combo.get(i-1).equals(Term.sym(\"true\")))));\n    }\n    return Term.set(s_set);\n}\n\nprivate void processTransition(SetTerm s, int n, Random r, Set<Term> actions, List<Term> state_transitions, Set<Term> transitions_for_s) {\n    Set<Term> effects_set = new LinkedHashSet<Term>();\n    Set<Term> s_next = new LinkedHashSet<>();\n    \n    Set<Integer> used = generateUsedIndices(n, r);\n    \n    for ( int i = 1 ; i <= n ; i++ ) {\n        Term variable = Term.tuple(Term.sym(\"light\"), Term.integer(i));\n        \n        if ( used.contains(i) ) {\n            effects_set.add(Term.keyVal(variable, Term.bool(! s.get(variable).getBooleanValue() )));\n            s_next.add(Term.keyVal(variable, Term.bool(! s.get(variable).getBooleanValue() )));\n        } else {\n            s_next.add(Term.keyVal(variable, s.get(variable)));\n        }\n    }\n     \n    SetTerm effects = Term.set(effects_set);\n    \n    if ( effects_set.isEmpty() || transitions_for_s.contains(effects) ) {\n        return;\n    }\n    \n    Term actionName = Term.tuple(Term.sym(\"push\"), Term.integer(r.nextInt(n) +1));\n    actions.add(actionName);\n    state_transitions.add(Term.keyVal(Term.tuple(actionName, s), Term.set(s_next)));\n    \n    if ( verbose ) {\n        Logger.msg(name, \"Action: \" + actionName);\n        Logger.msg(name, \"Next state: \" + s_next);\n    }\n}\n\nprivate Set<Integer> generateUsedIndices(int n, Random r) {\n    int numChanges = r.nextInt(2) + 1;\n    Set<Integer> used = new HashSet<>();\n    do {\n        used.add(r.nextInt(n) + 1);\n    } while ( used.size() < numChanges ); \n    return used;\n}\n\nprivate void logResults(List<Term> state_transitions, Set<Term> actions) {\n    if ( verbose ) {\n        Logger.msg(name, \"Transitions: \"  + state_transitions.size());\n        Logger.msg(name, \"Actions:\"  + actions.size());\n    }\n}\n```"
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbZoq3T88fu6xJ36QlsF6IDTCns5h",
+ "object": "chat.completion",
+ "created": 1792624532,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored Java method:\n\n```java\nprotected void doFileOperations() {\n    if (fileCopyMap.size() > 0) {\n        logFileCopy();\n        copyFiles();\n    }\n    if (includeEmpty) {\n        createDirectories();\n    }\n}\n\nprivate void logFileCopy() {\n    log(\"Copying \" + fileCopyMap.size()\n            + \" file\" + (fileCopyMap.size() == 1 ? \"\" : \"s\")\n            + \" to \" + destDir.getAbsolutePath());\n}\n\nprivate void copyFiles() {\n    for (Map.Entry<String, String[]> entry : fileCopyMap.entrySet()) {\n        String fromFile = entry.getKey();\n        String[] toFiles = entry.getValue();\n\n        for (String toFile : toFiles) {\n            if (!fromFile.equals(toFile)) {\n                copyFile(fromFile, toFile);\n            } else {\n                log(\"Skipping self-copy of \" + fromFile, verbosity);\n            }\n        }\n    }\n}\n\nprivate void copyFile(String fromFile, String toFile) {\n    try {\n        log(\"Copying \" + fromFile + \" to \" + toFile, verbosity);\n        FilterSetCollection executionFilters = createExecutionFilters();\n        fileUtils.copyFile(new File(fromFile), new File(toFile),\n                executionFilters,\n                filterChains, forceOverwrite,\n                preserveLastModified,\n                /* append: */ false, inputEncoding,\n                outputEncoding, getProject(),\n                getForce());\n    } catch (IOException ioe) {\n        handleIOException(fromFile, toFile, ioe);\n    }\n}\n\nprivate FilterSetCollection createExecutionFilters() {\n    FilterSetCollection executionFilters = new FilterSetCollection();\n    if (filtering) {\n        executionFilters.addFilterSet(getProject().getGlobalFilterSet());\n    }\n    for (FilterSet filterSet : filterSets) {\n        executionFilters.addFilterSet(filterSet);\n    }\n    return executionFilters;\n}\n\nprivate void handleIOException(String fromFile, String toFile, IOException ioe) {\n    String msg = \"Failed to copy \" + fromFile + \" to \" + toFile\n            + \" due to \" + getDueTo(ioe);\n    File targetFile = new File(toFile);\n    if (targetFile.exists() && !targetFile.delete()) {\n        msg += \" and I couldn't delete the corrupt \" + toFile;\n    }\n    if (failonerror) {\n        throw new BuildException(msg, ioe, getLocation());\n    }\n    log(msg, Project.MSG_ERR);\n}\n\nprivate void createDirectories() {\n    int createCount = 0;\n    for (String[] dirs : dirCopyMap.values()) {\n        for (String dir : dirs) {\n            File d = new File(dir);\n            if (!d.exists() && d.mkdirs()) {\n                createCount++;\n            } else {\n                log(\"Unable to create directory \" + d.getAbsolutePath(), Project.MSG_ERR);\n            }\n        }\n    }\n    logDirectoryCreation(createCount);\n}\n\nprivate void logDirectoryCreation(int createCount) {\n    if (createCount > 0) {\n        log(\"Copied \" + dirCopyMap.size()\n                + \" empty director\"\n                + (dirCopyMap.size() == 1 ? \"y\" : \"ies\")\n                + \" to \" + createCount\n                + \" empty director\"\n                + (createCount == 1 ? \"y\" : \"ies\") + \" under \"\n                + destDir.getAbsolutePath());\n    }\n}\n```\n\nIn this refactoring, I have broken down the `doFileOperations` method into smaller, more manageable methods. Each of these methods performs a single, well-defined task. This makes the code easier to read, understand, and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 751,
+  "completion_tokens": 765,
+  "total_tokens": 1516,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

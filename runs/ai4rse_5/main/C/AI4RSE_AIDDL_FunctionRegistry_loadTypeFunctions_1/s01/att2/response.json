@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9du5S3yqDg2A7FQeQ8TaKtanGAT",
+ "object": "chat.completion",
+ "created": 1794430534,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void loadTypeFunctions(Container container) {\n    final Evaluator evaluator = (Evaluator) getFunction(Uri.EVAL);\n    List<Term> modules = new ArrayList<Term>(container.getModuleNames());\n    Collections.reverse(modules);\n\n    modules.forEach(module -> {\n        if (verbose) {\n            Logger.msg(\"FunReg\", \"Looking for types in module: \" + module);\n            Logger.incDepth();\n        }\n\n        try {\n            Collection<Entry> entries = container.getMatchingEntries(\n                    module,\n                    Term.sym(\"#type\"),\n                    Term.anonymousVar());\n\n            entries.forEach(entry -> {\n                Term name = entry.getName();\n                SymbolicTerm typeUri;\n                boolean generic;\n                String registrationMessage;\n\n                if (name instanceof SymbolicTerm) {\n                    typeUri = module.asSym().concat(name.asSym());\n                    generic = false;\n                    registrationMessage = \"Registered type: \";\n                } else if (name instanceof TupleTerm) {\n                    typeUri = module.asSym().concat(name.get(0).asSym());\n                    generic = true;\n                    registrationMessage = \"Registered generic type: \";\n                } else {\n                    throw new IllegalArgumentException(\n                            \"#type entry name not symbolic or tuple: \" + name);\n                }\n\n                Term typeDefinition;\n                evaluator.setEvalAllReferences(true);\n                try {\n                    typeDefinition = evaluator.apply(entry.getValue());\n                } finally {\n                    evaluator.setEvalAllReferences(false);\n                }\n\n                Function typeFunction;\n                if (generic) {\n                    LockableList arguments = new LockableList();\n                    for (int i = 1; i < name.size(); i++) {\n                        arguments.add(name.get(i));\n                    }\n\n                    Term genericArguments = arguments.size() == 1\n                            ? arguments.get(0)\n                            : Term.tuple(arguments);\n\n                    typeFunction = new GenericTypeChecker(\n                            typeUri,\n                            genericArguments,\n                            typeDefinition,\n                            evaluator,\n                            this);\n                } else {\n                    typeFunction = new TypeChecker(typeDefinition, evaluator);\n                }\n\n                if (verbose) {\n                    Logger.msg(\"FunReg\", registrationMessage + typeUri);\n                }\n                addFunction(typeUri, typeFunction);\n            });\n        } finally {\n            if (verbose) {\n                Logger.decDepth();\n            }\n        }\n    });\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1788,
+  "completion_tokens": 3199,
+  "total_tokens": 4987,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1785,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2694,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

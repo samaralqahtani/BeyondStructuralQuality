@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794815353-lUZOnq7QyvvSL9X9mS8P",
+ "object": "chat.completion",
+ "created": 1794815353,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic boolean unifyTerms(Term t1g, Term t2g) {\n    // Handle arithmetic expressions\n    t1g = handleArithmeticExpression(t1g);\n    t2g = handleArithmeticExpression(t2g);\n\n    // Both are variables\n    if (t1g.isVar() && t2g.isVar()) {\n        return unifyVariables((VarTerm) t1g, (VarTerm) t2g);\n    }\n\n    // Only t1 is variable\n    if (t1g.isVar()) {\n        return unifyVariableWithTerm((VarTerm) t1g, t2g);\n    }\n\n    // Only t2 is variable\n    if (t2g.isVar()) {\n        return unifyVariableWithTerm((VarTerm) t2g, t1g);\n    }\n\n    // Neither is variable\n    return unifyNonVariables(t1g, t2g);\n}\n\nprivate Term handleArithmeticExpression(Term term) {\n    if (term.isArithExpr()) {\n        Term clonedTerm = (Term) term.clone();\n        clonedTerm.apply(this);\n        return clonedTerm;\n    }\n    return term;\n}\n\nprivate boolean unifyVariables(VarTerm t1gv, VarTerm t2gv) {\n    Term t1vl = getVariableValue(t1gv);\n    Term t2vl = getVariableValue(t2gv);\n\n    // Both have values\n    if (t1vl != null && t2vl != null) {\n        return unifies(t1vl, t2vl);\n    }\n    \n    // Only t1 has value\n    if (t1vl != null) {\n        return unifies(t2gv, t1vl);\n    }\n    \n    // Only t2 has value\n    if (t2vl != null) {\n        return unifies(t1gv, t2vl);\n    }\n\n    // Both are vars with no value\n    if (!t1gv.isUnnamedVar() && !t2gv.isUnnamedVar()) {\n        handleVariableCluster(t1gv, t2gv);\n    }\n    \n    return true;\n}\n\nprivate Term getVariableValue(VarTerm var) {\n    Term value = function.get(var);\n    return (value instanceof VarsCluster) ? null : value;\n}\n\nprivate void handleVariableCluster(VarTerm t1, VarTerm t2) {\n    VarTerm t1c = (VarTerm) t1.clone();\n    VarTerm t2c = (VarTerm) t2.clone();\n    \n    if (!vars_not_varclusters) {\n        VarsCluster cluster = new VarsCluster(t1c, t2c, this);\n        updateWithVarsCluster(cluster);\n    } else {\n        setVarValue(t1c, t2c);\n    }\n}\n\nprivate boolean unifyVariableWithTerm(VarTerm var, Term term) {\n    Term varValue = getVariableValue(var);\n    \n    if (varValue != null) {\n        return unifies(varValue, term);\n    } else if (!term.hasVar(var)) {\n        return setVarValue(var, term);\n    }\n    \n    return false;\n}\n\nprivate boolean unifyNonVariables(Term t1, Term t2) {\n    // Handle non-structure terms\n    if (!t1.isPredicate() || !t2.isPredicate()) {\n        return handleNonStructureTerms(t1, t2);\n    }\n\n    // Handle structure terms\n    return unifyStructures(t1, t2);\n}\n\nprivate boolean handleNonStructureTerms(Term t1, Term t2) {\n    if (t1 instanceof VarTerm && ((VarTerm) t1).getValue() instanceof VarsCluster) {\n        return handleVarsClusterComparison((VarTerm) t1, t2);\n    }\n    return t1.equals(t2);\n}\n\nprivate boolean handleVarsClusterComparison(VarTerm varTerm, Term otherTerm) {\n    VarsCluster cluster = (VarsCluster) varTerm.getValue();\n    \n    if (otherTerm instanceof VarsCluster) {\n        AJPFLogger.warning(logname, \"Warning unifying two vars clusters\");\n        return true;\n    } else {\n        if (cluster.hasValue()) {\n            return cluster.equals(otherTerm);\n        } else {\n            cluster.setValue(otherTerm);\n            compose(cluster.getVarUnifier());\n            return true;\n        }\n    }\n}\n\nprivate boolean unifyStructures(Term t1g, Term t2g) {\n    Predicate t1s = (Predicate) t1g;\n    Predicate t2s = (Predicate) t2g;\n\n    // Check literals compatibility\n    if (!checkLiteralsCompatibility(t1g, t2g)) {\n        return false;\n    }\n\n    // Check annotations compatibility\n    if (!checkAnnotationsCompatibility(t1g, t2g)) {\n        return false;\n    }\n\n    // Check arity and functor\n    if (!checkArityAndFunctor(t1s, t2s)) {\n        return false;\n    }\n\n    // Unify inner terms\n    return unifyInnerTerms(t1s, t2s);\n}\n\nprivate boolean checkLiteralsCompatibility(Term t1, Term t2) {\n    if (t1.isLiteral() && t2.isLiteral()) {\n        return ((Literal) t1).negated() == ((Literal) t2).negated();\n    }\n    \n    if (t1.isLiteral() && !t2.isLiteral() && ((Literal) t1).negated()) {\n        return false;\n    }\n    \n    if (t2.isLiteral() && !t1.isLiteral() && ((Literal) t2).negated()) {\n        return false;\n    }\n    \n    return true;\n}\n\nprivate boolean checkAnnotationsCompatibility(Term t1, Term t2) {\n    if (t1.hasAnnotation() && !t2.hasAnnotation() && ((PredicatewAnnotation) t1).hasAnnot()) {\n        return false;\n    }\n    \n    if (t1.hasAnnotation() && t2.hasAnnotation()) {\n        PredicatewAnnotation pwa1 = (PredicatewAnnotation) t1;\n        PredicatewAnnotation pwa2 = (PredicatewAnnotation) t2;\n        \n        if (pwa1.hasAnnot() && pwa2.hasAnnot()) {\n            return pwa1.getAnnot().compatibleAnnotations(pwa2.getAnnot(), this);\n        }\n    }\n    \n    return true;\n}\n\nprivate boolean checkArityAndFunctor(Predicate t1s, Predicate t2s) {\n    // Different arities\n    if ((t1s.getTerms() == null && t2s.getTerms() != null) || \n        (t1s.getTerms() != null && t2s.getTerms() == null)) {\n        return false;\n    }\n    \n    if (t1s.getTermsSize() != t2s.getTermsSize()) {\n        return false;\n    }\n\n    // Different functor\n    if (t1s.getFunctor() != null && !t1s.getFunctor().equals(t2s.getFunctor())) {\n        return false;\n    }\n    \n    return true;\n}\n\nprivate boolean unifyInnerTerms(Predicate t1s, Predicate t2s) {\n    final int termsSize = t1s.getTermsSize();\n    for (int i = 0; i < termsSize; i++) {\n        if (!unifies(t1s.getTerm(i), t2s.getTerm(i))) {\n            return false;\n        }\n    }\n    return true;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3244,
+  "completion_tokens": 1548,
+  "total_tokens": 4792,
+  "cost": 0.00295148,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1632,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00295148,
+   "upstream_inference_prompt_cost": 0.00062948,
+   "upstream_inference_completions_cost": 0.002322
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

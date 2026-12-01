@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794939118-eDzz7Gpiai7zrd7vq4kp",
+ "object": "chat.completion",
+ "created": 1794939118,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate Substitution solve(List<Term> X, Map<Term, List<Term>> D, Map<Term, List<Function>> C_map, \n                          Map<Term, List<Term>> C_scope, Substitution a) {\n    if (X.isEmpty()) {\n        return handleEmptyVariables(a);\n    }\n    \n    VariableContext context = new VariableContext(X, a);\n    logVariableContext(context);\n    \n    for (Term value : D.get(context.currentVar)) {\n        if (processValue(context, value, D, C_map, C_scope)) {\n            return context.solution;\n        }\n    }\n    \n    restoreVariableState(X, context.currentVar);\n    return null;\n}\n\nprivate Substitution handleEmptyVariables(Substitution a) {\n    if (verbose >= 1) {\n        Logger.msg(this.loggerName, \"solution=\" + a);\n    }\n    return a;\n}\n\nprivate void logVariableContext(VariableContext context) {\n    if (verbose >= 1) {\n        Logger.msg(this.loggerName, \"a=\" + context.assignment);\n        Logger.msg(this.loggerName, \"x=\" + context.currentVar);\n        Logger.incDepth();\n    }\n}\n\nprivate boolean processValue(VariableContext context, Term value, Map<Term, List<Term>> D,\n                           Map<Term, List<Function>> C_map, Map<Term, List<Term>> C_scope) {\n    if (verbose >= 1) Logger.msg(this.loggerName, \"v=\" + value);\n    \n    Substitution nextAssignment = context.assignment.copy();\n    nextAssignment.add(context.currentVar, value);\n    \n    if (checkConstraints(context.currentVar, C_map, C_scope, nextAssignment)) {\n        context.solution = solve(context.remainingVars, D, C_map, C_scope, nextAssignment);\n        if (context.solution != null) {\n            if (verbose >= 1) Logger.decDepth();\n            return true;\n        }\n    }\n    return false;\n}\n\nprivate boolean checkConstraints(Term variable, Map<Term, List<Function>> C_map, \n                               Map<Term, List<Term>> C_scope, Substitution assignment) {\n    List<Function> constraints = C_map.getOrDefault(variable, EmptyList);\n    List<Term> constraintScopes = C_scope.getOrDefault(variable, EmptyTermList);\n    \n    if (verbose >= 1) Logger.incDepth();\n    \n    try {\n        for (int i = 0; i < constraints.size(); i++) {\n            if (!evaluateConstraint(constraints.get(i), constraintScopes.get(i), assignment)) {\n                if (verbose >= 1) Logger.decDepth();\n                return false;\n            }\n        }\n        return true;\n    } finally {\n        if (verbose >= 1) Logger.decDepth();\n    }\n}\n\nprivate boolean evaluateConstraint(Function constraintFunction, Term scope, Substitution assignment) {\n    Term args = scope.substitute(assignment);\n    Term result = constraintFunction.apply(args);\n    \n    if (verbose >= 1) {\n        Logger.msg(this.loggerName, \"Constraint: \" + constraintFunction);\n        Logger.msg(this.loggerName, \"Result: \" + result);\n    }\n    \n    return result.getBooleanValue();\n}\n\nprivate void restoreVariableState(List<Term> X, Term variable) {\n    X.add(variable);\n    if (verbose >= 1) Logger.decDepth();\n}\n\nprivate static class VariableContext {\n    final Term currentVar;\n    final List<Term> remainingVars;\n    final Substitution assignment;\n    Substitution solution;\n    \n    VariableContext(List<Term> variables, Substitution assignment) {\n        this.currentVar = variables.remove(0);\n        this.remainingVars = variables;\n        this.assignment = assignment;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1532,
+  "completion_tokens": 762,
+  "total_tokens": 2294,
+  "cost": 0.0014064,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 880,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0014064,
+   "upstream_inference_prompt_cost": 0.0002634,
+   "upstream_inference_completions_cost": 0.001143
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

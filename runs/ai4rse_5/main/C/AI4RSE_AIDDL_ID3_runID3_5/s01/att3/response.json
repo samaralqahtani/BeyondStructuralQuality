@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9wat36Kuge6qiC5n2roKIv6VeTm",
+ "object": "chat.completion",
+ "created": 1794431692,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private Term runID3(ListTerm examples, int labelIdx, List<Integer> attributes,\n                    List<Term> attNames, List<List<Term>> values) {\n    Map<Term, ListTerm> labelPartitions =\n            partition(examples, labelIdx, values.get(labelIdx));\n    Term defaultLeaf = createDefaultLeaf(labelPartitions);\n\n    if (shouldCreateLeaf(examples, attributes, labelPartitions)) {\n        return defaultLeaf;\n    }\n\n    int bestAttribute =\n            selectBestAttribute(examples, labelIdx, attributes, values);\n    List<Integer> remainingAttributes =\n            withoutAttribute(attributes, bestAttribute);\n\n    return createChildren(\n            examples,\n            labelIdx,\n            bestAttribute,\n            remainingAttributes,\n            attNames,\n            values,\n            defaultLeaf);\n}\n\nprivate Term createDefaultLeaf(Map<Term, ListTerm> labelPartitions) {\n    Set<Term> labels = new LinkedHashSet<Term>();\n    Term mostCommonLabel = null;\n    int largestPartitionSize = 0;\n\n    for (Term label : labelPartitions.keySet()) {\n        int size = labelPartitions.get(label).size();\n\n        if (size > largestPartitionSize) {\n            largestPartitionSize = size;\n            mostCommonLabel = label;\n        }\n        if (size > 0) {\n            labels.add(label);\n        }\n    }\n\n    return includeAllLeafes && labels.size() > 1\n            ? Term.set(labels)\n            : mostCommonLabel;\n}\n\nprivate boolean shouldCreateLeaf(ListTerm examples,\n                                 List<Integer> attributes,\n                                 Map<Term, ListTerm> labelPartitions) {\n    return attributes.isEmpty()\n            || largestPartitionSize(labelPartitions) == examples.size();\n}\n\nprivate int largestPartitionSize(Map<Term, ListTerm> partitions) {\n    int largest = 0;\n\n    for (ListTerm partition : partitions.values()) {\n        largest = Math.max(largest, partition.size());\n    }\n\n    return largest;\n}\n\nprivate int selectBestAttribute(ListTerm examples, int labelIdx,\n                                List<Integer> attributes,\n                                List<List<Term>> values) {\n    double highestGain = -1.0;\n    int bestAttribute = -1;\n\n    for (Integer attribute : attributes) {\n        double gain = information_gain(\n                examples, attribute, labelIdx, values.get(attribute));\n\n        if (gain > highestGain) {\n            highestGain = gain;\n            bestAttribute = attribute;\n        }\n    }\n\n    return bestAttribute;\n}\n\nprivate List<Integer> withoutAttribute(List<Integer> attributes,\n                                       int excludedAttribute) {\n    List<Integer> remaining = new ArrayList<Integer>(attributes.size() - 1);\n\n    for (Integer attribute : attributes) {\n        if (attribute != excludedAttribute) {\n            remaining.add(attribute);\n        }\n    }\n\n    return remaining;\n}\n\nprivate Term createChildren(ListTerm examples, int labelIdx, int attribute,\n                            List<Integer> remainingAttributes,\n                            List<Term> attNames,\n                            List<List<Term>> values,\n                            Term defaultLeaf) {\n    List<Term> attributeValues = values.get(attribute);\n    Map<Term, ListTerm> partitions =\n            partition(examples, attribute, attributeValues);\n    List<TupleTerm> children = new ArrayList<TupleTerm>();\n\n    for (Term value : attributeValues) {\n        ListTerm matchingExamples = partitions.get(value);\n        Term child = matchingExamples.isEmpty()\n                ? defaultLeaf\n                : runID3(matchingExamples, labelIdx, remainingAttributes,\n                         attNames, values);\n\n        children.add(Term.tuple(\n                Term.tuple(Term.sym(\"=\"), attNames.get(attribute), value),\n                child));\n    }\n\n    return Term.list(children);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1464,
+  "completion_tokens": 1479,
+  "total_tokens": 2943,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1461,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 717,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

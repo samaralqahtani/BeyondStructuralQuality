@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh4JNxaHZ07Xy4n1n92FdBgfMpdv6",
+ "object": "chat.completion",
+ "created": 1793933385,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic CompletableFuture<Void> registerSamples(Collection<SampleMetadata> sampleMetadata,\n    ProjectId projectId, String batchLabel, boolean batchIsPilot, ExperimentReference experiment)\n    throws RegistrationException {\n\n    var batchId = registerBatch(batchLabel, batchIsPilot, projectId, experiment);\n    try {\n        var registeredSamples = registerSamples(sampleMetadata, batchId, projectId);\n        processRegisteredSamples(registeredSamples, projectId, experiment);\n        addSamplesToBatch(registeredSamples, batchId, projectId);\n    } catch (RuntimeException e) {\n        handleRegistrationFailure(e, batchId, projectId, sampleMetadata);\n        throw e;\n    }\n    return CompletableFuture.completedFuture(null);\n}\n\nprivate BatchId registerBatch(String batchLabel, boolean batchIsPilot, ProjectId projectId, ExperimentReference experiment)\n    throws RegistrationException {\n    var result = batchRegistrationService.registerBatch(batchLabel, batchIsPilot, projectId,\n        ExperimentId.parse(experiment.id()));\n    if (result.isError()) {\n        throw new RegistrationException(\"Batch registration failed\");\n    }\n    return result.getValue();\n}\n\nprivate void processRegisteredSamples(Map<Sample, SampleMetadata> registeredSamples, ProjectId projectId, ExperimentReference experiment) {\n    for (Entry<Sample, SampleMetadata> registeredSample : registeredSamples.entrySet()) {\n        Map<VariableReference, String> levels = extractVariableLevels(registeredSample.getValue());\n        SampleReference sampleReference = new SampleReference(registeredSample.getKey().sampleId().value());\n        confoundingVariableService.setVariableLevelsForSample(projectId.value(), experiment, sampleReference, levels);\n    }\n}\n\nprivate Map<VariableReference, String> extractVariableLevels(SampleMetadata sampleMetadata) {\n    return sampleMetadata.confoundingVariables()\n        .entrySet().stream()\n        .collect(Collectors.toMap(entry -> entry.getKey().id(), Entry::getValue));\n}\n\nprivate void addSamplesToBatch(Map<Sample, SampleMetadata> registeredSamples, BatchId batchId, ProjectId projectId) {\n    Set<SampleId> sampleIds = registeredSamples.keySet().stream()\n        .map(Sample::sampleId)\n        .collect(Collectors.toSet());\n    batchRegistrationService.addSamplesToBatch(sampleIds, batchId, projectId);\n}\n\nprivate void handleRegistrationFailure(RuntimeException e, BatchId batchId, ProjectId projectId, Collection<SampleMetadata> sampleMetadata) {\n    log.error(e.getMessage(), e);\n    rollbackSampleRegistration(batchId);\n    deletionService.deleteSamples(projectId, batchId, sampleMetadata.stream()\n        .map(SampleMetadata::sampleId)\n        .toList());\n    deletionService.deleteBatch(projectId, batchId);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 425,
+  "completion_tokens": 554,
+  "total_tokens": 979,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_7cd4f1b2c2"
+}

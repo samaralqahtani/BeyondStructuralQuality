@@ -1,0 +1,198 @@
+private Section buildConnectedResourcesSection() {
+    Section section = createSectionWithHeader();
+    SectionContent content = new SectionContent();
+
+    content.add(createFilterBar());
+    content.add(createResourcesGrid());
+
+    section.setContent(content);
+    return section;
+}
+
+private Section createSectionWithHeader() {
+    connectButton = createButton("Connect Datasets", VaadinIcon.PLUS_CIRCLE, ButtonVariant.LUMO_PRIMARY, this::openConnectSidebar);
+    var syncAllButton = createButton("Sync All", VaadinIcon.REFRESH, ButtonVariant.LUMO_TERTIARY, this::syncAllResources);
+
+    var actionBar = new ActionBar();
+    actionBar.addButton(connectButton);
+    actionBar.addButton(syncAllButton);
+
+    var header = new SectionHeader(
+        new SectionTitle("Connected Resources"),
+        actionBar,
+        new SectionNote("Datasets connected from InvenioRDM repositories. "
+            + "High-priority properties are shown below. Expand a row for details.")
+    );
+    header.enableControls();
+
+    return new Section.SectionBuilder().header(header).build();
+}
+
+private Div createFilterBar() {
+    var filterBar = new Div();
+    filterBar.addClassNames("flex-horizontal", "gap-03", "items-center");
+    filterBar.getStyle().set("margin-bottom", "var(--lumo-space-m)");
+
+    var filterLabel = createSpan("Show:", "normal-body-text", "500");
+    accessFilter = createAccessFilter();
+    var countBadge = createSpan("", "extra-small-body-text", null);
+    countBadge.addClassName("color-secondary");
+    countBadge.getStyle().set("margin-left", "auto");
+    updateResourceCount(countBadge);
+
+    filterBar.add(filterLabel, accessFilter, countBadge);
+    return filterBar;
+}
+
+private RadioButtonGroup<String> createAccessFilter() {
+    var accessFilter = new RadioButtonGroup<String>();
+    accessFilter.setItems("All", "Public", "Restricted");
+    accessFilter.setValue("All");
+    accessFilter.addValueChangeListener(e -> refreshResourcesGrid());
+    return accessFilter;
+}
+
+private Grid<ConnectedResource> createResourcesGrid() {
+    resourcesGrid = new Grid<>();
+    resourcesGrid.addThemeVariants(GridVariant.LUMO_COMPACT, GridVariant.LUMO_ROW_STRIPES);
+    resourcesGrid.setSelectionMode(SelectionMode.NONE);
+    resourcesGrid.setWidthFull();
+
+    resourcesGrid.setItemDetailsRenderer(createDetailsRenderer());
+    configureGridColumns();
+
+    refreshResourcesGrid();
+    return resourcesGrid;
+}
+
+private ComponentRenderer<Div, ConnectedResource> createDetailsRenderer() {
+    return new ComponentRenderer<>(resource -> {
+        var detailPanel = new Div();
+        detailPanel.addClassNames("flex-vertical", "gap-03");
+        detailPanel.getStyle().set("padding", "var(--lumo-space-s) var(--lumo-space-m)");
+        detailPanel.getStyle().set("background-color", "var(--lumo-contrast-5pct)");
+        detailPanel.getStyle().set("border-radius", "var(--lumo-border-radius-m)");
+
+        var detailTitle = createSpan("Additional Information", "normal-body-text", "600");
+        detailPanel.add(detailTitle);
+
+        var detailsGrid = new Div();
+        detailsGrid.addClassNames("flex-vertical", "gap-02");
+
+        addDetailRow(detailsGrid, "Connected By", resource.connectedBy());
+        addDetailRow(detailsGrid, "Resource Provider", resource.resourceProvider());
+        addDetailRow(detailsGrid, "Creator", resource.creator());
+        addDetailRow(detailsGrid, "Resource Type", resource.resourceType());
+        addDetailRow(detailsGrid, "Community", resource.community() != null ? resource.community() : "—");
+        addDetailRow(detailsGrid, "Linked Experiment", resource.linkedExperiment() != null ? resource.linkedExperiment() : "—");
+
+        detailPanel.add(detailsGrid);
+        return detailPanel;
+    });
+}
+
+private void configureGridColumns() {
+    resourcesGrid.addComponentColumn(this::createTitleColumn).setHeader("Title").setFlexGrow(3).setKey("title");
+    resourcesGrid.addComponentColumn(this::createPidColumn).setHeader("PID / DOI").setAutoWidth(true).setFlexGrow(1).setKey("pid");
+    resourcesGrid.addComponentColumn(this::buildAccessStatusBadge).setHeader("Access Status").setAutoWidth(true).setFlexGrow(0).setKey("access");
+    resourcesGrid.addColumn(ConnectedResource::version).setHeader("Version").setAutoWidth(true).setKey("version");
+    resourcesGrid.addComponentColumn(this::createAccessLinkColumn).setHeader("Access Link").setAutoWidth(true).setKey("accessLink");
+    resourcesGrid.addComponentColumn(this::createPublicationDateColumn).setHeader("Published").setAutoWidth(true).setKey("publicationDate");
+    resourcesGrid.addComponentColumn(this::createActionsColumn).setHeader("Actions").setAutoWidth(true).setKey("actions");
+}
+
+private Div createTitleColumn(ConnectedResource resource) {
+    var wrapper = new Div();
+    wrapper.addClassNames("flex-vertical", "gap-01");
+
+    var titleSpan = createSpan(resource.title(), "normal-body-text", "500");
+    wrapper.add(titleSpan);
+
+    if (resource.updateAvailable()) {
+        wrapper.add(createUpdateHint(resource));
+    }
+    return wrapper;
+}
+
+private Div createUpdateHint(ConnectedResource resource) {
+    var updateHint = new Div();
+    updateHint.addClassNames("inline-flex", "align-items-center", "gap-xxs");
+    updateHint.getStyle().set("padding", "var(--lumo-space-xxs) var(--lumo-space-s)");
+    updateHint.getStyle().set("border-radius", "var(--lumo-border-radius-m)");
+    updateHint.getStyle().set("background-color", "var(--lumo-warning-color-10pct)");
+    updateHint.getStyle().set("border", "1px solid var(--lumo-warning-color)");
+    updateHint.getStyle().set("cursor", "pointer");
+
+    var exclamationIcon = VaadinIcon.EXCLAMATION_CIRCLE_O.create();
+    exclamationIcon.getStyle().set("color", "var(--lumo-warning-color)");
+    exclamationIcon.getStyle().set("font-size", "var(--lumo-icon-size-s)");
+
+    var hintText = createSpan("New version available — sync to update", "extra-small-body-text", "500");
+    hintText.getStyle().set("color", "var(--lumo-warning-color)");
+
+    updateHint.add(exclamationIcon, hintText);
+    updateHint.addClickListener(e -> syncSingleResource(resource));
+    return updateHint;
+}
+
+private Anchor createPidColumn(ConnectedResource resource) {
+    String pidUrl = resource.pid().startsWith("http") ? resource.pid() : "https://doi.org/" + resource.pid();
+    var anchor = new Anchor(pidUrl, resource.pid());
+    anchor.setTarget(AnchorTarget.BLANK);
+    anchor.addClassName("extra-small-body-text");
+    return anchor;
+}
+
+private Component createAccessLinkColumn(ConnectedResource resource) {
+    if (resource.accessLink() != null && !resource.accessLink().isBlank()) {
+        var link = new Anchor(resource.accessLink(), "Open ↗");
+        link.setTarget(AnchorTarget.BLANK);
+        link.addClassName("extra-small-body-text");
+        return link;
+    }
+    return new Span("—");
+}
+
+private Span createPublicationDateColumn(ConnectedResource resource) {
+    return new Span(resource.publicationDate().format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH)));
+}
+
+private Div createActionsColumn(ConnectedResource resource) {
+    var syncBtn = createButton(VaadinIcon.REFRESH, ButtonVariant.LUMO_TERTIARY, e -> syncSingleResource(resource));
+    if (resource.updateAvailable()) {
+        syncBtn.getStyle().set("color", "var(--lumo-warning-color)");
+        syncBtn.setTooltipText("New version available on " + resource.resourceProvider() + ". Click to update this connection.");
+    } else {
+        syncBtn.setTooltipText("Check " + resource.resourceProvider() + " for updates.");
+    }
+
+    var removeBtn = createButton(VaadinIcon.TRASH, ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY, e -> confirmRemoveResource(resource));
+    removeBtn.setTooltipText("Remove connection");
+
+    var wrapper = new Div();
+    wrapper.addClassNames("flex-horizontal", "gap-01");
+    wrapper.add(syncBtn, removeBtn);
+    return wrapper;
+}
+
+private Button createButton(String text, VaadinIcon icon, ButtonVariant variant, ComponentEventListener<Button.ClickEvent> listener) {
+    var button = new Button(text, icon.create());
+    button.addThemeVariants(variant);
+    button.addClickListener(listener);
+    return button;
+}
+
+private Button createButton(VaadinIcon icon, ButtonVariant... variants) {
+    var button = new Button(icon.create());
+    button.addThemeVariants(variants);
+    return button;
+}
+
+private Span createSpan(String text, String className, String fontWeight) {
+    var span = new Span(text);
+    span.addClassName(className);
+    if (fontWeight != null) {
+        span.getStyle().set("font-weight", fontWeight);
+    }
+    return span;
+}

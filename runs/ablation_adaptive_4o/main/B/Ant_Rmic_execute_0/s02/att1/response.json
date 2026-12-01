@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgHSHAIMdqxO2uraDo6BsX48sVzIt",
+ "object": "chat.completion",
+ "created": 1793745581,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Executes the Rmic task.\n *\n * @throws BuildException if there's a problem with baseDir or RMIC\n */\npublic void execute() throws BuildException {\n    try {\n        validateOutputDir();\n        logVerifyOption();\n\n        RmicAdapter adapter = initializeRmicAdapter();\n        setupClassLoader(adapter);\n\n        if (classname == null) {\n            scanBaseDir(adapter);\n        } else {\n            handleSpecificClassname(adapter);\n        }\n\n        processCompileList(adapter);\n    } finally {\n        cleanup();\n    }\n}\n\nprivate void validateOutputDir() throws BuildException {\n    compileList.clear();\n    File outputDir = getOutputDir();\n\n    if (outputDir == null) {\n        throw new BuildException(ERROR_BASE_NOT_SET, getLocation());\n    }\n    if (!outputDir.exists()) {\n        throw new BuildException(ERROR_NO_BASE_EXISTS + outputDir, getLocation());\n    }\n    if (!outputDir.isDirectory()) {\n        throw new BuildException(ERROR_NOT_A_DIR + outputDir, getLocation());\n    }\n}\n\nprivate void logVerifyOption() {\n    if (verify) {\n        log(\"Verify has been turned on.\", Project.MSG_VERBOSE);\n    }\n}\n\nprivate RmicAdapter initializeRmicAdapter() {\n    RmicAdapter adapter = (nestedAdapter != null) ? nestedAdapter\n            : RmicAdapterFactory.getRmic(getCompiler(), this, createCompilerClasspath());\n    adapter.setRmic(this);\n    return adapter;\n}\n\nprivate void setupClassLoader(RmicAdapter adapter) {\n    Path classpath = adapter.getClasspath();\n    loader = getProject().createClassLoader(classpath);\n}\n\nprivate void scanBaseDir(RmicAdapter adapter) {\n    DirectoryScanner ds = getDirectoryScanner(baseDir);\n    String[] files = ds.getIncludedFiles();\n    scanDir(baseDir, files, adapter.getMapper());\n}\n\nprivate void handleSpecificClassname(RmicAdapter adapter) {\n    String path = classname.replace('.', File.separatorChar) + \".class\";\n    File classFile = new File(baseDir, path);\n\n    if (classFile.isFile()) {\n        scanDir(baseDir, new String[]{path}, adapter.getMapper());\n    } else {\n        compileList.add(classname);\n    }\n}\n\nprivate void processCompileList(RmicAdapter adapter) throws BuildException {\n    int fileCount = compileList.size();\n\n    if (fileCount > 0) {\n        logCompileDetails(fileCount);\n        listFilesIfRequired(fileCount);\n\n        if (!adapter.execute()) {\n            throw new BuildException(ERROR_RMIC_FAILED, getLocation());\n        }\n\n        moveGeneratedSources(adapter, fileCount);\n    }\n}\n\nprivate void logCompileDetails(int fileCount) {\n    log(\"RMI Compiling \" + fileCount + \" class\" + (fileCount > 1 ? \"es\" : \"\") + \" to \" + getOutputDir(), Project.MSG_INFO);\n}\n\nprivate void listFilesIfRequired(int fileCount) {\n    if (listFiles) {\n        for (int i = 0; i < fileCount; i++) {\n            log(compileList.get(i).toString());\n        }\n    }\n}\n\nprivate void moveGeneratedSources(RmicAdapter adapter, int fileCount) {\n    if (sourceBase != null && !getOutputDir().equals(sourceBase) && fileCount > 0) {\n        if (idl) {\n            log(\"Cannot determine source files in IDL mode.\", Project.MSG_WARN);\n            log(\"sourcebase attribute will be ignored.\", Project.MSG_WARN);\n        } else {\n            for (int i = 0; i < fileCount; i++) {\n                moveGeneratedFile(getOutputDir(), sourceBase, (String) compileList.elementAt(i), adapter);\n            }\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2297,
+  "completion_tokens": 764,
+  "total_tokens": 3061,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_746283e93b"
+}

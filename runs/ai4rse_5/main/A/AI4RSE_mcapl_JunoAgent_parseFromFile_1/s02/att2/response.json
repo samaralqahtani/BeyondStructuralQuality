@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej6gccfqC92VmcTTiPjjICCLONe0f",
+ "object": "chat.completion",
+ "created": 1794419170,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void parseFromFile(String file) {\n    try (FileReader reader =\n            new FileReader(MCAPLcontroller.getFilename(file))) {\n        JSONObject model =\n            (JSONObject) new JSONParser().parse(reader);\n\n        JSONArraytoArrayListString(\n            (JSONArray) model.get(\"actions\"),\n            actions\n        );\n\n        parseOptional(() -> withObject(model, \"utilities\", values -> {\n            JSONObjecttoHashDouble(values, utilities);\n            default_utilities = utilities;\n        }));\n\n        parseOptional(() ->\n            withArray(model, \"patients\",\n                values -> JSONArraytoArrayListString(values, patients)));\n\n        parseOptional(() ->\n            withArray(model, \"consequences\",\n                values -> JSONArraytoArrayListString(values, consequences)));\n\n        parseOptional(() ->\n            withObject(model, \"mechanisms\", values ->\n                forEachEntry(values, (key, value) ->\n                    mechanisms.put(key, parseFormula((String) value)))));\n\n        parseOptional(() -> withArray(model, \"goalbase\", values -> {\n            JSONArraytoArrayListString(values, goalbase);\n            default_goals = goalbase;\n        }));\n\n        parseOptional(() -> {\n            withObject(model, \"affects\", values ->\n                forEachEntry(values, (key, value) ->\n                    affects.put(key, parseAffectTuples((JSONArray) value))));\n            default_affects = affects;\n        });\n\n        parseOptional(() ->\n            withObject(model, \"context_background\", values ->\n                forEachEntry(values, (context, background) ->\n                    context_background.add(\n                        new Tuple<Formula, FormulaString>(\n                            parseFormula(context),\n                            parseFormulaString((String) background)\n                        )\n                    ))));\n\n        parseOptional(() ->\n            withObject(model, \"context_utilities\", values ->\n                forEachEntry(values, (context, value) -> {\n                    VerifyMap<String, Double> contextualUtilities =\n                        new VerifyMap<String, Double>();\n\n                    JSONObjecttoVerifyHashDouble(\n                        (JSONObject) value,\n                        contextualUtilities\n                    );\n\n                    context_utilities.put(\n                        parseFormula(context),\n                        contextualUtilities\n                    );\n                })));\n\n        parseOptional(() ->\n            withObject(model, \"context_affects\", values ->\n                forEachEntry(values, (context, value) -> {\n                    VerifyMap<String, ArrayList<Tuple<String, String>>>\n                        contextualAffects =\n                            new VerifyMap<String,\n                                ArrayList<Tuple<String, String>>>();\n\n                    forEachEntry((JSONObject) value, (affect, tuples) ->\n                        contextualAffects.put(\n                            affect,\n                            parseAffectTuples((JSONArray) tuples)\n                        ));\n\n                    context_affects.put(\n                        parseFormula(context),\n                        contextualAffects\n                    );\n                })));\n\n        parseOptional(() ->\n            withObject(model, \"context_goals\", values ->\n                forEachEntry(values, (context, value) -> {\n                    ArrayList<String> contextualGoals =\n                        new ArrayList<String>();\n\n                    JSONArraytoArrayListString(\n                        (JSONArray) value,\n                        contextualGoals\n                    );\n\n                    context_goals.put(\n                        parseFormula(context),\n                        contextualGoals\n                    );\n                })));\n    } catch (Exception e) {\n        System.err.println(e.getMessage());\n    }\n}\n\nprivate void withObject(\n        JSONObject model,\n        String name,\n        JsonObjectConsumer consumer) throws Exception {\n    Object value = model.get(name);\n    if (value != null) {\n        consumer.accept((JSONObject) value);\n    }\n}\n\nprivate void withArray(\n        JSONObject model,\n        String name,\n        JsonArrayConsumer consumer) throws Exception {\n    Object value = model.get(name);\n    if (value != null) {\n        consumer.accept((JSONArray) value);\n    }\n}\n\nprivate void forEachEntry(\n        JSONObject object,\n        JsonEntryConsumer consumer) {\n    object.forEach((key, value) ->\n        consumer.accept((String) key, value));\n}\n\nprivate ArrayList<Tuple<String, String>> parseAffectTuples(\n        JSONArray values) {\n    ArrayList<Tuple<String, String>> tuples =\n        new ArrayList<Tuple<String, String>>();\n\n    values.forEach(value -> {\n        JSONArray tuple = (JSONArray) value;\n        tuples.add(\n            new Tuple<String, String>(\n                (String) tuple.get(0),\n                (String) tuple.get(1)\n            )\n        );\n    });\n\n    return tuples;\n}\n\nprivate Formula parseFormula(String value) {\n    return (Formula) new FormulaString(\"tmp\").fromString(value);\n}\n\nprivate FormulaString parseFormulaString(String value) {\n    return (FormulaString) new FormulaString(\"tmp\").fromString(value);\n}\n\nprivate void parseOptional(OptionalSection section) {\n    try {\n        section.parse();\n    } catch (Exception ignored) {\n        // A missing or malformed optional section does not invalidate the model.\n    }\n}\n\n@FunctionalInterface\nprivate interface OptionalSection {\n    void parse() throws Exception;\n}\n\n@FunctionalInterface\nprivate interface JsonObjectConsumer {\n    void accept(JSONObject value) throws Exception;\n}\n\n@FunctionalInterface\nprivate interface JsonArrayConsumer {\n    void accept(JSONArray value) throws Exception;\n}\n\n@FunctionalInterface\nprivate interface JsonEntryConsumer {\n    void accept(String key, Object value);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2468,
+  "completion_tokens": 2610,
+  "total_tokens": 5078,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2465,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1536,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

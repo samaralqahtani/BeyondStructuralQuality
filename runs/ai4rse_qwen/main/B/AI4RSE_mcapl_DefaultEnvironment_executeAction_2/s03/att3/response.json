@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794898042-93Xha98SMRqwV5OKiO4y",
+ "object": "chat.completion",
+ "created": 1794898042,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    decidetostop(agName, act);\n    if (!isPrintAction(act)) {\n        updateLastAction(agName, act);\n    }\n    \n    Unifier u = new Unifier();\n    executeCoreAction(agName, act, u);\n    handleLogging(agName, act);\n    performMonitoring(agName, act);\n    \n    return u;\n}\n\nprivate boolean isPrintAction(Action act) {\n    return act.getFunctor().equals(\"print\");\n}\n\nprivate void updateLastAction(String agName, Action act) {\n    lastAgent = agName;\n    lastAction = act;\n}\n\nprivate void executeCoreAction(String agName, Action act, Unifier u) throws AILexception {\n    if (act instanceof SendAction) {\n        executeSendAction(agName, (SendAction) act);\n        return;\n    }\n    \n    switch (act.getFunctor()) {\n        case \"sum\":\n            performSumOperation(act, u);\n            break;\n        case \"minus\":\n            performMinusOperation(act, u);\n            break;\n        case \"div\":\n            performDivOperation(act, u);\n            break;\n        case \"times\":\n            performTimesOperation(act, u);\n            break;\n        case \"append\":\n            performAppendOperation(act, u);\n            break;\n        case \"toString\":\n            performToStringOperation(act, u);\n            break;\n        case \"print\":\n            performPrintOperation(act);\n            break;\n        case \"printstate\":\n        case \"printagentstate\":\n            performPrintStateOperation(agName, act);\n            break;\n    }\n}\n\nprivate void performSumOperation(Action act, Unifier u) {\n    NumberTerm x = (NumberTerm) act.getTerm(0);\n    NumberTerm y = (NumberTerm) act.getTerm(1);\n    VarTerm sum = (VarTerm) act.getTerm(2);\n    double d = x.solve() + y.solve();\n    u.unifies(sum, new NumberTermImpl(d));\n}\n\nprivate void performMinusOperation(Action act, Unifier u) {\n    NumberTerm x = (NumberTerm) act.getTerm(0);\n    NumberTerm y = (NumberTerm) act.getTerm(1);\n    VarTerm sum = (VarTerm) act.getTerm(2);\n    double d = x.solve() - y.solve();\n    u.unifies(sum, new NumberTermImpl(d));\n}\n\nprivate void performDivOperation(Action act, Unifier u) {\n    NumberTerm x = (NumberTerm) act.getTerm(0);\n    NumberTerm y = (NumberTerm) act.getTerm(1);\n    VarTerm sum = (VarTerm) act.getTerm(2);\n    double d = x.solve() / y.solve();\n    u.unifies(sum, new NumberTermImpl(d));\n}\n\nprivate void performTimesOperation(Action act, Unifier u) {\n    NumberTerm x = (NumberTerm) act.getTerm(0);\n    NumberTerm y = (NumberTerm) act.getTerm(1);\n    VarTerm sum = (VarTerm) act.getTerm(2);\n    double d = x.solve() * y.solve();\n    u.unifies(sum, new NumberTermImpl(d));\n}\n\nprivate void performAppendOperation(Action act, Unifier u) {\n    StringTerm x = (StringTerm) act.getTerm(0);\n    StringTerm y = (StringTerm) act.getTerm(1);\n    String append = x.getString() + y.getString();\n    VarTerm result = (VarTerm) act.getTerm(2);\n    u.unifies(result, new StringTermImpl(append));\n}\n\nprivate void performToStringOperation(Action act, Unifier u) {\n    Term x = act.getTerm(0);\n    String s = x.toString();\n    VarTerm result = (VarTerm) act.getTerm(1);\n    u.unifies(result, new StringTermImpl(s));\n}\n\nprivate void performPrintOperation(Action act) {\n    StringBuilder s = new StringBuilder();\n    for (Term t : act.getTerms()) {\n        if (t instanceof VarTerm) {\n            if (t.isGround()) {\n                Term tg = ((VarTerm) t).getValue();\n                if (tg instanceof StringTerm) {\n                    s.append(((StringTerm) tg).getString());\n                } else {\n                    s.append(tg.toString());\n                }\n            } else {\n                s.append(t.toString());\n            }\n        } else if (t instanceof StringTerm) {\n            s.append(((StringTerm) t).getString());\n        } else {\n            s.append(t.toString());\n        }\n    }\n    System.out.println(s.toString());\n    act.setLogLevel(AJPFLogger.FINER);\n}\n\nprivate void performPrintStateOperation(String agName, Action act) {\n    System.out.println(agentmap.get(agName).toString());\n    act.setLogLevel(AJPFLogger.FINER);\n}\n\nprivate void handleLogging(String agName, Action act) {\n    if (AJPFLogger.ltInfo(logname)) {\n        logAtInfoLevel(agName, act);\n    } else {\n        logAtSevereOrWarningLevel(agName, act);\n    }\n}\n\nprivate void logAtInfoLevel(String agName, Action act) {\n    String message = agName + \" done \" + printAction(act);\n    switch (act.getLogLevel()) {\n        case AJPFLogger.INFO:\n            AJPFLogger.info(logname, message);\n            break;\n        case AJPFLogger.FINE:\n            AJPFLogger.fine(logname, message);\n            break;\n        case AJPFLogger.FINER:\n            AJPFLogger.finer(logname, message);\n            break;\n        case AJPFLogger.FINEST:\n            AJPFLogger.finest(logname, message);\n            break;\n    }\n}\n\nprivate void logAtSevereOrWarningLevel(String agName, Action act) {\n    String message = agName + \" done \" + printAction(act);\n    if (act.getLogLevel() == AJPFLogger.SEVERE) {\n        AJPFLogger.severe(logname, message);\n    } else if (act.getLogLevel() == AJPFLogger.WARNING) {\n        AJPFLogger.warning(logname, message);\n    }\n}\n\nprivate void performMonitoring(String agName, Action act) {\n    if (!(this instanceof Monitorable) || !consistent) {\n        return;\n    }\n\n    Monitorable monMe = (Monitorable) this;\n    if (act instanceof SendAction) {\n        monitorSendAction((SendAction) act, agName, monMe);\n    } else {\n        monitorRegularAction(act, agName, monMe);\n    }\n}\n\nprivate void monitorSendAction(SendAction sendAction, String agName, Monitorable monMe) {\n    Message m = sendAction.getMessage(agName);\n    String checkString = \"msg(\" + m.getIlForce() + \", \" + agName + \", \" + m.getReceiver() + \", \" + m.getPropCont() + \")\";\n    if (!monitor.check(checkString)) {\n        monMe.manageProtocolViolation();\n    }\n}\n\nprivate void monitorRegularAction(Action act, String agName, Monitorable monMe) {\n    String eventString = \"event(\" + agName + \", \" + act.toString() + \")\";\n    if (!eventString.equals(lastEvent)) {\n        lastEvent = eventString;\n        if (!monitor.check(eventString)) {\n            consistent = false;\n            monMe.manageProtocolViolation();\n        }\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3584,
+  "completion_tokens": 1529,
+  "total_tokens": 5113,
+  "cost": 0.0028783,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 2160,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0028783,
+   "upstream_inference_prompt_cost": 0.0005848,
+   "upstream_inference_completions_cost": 0.0022935
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

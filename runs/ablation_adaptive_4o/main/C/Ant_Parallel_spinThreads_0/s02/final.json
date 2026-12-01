@@ -1,0 +1,83 @@
+{
+ "case": "Ant_Parallel_spinThreads_0",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 1737,
+   "completion_tokens": 1055,
+   "seconds": 12.71,
+   "timestamp_utc": "2026-11-03T06:22:55.607113+00:00",
+   "request_sha": "6578ac7a5884286c",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 33.688154713940364,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 2.0,
+    "loc": 10.0,
+    "cc": 41,
+    "SR": 8.2,
+    "SQ_pre": 55.352941176470594,
+    "dsq_as_run": 33.688154713940364,
+    "dsq_per_system": 15.594570135746594
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nParallel.java:285: error: enhanced for loops are not supported in -source 1.4\n    for (TaskRunnable daemon : daemons) {\n                             ^\n  (use -source 5 or higher to enable for-each loops)\nParallel.java:304: error: lambda expressions are not supported in -source 1.4\n    Thread timeoutThread = new Thread(() -> {\n                                         ^\n  (use -source 8 or higher to enable lambda expressions)\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate void spinThreads() throws BuildException {\n    final int numTasks = nestedTasks.size();\n    TaskRunnable[] runnables = createTaskRunnables(numTasks);\n    TaskRunnable[] daemons = createDaemonRunnables();\n    ThreadGroup group = new ThreadGroup(\"parallel\");\n\n    synchronized (semaphore) {\n        startDaemonThreads(group, daemons);\n        TaskRunnable[] running = startInitialThreads(group, runnables, numTasks);\n        if (timeout > 0) {\n            startTimeoutThread();\n        }\n        manageThreads(group, runnables, running, numTasks);\n    }\n\n    handleExecutionResults(daemons, runnables);\n}\n\nprivate TaskRunnable[] createTaskRunnables(int numTasks) {\n    TaskRunnable[] runnables = new TaskRunnable[numTasks];\n    int threadNumber = 0;\n    for (Enumeration e = nestedTasks.elements(); e.hasMoreElements(); threadNumber++) {\n        Task nestedTask = (Task) e.nextElement();\n        runnables[threadNumber] = new TaskRunnable(nestedTask);\n    }\n    return runnables;\n}\n\nprivate TaskRunnable[] createDaemonRunnables() {\n    if (daemonTasks == null || daemonTasks.tasks.isEmpty()) {\n        return null;\n    }\n    TaskRunnable[] daemons = new TaskRunnable[daemonTasks.tasks.size()];\n    for (int i = 0; i < daemons.length; i++) {\n        daemons[i] = new TaskRunnable((Task) daemonTasks.tasks.get(i));\n    }\n    return daemons;\n}\n\nprivate void startDaemonThreads(ThreadGroup group, TaskRunnable[] daemons) {\n    if (daemons == null) return;\n    for (TaskRunnable daemon : daemons) {\n        Thread daemonThread = new Thread(group, daemon);\n        daemonThread.setDaemon(true);\n        daemonThread.start();\n    }\n}\n\nprivate TaskRunnable[] startInitialThreads(ThreadGroup group, TaskRunnable[] runnables, int numTasks) {\n    final int maxRunning = Math.min(numTasks, numThreads);\n    TaskRunnable[] running = new TaskRunnable[maxRunning];\n    for (int i = 0; i < maxRunning; i++) {\n        running[i] = runnables[i];\n        Thread thread = new Thread(group, running[i]);\n        thread.start();\n    }\n    return running;\n}\n\nprivate void startTimeoutThread() {\n    Thread timeoutThread = new Thread(() -> {\n        try {\n            synchronized (this) {\n                wait(timeout);\n            }\n            synchronized (semaphore) {\n                stillRunning = false;\n                timedOut = true;\n                semaphore.notifyAll();\n            }\n        } catch (InterruptedException ignored) {\n        }\n    });\n    timeoutThread.start();\n}\n\nprivate void manageThreads(ThreadGroup group, TaskRunnable[] runnables, TaskRunnable[] running, int numTasks) throws BuildException {\n    int threadNumber = running.length;\n    boolean interrupted = false;\n\n    try {\n        while (threadNumber < numTasks && stillRunning) {\n            assignAvailableSlots(group, runnables, running, threadNumber);\n            threadNumber++;\n        }\n        waitForThreadsToFinish(running);\n    } catch (InterruptedException e) {\n        interrupted = true;\n    }\n\n    if (!timedOut && !failOnAny) {\n        killAll(running);\n    }\n\n    if (interrupted) {\n        throw new BuildException(\"Parallel execution interrupted.\");\n    }\n    if (timedOut) {\n        throw new BuildException(\"Parallel execution timed out\");\n    }\n}\n\nprivate void assignAvailableSlots(ThreadGroup group, TaskRunnable[] runnables, TaskRunnable[] running, int threadNumber) throws InterruptedException {\n    for (int i = 0; i < running.length; i++) {\n        if (running[i] == null || running[i].isFinished()) {\n            running[i] = runnables[threadNumber];\n            Thread thread = new Thread(group, running[i]);\n            thread.start();\n            return;\n        }\n    }\n    semaphore.wait();\n}\n\nprivate void waitForThreadsToFinish(TaskRunnable[] running) throws InterruptedException {\n    while (stillRunning) {\n        boolean allFinished = true;\n        for (TaskRunnable task : running) {\n            if (task != null && !task.isFinished()) {\n                allFinished = false;\n                semaphore.wait();\n                break;\n            }\n        }\n        if (allFinished) {\n            stillRunning = false;\n        }\n    }\n}\n\nprivate void handleExecutionResults(TaskRunnable[] daemons, TaskRunnable[] runnables) throws BuildException {\n    exceptionMessage = new StringBuffer();\n    numExceptions = 0;\n    firstException = null;\n    firstLocation = Location.UNKNOWN_LOCATION;\n\n    processExceptions(daemons);\n    processExceptions(runnables);\n\n    if (numExceptions == 1) {\n        if (firstException instanceof BuildException) {\n            throw (BuildException) firstException;\n        } else {\n            throw new BuildException(firstException);\n        }\n    } else if (numExceptions > 1) {\n        throw new BuildException(exceptionMessage.toString(), firstLocation);\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 2906,
+   "completion_tokens": 1084,
+   "seconds": 5.61,
+   "timestamp_utc": "2026-11-03T06:23:05.455226+00:00",
+   "request_sha": "9eb8571462fafff1",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 33.688154713940364,
+   "metrics": {
+    "wmc": 6.0,
+    "cbo": 1.0,
+    "loc": 15.0,
+    "cc": 41,
+    "SR": 8.3,
+    "SQ_pre": 55.352941176470594,
+    "dsq_as_run": 33.688154713940364,
+    "dsq_per_system": 15.517647058823513
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "FAIL",
+  "new_or_worse": {
+   "ParallelTest": [
+    1,
+    3
+   ]
+  },
+  "flaky": {},
+  "tests": 1637,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 33.688154713940364,
+  "dsq_per_system": 15.517647058823513,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": false
+ }
+}

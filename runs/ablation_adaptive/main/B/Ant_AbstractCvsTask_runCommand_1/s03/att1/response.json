@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbHMpoRCYymiCSQIs3FzZcLckz8Oa",
+ "object": "chat.completion",
+ "created": 1792553603,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored version of the `runCommand` method:\n\n```java\nprotected void runCommand(Commandline toExecute) throws BuildException {\n    Environment env = setupEnvironment();\n    Execute exe = setupExecute(env, toExecute);\n    try {\n        String actualCommandLine = executeToString(exe);\n        log(actualCommandLine, Project.MSG_VERBOSE);\n        int retCode = exe.execute();\n        log(\"retCode=\" + retCode, Project.MSG_DEBUG);\n        handleExecuteError(retCode, actualCommandLine);\n    } catch (Exception e) {\n        handleException(e);\n    }\n}\n\nprivate Environment setupEnvironment() {\n    Environment env = new Environment();\n    setupPort(env);\n    setupPassFile(env);\n    setupCvsRsh(env);\n    return env;\n}\n\nprivate void setupPort(Environment env) {\n    if (port > 0) {\n        addEnvironmentVariable(env, \"CVS_CLIENT_PORT\", String.valueOf(port));\n        addEnvironmentVariable(env, \"CVS_PSERVER_PORT\", String.valueOf(port));\n    }\n}\n\nprivate void addEnvironmentVariable(Environment env, String key, String value) {\n    Environment.Variable var = new Environment.Variable();\n    var.setKey(key);\n    var.setValue(value);\n    env.addVariable(var);\n}\n\nprivate void setupPassFile(Environment env) {\n    if (passFile == null) {\n        File defaultPassFile = new File(System.getProperty(\"cygwin.user.home\", System.getProperty(\"user.home\")) + File.separatorChar + \".cvspass\");\n        if (defaultPassFile.exists()) {\n            this.setPassfile(defaultPassFile);\n        }\n    }\n\n    if (passFile != null) {\n        handlePassFile(env);\n    }\n}\n\nprivate void handlePassFile(Environment env) {\n    if (passFile.isFile() && passFile.canRead()) {\n        addEnvironmentVariable(env, \"CVS_PASSFILE\", String.valueOf(passFile));\n        log(\"Using cvs passfile: \" + String.valueOf(passFile), Project.MSG_VERBOSE);\n    } else {\n        String message = passFile.canRead() ? \" ignored as it is not a file\" : \" ignored as it is not readable\";\n        log(\"cvs passfile: \" + String.valueOf(passFile) + message, Project.MSG_WARN);\n    }\n}\n\nprivate void setupCvsRsh(Environment env) {\n    if (cvsRsh != null) {\n        addEnvironmentVariable(env, \"CVS_RSH\", String.valueOf(cvsRsh));\n    }\n}\n\nprivate Execute setupExecute(Environment env, Commandline toExecute) {\n    Execute exe = new Execute(getExecuteStreamHandler(), null);\n    exe.setAntRun(getProject());\n    if (dest == null) {\n        dest = getProject().getBaseDir();\n    }\n\n    if (!dest.exists()) {\n        dest.mkdirs();\n    }\n\n    exe.setWorkingDirectory(dest);\n    exe.setCommandline(toExecute.getCommandline());\n    exe.setEnvironment(env.getVariables());\n    return exe;\n}\n\nprivate void handleExecuteError(int retCode, String actualCommandLine) throws BuildException {\n    if (failOnError && Execute.isFailure(retCode)) {\n        throw new BuildException(\"cvs exited with error code \" + retCode + StringUtils.LINE_SEP + \"Command line was [\" + actualCommandLine + \"]\", getLocation());\n    }\n}\n\nprivate void handleException(Exception e) throws BuildException {\n    if (failOnError) {\n        throw new BuildException(e, getLocation());\n    }\n    Throwable t = e.getCause();\n    if (t == null) {\n        t = e;\n    }\n    log(\"Caught exception: \" + t.getMessage(), Project.MSG_WARN);\n}\n```\n\nIn this refactoring, I have broken down the `runCommand` method into smaller, more manageable methods. Each method now has a single responsibility, which makes the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1987,
+  "completion_tokens": 777,
+  "total_tokens": 2764,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

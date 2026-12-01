@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795119883-J14LPBF3LSfsLbjImNPB",
+ "object": "chat.completion",
+ "created": 1795119883,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Rescales the axis to ensure that all data is visible.\n */\npublic void autoAdjustRange() {\n    Plot plot = getPlot();\n    if (plot == null) {\n        return;  // no plot, no data.\n    }\n\n    if (!(plot instanceof ValueAxisPlot)) {\n        return;\n    }\n\n    ValueAxisPlot vap = (ValueAxisPlot) plot;\n    Range r = vap.getDataRange(this);\n    \n    // Handle lower bound calculation\n    double lower = calculateLowerBound(r);\n    \n    // Handle upper bound calculation\n    double upper = calculateUpperBound(r);\n    \n    // Ensure minimum range size\n    adjustRangeForMinimumSize(lower, upper);\n    \n    setupSmallLogFlag(); // setup flag based on bounds values\n}\n\nprivate double calculateLowerBound(Range r) {\n    double lower;\n    Range rangeToUse = r;\n    \n    if (rangeToUse == null) {\n        // no real data present\n        rangeToUse = getDefaultAutoRange();\n        lower = rangeToUse.getLowerBound(); // get lower bound value\n    } else {\n        // actual data is present\n        lower = rangeToUse.getLowerBound(); // get lower bound value\n        if (this.strictValuesFlag && !this.allowNegativesFlag && lower <= 0.0) {\n            // strict flag set, allow-negatives not set and values <= 0\n            throw new RuntimeException(\"Values less than or equal to \"\n                    + \"zero not allowed with logarithmic axis\");\n        }\n    }\n\n    // apply lower margin by decreasing lower bound:\n    lower = applyLowerMargin(lower);\n\n    // if flag then change to log version of lowest value\n    // to make range begin at a 10^n value:\n    if (this.autoRangeNextLogFlag) {\n        lower = computeLogFloor(lower);\n    }\n\n    if (!this.allowNegativesFlag && lower >= 0.0 && lower < SMALL_LOG_VALUE) {\n        // negatives not allowed and lower range bound is zero\n        lower = rangeToUse.getLowerBound(); // use data range bound instead\n    }\n    \n    return lower;\n}\n\nprivate double calculateUpperBound(Range r) {\n    double upper = (r != null) ? r.getUpperBound() : getDefaultAutoRange().getUpperBound();\n\n    // apply upper margin by increasing upper bound:\n    upper = applyUpperMargin(upper);\n\n    if (!this.allowNegativesFlag && upper < 1.0 && upper > 0.0) {\n        // negatives not allowed and upper bound between 0 & 1\n        // round up to nearest significant digit for bound:\n        upper = roundUpToSignificantDigit(upper);\n    } else {\n        // negatives allowed or upper bound not between 0 & 1\n        // if flag then change to log version of highest value to\n        // make range begin at a 10^n value; else use nearest int\n        upper = (this.autoRangeNextLogFlag) ? computeLogCeil(upper) : Math.ceil(upper);\n    }\n    \n    return upper;\n}\n\nprivate double applyLowerMargin(double lower) {\n    final double lowerMargin;\n    if (lower > 0.0 && (lowerMargin = getLowerMargin()) > 0.0) {\n        // lower bound and margin OK; get log10 of lower bound\n        final double logLower = (Math.log(lower) / LOG10_VALUE);\n        double logAbs; // get absolute value of log10 value\n        if ((logAbs = Math.abs(logLower)) < 1.0) {\n            logAbs = 1.0; // if less than 1.0 then make it 1.0\n        }\n        // subtract out margin and get exponential value:\n        lower = Math.pow(10, (logLower - (logAbs * lowerMargin)));\n    }\n    return lower;\n}\n\nprivate double applyUpperMargin(double upper) {\n    final double upperMargin;\n    if (upper > 0.0 && (upperMargin = getUpperMargin()) > 0.0) {\n        // upper bound and margin OK; get log10 of upper bound\n        final double logUpper = (Math.log(upper) / LOG10_VALUE);\n        double logAbs; // get absolute value of log10 value\n        if ((logAbs = Math.abs(logUpper)) < 1.0) {\n            logAbs = 1.0; // if less than 1.0 then make it 1.0\n        }\n        // add in margin and get exponential value:\n        upper = Math.pow(10, (logUpper + (logAbs * upperMargin)));\n    }\n    return upper;\n}\n\nprivate double roundUpToSignificantDigit(double upper) {\n    // get negative exponent:\n    double expVal = Math.log(upper) / LOG10_VALUE;\n    expVal = Math.ceil(-expVal + 0.001); // get positive exponent\n    expVal = Math.pow(10, expVal); // create multiplier value\n    // multiply, round up, and divide for bound value:\n    return (expVal > 0.0) ? Math.ceil(upper * expVal) / expVal : Math.ceil(upper);\n}\n\nprivate void adjustRangeForMinimumSize(double lower, double upper) {\n    // ensure the autorange is at least <minRange> in size...\n    double minRange = getAutoRangeMinimumSize();\n    double currentRange = upper - lower;\n    \n    if (currentRange < minRange) {\n        upper = (upper + lower + minRange) / 2;\n        lower = (upper + lower - minRange) / 2;\n        // if autorange still below minimum then adjust by 1%\n        // (can be needed when minRange is very small):\n        if (upper - lower < minRange) {\n            double absUpper = Math.abs(upper);\n            // need to account for case where upper==0.0\n            double adjVal = (absUpper > SMALL_LOG_VALUE) ? absUpper / 100.0 : 0.01;\n            upper = (upper + lower + adjVal) / 2;\n            lower = (upper + lower - adjVal) / 2;\n        }\n    }\n\n    setRange(new Range(lower, upper), false, false);\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3070,
+  "completion_tokens": 1334,
+  "total_tokens": 4404,
+  "cost": 0.0030755,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0030755,
+   "upstream_inference_prompt_cost": 0.0010745,
+   "upstream_inference_completions_cost": 0.002001
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

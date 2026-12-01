@@ -1,0 +1,28 @@
+{
+ "att": 3,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 1753,
+ "completion_tokens": 627,
+ "seconds": 61.99,
+ "timestamp_utc": "2026-11-22T06:10:38.204762+00:00",
+ "request_sha": "ed0cce4e77aaf0f6",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 30.530002166221408,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 3.0,
+  "loc": 3.0,
+  "cc": 11,
+  "SR": 7.06,
+  "SQ_pre": 53.1829012925121,
+  "dsq_as_run": 45.4069332920093,
+  "dsq_per_system": 30.530002166221408
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=11, CBO=3.0). Please improve further.\nPrevious attempt:\n```java\npublic CompletableFuture<Void> registerSamples(Collection<SampleMetadata> sampleMetadata,\n    ProjectId projectId, String batchLabel, boolean batchIsPilot, ExperimentReference experiment)\n    throws RegistrationException {\n  \n  BatchId batchId = registerBatch(batchLabel, batchIsPilot, projectId, experiment);\n  \n  try {\n    processSampleRegistration(sampleMetadata, projectId, experiment, batchId);\n  } catch (RuntimeException e) {\n    handleRegistrationFailure(projectId, batchId, sampleMetadata, e);\n    throw e;\n  }\n  \n  return CompletableFuture.completedFuture(null);\n}\n\nprivate BatchId registerBatch(String batchLabel, boolean batchIsPilot, \n    ProjectId projectId, ExperimentReference experiment) throws RegistrationException {\n  ValidationResultWithPayload<BatchId> batchResult = batchRegistrationService.registerBatch(\n      batchLabel, batchIsPilot, projectId, ExperimentId.parse(experiment.id()));\n      \n  if (batchResult.isError()) {\n    throw new RegistrationException(\"Batch registration failed\");\n  }\n  \n  return batchResult.getValue();\n}\n\nprivate void processSampleRegistration(Collection<SampleMetadata> sampleMetadata,\n    ProjectId projectId, ExperimentReference experiment, BatchId batchId) throws RegistrationException {\n  Map<Sample, SampleMetadata> registeredSamples = registerSamples(sampleMetadata, batchId, projectId);\n  updateConfoundingVariables(projectId, experiment, registeredSamples);\n  associateSamplesWithBatch(registeredSamples.keySet(), batchId, projectId);\n}\n\nprivate void updateConfoundingVariables(ProjectId projectId, ExperimentReference experiment,\n    Map<Sample, SampleMetadata> registeredSamples) {\n  registeredSamples.entrySet().stream()\n      .map(this::createVariableUpdateRequest)\n      .forEach(request -> confoundingVariableService.setVariableLevelsForSample(\n          projectId.value(), experiment, request.sampleReference(), request.levels()));\n}\n\nprivate VariableUpdateRequest createVariableUpdateRequest(\n    Entry<Sample, SampleMetadata> entry) {\n  Map<VariableReference, String> levels = entry.getValue().confoundingVariables()\n      .entrySet().stream()\n      .collect(Collectors.toMap(entry2 -> entry2.getKey().id(), Entry::getValue));\n      \n  SampleReference sampleReference = new SampleReference(entry.getKey().sampleId().value());\n  return new VariableUpdateRequest(sampleReference, levels);\n}\n\nprivate void associateSamplesWithBatch(Set<Sample> samples, BatchId batchId, ProjectId projectId) {\n  Set<SampleId> sampleIds = samples.stream().map(Sample::sampleId).collect(Collectors.toSet());\n  batchRegistrationService.addSamplesToBatch(sampleIds, batchId, projectId);\n}\n\nprivate void handleRegistrationFailure(ProjectId projectId, BatchId batchId,\n    Collection<SampleMetadata> sampleMetadata, RuntimeException e) {\n  log.error(e.getMessage(), e);\n  rollbackSampleRegistration(batchId);\n  \n  deletionService.deleteSamples(projectId, batchId,\n      sampleMetadata.stream().map(SampleMetadata::sampleId).toList());\n  deletionService.deleteBatch(projectId, batchId);\n}\n\nprivate record VariableUpdateRequest(SampleReference sampleReference, \n    Map<VariableReference, String> levels) {}\n```"
+}

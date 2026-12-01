@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjAMkzyptsoybpGyl1Z1UKoBc0W0H",
+ "object": "chat.completion",
+ "created": 1794433314,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void toggleNamespaces(boolean flag) {\n\tMap<Term, Substitution> substitutions = collectNamespaceSubstitutions(flag);\n\n\tfor (int i = moduleList.size() - 1; i >= 0; i--) {\n\t\tapplyNamespaces(moduleList.get(i), substitutions);\n\t}\n}\n\nprivate Map<Term, Substitution> collectNamespaceSubstitutions(boolean enabled) {\n\tMap<Term, Substitution> substitutions = new HashMap<>();\n\n\tfor (int i = moduleList.size() - 1; i >= 0; i--) {\n\t\tModule module = moduleList.get(i);\n\t\tSubstitution substitution = module.getNamespaceSubstitution();\n\t\tsubstitutions.put(\n\t\t\t\tmodule.getName(),\n\t\t\t\tenabled ? substitution : substitution.inverse());\n\t}\n\n\treturn substitutions;\n}\n\nprivate void applyNamespaces(\n\t\tModule module,\n\t\tMap<Term, Substitution> moduleSubstitutions) {\n\tSubstitution combined = new Substitution(true);\n\n\taddNamespaces(module, \"#namespace\", combined, moduleSubstitutions);\n\taddNamespaces(module, \"#nms\", combined, moduleSubstitutions);\n\n\tmodule.substitute(combined);\n}\n\nprivate void addNamespaces(\n\t\tModule module,\n\t\tString namespaceType,\n\t\tSubstitution combined,\n\t\tMap<Term, Substitution> moduleSubstitutions) {\n\tCollection<Entry> namespaces = getMatchingEntries(\n\t\t\tmodule.getName(), Term.sym(namespaceType), null);\n\n\tfor (Entry namespace : namespaces) {\n\t\taddNamespace(module, namespace, combined, moduleSubstitutions);\n\t}\n}\n\nprivate void addNamespace(\n\t\tModule module,\n\t\tEntry namespace,\n\t\tSubstitution combined,\n\t\tMap<Term, Substitution> moduleSubstitutions) {\n\tTerm namespaceTerm = namespace.getValue();\n\n\tif (namespaceTerm instanceof TupleTerm) {\n\t\taddTupleNamespace(module, namespaceTerm, combined);\n\t} else if (namespaceTerm instanceof SymbolicTerm) {\n\t\taddDeprecatedNamespace(\n\t\t\t\tmodule, namespace, combined, moduleSubstitutions);\n\t} else {\n\t\taddResolvedNamespace(module, namespace, namespaceTerm, combined);\n\t}\n}\n\nprivate void addTupleNamespace(\n\t\tModule module,\n\t\tTerm namespaceTerm,\n\t\tSubstitution combined) {\n\tTerm namespaceName = namespaceTerm.get(0);\n\tTerm namespaceTable = resolveReference(namespaceTerm.get(1).asRef());\n\tSubstitution substitution = new Substitution();\n\n\tfor (Term entry : namespaceTable.asCollection()) {\n\t\tsubstitution.add(entry.get(namespaceName), entry.get(0));\n\t}\n\n\tif (!combined.add(substitution)) {\n\t\tSystem.err.println(\"Namespace term: \" + namespaceTerm);\n\t\tSystem.err.println(\"Substitution before: \" + combined);\n\t\tSystem.err.println(\"Substitution failed: \" + substitution);\n\t\tthrow namespaceConflict(module);\n\t}\n}\n\nprivate void addDeprecatedNamespace(\n\t\tModule module,\n\t\tEntry namespace,\n\t\tSubstitution combined,\n\t\tMap<Term, Substitution> moduleSubstitutions) {\n\tSystem.out.println(\n\t\t\t\"[Warning] Deprecated #nms/#namespace usage: \"\n\t\t\t\t\t+ namespace\n\t\t\t\t\t+ \". Use (reference to) set of key-values instead.\");\n\n\tTerm namespaceModule = resolveModuleAlias(\n\t\t\tmodule.getName(), namespace.getName());\n\tSubstitution substitution = moduleSubstitutions.get(namespaceModule);\n\n\tif (!combined.add(substitution)) {\n\t\tSystem.err.println(moduleSubstitutions);\n\t\tSystem.err.println(namespace);\n\t\tSystem.err.println(combined);\n\t\tSystem.err.println(namespaceModule);\n\t\tSystem.err.println(substitution);\n\t\tthrow namespaceConflict(module);\n\t}\n}\n\nprivate void addResolvedNamespace(\n\t\tModule module,\n\t\tEntry namespace,\n\t\tTerm namespaceTerm,\n\t\tSubstitution combined) {\n\tSubstitution substitution =\n\t\t\tnew Substitution(namespaceTerm.resolve(this));\n\n\tif (!combined.add(substitution)) {\n\t\tSystem.err.println(namespace);\n\t\tSystem.err.println(combined);\n\t\tthrow new IllegalStateException(\n\t\t\t\t\"Name space \" + namespace.getName()\n\t\t\t\t\t\t+ \" creates conflict in module: \" + module.getName()\n\t\t\t\t\t\t+ \"\\nConsider using #req instead of #namespace \"\n\t\t\t\t\t\t+ \"and use references or use a different namespace.\");\n\t}\n}\n\nprivate IllegalStateException namespaceConflict(Module module) {\n\treturn new IllegalStateException(\n\t\t\t\"Name space conflict in module: \" + module.getName()\n\t\t\t\t\t+ \"\\nConsider using #req instead of #namespace \"\n\t\t\t\t\t+ \"and use references.\");\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1925,
+  "completion_tokens": 1509,
+  "total_tokens": 3434,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1922,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 589,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

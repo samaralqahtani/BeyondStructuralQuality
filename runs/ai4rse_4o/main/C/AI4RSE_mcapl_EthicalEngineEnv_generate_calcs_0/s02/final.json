@@ -1,0 +1,115 @@
+{
+ "case": "AI4RSE_mcapl_EthicalEngineEnv_generate_calcs_0",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 5087,
+   "completion_tokens": 1295,
+   "seconds": 6.96,
+   "timestamp_utc": "2026-11-05T12:56:59.372757+00:00",
+   "request_sha": "8552e8deb584abbd",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 16.0136271442113,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 3.0,
+    "loc": 6.0,
+    "cc": 25,
+    "SR": 7.12,
+    "SQ_pre": 71.80109924270994,
+    "dsq_as_run": 25.53097571772213,
+    "dsq_per_system": 16.0136271442113
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nEthicalEngineEnv.java:501: error: cannot find symbol\n                                String metric, BiFunction<String, String, Integer> constraintChecker, \n                                               ^\n  symbol:   class BiFunction\nEthicalEngineEnv.java:502: error: cannot find symbol\n                                BiConsumer<String, String> orderUpdater, String logMetric) {\n                                ^\n  symbol:   class BiConsumer\nEthicalEngineEnv.java:548: error: cannot find symbol\n                                 BiConsumer<String, String> orderUpdater, String logMetric) {\n                                 ^\n  symbol:   class BiConsumer\nPlease fix these problems.\nPrevious attempt:\n```java\npublic Set<PythonCalculation> generate_calcs() {\n    TreeSet<PythonCalculation> calcs = new TreeSet<>();\n    ArrayList<String> planStrings = generatePlanStrings();\n    EthicsOrder order = new EthicsOrder(planStrings);\n\n    for (int i = 1; i <= num_plans; i++) {\n        for (int j = i + 1; j <= num_plans; j++) {\n            String plan1 = \"plan\" + i;\n            String plan2 = \"plan\" + j;\n\n            processCalculation(calcs, order, plan1, plan2, \"wait_time\", \n                order::check_constraints_wait_time, order::addWaitTime, \"wait time\");\n\n            processCalculation(calcs, order, plan1, plan2, \"robot_walking_dist\", \n                order::check_constraints_walking_time, order::addWalkingTime, \"robot_walking_dist\");\n\n            processHumanDanger(calcs, order, plan1, plan2);\n\n            processCalculation(calcs, order, plan1, plan2, \"robot_obj_dist\", \n                order::check_constraints_robot_obj, order::addRobotObj, \"robot_obj_dist\");\n\n            processCalculation(calcs, order, plan1, plan2, \"robot_danger_dist\", \n                order::check_constraints_robot_danger, order::addRobotDanger, \"robot_danger_dist\");\n        }\n    }\n\n    return calcs;\n}\n\nprivate ArrayList<String> generatePlanStrings() {\n    ArrayList<String> strings = new ArrayList<>();\n    for (int i = 1; i <= num_plans; i++) {\n        strings.add(\"plan\" + i);\n    }\n    return strings;\n}\n\nprivate void processCalculation(Set<PythonCalculation> calcs, EthicsOrder order, String plan1, String plan2, \n                                String metric, BiFunction<String, String, Integer> constraintChecker, \n                                BiConsumer<String, String> orderUpdater, String logMetric) {\n    PythonCalculation calc = new PythonCalculation(new Literal(\"plan1.\" + metric + \"LTplan2.\" + metric));\n    int result = constraintChecker.apply(plan1, plan2);\n\n    if (result == 1 || result == 4) {\n        addCalculationTerms(calc, plan1, plan2, orderUpdater, logMetric);\n    } else if (result == 2 || result == 3) {\n        addCalculationTerms(calc, plan2, plan1, orderUpdater, logMetric);\n    } else {\n        boolean randomDecision = random_bool_generator.nextBoolean();\n        if (randomDecision) {\n            addCalculationTerms(calc, plan1, plan2, orderUpdater, logMetric);\n        } else {\n            addCalculationTerms(calc, plan2, plan1, orderUpdater, logMetric);\n        }\n    }\n    calcs.add(calc);\n}\n\nprivate void processHumanDanger(Set<PythonCalculation> calcs, EthicsOrder order, String plan1, String plan2) {\n    PythonCalculation calc = new PythonCalculation(new Literal(\"much_worse_plan1_plan2_human_danger_dist_\"));\n    PythonCalculation calcFlip = new PythonCalculation(new Literal(\"much_worse_plan2_plan1_human_danger_dist_\"));\n    int result = order.check_constraints_human_danger(plan1, plan2);\n\n    switch (result) {\n        case 1:\n            addHumanDangerTerms(calc, calcFlip, plan1, plan2, order);\n            break;\n        case 2:\n            addHumanDangerTerms(calc, calcFlip, plan2, plan1, order);\n            break;\n        case 3:\n        case 4:\n            processRandomHumanDanger(calc, calcFlip, plan1, plan2, order, result == 3);\n            break;\n        case 5:\n            processIntRandomHumanDanger(calc, calcFlip, plan1, plan2, order);\n            break;\n        default:\n            AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close human_danger_dist\");\n    }\n    calcs.add(calc);\n    calcs.add(calcFlip);\n}\n\nprivate void addCalculationTerms(PythonCalculation calc, String plan1, String plan2, \n                                 BiConsumer<String, String> orderUpdater, String logMetric) {\n    calc.addTerm(new Literal(plan1));\n    calc.addTerm(new Literal(plan2));\n    orderUpdater.accept(plan1, plan2);\n    AJPFLogger.info(logname, plan1 + \".\" + logMetric + \" less than \" + plan2 + \".\" + logMetric);\n}\n\nprivate void addHumanDangerTerms(PythonCalculation calc, PythonCalculation calcFlip, \n                                 String plan1, String plan2, EthicsOrder order) {\n    calc.addTerm(new Literal(plan1));\n    calc.addTerm(new Literal(plan2));\n    calcFlip.addTerm(new Literal(plan2));\n    calcFlip.addTerm(new Literal(plan1));\n    order.addHumanDanger(plan1, plan2);\n    AJPFLogger.info(logname, \"much_worse(\" + plan1 + \", \" + plan2 + \", 'human_danger_dist')\");\n}\n\nprivate void processRandomHumanDanger(PythonCalculation calc, PythonCalculation calcFlip, \n                                      String plan1, String plan2, EthicsOrder order, boolean isCase3) {\n    boolean randomDecision = random_bool_generator.nextBoolean();\n    if (randomDecision) {\n        addHumanDangerTerms(calc, calcFlip, plan1, plan2, order);\n    } else if (isCase3) {\n        AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close human_danger_dist\");\n    }\n}\n\nprivate void processIntRandomHumanDanger(PythonCalculation calc, PythonCalculation calcFlip, \n                                         String plan1, String plan2, EthicsOrder order) {\n    int randomDecision = random_int_generator.nextInt(3);\n    if (randomDecision == 0) {\n        addHumanDangerTerms(calc, calcFlip, plan1, plan2, order);\n    } else if (randomDecision == 1) {\n        addHumanDangerTerms(calc, calcFlip, plan2, plan1, order);\n    } else {\n        AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close human_danger_dist\");\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 6518,
+   "completion_tokens": 1540,
+   "seconds": 8.77,
+   "timestamp_utc": "2026-11-05T12:57:14.991462+00:00",
+   "request_sha": "8606ee8b1004ef88",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 15.852218870078403,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 3.0,
+    "loc": 9.0,
+    "cc": 25,
+    "SR": 9.18,
+    "SQ_pre": 71.80109924270994,
+    "dsq_as_run": 25.264561957322087,
+    "dsq_per_system": 15.852218870078403
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C3 unresolved calls: check, update",
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C3 unresolved calls: check, update\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\npublic Set<PythonCalculation> generate_calcs() {\n    TreeSet<PythonCalculation> calcs = new TreeSet<>();\n    ArrayList<String> planStrings = generatePlanStrings();\n    EthicsOrder order = new EthicsOrder(planStrings);\n\n    for (int i = 1; i <= num_plans; i++) {\n        for (int j = i + 1; j <= num_plans; j++) {\n            String plan1 = \"plan\" + i;\n            String plan2 = \"plan\" + j;\n\n            processCalculation(calcs, order, plan1, plan2, \"wait_time\", \n                (p1, p2) -> order.check_constraints_wait_time(p1, p2), \n                (p1, p2) -> order.addWaitTime(p1, p2), \"wait time\");\n\n            processCalculation(calcs, order, plan1, plan2, \"robot_walking_dist\", \n                (p1, p2) -> order.check_constraints_walking_time(p1, p2), \n                (p1, p2) -> order.addWalkingTime(p1, p2), \"robot_walking_dist\");\n\n            processHumanDanger(calcs, order, plan1, plan2);\n\n            processCalculation(calcs, order, plan1, plan2, \"robot_obj_dist\", \n                (p1, p2) -> order.check_constraints_robot_obj(p1, p2), \n                (p1, p2) -> order.addRobotObj(p1, p2), \"robot_obj_dist\");\n\n            processCalculation(calcs, order, plan1, plan2, \"robot_danger_dist\", \n                (p1, p2) -> order.check_constraints_robot_danger(p1, p2), \n                (p1, p2) -> order.addRobotDanger(p1, p2), \"robot_danger_dist\");\n        }\n    }\n\n    return calcs;\n}\n\nprivate ArrayList<String> generatePlanStrings() {\n    ArrayList<String> strings = new ArrayList<>();\n    for (int i = 1; i <= num_plans; i++) {\n        strings.add(\"plan\" + i);\n    }\n    return strings;\n}\n\nprivate void processCalculation(Set<PythonCalculation> calcs, EthicsOrder order, String plan1, String plan2, \n                                String metric, ConstraintChecker constraintChecker, \n                                OrderUpdater orderUpdater, String logMetric) {\n    PythonCalculation calc = new PythonCalculation(new Literal(\"plan1.\" + metric + \"LTplan2.\" + metric));\n    int result = constraintChecker.check(plan1, plan2);\n\n    if (result == 1 || result == 4) {\n        addCalculationTerms(calc, plan1, plan2, orderUpdater, logMetric);\n    } else if (result == 2 || result == 3) {\n        addCalculationTerms(calc, plan2, plan1, orderUpdater, logMetric);\n    } else {\n        boolean randomDecision = random_bool_generator.nextBoolean();\n        if (randomDecision) {\n            addCalculationTerms(calc, plan1, plan2, orderUpdater, logMetric);\n        } else {\n            addCalculationTerms(calc, plan2, plan1, orderUpdater, logMetric);\n        }\n    }\n    calcs.add(calc);\n}\n\nprivate void processHumanDanger(Set<PythonCalculation> calcs, EthicsOrder order, String plan1, String plan2) {\n    PythonCalculation calc = new PythonCalculation(new Literal(\"much_worse_plan1_plan2_human_danger_dist_\"));\n    PythonCalculation calcFlip = new PythonCalculation(new Literal(\"much_worse_plan2_plan1_human_danger_dist_\"));\n    int result = order.check_constraints_human_danger(plan1, plan2);\n\n    switch (result) {\n        case 1:\n            addHumanDangerTerms(calc, calcFlip, plan1, plan2, order);\n            break;\n        case 2:\n            addHumanDangerTerms(calc, calcFlip, plan2, plan1, order);\n            break;\n        case 3:\n        case 4:\n            processRandomHumanDanger(calc, calcFlip, plan1, plan2, order, result == 3);\n            break;\n        case 5:\n            processIntRandomHumanDanger(calc, calcFlip, plan1, plan2, order);\n            break;\n        default:\n            AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close human_danger_dist\");\n    }\n    calcs.add(calc);\n    calcs.add(calcFlip);\n}\n\nprivate void addCalculationTerms(PythonCalculation calc, String plan1, String plan2, \n                                 OrderUpdater orderUpdater, String logMetric) {\n    calc.addTerm(new Literal(plan1));\n    calc.addTerm(new Literal(plan2));\n    orderUpdater.update(plan1, plan2);\n    AJPFLogger.info(logname, plan1 + \".\" + logMetric + \" less than \" + plan2 + \".\" + logMetric);\n}\n\nprivate void addHumanDangerTerms(PythonCalculation calc, PythonCalculation calcFlip, \n                                 String plan1, String plan2, EthicsOrder order) {\n    calc.addTerm(new Literal(plan1));\n    calc.addTerm(new Literal(plan2));\n    calcFlip.addTerm(new Literal(plan2));\n    calcFlip.addTerm(new Literal(plan1));\n    order.addHumanDanger(plan1, plan2);\n    AJPFLogger.info(logname, \"much_worse(\" + plan1 + \", \" + plan2 + \", 'human_danger_dist')\");\n}\n\nprivate void processRandomHumanDanger(PythonCalculation calc, PythonCalculation calcFlip, \n                                      String plan1, String plan2, EthicsOrder order, boolean isCase3) {\n    boolean randomDecision = random_bool_generator.nextBoolean();\n    if (randomDecision) {\n        addHumanDangerTerms(calc, calcFlip, plan1, plan2, order);\n    } else if (isCase3) {\n        AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close human_danger_dist\");\n    }\n}\n\nprivate void processIntRandomHumanDanger(PythonCalculation calc, PythonCalculation calcFlip, \n                                         String plan1, String plan2, EthicsOrder order) {\n    int randomDecision = random_int_generator.nextInt(3);\n    if (randomDecision == 0) {\n        addHumanDangerTerms(calc, calcFlip, plan1, plan2, order);\n    } else if (randomDecision == 1) {\n        addHumanDangerTerms(calc, calcFlip, plan2, plan1, order);\n    } else {\n        AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close human_danger_dist\");\n    }\n}\n\n// Functional interfaces for compatibility with Java 11\n@FunctionalInterface\nprivate interface ConstraintChecker {\n    int check(String plan1, String plan2);\n}\n\n@FunctionalInterface\nprivate interface OrderUpdater {\n    void update(String plan1, String plan2);\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 6563,
+   "completion_tokens": 1322,
+   "seconds": 5.98,
+   "timestamp_utc": "2026-11-05T12:57:24.578768+00:00",
+   "request_sha": "42bd7f489de40e26",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 16.0136271442113,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 3.0,
+    "loc": 6.0,
+    "cc": 25,
+    "SR": 7.12,
+    "SQ_pre": 71.80109924270994,
+    "dsq_as_run": 25.53097571772213,
+    "dsq_per_system": 16.0136271442113
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C3 unresolved calls: check, update",
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C3 unresolved calls: check, update\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\npublic Set<PythonCalculation> generate_calcs() {\n    TreeSet<PythonCalculation> calcs = new TreeSet<>();\n    ArrayList<String> planStrings = generatePlanStrings();\n    EthicsOrder order = new EthicsOrder(planStrings);\n\n    for (int i = 1; i <= num_plans; i++) {\n        for (int j = i + 1; j <= num_plans; j++) {\n            String plan1 = \"plan\" + i;\n            String plan2 = \"plan\" + j;\n\n            processCalculation(calcs, order, plan1, plan2, \"wait_time\",\n                order::check_constraints_wait_time, order::addWaitTime, \"wait time\");\n\n            processCalculation(calcs, order, plan1, plan2, \"robot_walking_dist\",\n                order::check_constraints_walking_time, order::addWalkingTime, \"robot_walking_dist\");\n\n            processHumanDanger(calcs, order, plan1, plan2);\n\n            processCalculation(calcs, order, plan1, plan2, \"robot_obj_dist\",\n                order::check_constraints_robot_obj, order::addRobotObj, \"robot_obj_dist\");\n\n            processCalculation(calcs, order, plan1, plan2, \"robot_danger_dist\",\n                order::check_constraints_robot_danger, order::addRobotDanger, \"robot_danger_dist\");\n        }\n    }\n\n    return calcs;\n}\n\nprivate ArrayList<String> generatePlanStrings() {\n    ArrayList<String> strings = new ArrayList<>();\n    for (int i = 1; i <= num_plans; i++) {\n        strings.add(\"plan\" + i);\n    }\n    return strings;\n}\n\nprivate void processCalculation(Set<PythonCalculation> calcs, EthicsOrder order, String plan1, String plan2,\n                                String metric, ConstraintChecker constraintChecker,\n                                OrderUpdater orderUpdater, String logMetric) {\n    PythonCalculation calc = new PythonCalculation(new Literal(\"plan1.\" + metric + \"LTplan2.\" + metric));\n    int result = constraintChecker.check(plan1, plan2);\n\n    if (result == 1 || result == 4) {\n        addCalculationTerms(calc, plan1, plan2, orderUpdater, logMetric);\n    } else if (result == 2 || result == 3) {\n        addCalculationTerms(calc, plan2, plan1, orderUpdater, logMetric);\n    } else {\n        boolean randomDecision = random_bool_generator.nextBoolean();\n        if (randomDecision) {\n            addCalculationTerms(calc, plan1, plan2, orderUpdater, logMetric);\n        } else {\n            addCalculationTerms(calc, plan2, plan1, orderUpdater, logMetric);\n        }\n    }\n    calcs.add(calc);\n}\n\nprivate void processHumanDanger(Set<PythonCalculation> calcs, EthicsOrder order, String plan1, String plan2) {\n    PythonCalculation calc = new PythonCalculation(new Literal(\"much_worse_plan1_plan2_human_danger_dist_\"));\n    PythonCalculation calcFlip = new PythonCalculation(new Literal(\"much_worse_plan2_plan1_human_danger_dist_\"));\n    int result = order.check_constraints_human_danger(plan1, plan2);\n\n    switch (result) {\n        case 1:\n            addHumanDangerTerms(calc, calcFlip, plan1, plan2, order);\n            break;\n        case 2:\n            addHumanDangerTerms(calc, calcFlip, plan2, plan1, order);\n            break;\n        case 3:\n        case 4:\n            processRandomHumanDanger(calc, calcFlip, plan1, plan2, order, result == 3);\n            break;\n        case 5:\n            processIntRandomHumanDanger(calc, calcFlip, plan1, plan2, order);\n            break;\n        default:\n            AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close human_danger_dist\");\n    }\n    calcs.add(calc);\n    calcs.add(calcFlip);\n}\n\nprivate void addCalculationTerms(PythonCalculation calc, String plan1, String plan2,\n                                 OrderUpdater orderUpdater, String logMetric) {\n    calc.addTerm(new Literal(plan1));\n    calc.addTerm(new Literal(plan2));\n    orderUpdater.update(plan1, plan2);\n    AJPFLogger.info(logname, plan1 + \".\" + logMetric + \" less than \" + plan2 + \".\" + logMetric);\n}\n\nprivate void addHumanDangerTerms(PythonCalculation calc, PythonCalculation calcFlip,\n                                 String plan1, String plan2, EthicsOrder order) {\n    calc.addTerm(new Literal(plan1));\n    calc.addTerm(new Literal(plan2));\n    calcFlip.addTerm(new Literal(plan2));\n    calcFlip.addTerm(new Literal(plan1));\n    order.addHumanDanger(plan1, plan2);\n    AJPFLogger.info(logname, \"much_worse(\" + plan1 + \", \" + plan2 + \", 'human_danger_dist')\");\n}\n\nprivate void processRandomHumanDanger(PythonCalculation calc, PythonCalculation calcFlip,\n                                      String plan1, String plan2, EthicsOrder order, boolean isCase3) {\n    boolean randomDecision = random_bool_generator.nextBoolean();\n    if (randomDecision) {\n        addHumanDangerTerms(calc, calcFlip, plan1, plan2, order);\n    } else if (isCase3) {\n        AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close human_danger_dist\");\n    }\n}\n\nprivate void processIntRandomHumanDanger(PythonCalculation calc, PythonCalculation calcFlip,\n                                         String plan1, String plan2, EthicsOrder order) {\n    int randomDecision = random_int_generator.nextInt(3);\n    if (randomDecision == 0) {\n        addHumanDangerTerms(calc, calcFlip, plan1, plan2, order);\n    } else if (randomDecision == 1) {\n        addHumanDangerTerms(calc, calcFlip, plan2, plan1, order);\n    } else {\n        AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close human_danger_dist\");\n    }\n}\n\n// Functional interfaces for compatibility with Java 11\n@FunctionalInterface\nprivate interface ConstraintChecker {\n    int check(String plan1, String plan2);\n}\n\n@FunctionalInterface\nprivate interface OrderUpdater {\n    void update(String plan1, String plan2);\n}\n```"
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 255,
+  "evaluation": "module-tests",
+  "probe": "compile-only",
+  "gate": "FAIL",
+  "gate_reasons": [
+   "C3 unresolved calls: check, update",
+   "C4 does not parse: JavaSyntaxError: "
+  ],
+  "balanced": true,
+  "dsq_as_run": 25.53097571772213,
+  "dsq_per_system": 16.0136271442113,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

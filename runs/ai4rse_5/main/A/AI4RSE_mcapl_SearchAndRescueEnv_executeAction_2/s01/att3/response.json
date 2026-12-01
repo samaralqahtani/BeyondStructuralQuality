@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej7IPvhiHvBBaBjkvzCGkzVDqK5jj",
+ "object": "chat.completion",
+ "created": 1794421513,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "@Override\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    performAction(agName, act);\n    super.executeAction(agName, act);\n    publishPendingMessages();\n    return new Unifier();\n}\n\nprivate void performAction(String agName, Action act) {\n    switch (act.getFunctor()) {\n        case \"move_to\":\n            moveTo(agName, act);\n            return;\n        case \"lift_rubble\":\n            liftRubble(agName);\n            return;\n        case \"drop\":\n            dropRubble(agName);\n            return;\n        default:\n            return;\n    }\n}\n\nprivate void moveTo(String agName, Action act) {\n    double destinationX = solve(act, 0);\n    double destinationY = solve(act, 1);\n\n    removePercept(agName, createLocatedPredicate(\"at\", robot_x, robot_y));\n\n    robot_x = destinationX;\n    robot_y = destinationY;\n\n    addPercept(agName, createLocatedPredicate(\"at\", robot_x, robot_y));\n\n    revealRubble(agName, rubble1_x, rubble1_y, robot_rubble1);\n    revealRubble(agName, rubble2_x, rubble2_y, robot_rubble2);\n    revealRubble(agName, rubble3_x, rubble3_y, robot_rubble3);\n\n    activateWarningIfRequired(agName);\n    clearWarningIfRequired(agName);\n}\n\nprivate double solve(Action act, int termIndex) {\n    return ((NumberTerm) act.getTerm(termIndex)).solve();\n}\n\nprivate void revealRubble(\n        String agName, double rubbleX, double rubbleY, boolean carried) {\n    if (carried || !isRobotAt(rubbleX, rubbleY)) {\n        return;\n    }\n\n    addPercept(\n        agName,\n        createLocatedPredicate(\"rubble\", rubbleX, rubbleY)\n    );\n}\n\nprivate void activateWarningIfRequired(String agName) {\n    if (!isRobotAt(siren_x, siren_y)) {\n        return;\n    }\n\n    warning_message = true;\n    addPercept(agName, new Predicate(\"warning\"));\n}\n\nprivate void clearWarningIfRequired(String agName) {\n    if (!isRobotAt(allclear_x, allclear_y)) {\n        return;\n    }\n\n    nowarning_message = true;\n    removePercept(agName, new Predicate(\"warning\"));\n}\n\nprivate void liftRubble(String agName) {\n    if (robot_x == rubble1_x) {\n        robot_rubble1 = liftIfAvailable(\n            agName, rubble1_x, rubble1_y, robot_rubble1\n        );\n        return;\n    }\n\n    if (robot_x == rubble2_x) {\n        robot_rubble2 = liftIfAvailable(\n            agName, rubble2_x, rubble2_y, robot_rubble2\n        );\n    }\n}\n\nprivate boolean liftIfAvailable(\n        String agName, double rubbleX, double rubbleY, boolean carried) {\n    if (carried || !isRobotAt(rubbleX, rubbleY)) {\n        return carried;\n    }\n\n    removePercept(\n        agName,\n        createLocatedPredicate(\"rubble\", rubbleX, rubbleY)\n    );\n    addPercept(agName, createHoldingRubblePredicate());\n    return true;\n}\n\nprivate void dropRubble(String agName) {\n    if (robot_rubble1) {\n        dropRubbleOne(agName);\n        return;\n    }\n\n    if (robot_rubble2) {\n        dropRubbleTwo(agName);\n    }\n}\n\nprivate void dropRubbleOne(String agName) {\n    robot_rubble1 = false;\n    rubble1_x = robot_x;\n    rubble1_y = robot_y;\n    updatePerceptsAfterDrop(agName, rubble1_x, rubble1_y);\n}\n\nprivate void dropRubbleTwo(String agName) {\n    robot_rubble2 = false;\n    rubble2_x = robot_x;\n    rubble2_y = robot_y;\n    updatePerceptsAfterDrop(agName, rubble2_x, rubble2_y);\n}\n\nprivate void updatePerceptsAfterDrop(\n        String agName, double rubbleX, double rubbleY) {\n    removePercept(agName, createHoldingRubblePredicate());\n    addPercept(\n        agName,\n        createLocatedPredicate(\"rubble\", rubbleX, rubbleY)\n    );\n}\n\nprivate void publishPendingMessages() {\n    warning_message = logAndReset(\n        warning_message,\n        \"Warning is Sounding\"\n    );\n    nowarning_message = logAndReset(\n        nowarning_message,\n        \"Warning Ceases\"\n    );\n}\n\nprivate boolean logAndReset(boolean pending, String message) {\n    if (pending) {\n        AJPFLogger.info(logname, message);\n    }\n    return false;\n}\n\nprivate boolean isRobotAt(double x, double y) {\n    return robot_x == x && robot_y == y;\n}\n\nprivate Predicate createLocatedPredicate(\n        String functor, double x, double y) {\n    Predicate predicate = new Predicate(functor);\n    predicate.addTerm(new NumberTermImpl(x));\n    predicate.addTerm(new NumberTermImpl(y));\n    return predicate;\n}\n\nprivate Predicate createHoldingRubblePredicate() {\n    Predicate holding = new Predicate(\"holding\");\n    holding.addTerm(new Predicate(\"rubble\"));\n    return holding;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2228,
+  "completion_tokens": 2150,
+  "total_tokens": 4378,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2225,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1024,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

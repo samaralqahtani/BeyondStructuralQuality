@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgLcnSKXLLTDHHFHeCUlHwIlwnWC3",
+ "object": "chat.completion",
+ "created": 1793761609,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Execute the task.\n * @throws BuildException on error\n */\npublic void execute() throws BuildException {\n    checkTaskName();\n    validateConfiguration();\n\n    Vector packagesToDoc = collectPackagesToDoc();\n    Vector sourceFilesToDoc = collectSourceFilesToDoc();\n\n    log(\"Generating Javadoc\", Project.MSG_INFO);\n\n    Commandline toExecute = prepareCommandline(packagesToDoc, sourceFilesToDoc);\n\n    executeJavadoc(toExecute);\n}\n\nprivate void validateConfiguration() {\n    checkPackageAndSourcePath();\n    if (sourcePath != null) {\n        Path sourceDirs = new Path(getProject());\n        sourceDirs.addExisting(sourcePath);\n    }\n}\n\nprivate Vector collectPackagesToDoc() {\n    Vector packagesToDoc = new Vector();\n    Path sourceDirs = new Path(getProject());\n    if (sourcePath != null) {\n        sourceDirs.addExisting(sourcePath);\n    }\n    parsePackages(packagesToDoc, sourceDirs);\n    checkPackages(packagesToDoc, sourceDirs);\n    return packagesToDoc;\n}\n\nprivate Vector collectSourceFilesToDoc() {\n    Vector sourceFilesToDoc = (Vector) sourceFiles.clone();\n    addSourceFiles(sourceFilesToDoc);\n    checkPackagesToDoc(new Vector(), sourceFilesToDoc);\n    return sourceFilesToDoc;\n}\n\nprivate Commandline prepareCommandline(Vector packagesToDoc, Vector sourceFilesToDoc) {\n    Commandline toExecute = (Commandline) cmd.clone();\n    toExecute.setExecutable(executable != null ? executable : JavaEnvUtils.getJdkExecutable(\"javadoc\"));\n\n    addJavadocArguments(toExecute, packagesToDoc, sourceFilesToDoc);\n\n    if (useExternalFile) {\n        writeExternalArguments(toExecute, packagesToDoc, sourceFilesToDoc);\n    }\n\n    if (packageList != null) {\n        toExecute.createArgument().setValue(\"@\" + packageList);\n    }\n\n    log(toExecute.describeCommand(), Project.MSG_VERBOSE);\n    return toExecute;\n}\n\nprivate void addJavadocArguments(Commandline toExecute, Vector packagesToDoc, Vector sourceFilesToDoc) {\n    generalJavadocArguments(toExecute);\n    doSourcePath(toExecute, new Path(getProject()));\n    doDoclet(toExecute);\n    doBootPath(toExecute);\n    doLinks(toExecute);\n    doGroup(toExecute);\n    doGroups(toExecute);\n    doDocFilesSubDirs(toExecute);\n    doJava14(toExecute);\n\n    if (breakiterator && (doclet == null || JAVADOC_5)) {\n        toExecute.createArgument().setValue(\"-breakiterator\");\n    }\n}\n\nprivate void writeExternalArguments(Commandline toExecute, Vector packagesToDoc, Vector sourceFilesToDoc) {\n    File tmpList = null;\n    BufferedWriter srcListWriter = null;\n\n    try {\n        tmpList = FILE_UTILS.createTempFile(\"javadoc\", \"\", null, true, true);\n        toExecute.createArgument().setValue(\"@\" + tmpList.getAbsolutePath());\n        srcListWriter = new BufferedWriter(new FileWriter(tmpList.getAbsolutePath(), true));\n        doSourceAndPackageNames(toExecute, packagesToDoc, sourceFilesToDoc, true, tmpList, srcListWriter);\n    } catch (IOException e) {\n        if (tmpList != null) {\n            tmpList.delete();\n        }\n        throw new BuildException(\"Error creating temporary file\", e, getLocation());\n    } finally {\n        FileUtils.close(srcListWriter);\n    }\n}\n\nprivate void executeJavadoc(Commandline toExecute) {\n    log(\"Javadoc execution\", Project.MSG_INFO);\n\n    JavadocOutputStream out = new JavadocOutputStream(Project.MSG_INFO);\n    JavadocOutputStream err = new JavadocOutputStream(Project.MSG_WARN);\n    Execute exe = new Execute(new PumpStreamHandler(out, err));\n    exe.setAntRun(getProject());\n    exe.setWorkingDirectory(null);\n\n    try {\n        exe.setCommandline(toExecute.getCommandline());\n        int ret = exe.execute();\n        if (ret != 0 && failOnError) {\n            throw new BuildException(\"Javadoc returned \" + ret, getLocation());\n        }\n    } catch (IOException e) {\n        throw new BuildException(\"Javadoc failed: \" + e, e, getLocation());\n    } finally {\n        cleanupExecution(out, err);\n    }\n}\n\nprivate void cleanupExecution(JavadocOutputStream out, JavadocOutputStream err) {\n    out.logFlush();\n    err.logFlush();\n    try {\n        out.close();\n        err.close();\n    } catch (IOException e) {\n        // ignore\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2719,
+  "completion_tokens": 942,
+  "total_tokens": 3661,
+  "prompt_tokens_details": {
+   "cached_tokens": 2560,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

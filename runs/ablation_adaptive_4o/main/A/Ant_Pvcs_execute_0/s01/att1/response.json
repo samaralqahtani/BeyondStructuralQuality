@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EfqZosenxresRCL3DLtVIVU1RfUbA",
+ "object": "chat.completion",
+ "created": 1793642260,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Executes the PVCS task.\n *\n * @throws org.apache.tools.ant.BuildException if an error occurs during execution.\n */\npublic void execute() throws org.apache.tools.ant.BuildException {\n    validateInputs();\n    Commandline commandLine = buildInitialCommandLine();\n\n    File tmp = null;\n    File tmp2 = null;\n\n    try {\n        tmp = createTempFile();\n        tmp2 = createTempFile();\n\n        executeCommand(commandLine, tmp);\n\n        validateCommandOutput(tmp);\n\n        log(\"Creating folders\", Project.MSG_INFO);\n        createFolders(tmp);\n\n        massagePCLIOutput(tmp, tmp2);\n\n        Commandline getCommandLine = buildGetCommandLine(tmp2);\n        executeGetCommand(getCommandLine);\n\n    } catch (IOException | ParseException e) {\n        handleExecutionException(e, commandLine);\n    } finally {\n        cleanupTempFiles(tmp, tmp2);\n    }\n}\n\nprivate void validateInputs() {\n    if (repository == null || repository.trim().isEmpty()) {\n        throw new BuildException(\"Required argument repository not specified\");\n    }\n\n    if (getPvcsproject() == null && getPvcsprojects().isEmpty()) {\n        pvcsProject = \"/\";\n    }\n\n    if (!getPvcsprojects().isEmpty()) {\n        for (PvcsProject project : getPvcsprojects()) {\n            if (project.getName() == null || project.getName().trim().isEmpty()) {\n                throw new BuildException(\"name is a required attribute of pvcsproject\");\n            }\n        }\n    }\n}\n\nprivate Commandline buildInitialCommandLine() {\n    Commandline commandLine = new Commandline();\n    commandLine.setExecutable(getExecutable(PCLI_EXE));\n    commandLine.createArgument().setValue(\"lvf\");\n    commandLine.createArgument().setValue(\"-z\");\n    commandLine.createArgument().setValue(\"-aw\");\n\n    if (getWorkspace() != null) {\n        commandLine.createArgument().setValue(\"-sp\" + getWorkspace());\n    }\n    commandLine.createArgument().setValue(\"-pr\" + getRepository());\n\n    if (getUserId() != null) {\n        commandLine.createArgument().setValue(\"-id\" + getUserId());\n    }\n\n    if (getPvcsproject() != null) {\n        commandLine.createArgument().setValue(getPvcsproject());\n    }\n\n    for (PvcsProject project : getPvcsprojects()) {\n        commandLine.createArgument().setValue(project.getName());\n    }\n\n    return commandLine;\n}\n\nprivate File createTempFile() throws IOException {\n    return File.createTempFile(\"pvcs_ant_\", \".log\");\n}\n\nprivate void executeCommand(Commandline commandLine, File outputFile) throws IOException {\n    log(commandLine.describeCommand(), Project.MSG_VERBOSE);\n    try (FileOutputStream fos = new FileOutputStream(outputFile)) {\n        int result = runCmd(commandLine, new PumpStreamHandler(fos, new LogOutputStream(this, Project.MSG_WARN)));\n        if (Execute.isFailure(result) && !ignorerc) {\n            throw new BuildException(\"Failed executing: \" + commandLine.toString(), getLocation());\n        }\n    }\n}\n\nprivate void validateCommandOutput(File tmp) {\n    if (!tmp.exists()) {\n        throw new BuildException(\"Communication between ant and pvcs failed. No output generated from executing PVCS commandline interface \\\"pcli\\\" and \\\"get\\\"\");\n    }\n}\n\nprivate void massagePCLIOutput(File inputFile, File outputFile) throws IOException {\n    massagePCLI(inputFile, outputFile);\n}\n\nprivate Commandline buildGetCommandLine(File inputFile) {\n    Commandline commandLine = new Commandline();\n    commandLine.setExecutable(getExecutable(GET_EXE));\n\n    if (getConfig() != null && !getConfig().isEmpty()) {\n        commandLine.createArgument().setValue(\"-c\" + getConfig());\n    }\n\n    commandLine.createArgument().setValue(getForce() != null && getForce().equalsIgnoreCase(\"yes\") ? \"-Y\" : \"-N\");\n\n    if (getPromotiongroup() != null) {\n        commandLine.createArgument().setValue(\"-G\" + getPromotiongroup());\n    } else if (getLabel() != null) {\n        commandLine.createArgument().setValue(\"-v\" + getLabel());\n    } else if (getRevision() != null) {\n        commandLine.createArgument().setValue(\"-r\" + getRevision());\n    }\n\n    if (updateOnly) {\n        commandLine.createArgument().setValue(\"-U\");\n    }\n\n    commandLine.createArgument().setValue(\"@\" + inputFile.getAbsolutePath());\n    return commandLine;\n}\n\nprivate void executeGetCommand(Commandline commandLine) throws IOException {\n    log(\"Getting files\", Project.MSG_INFO);\n    log(\"Executing \" + commandLine.toString(), Project.MSG_VERBOSE);\n\n    int result = runCmd(commandLine, new LogStreamHandler(this, Project.MSG_INFO, Project.MSG_WARN));\n    if (result != 0 && !ignorerc) {\n        throw new BuildException(\"Failed executing: \" + commandLine.toString() + \". Return code was \" + result, getLocation());\n    }\n}\n\nprivate void handleExecutionException(Exception e, Commandline commandLine) {\n    String msg = \"Failed executing: \" + commandLine.toString() + \". Exception: \" + e.getMessage();\n    throw new BuildException(msg, getLocation());\n}\n\nprivate void cleanupTempFiles(File... files) {\n    for (File file : files) {\n        if (file != null && file.exists()) {\n            file.delete();\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1263,
+  "completion_tokens": 1141,
+  "total_tokens": 2404,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

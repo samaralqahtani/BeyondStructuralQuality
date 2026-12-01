@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794919993-RvTcVtuA8JomFESMr3c6",
+ "object": "chat.completion",
+ "created": 1794919993,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    Unifier u = new Unifier();\n    \n    switch (act.getFunctor()) {\n        case \"move_to\":\n            handleMoveTo(agName, act);\n            break;\n        case \"lift_rubble\":\n            handleLiftRubble(agName);\n            break;\n        case \"drop\":\n            handleDrop(agName);\n            break;\n    }\n    \n    super.executeAction(agName, act);\n    \n    logMessages();\n    \n    return u;\n}\n\nprivate void handleMoveTo(String agName, Action act) throws AILexception {\n    double x = ((NumberTerm) act.getTerm(0)).solve();\n    double y = ((NumberTerm) act.getTerm(1)).solve();\n    \n    updateRobotPosition(agName, x, y);\n    \n    checkForRubble(agName, x, y);\n    checkForSiren(agName, x, y);\n    checkForAllClear(agName, x, y);\n}\n\nprivate void updateRobotPosition(String agName, double x, double y) {\n    Predicate old_pos = new Predicate(\"at\");\n    old_pos.addTerm(new NumberTermImpl(robot_x));\n    old_pos.addTerm(new NumberTermImpl(robot_y));\n    removePercept(agName, old_pos);\n    \n    Predicate at = new Predicate(\"at\");\n    at.addTerm(new NumberTermImpl(x));\n    at.addTerm(new NumberTermImpl(y));\n    addPercept(agName, at);\n    \n    robot_x = x;\n    robot_y = y;\n}\n\nprivate void checkForRubble(String agName, double x, double y) {\n    RubbleLocation[] rubbleLocations = {\n        new RubbleLocation(rubble1_x, rubble1_y, () -> robot_rubble1, val -> robot_rubble1 = val),\n        new RubbleLocation(rubble2_x, rubble2_y, () -> robot_rubble2, val -> robot_rubble2 = val),\n        new RubbleLocation(rubble3_x, rubble3_y, () -> robot_rubble3, val -> robot_rubble3 = val)\n    };\n    \n    for (RubbleLocation location : rubbleLocations) {\n        if (y == location.y && x == location.x && !location.getFlag()) {\n            addRubblePercept(agName, location.x, location.y);\n        }\n    }\n}\n\nprivate void addRubblePercept(String agName, double x, double y) {\n    Predicate rubble = new Predicate(\"rubble\");\n    rubble.addTerm(new NumberTermImpl(x));\n    rubble.addTerm(new NumberTermImpl(y));\n    addPercept(agName, rubble);\n}\n\nprivate void checkForSiren(String agName, double x, double y) {\n    if (y == siren_y && x == siren_x) {\n        Predicate warning = new Predicate(\"warning\");\n        warning_message = true;\n        addPercept(agName, warning);\n    }\n}\n\nprivate void checkForAllClear(String agName, double x, double y) {\n    if (y == allclear_y && x == allclear_x) {\n        Predicate warning = new Predicate(\"warning\");\n        nowarning_message = true;\n        removePercept(agName, warning);\n    }\n}\n\nprivate void handleLiftRubble(String agName) {\n    RubbleLocation[] rubbleLocations = {\n        new RubbleLocation(rubble1_x, rubble1_y, () -> robot_rubble1, val -> robot_rubble1 = val),\n        new RubbleLocation(rubble2_x, rubble2_y, () -> robot_rubble2, val -> robot_rubble2 = val)\n    };\n    \n    for (RubbleLocation location : rubbleLocations) {\n        if (robot_x == location.x && robot_y == location.y && !location.getFlag()) {\n            liftRubbleAtLocation(agName, location.x, location.y);\n            break;\n        }\n    }\n}\n\nprivate void liftRubbleAtLocation(String agName, double x, double y) {\n    Predicate rubble = new Predicate(\"rubble\");\n    rubble.addTerm(new NumberTermImpl(x));\n    rubble.addTerm(new NumberTermImpl(y));\n    removePercept(agName, rubble);\n    \n    Predicate holding = new Predicate(\"holding\");\n    holding.addTerm(new Predicate(\"rubble\"));\n    addPercept(agName, holding);\n    \n    // Update the first matching rubble flag\n    if (robot_x == rubble1_x && robot_y == rubble1_y) {\n        robot_rubble1 = true;\n    } else if (robot_x == rubble2_x && robot_y == rubble2_y) {\n        robot_rubble2 = true;\n    }\n}\n\nprivate void handleDrop(String agName) {\n    if (robot_rubble1) {\n        dropRubble(agName, rubble1_x, rubble1_y, () -> robot_rubble1, val -> robot_rubble1 = val);\n    } else if (robot_rubble2) {\n        dropRubble(agName, rubble2_x, rubble2_y, () -> robot_rubble2, val -> robot_rubble2 = val);\n    }\n}\n\nprivate void dropRubble(String agName, double defaultX, double defaultY, \n                        java.util.function.BooleanSupplier getFlag, \n                        java.util.function.Consumer<Boolean> setFlag) {\n    double rubbleX = robot_x;\n    double rubbleY = robot_y;\n    \n    setFlag.accept(false);\n\n    Predicate holding = new Predicate(\"holding\");\n    holding.addTerm(new Predicate(\"rubble\"));\n    removePercept(agName, holding);\n    \n    Predicate rubble = new Predicate(\"rubble\");\n    rubble.addTerm(new NumberTermImpl(rubbleX));\n    rubble.addTerm(new NumberTermImpl(rubbleY));\n    addPercept(agName, rubble);\n}\n\nprivate void logMessages() {\n    if (warning_message) {\n        AJPFLogger.info(logname, \"Warning is Sounding\");\n        warning_message = false;\n    }\n    \n    if (nowarning_message) {\n        AJPFLogger.info(logname, \"Warning Ceases\");\n        nowarning_message = false;\n    }\n}\n\nprivate static class RubbleLocation {\n    final double x;\n    final double y;\n    final java.util.function.BooleanSupplier getFlag;\n    final java.util.function.Consumer<Boolean> setFlag;\n    \n    RubbleLocation(double x, double y, \n                   java.util.function.BooleanSupplier getFlag,\n                   java.util.function.Consumer<Boolean> setFlag) {\n        this.x = x;\n        this.y = y;\n        this.getFlag = getFlag;\n        this.setFlag = setFlag;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2689,
+  "completion_tokens": 1366,
+  "total_tokens": 4055,
+  "cost": 0.00299015,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00299015,
+   "upstream_inference_prompt_cost": 0.00094115,
+   "upstream_inference_completions_cost": 0.002049
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

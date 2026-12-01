@@ -1,0 +1,79 @@
+{
+ "case": "Ant_JUnitTestRunner_main_1",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 2113,
+   "completion_tokens": 1547,
+   "seconds": 7.89,
+   "timestamp_utc": "2026-11-13T19:25:50.710903+00:00",
+   "request_sha": "7e6fef0acc274007",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 45.98190045248869,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 1.0,
+    "loc": 6.0,
+    "cc": 1,
+    "SR": 3.12,
+    "SQ_pre": 54.01809954751131,
+    "dsq_as_run": 45.98190045248869,
+    "dsq_per_system": 44.366515837104075
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\npublic static void main(String[] args) throws IOException {\n    if (args.length == 0) {\n        System.err.println(\"required argument TestClassName missing\");\n        System.exit(ERRORS);\n    }\n\n    MainArguments mainArgs = parseArguments(args);\n    \n    // Add/overlay system properties on the properties from the Ant project\n    Hashtable p = System.getProperties();\n    for (Enumeration e = p.keys(); e.hasMoreElements();) {\n        Object key = e.nextElement();\n        mainArgs.props.put(key, p.get(key));\n    }\n\n    int returnCode = SUCCESS;\n    if (multipleTests) {\n        returnCode = runMultipleTests(args, mainArgs);\n    } else {\n        JUnitTest t = new JUnitTest(args[0]);\n        t.setProperties(mainArgs.props);\n        returnCode = launch(\n            t, mainArgs.methods, mainArgs.haltError, mainArgs.stackfilter, mainArgs.haltFail,\n            mainArgs.showOut, mainArgs.outputToFormat, mainArgs.logTestListenerEvents);\n    }\n\n    registerNonCrash();\n    System.exit(returnCode);\n}\n\nprivate static class MainArguments {\n    String[] methods = null;\n    boolean haltError = false;\n    boolean haltFail = false;\n    boolean stackfilter = true;\n    Properties props = new Properties();\n    boolean showOut = false;\n    boolean outputToFormat = true;\n    boolean logFailedTests = true;\n    boolean logTestListenerEvents = false;\n}\n\nprivate static MainArguments parseArguments(String[] args) throws IOException {\n    MainArguments mainArgs = new MainArguments();\n\n    if (args[0].startsWith(Constants.TESTSFILE)) {\n        multipleTests = true;\n        args[0] = args[0].substring(Constants.TESTSFILE.length());\n    }\n\n    for (int i = 1; i < args.length; i++) {\n        if (args[i].startsWith(Constants.METHOD_NAMES)) {\n            parseMethodNames(args, i, mainArgs);\n        } else if (args[i].startsWith(Constants.HALT_ON_ERROR)) {\n            mainArgs.haltError = Project.toBoolean(args[i].substring(Constants.HALT_ON_ERROR.length()));\n        } else if (args[i].startsWith(Constants.HALT_ON_FAILURE)) {\n            mainArgs.haltFail = Project.toBoolean(args[i].substring(Constants.HALT_ON_FAILURE.length()));\n        } else if (args[i].startsWith(Constants.FILTERTRACE)) {\n            mainArgs.stackfilter = Project.toBoolean(args[i].substring(Constants.FILTERTRACE.length()));\n        } else if (args[i].startsWith(Constants.CRASHFILE)) {\n            handleCrashFile(args, i);\n        } else if (args[i].startsWith(Constants.FORMATTER)) {\n            handleFormatter(args, i);\n        } else if (args[i].startsWith(Constants.PROPSFILE)) {\n            handlePropsFile(args, i, mainArgs);\n        } else if (args[i].startsWith(Constants.SHOWOUTPUT)) {\n            mainArgs.showOut = Project.toBoolean(args[i].substring(Constants.SHOWOUTPUT.length()));\n        } else if (args[i].startsWith(Constants.LOGTESTLISTENEREVENTS)) {\n            mainArgs.logTestListenerEvents = Project.toBoolean(\n                args[i].substring(Constants.LOGTESTLISTENEREVENTS.length()));\n        } else if (args[i].startsWith(Constants.OUTPUT_TO_FORMATTERS)) {\n            mainArgs.outputToFormat = Project.toBoolean(\n                args[i].substring(Constants.OUTPUT_TO_FORMATTERS.length()));\n        } else if (args[i].startsWith(Constants.LOG_FAILED_TESTS)) {\n            mainArgs.logFailedTests = Project.toBoolean(\n                args[i].substring(Constants.LOG_FAILED_TESTS.length()));\n        }\n    }\n    \n    return mainArgs;\n}\n\nprivate static void parseMethodNames(String[] args, int i, MainArguments mainArgs) {\n    try {\n        String methodsList = args[i].substring(Constants.METHOD_NAMES.length());\n        mainArgs.methods = JUnitTest.parseTestMethodNamesList(methodsList);\n    } catch (IllegalArgumentException ex) {\n        System.err.println(\"Invalid specification of test method names: \" + args[i]);\n        System.exit(ERRORS);\n    }\n}\n\nprivate static void handleCrashFile(String[] args, int i) {\n    crashFile = args[i].substring(Constants.CRASHFILE.length());\n    registerTestCase(Constants.BEFORE_FIRST_TEST);\n}\n\nprivate static void handleFormatter(String[] args, int i) {\n    try {\n        createAndStoreFormatter(args[i].substring(Constants.FORMATTER.length()));\n    } catch (BuildException be) {\n        System.err.println(be.getMessage());\n        System.exit(ERRORS);\n    }\n}\n\nprivate static void handlePropsFile(String[] args, int i, MainArguments mainArgs) throws IOException {\n    FileInputStream in = new FileInputStream(args[i].substring(Constants.PROPSFILE.length()));\n    mainArgs.props.load(in);\n    in.close();\n}\n\nprivate static int runMultipleTests(String[] args, MainArguments mainArgs) {\n    int returnCode = SUCCESS;\n    try {\n        BufferedReader reader = new BufferedReader(new java.io.FileReader(args[0]));\n        String line;\n        while ((line = reader.readLine()) != null) {\n            MultipleTestResult result = processTestLine(line, mainArgs);\n            if (result.errorOccurred || result.failureOccurred) {\n                if ((result.errorOccurred && mainArgs.haltError)\n                    || (result.failureOccurred && mainArgs.haltFail)) {\n                    registerNonCrash();\n                    System.exit(result.code);\n                } else {\n                    if (result.code > returnCode) {\n                        returnCode = result.code;\n                    }\n                    if (mainArgs.logFailedTests) {\n                        System.out.println(\"TEST \" + result.test.getName() + \" FAILED\");\n                    }\n                }\n            }\n        }\n        reader.close();\n    } catch (IOException e) {\n        e.printStackTrace();\n    }\n    return returnCode;\n}\n\nprivate static class MultipleTestResult {\n    JUnitTest test;\n    int code;\n    boolean errorOccurred;\n    boolean failureOccurred;\n    \n    MultipleTestResult(JUnitTest test, int code, boolean errorOccurred, boolean failureOccurred) {\n        this.test = test;\n        this.code = code;\n        this.errorOccurred = errorOccurred;\n        this.failureOccurred = failureOccurred;\n    }\n}\n\nprivate static MultipleTestResult processTestLine(String line, MainArguments mainArgs) throws IOException {\n    StringTokenizer st = new StringTokenizer(line, \",\");\n    String testListSpec = st.nextToken();\n    String testCaseName;\n    String[] testMethodNames;\n    \n    int colonIndex = testListSpec.indexOf(':');\n    if (colonIndex == -1) {\n        testCaseName = testListSpec;\n        testMethodNames = null;\n    } else {\n        testCaseName = testListSpec.substring(0, colonIndex);\n        testMethodNames = JUnitTest.parseTestMethodNamesList(\n                                    testListSpec\n                                    .substring(colonIndex + 1)\n                                    .replace('+', ','));\n    }\n    \n    JUnitTest t = new JUnitTest(testCaseName);\n    t.setTodir(new File(st.nextToken()));\n    t.setOutfile(st.nextToken());\n    t.setProperties(mainArgs.props);\n    \n    int code = launch(t, testMethodNames, mainArgs.haltError, mainArgs.stackfilter, mainArgs.haltFail,\n                      mainArgs.showOut, mainArgs.outputToFormat, mainArgs.logTestListenerEvents);\n    \n    boolean errorOccurred = (code == ERRORS);\n    boolean failureOccurred = (code != SUCCESS);\n    \n    return new MultipleTestResult(t, code, errorOccurred, failureOccurred);\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 3671,
+   "completion_tokens": 1441,
+   "seconds": 15.16,
+   "timestamp_utc": "2026-11-13T19:26:08.836233+00:00",
+   "request_sha": "74bdb0bd2706d9d6",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 36.39285935659828,
+   "metrics": {
+    "wmc": 13.0,
+    "cbo": 3.0,
+    "loc": 40.0,
+    "cc": 36,
+    "SR": 19.8,
+    "SQ_pre": 54.01809954751131,
+    "dsq_as_run": 36.39285935659828,
+    "dsq_per_system": 10.947511312217202
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 1637,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 36.39285935659828,
+  "dsq_per_system": 10.947511312217202,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

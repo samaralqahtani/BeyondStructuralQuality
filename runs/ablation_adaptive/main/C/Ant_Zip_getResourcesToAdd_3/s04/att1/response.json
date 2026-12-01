@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbLRDLgM0G6eanBzUV6ZUpXbVosXc",
+ "object": "chat.completion",
+ "created": 1792569251,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "The provided method is quite long and complex, which makes it hard to maintain and understand. Here is a refactored version of the method:\n\n```java\nprotected ArchiveState getResourcesToAdd(FileSet[] filesets, File zipFile, boolean needsUpdate) throws BuildException {\n    Resource[][] initialResources = grabResources(filesets);\n\n    if (isEmpty(initialResources)) {\n        return handleEmptyResources(zipFile, needsUpdate);\n    }\n\n    if (!zipFile.exists() || (needsUpdate && !doUpdate)) {\n        return new ArchiveState(true, initialResources);\n    }\n\n    Resource[][] newerResources = getNewerResources(filesets, initialResources, zipFile);\n\n    needsUpdate = Arrays.stream(newerResources).flatMap(Arrays::stream).toArray().length > 0;\n\n    if (needsUpdate && !doUpdate) {\n        return new ArchiveState(true, initialResources);\n    }\n\n    return new ArchiveState(needsUpdate, newerResources);\n}\n\nprivate ArchiveState handleEmptyResources(File zipFile, boolean needsUpdate) throws BuildException {\n    if (Boolean.FALSE.equals(haveNonFileSetResourcesToAdd.get())) {\n        return handleEmptyFileSetResources(zipFile, needsUpdate);\n    }\n\n    return new ArchiveState(needsUpdate, new Resource[0][0]);\n}\n\nprivate ArchiveState handleEmptyFileSetResources(File zipFile, boolean needsUpdate) throws BuildException {\n    if (needsUpdate && doUpdate) {\n        return new ArchiveState(true, new Resource[0][0]);\n    }\n\n    if (emptyBehavior.equals(\"skip\")) {\n        logEmptyBehavior(zipFile, doUpdate ? Project.MSG_VERBOSE : Project.MSG_WARN);\n    } else if (emptyBehavior.equals(\"fail\")) {\n        throw new BuildException(\"Cannot create \" + archiveType + \" archive \" + zipFile + \": no files were included.\", getLocation());\n    } else if (!zipFile.exists()) {\n        needsUpdate = true;\n    }\n\n    return new ArchiveState(needsUpdate, new Resource[0][0]);\n}\n\nprivate void logEmptyBehavior(File zipFile, int logLevel) {\n    String message = doUpdate ? archiveType + \" archive \" + zipFile + \" not updated because no new files were included.\"\n            : \"Warning: skipping \" + archiveType + \" archive \" + zipFile + \" because no files were included.\";\n    logWhenWriting(message, logLevel);\n}\n\nprivate Resource[][] getNewerResources(FileSet[] filesets, Resource[][] initialResources, File zipFile) throws BuildException {\n    Resource[][] newerResources = new Resource[filesets.length][];\n\n    for (int i = 0; i < filesets.length; i++) {\n        validateResources(filesets[i], initialResources[i], zipFile);\n        newerResources[i] = initialResources[i].length == 0 ? new Resource[] {} : getUpdatedResources(filesets[i], initialResources[i]);\n    }\n\n    return newerResources;\n}\n\nprivate void validateResources(FileSet fileset, Resource[] resources, File zipFile) throws BuildException {\n    if (!(fileset instanceof ZipFileSet) || ((ZipFileSet) fileset).getSrc(getProject()) == null) {\n        File base = fileset.getDir(getProject());\n\n        for (Resource resource : resources) {\n            File resourceAsFile = FILE_UTILS.resolveFile(base, resource.getName());\n            if (resourceAsFile.equals(zipFile)) {\n                throw new BuildException(\"A zip file cannot include itself\", getLocation());\n            }\n        }\n    }\n}\n\nprivate Resource[] getUpdatedResources(FileSet fileset, Resource[] resources) {\n    FileNameMapper myMapper = fileset instanceof ZipFileSet ? getMapper((ZipFileSet) fileset) : new IdentityMapper();\n    return selectOutOfDateResources(resources, myMapper);\n}\n\nprivate FileNameMapper getMapper(ZipFileSet zfs) {\n    String fullPath = zfs.getFullpath(getProject());\n    String prefix = zfs.getPrefix(getProject());\n\n    if (fullPath != null && !fullPath.equals(\"\")) {\n        MergingMapper fm = new MergingMapper();\n        fm.setTo(fullPath);\n        return fm;\n    } else if (prefix != null && !prefix.equals(\"\")) {\n        GlobPatternMapper gm = new GlobPatternMapper();\n        gm.setFrom(\"*\");\n        gm.setTo((!prefix.endsWith(\"/\") && !prefix.endsWith(\"\\\\\") ? prefix + \"/\" : prefix) + \"*\");\n        return gm;\n    }\n\n    return new IdentityMapper();\n}\n```\n\nThis refactoring breaks down the original method into smaller, more manageable methods, each with a single responsibility. This makes the code easier to read, understand, and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2958,
+  "completion_tokens": 942,
+  "total_tokens": 3900,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

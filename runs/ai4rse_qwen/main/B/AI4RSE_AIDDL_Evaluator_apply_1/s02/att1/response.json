@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794928810-SEtC7YEYCytRw0uZq4z2",
+ "object": "chat.completion",
+ "created": 1794928810,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Term apply(Term arg) {\n    if (!this.evaluatable(arg)) {\n        return arg;\n    }\n\n    recursion_depth++;\n    updateCallCounter();\n    updateMaxRecursionDepth();\n\n    if (verbosity == 1) {\n        Logger.msg(\"EVAL\", arg.toString());\n        Logger.incDepth();\n    }\n\n    Term result = evaluateTerm(arg);\n    \n    logResult(result, arg);\n    recursion_depth--;\n    return result;\n}\n\nprivate void updateCallCounter() {\n    call_counter.putIfAbsent(recursion_depth, 0);\n    Integer current = call_counter.get(recursion_depth);\n    call_counter.put(recursion_depth, current + 1);\n}\n\nprivate void updateMaxRecursionDepth() {\n    if (recursion_depth > max_recursion_depth) {\n        max_recursion_depth = recursion_depth;\n    }\n}\n\nprivate Term evaluateTerm(Term arg) {\n    if (!(arg instanceof TupleTerm) || arg.size() == 0) {\n        return evaluateNonTupleTerm(arg);\n    } else {\n        return evaluateTupleTerm(arg);\n    }\n}\n\nprivate Term evaluateNonTupleTerm(Term arg) {\n    if (arg instanceof ListTerm) {\n        return evaluateListTerm(arg);\n    } else if (arg instanceof SetTerm) {\n        return evaluateSetTerm(arg);\n    } else if (arg instanceof KeyValueTerm) {\n        return evaluateKeyValueTerm(arg);\n    } else if (arg instanceof ReferenceTerm) {\n        return evaluateReferenceTerm(arg);\n    } else {\n        logFunctionReference(arg);\n        return arg;\n    }\n}\n\nprivate Term evaluateListTerm(Term arg) {\n    logEvaluation(\"List\", arg);\n    \n    LockableList newCol = new LockableList();\n    for (Term t : arg.asList()) {\n        newCol.add(this.apply(t));\n    }\n    return Term.list(newCol);\n}\n\nprivate Term evaluateSetTerm(Term arg) {\n    logEvaluation(\"Set\", arg);\n    \n    LockableSet newCol = new LockableSet();\n    for (Term t : arg.asSet()) {\n        newCol.add(this.apply(t));\n    }\n    return Term.set(newCol);\n}\n\nprivate Term evaluateKeyValueTerm(Term arg) {\n    logEvaluation(\"Key Value Term\", arg);\n    return Term.keyVal(this.apply(arg.getKey()), this.apply(arg.getValue()));\n}\n\nprivate Term evaluateReferenceTerm(Term arg) {\n    logEvaluation(\"Reference\", arg);\n    \n    if (this.follow_reference) {\n        return this.apply(db.resolveReference((ReferenceTerm) arg));\n    } else {\n        return db.resolveReference((ReferenceTerm) arg);\n    }\n}\n\nprivate void logEvaluation(String type, Term arg) {\n    if (verbosity >= 2) {\n        Logger.msg(\"EVAL\", type + \": \" + arg.toString().substring(0, Math.min(30, arg.toString().length())));\n        Logger.incDepth();\n        Logger.msg(\"EVAL\", \"Argument\", arg.toString());\n        Logger.msg(\"EVAL\", \"Recursive Eval\");\n        Logger.incDepth();\n    }\n}\n\nprivate void logFunctionReference(Term arg) {\n    if (verbosity >= 2) {\n        Logger.msg(\"EVAL\", \"Function Reference: \" + arg.toString());\n        Logger.incDepth();\n        Logger.incDepth();\n    }\n}\n\nprivate Term evaluateTupleTerm(Term arg) {\n    String tail = \"\";\n    boolean doPop = false;\n    Term operator = arg.get(0);\n\n    operator = resolveOperator(operator);\n    \n    if (verbosity > 0) {\n        tail = operator.toString();\n        logFunctionEvaluation(arg);\n    }\n\n    LockableList resolvedArguments = new LockableList(LockableList.ListType.ArrayList, MapType.LinkedHashMap);\n    \n    Term processed_op = this.apply(operator);\n    Function f = prepareFunction(processed_op, resolvedArguments);\n    \n    doPop = processArguments(arg, processed_op, resolvedArguments, f);\n    \n    Term processedArgs = createProcessedArgs(resolvedArguments);\n    \n    try {\n        if (verbosity >= 1) {\n            Logger.msg(\"EVAL\", \"Calling: \" + operator + \"  with \" + processedArgs);\n        }\n        Term result = f.apply(processedArgs);\n        if (doPop) selfStack.pop();\n        return result;\n    } catch (Exception | Error e) {\n        handleFunctionError(e, operator, processedArgs);\n        return null; // This line will never be reached due to System.exit(0)\n    }\n}\n\nprivate Term resolveOperator(Term operator) {\n    if (operator instanceof ReferenceTerm) {\n        if (operator.asRef().getRefTarget() instanceof SymbolicTerm) {\n            SymbolicTerm uri = operator.asRef().convert2uri();\n            if (fReg.getFunction(uri) != null) {\n                operator = uri;\n            } else {\n                operator = db.resolveReference((ReferenceTerm) operator);\n            }\n        } else {\n            operator = db.resolveReference((ReferenceTerm) operator);\n        }\n    }\n    return operator;\n}\n\nprivate void logFunctionEvaluation(Term arg) {\n    Logger.msg(\"EVAL\", \"Function: \" + arg.toString().substring(0, Math.min(30, arg.toString().length())));\n    Logger.incDepth();\n    Logger.msg(\"EVAL\", \"Argument\", Logger.prettyPrint(arg, 0));\n    Logger.msg(\"EVAL\", \"Recursive Eval\");\n    Logger.incDepth();\n}\n\nprivate Function prepareFunction(Term processed_op, LockableList resolvedArguments) {\n    if (!fReg.hasFunction(processed_op)) {\n        resolvedArguments.add(processed_op);\n    }\n    return fReg.getFunctionOrDefault(processed_op, identity);\n}\n\nprivate boolean processArguments(Term arg, Term processed_op, LockableList resolvedArguments, Function f) {\n    boolean doPop = false;\n    for (int i = 1; i < arg.size(); i++) {\n        if (!(f instanceof LazyFunction)) {\n            Term res_arg = processArgument(arg, i);\n            res_arg = applySubstitutions(res_arg, processed_op, i, resolvedArguments);\n            \n            if (shouldPushSelfStack(processed_op, i)) {\n                doPop = true;\n            }\n            \n            res_arg = this.apply(res_arg);\n            resolvedArguments.add(res_arg);\n        } else {\n            resolvedArguments.add(arg.get(i));\n        }\n    }\n    return doPop;\n}\n\nprivate Term processArgument(Term arg, int index) {\n    if (arg.get(index) instanceof ReferenceTerm) {\n        return db.resolveReference((ReferenceTerm) arg.get(index));\n    } else {\n        return arg.get(index);\n    }\n}\n\nprivate Term applySubstitutions(Term res_arg, Term processed_op, int i, LockableList resolvedArguments) {\n    if (!this.selfStack.isEmpty()) {\n        if (!processed_op.equals(Uri.TYPE)) {\n            res_arg = res_arg.substitute(this.selfStack.peek());\n        } else if (i == 1) {\n            res_arg = res_arg.substitute(this.selfStack.peek());\n        }\n    }\n\n    if (processed_op.equals(Uri.TYPE) && i == 2) {\n        Substitution s = new Substitution();\n        s.add(SELF, resolvedArguments.get(0));\n        s.add(SELF_ALT, resolvedArguments.get(0));\n        res_arg = res_arg.substitute(s);\n        selfStack.push(s);\n    }\n    return res_arg;\n}\n\nprivate boolean shouldPushSelfStack(Term processed_op, int i) {\n    return processed_op.equals(Uri.TYPE) && i == 2;\n}\n\nprivate Term createProcessedArgs(LockableList resolvedArguments) {\n    if (resolvedArguments.size() == 1) {\n        return resolvedArguments.get(0);\n    } else {\n        return Term.tuple(resolvedArguments);\n    }\n}\n\nprivate void handleFunctionError(Throwable e, Term operator, Term processedArgs) {\n    System.err.println(\"Operator: \" + Logger.prettyPrint(operator, 1));\n    System.err.println(\"Arguments: \" + Logger.prettyPrint(processedArgs, 1));\n    e.printStackTrace();\n    System.exit(0);\n}\n\nprivate void logResult(Term result, Term originalArg) {\n    if (verbosity > 0) {\n        if (verbosity >= 2) {\n            Logger.decDepth();\n            Logger.msg(\"EVAL\", \"Result \" + result.toString() + \" // \" + getOperatorName(originalArg), result.toString());\n            Logger.decDepth();\n        } else {\n            Logger.decDepth();\n            Logger.msg(\"EVAL\", result.toString() + \" // \" + getOperatorName(originalArg));\n        }\n    }\n}\n\nprivate String getOperatorName(Term arg) {\n    if (arg instanceof TupleTerm && arg.size() > 0) {\n        Term operator = arg.get(0);\n        if (operator instanceof ReferenceTerm) {\n            return db.resolveReference((ReferenceTerm) operator).toString();\n        }\n        return operator.toString();\n    }\n    return \"\";\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2230,
+  "completion_tokens": 1823,
+  "total_tokens": 4053,
+  "cost": 0.003515,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.003515,
+   "upstream_inference_prompt_cost": 0.0007805,
+   "upstream_inference_completions_cost": 0.0027345
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

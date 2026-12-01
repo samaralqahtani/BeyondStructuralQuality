@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbIAyzxQzSlA01cVz1jmPkC9icq6H",
+ "object": "chat.completion",
+ "created": 1792556712,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void execute(Project project) throws BuildException {\n    final String classname = javaCommand.getExecutable();\n    AntClassLoader loader = null;\n    try {\n        setSystemProperties();\n        Class target = loadTargetClass(project, classname);\n        validateMainMethod(target, classname);\n        executeWithTimeout(project);\n        if (caught != null) {\n            throw caught;\n        }\n    } catch (BuildException | SecurityException | ThreadDeath e) {\n        throw e;\n    } catch (Throwable e) {\n        throw new BuildException(e);\n    } finally {\n        cleanup(loader);\n    }\n}\n\nprivate void setSystemProperties() {\n    if (sysProperties != null) {\n        sysProperties.setSystem();\n    }\n}\n\nprivate Class loadTargetClass(Project project, String classname) throws BuildException {\n    Class target;\n    try {\n        if (classpath == null) {\n            target = Class.forName(classname);\n        } else {\n            target = loadClassWithCustomClassLoader(project, classname);\n        }\n    } catch (ClassNotFoundException e) {\n        throw new BuildException(\"Could not find \" + classname + \". Make sure you have it in your classpath\");\n    }\n    return target;\n}\n\nprivate Class loadClassWithCustomClassLoader(Project project, String classname) throws ClassNotFoundException {\n    AntClassLoader loader = project.createClassLoader(classpath);\n    loader.setParent(project.getCoreLoader());\n    loader.setParentFirst(false);\n    loader.addJavaLibraries();\n    loader.setIsolated(true);\n    loader.setThreadContextLoader();\n    loader.forceLoadClass(classname);\n    return Class.forName(classname, true, loader);\n}\n\nprivate void validateMainMethod(Class target, String classname) throws NoSuchMethodException {\n    main = target.getMethod(\"main\", new Class[]{String[].class});\n    if (main == null) {\n        throw new BuildException(\"Could not find main() method in \" + classname);\n    }\n    if ((main.getModifiers() & Modifier.STATIC) == 0) {\n        throw new BuildException(\"main() method in \" + classname + \" is not declared static\");\n    }\n}\n\nprivate void executeWithTimeout(Project project) {\n    if (timeout == null) {\n        run();\n    } else {\n        executeWithWatchdog(project);\n    }\n}\n\nprivate void executeWithWatchdog(Project project) {\n    thread = new Thread(this, \"ExecuteJava\");\n    Task currentThreadTask = project.getThreadTask(Thread.currentThread());\n    project.registerThreadTask(thread, currentThreadTask);\n    thread.setDaemon(true);\n    Watchdog w = new Watchdog(timeout.longValue());\n    w.addTimeoutObserver(this);\n    synchronized (this) {\n        thread.start();\n        w.start();\n        try {\n            wait();\n        } catch (InterruptedException e) {\n            // ignore\n        }\n        handleTimeout(project, w);\n    }\n}\n\nprivate void handleTimeout(Project project, Watchdog w) {\n    if (timedOut) {\n        project.log(\"Timeout: sub-process interrupted\", Project.MSG_WARN);\n    } else {\n        thread = null;\n        w.stop();\n    }\n}\n\nprivate void cleanup(AntClassLoader loader) {\n    if (loader != null) {\n        loader.resetThreadContextLoader();\n        loader.cleanup();\n        loader = null;\n    }\n    if (sysProperties != null) {\n        sysProperties.restoreSystem();\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1075,
+  "completion_tokens": 674,
+  "total_tokens": 1749,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

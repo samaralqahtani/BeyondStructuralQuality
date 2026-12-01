@@ -1,0 +1,78 @@
+{
+ "case": "Ant_Zip_addResources_3",
+ "cond": "C",
+ "sample": 1,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 2664,
+   "completion_tokens": 1093,
+   "seconds": 4.22,
+   "timestamp_utc": "2026-11-04T03:34:28.787658+00:00",
+   "request_sha": "3d8bec4de6a7d7e7",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 19.61622760800843,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 6.0,
+    "loc": 12.0,
+    "cc": 43,
+    "SR": 15.24,
+    "SQ_pre": 68.87692307692308,
+    "dsq_as_run": 19.61622760800843,
+    "dsq_per_system": -4.521266968325804
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nZip.java:883: error: try-with-resources is not supported in -source 1.4\n    try (ZipFile zf = getZipFile(zfs)) {\n        ^\n  (use -source 7 or higher to enable try-with-resources)\nZip.java:887: error: enhanced for loops are not supported in -source 1.4\n        for (Resource resource : resources) {\n                               ^\n  (use -source 5 or higher to enable for-each loops)\nPlease fix these problems.\nPrevious attempt:\n```java\nprotected final void addResources(FileSet fileset, Resource[] resources, ZipOutputStream zOut) throws IOException {\n    ArchiveFileSet zfs = getArchiveFileSet(fileset);\n    String prefix = getPrefix(zfs);\n    String fullpath = getFullpath(zfs);\n    int dirMode = getDirMode(zfs);\n    int fileMode = getFileMode(zfs);\n\n    validateAttributes(prefix, fullpath, resources);\n\n    if (!prefix.isEmpty()) {\n        prefix = ensureTrailingSlash(prefix);\n        addParentDirs(null, prefix, zOut, \"\", dirMode);\n    }\n\n    try (ZipFile zf = getZipFile(zfs)) {\n        File base = getBaseDirectory(fileset, zfs);\n        boolean dealingWithFiles = (zf == null);\n\n        for (Resource resource : resources) {\n            processResource(resource, fullpath, prefix, base, zOut, dirMode, fileMode, zfs, zf, dealingWithFiles);\n        }\n    }\n}\n\nprivate ArchiveFileSet getArchiveFileSet(FileSet fileset) {\n    return (fileset instanceof ArchiveFileSet) ? (ArchiveFileSet) fileset : null;\n}\n\nprivate String getPrefix(ArchiveFileSet zfs) {\n    return (zfs != null) ? zfs.getPrefix(getProject()) : \"\";\n}\n\nprivate String getFullpath(ArchiveFileSet zfs) {\n    return (zfs != null) ? zfs.getFullpath(getProject()) : \"\";\n}\n\nprivate int getDirMode(ArchiveFileSet zfs) {\n    return (zfs != null) ? zfs.getDirMode(getProject()) : ArchiveFileSet.DEFAULT_DIR_MODE;\n}\n\nprivate int getFileMode(ArchiveFileSet zfs) {\n    return (zfs != null) ? zfs.getFileMode(getProject()) : ArchiveFileSet.DEFAULT_FILE_MODE;\n}\n\nprivate void validateAttributes(String prefix, String fullpath, Resource[] resources) {\n    if (!prefix.isEmpty() && !fullpath.isEmpty()) {\n        throw new BuildException(\"Both prefix and fullpath attributes must not be set on the same fileset.\");\n    }\n    if (resources.length != 1 && !fullpath.isEmpty()) {\n        throw new BuildException(\"fullpath attribute may only be specified for filesets that specify a single file.\");\n    }\n}\n\nprivate String ensureTrailingSlash(String prefix) {\n    return (!prefix.endsWith(\"/\") && !prefix.endsWith(\"\\\\\")) ? prefix + \"/\" : prefix;\n}\n\nprivate ZipFile getZipFile(ArchiveFileSet zfs) throws IOException {\n    return (zfs != null && zfs.getSrc(getProject()) != null) ? new ZipFile(zfs.getSrc(getProject()), encoding) : null;\n}\n\nprivate File getBaseDirectory(FileSet fileset, ArchiveFileSet zfs) {\n    return (zfs == null || zfs.getSrc(getProject()) == null) ? fileset.getDir(getProject()) : null;\n}\n\nprivate void processResource(Resource resource, String fullpath, String prefix, File base, ZipOutputStream zOut,\n                             int dirMode, int fileMode, ArchiveFileSet zfs, ZipFile zf, boolean dealingWithFiles) throws IOException {\n    String name = getResourceName(resource, fullpath);\n    if (name.isEmpty()) {\n        return;\n    }\n\n    if (resource.isDirectory()) {\n        processDirectoryResource(resource, name, prefix, base, zOut, dirMode, zfs, zf);\n    } else {\n        processFileResource(resource, name, prefix, base, zOut, dirMode, fileMode, zfs, zf, dealingWithFiles);\n    }\n}\n\nprivate String getResourceName(Resource resource, String fullpath) {\n    return fullpath.isEmpty() ? resource.getName().replace(File.separatorChar, '/') : fullpath;\n}\n\nprivate void processDirectoryResource(Resource resource, String name, String prefix, File base, ZipOutputStream zOut,\n                                      int dirMode, ArchiveFileSet zfs, ZipFile zf) throws IOException {\n    if (doFilesonly) {\n        return;\n    }\n    int thisDirMode = (zfs != null && zfs.hasDirModeBeenSet()) ? dirMode : getUnixMode(resource, zf, dirMode);\n    addDirectoryResource(resource, name, prefix, base, zOut, dirMode, thisDirMode);\n}\n\nprivate void processFileResource(Resource resource, String name, String prefix, File base, ZipOutputStream zOut,\n                                 int dirMode, int fileMode, ArchiveFileSet zfs, ZipFile zf, boolean dealingWithFiles) throws IOException {\n    addParentDirs(base, name, zOut, prefix, dirMode);\n\n    if (dealingWithFiles) {\n        File file = FILE_UTILS.resolveFile(base, resource.getName());\n        zipFile(file, zOut, prefix + name, fileMode);\n    } else {\n        int thisFileMode = (zfs != null && zfs.hasFileModeBeenSet()) ? fileMode : getUnixMode(resource, zf, fileMode);\n        addResource(resource, name, prefix, zOut, thisFileMode, zf, (zfs != null) ? zfs.getSrc(getProject()) : null);\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 3878,
+   "completion_tokens": 1286,
+   "seconds": 5.33,
+   "timestamp_utc": "2026-11-04T03:34:39.048824+00:00",
+   "request_sha": "48b7f6356ffd21e7",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 19.61622760800843,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 1.0,
+    "loc": 3.0,
+    "cc": 43,
+    "SR": 4.06,
+    "SQ_pre": 68.87692307692308,
+    "dsq_as_run": 19.61622760800843,
+    "dsq_per_system": 4.078733031674204
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 1637,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 19.61622760800843,
+  "dsq_per_system": 4.078733031674204,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": true
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9lJ1nFkh8I69wCYNpAIlaezL9HA",
+ "object": "chat.completion",
+ "created": 1794430993,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public static Term parseFileInternal(String filename, Container db, FunctionRegistry freg) {\n\tinitializeModulePaths();\n\n\tString resolvedFilename = filename;\n\ttry {\n\t\tFile file = resolveFile(filename);\n\t\tresolvedFilename = file.getPath();\n\n\t\tparsedFiles.add(resolvedFilename);\n\t\tlogParsing(resolvedFilename);\n\n\t\treturn parseResolvedFile(file, resolvedFilename, db, freg);\n\t} catch (ParseException e) {\n\t\treportParseFailure(resolvedFilename, e);\n\t} catch (FileNotFoundException e) {\n\t\treportFileFailure(e);\n\t}\n\treturn null;\n}\n\nprivate static void initializeModulePaths() {\n\tif (moduleFileMap.isEmpty()) {\n\t\tloadAiddlPath();\n\t}\n}\n\nprivate static File resolveFile(String filename) throws FileNotFoundException {\n\tFile localFile = new File(filename);\n\tif (localFile.exists()) {\n\t\treturn localFile;\n\t}\n\n\tFile searchPathFile = findOnSearchPath(filename);\n\tif (searchPathFile != null) {\n\t\treturn searchPathFile;\n\t}\n\n\tprintParsedFiles();\n\tthrow new FileNotFoundException(createFileNotFoundMessage(filename));\n}\n\nprivate static File findOnSearchPath(String filename) {\n\tfor (String folder : getSearchFolders()) {\n\t\tFile candidate = new File(folder, filename);\n\t\tif (candidate.exists()) {\n\t\t\treturn candidate;\n\t\t}\n\t}\n\treturn null;\n}\n\nprivate static List<String> getSearchFolders() {\n\tList<String> folders = new ArrayList<>();\n\tfolders.add(currentFolder);\n\n\tString aiddlPath = System.getenv(\"AIDDL_PATH\");\n\tif (aiddlPath != null) {\n\t\tCollections.addAll(folders, aiddlPath.split(File.pathSeparator));\n\t}\n\treturn folders;\n}\n\nprivate static void printParsedFiles() {\n\tfor (String parsedFile : parsedFiles) {\n\t\tSystem.err.println(parsedFile);\n\t}\n}\n\nprivate static String createFileNotFoundMessage(String filename) {\n\treturn \"Could not find \" + filename\n\t\t\t+ \" locally or in AIDDL_PATH (\"\n\t\t\t+ System.getenv(\"AIDDL_PATH\") + \")\";\n}\n\nprivate static void logParsing(String filename) {\n\tif (verbose) {\n\t\tSystem.out.println(\"Parsing: \" + filename);\n\t}\n}\n\nprivate static Term parseResolvedFile(\n\t\tFile file,\n\t\tString resolvedFilename,\n\t\tContainer db,\n\t\tFunctionRegistry freg)\n\t\tthrows FileNotFoundException, ParseException {\n\n\tString previousFolder = currentFolder;\n\tcurrentFolder = file.getParent();\n\n\ttry {\n\t\tTerm moduleName = createParser(file).DomainDefinition(db, freg);\n\t\tregisterModule(moduleName, file, resolvedFilename);\n\t\tvalidateClosedExpression(file);\n\t\treturn moduleName;\n\t} finally {\n\t\tcurrentFolder = previousFolder;\n\t}\n}\n\nprivate static AIDDLParser createParser(File file) throws FileNotFoundException {\n\tString content = readFileContent(file);\n\tInputStream input = new ByteArrayInputStream(content.getBytes());\n\treturn new AIDDLParser(input);\n}\n\nprivate static String readFileContent(File file) throws FileNotFoundException {\n\ttry (Scanner scanner = new Scanner(file)) {\n\t\tscanner.useDelimiter(\"\\\\Z\");\n\t\treturn scanner.next();\n\t}\n}\n\nprivate static void registerModule(\n\t\tTerm moduleName,\n\t\tFile file,\n\t\tString resolvedFilename) {\n\n\tFile absoluteFile = file.getAbsoluteFile();\n\tmodulePathMap.put(moduleName, absoluteFile.getParent() + \"/\");\n\tmoduleFileMap.put(moduleName, absoluteFile.getAbsolutePath());\n\tpathModuleMap.put(resolvedFilename, moduleName);\n}\n\nprivate static void validateClosedExpression(File file) throws ParseException {\n\tif (open) {\n\t\tthrow new ParseException(\"Unclosed expression in: \" + file);\n\t}\n}\n\nprivate static void reportParseFailure(String filename, ParseException exception) {\n\tSystem.err.println(\"In file \" + filename);\n\texception.printStackTrace();\n\tSystem.exit(1);\n}\n\nprivate static void reportFileFailure(FileNotFoundException exception) {\n\texception.printStackTrace();\n\tSystem.exit(1);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1894,
+  "completion_tokens": 1411,
+  "total_tokens": 3305,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1891,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 582,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

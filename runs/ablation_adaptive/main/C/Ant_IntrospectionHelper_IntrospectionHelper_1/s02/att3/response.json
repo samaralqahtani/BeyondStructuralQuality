@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eb2QM0N1J5E67uUCS2dDfUTIKF2VT",
+ "object": "chat.completion",
+ "created": 1792496162,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate IntrospectionHelper(final Class bean) {\n    this.bean = bean;\n    Method[] methods = bean.getMethods();\n    Method addTextMethod = null;\n    for (Method m : methods) {\n        final String name = m.getName();\n        Class returnType = m.getReturnType();\n        Class[] args = m.getParameterTypes();\n        if (args.length == 1 && java.lang.Void.TYPE.equals(returnType)) {\n            handleMethodWithSingleArg(m, name, args);\n        } else if (name.startsWith(\"set\") && java.lang.Void.TYPE.equals(returnType)\n                && args.length == 1 && !args[0].isArray()) {\n            handleSetMethod(m, name, args);\n        } else if (name.startsWith(\"create\") && !returnType.isArray()\n                && !returnType.isPrimitive() && args.length == 0) {\n            handleCreateMethod(m, name);\n        } else if (name.startsWith(\"add\") && java.lang.Void.TYPE.equals(returnType)\n                && args.length == 1 && !java.lang.String.class.equals(args[0])\n                && !args[0].isArray() && !args[0].isPrimitive()) {\n            handleAddMethod(m, name, args);\n        }\n    }\n    addText = addTextMethod;\n}\n\nprivate void handleMethodWithSingleArg(Method m, String name, Class[] args) {\n    if (\"add\".equals(name) || \"addConfigured\".equals(name)) {\n        insertAddTypeMethod(m);\n    } else if (org.apache.tools.ant.ProjectComponent.class.isAssignableFrom(bean)\n            && isHiddenSetMethod(name, args[0])) {\n        return;\n    } else if (isContainer() && \"addTask\".equals(name)\n            && org.apache.tools.ant.Task.class.equals(args[0])) {\n        return;\n    } else if (\"addText\".equals(name) && java.lang.String.class.equals(args[0])) {\n        addTextMethod = m;\n    }\n}\n\nprivate void handleSetMethod(Method m, String name, Class[] args) {\n    String propName = getPropertyName(name, \"set\");\n    AttributeSetter as = (AttributeSetter) attributeSetters.get(propName);\n    if (as != null) {\n        if (java.lang.String.class.equals(args[0])) {\n            return;\n        }\n        if (java.io.File.class.equals(args[0])) {\n            if (Resource.class.equals(as.type) || FileProvider.class.equals(as.type)) {\n                return;\n            }\n        }\n    }\n    as = createAttributeSetter(m, args[0], propName);\n    if (as != null) {\n        attributeTypes.put(propName, args[0]);\n        attributeSetters.put(propName, as);\n    }\n}\n\nprivate void handleCreateMethod(Method m, String name) {\n    String propName = getPropertyName(name, \"create\");\n    if (nestedCreators.get(propName) == null) {\n        nestedTypes.put(propName, m.getReturnType());\n        nestedCreators.put(propName, new CreateNestedCreator(m));\n    }\n}\n\nprivate void handleAddMethod(Method m, String name, Class[] args) {\n    try {\n        Constructor constructor = getConstructor(args[0]);\n        String propName = getPropertyName(name, \"add\");\n        if (nestedTypes.get(propName) != null) {\n            return;\n        }\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(m, constructor, AddNestedCreator.ADD));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n\nprivate Constructor getConstructor(Class arg) throws NoSuchMethodException {\n    try {\n        return arg.getConstructor(new Class[] {});\n    } catch (NoSuchMethodException ex) {\n        return arg.getConstructor(new Class[] {Project.class});\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2337,
+  "completion_tokens": 779,
+  "total_tokens": 3116,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

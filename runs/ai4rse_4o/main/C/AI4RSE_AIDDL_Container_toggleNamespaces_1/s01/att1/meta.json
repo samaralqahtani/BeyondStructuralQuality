@@ -1,0 +1,28 @@
+{
+ "att": 1,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 1301,
+ "completion_tokens": 812,
+ "seconds": 4.62,
+ "timestamp_utc": "2026-11-06T02:26:19.136938+00:00",
+ "request_sha": "000351d1adda7152",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 0.647715264657819,
+ "metrics": {
+  "wmc": 4.0,
+  "cbo": 7.0,
+  "loc": 17.0,
+  "cc": 20,
+  "SR": 18.34,
+  "SQ_pre": 90.96675632691836,
+  "dsq_as_run": 5.360697500239098,
+  "dsq_per_system": 0.647715264657819
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=20, CBO=7.0). Please improve further.\nPrevious attempt:\n```java\npublic void toggleNamespaces(boolean flag) {\n    Map<Term, Substitution> subMap = prepareSubstitutionMap(flag);\n\n    for (Module module : moduleList) {\n        Substitution combinedSubstitution = processNamespaces(module, subMap);\n        module.substitute(combinedSubstitution);\n    }\n}\n\nprivate Map<Term, Substitution> prepareSubstitutionMap(boolean flag) {\n    Map<Term, Substitution> subMap = new HashMap<>();\n    for (Module module : moduleList) {\n        Substitution nsSub = module.getNamespaceSubstitution();\n        if (!flag) {\n            nsSub = nsSub.inverse();\n        }\n        subMap.put(module.getName(), nsSub);\n    }\n    return subMap;\n}\n\nprivate Substitution processNamespaces(Module module, Map<Term, Substitution> subMap) {\n    Collection<Entry> namespaces = getAllNamespaces(module);\n    Substitution combinedSubstitution = new Substitution(true);\n\n    for (Entry ns : namespaces) {\n        Term nsTerm = ns.getValue();\n        if (nsTerm instanceof TupleTerm) {\n            processTupleNamespace(module, nsTerm, combinedSubstitution);\n        } else if (nsTerm instanceof SymbolicTerm) {\n            processSymbolicNamespace(module, ns, subMap, combinedSubstitution);\n        } else {\n            processGenericNamespace(module, ns, combinedSubstitution);\n        }\n    }\n    return combinedSubstitution;\n}\n\nprivate Collection<Entry> getAllNamespaces(Module module) {\n    Collection<Entry> namespaces = getMatchingEntries(module.getName(), Term.sym(\"#namespace\"), null);\n    namespaces.addAll(getMatchingEntries(module.getName(), Term.sym(\"#nms\"), null));\n    return namespaces;\n}\n\nprivate void processTupleNamespace(Module module, Term nsTerm, Substitution combinedSubstitution) {\n    Term nsName = nsTerm.get(0);\n    Term nsTable = resolveReference(nsTerm.get(1).asRef());\n    Substitution nsSub = createSubstitutionFromTable(nsName, nsTable);\n\n    if (!combinedSubstitution.add(nsSub)) {\n        throwNamespaceConflictException(module, nsTerm, combinedSubstitution, nsSub);\n    }\n}\n\nprivate Substitution createSubstitutionFromTable(Term nsName, Term nsTable) {\n    Substitution nsSub = new Substitution();\n    for (Term entry : nsTable.asCollection()) {\n        nsSub.add(entry.get(nsName), entry.get(0));\n    }\n    return nsSub;\n}\n\nprivate void processSymbolicNamespace(Module module, Entry ns, Map<Term, Substitution> subMap, Substitution combinedSubstitution) {\n    System.out.println(\"[Warning] Deprecated #nms/#namespace usage: \" + ns + \". Use (reference to) set of key-values instead.\");\n    Term nsModName = resolveModuleAlias(module.getName(), ns.getName());\n    Substitution nsSub = subMap.get(nsModName);\n\n    if (!combinedSubstitution.add(nsSub)) {\n        throwNamespaceConflictException(module, ns, combinedSubstitution, nsSub);\n    }\n}\n\nprivate void processGenericNamespace(Module module, Entry ns, Substitution combinedSubstitution) {\n    Term nsTerm = ns.getValue().resolve(this);\n    Substitution nsSub = new Substitution(nsTerm);\n\n    if (!combinedSubstitution.add(nsSub)) {\n        throwNamespaceConflictException(module, ns, combinedSubstitution, nsSub);\n    }\n}\n\nprivate void throwNamespaceConflictException(Module module, Object ns, Substitution combinedSubstitution, Substitution nsSub) {\n    System.err.println(\"Namespace conflict in module: \" + module.getName());\n    System.err.println(\"Namespace: \" + ns);\n    System.err.println(\"Current Substitution: \" + combinedSubstitution);\n    System.err.println(\"Conflicting Substitution: \" + nsSub);\n    throw new IllegalStateException(\"Namespace conflict in module: \" + module.getName() + \n        \"\\nConsider using #req instead of #namespace and use references.\");\n}\n```"
+}

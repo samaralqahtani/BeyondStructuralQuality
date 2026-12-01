@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej75Puh1k99xYPaUl6pPSKgs0k5w5",
+ "object": "chat.completion",
+ "created": 1794420707,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void parseFromFile(String file) {\n    try {\n        String filename = MCAPLcontroller.getFilename(file);\n        JSONObject model;\n\n        try (FileReader reader = new FileReader(filename)) {\n            model = (JSONObject) new JSONParser().parse(reader);\n        }\n\n        JSONArraytoArrayListString((JSONArray) model.get(\"actions\"), actions);\n\n        parseOptional(() -> loadUtilities(model.get(\"utilities\")));\n        parseOptional(() -> loadPatients(model.get(\"patients\")));\n        parseOptional(() -> loadConsequences(model.get(\"consequences\")));\n        parseOptional(() -> loadMechanisms(model.get(\"mechanisms\")));\n        parseOptional(() -> loadGoals(model.get(\"goalbase\")));\n        parseOptional(() -> loadAffects(model.get(\"affects\")));\n        parseOptional(() -> loadContextBackground(model.get(\"context_background\")));\n        parseOptional(() -> loadContextUtilities(model.get(\"context_utilities\")));\n        parseOptional(() -> loadContextAffects(model.get(\"context_affects\")));\n        parseOptional(() -> loadContextGoals(model.get(\"context_goals\")));\n    } catch (Exception e) {\n        System.err.println(e.getMessage());\n    }\n}\n\nprivate void parseOptional(Runnable loader) {\n    try {\n        loader.run();\n    } catch (Exception ignored) {\n        // Optional sections may be absent or malformed.\n    }\n}\n\nprivate void loadUtilities(Object value) {\n    JSONObjecttoHashDouble((JSONObject) value, utilities);\n    default_utilities = utilities;\n}\n\nprivate void loadPatients(Object value) {\n    if (value != null) {\n        JSONArraytoArrayListString((JSONArray) value, patients);\n    }\n}\n\nprivate void loadConsequences(Object value) {\n    JSONArraytoArrayListString((JSONArray) value, consequences);\n}\n\nprivate void loadMechanisms(Object value) {\n    ((JSONObject) value).forEach((key, formula) ->\n            mechanisms.put((String) key, parseFormula(formula)));\n}\n\nprivate void loadGoals(Object value) {\n    JSONArraytoArrayListString((JSONArray) value, goalbase);\n    default_goals = goalbase;\n}\n\nprivate void loadAffects(Object value) {\n    if (value != null) {\n        populateAffects((JSONObject) value, affects);\n    }\n    default_affects = affects;\n}\n\nprivate void loadContextBackground(Object value) {\n    ((JSONObject) value).forEach((context, backgroundFormula) ->\n            context_background.add(new Tuple<>(\n                    parseFormula(context),\n                    parseFormulaString(backgroundFormula))));\n}\n\nprivate void loadContextUtilities(Object value) {\n    ((JSONObject) value).forEach((context, contextValues) -> {\n        VerifyMap<String, Double> values = new VerifyMap<>();\n        JSONObjecttoVerifyHashDouble((JSONObject) contextValues, values);\n        context_utilities.put(parseFormula(context), values);\n    });\n}\n\nprivate void loadContextAffects(Object value) {\n    ((JSONObject) value).forEach((context, contextValues) -> {\n        VerifyMap<String, ArrayList<Tuple<String, String>>> values =\n                new VerifyMap<>();\n        populateAffects((JSONObject) contextValues, values);\n        context_affects.put(parseFormula(context), values);\n    });\n}\n\nprivate void loadContextGoals(Object value) {\n    ((JSONObject) value).forEach((context, contextValues) -> {\n        ArrayList<String> values = new ArrayList<>();\n        JSONArraytoArrayListString((JSONArray) contextValues, values);\n        context_goals.put(parseFormula(context), values);\n    });\n}\n\nprivate void populateAffects(\n        JSONObject source,\n        Map<String, ArrayList<Tuple<String, String>>> destination) {\n\n    source.forEach((key, value) ->\n            destination.put((String) key, parseAffects((JSONArray) value)));\n}\n\nprivate ArrayList<Tuple<String, String>> parseAffects(JSONArray values) {\n    ArrayList<Tuple<String, String>> result = new ArrayList<>();\n\n    values.forEach(value -> {\n        JSONArray tuple = (JSONArray) value;\n        result.add(new Tuple<>(\n                (String) tuple.get(0),\n                (String) tuple.get(1)));\n    });\n\n    return result;\n}\n\nprivate Formula parseFormula(Object value) {\n    return (Formula) new FormulaString(\"tmp\").fromString((String) value);\n}\n\nprivate FormulaString parseFormulaString(Object value) {\n    return (FormulaString) new FormulaString(\"tmp\").fromString((String) value);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4332,
+  "completion_tokens": 2209,
+  "total_tokens": 6541,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 4329,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1300,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

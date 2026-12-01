@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EhgsuQfWmQzKKAzpqVAimE1f45uos",
+ "object": "chat.completion",
+ "created": 1794081660,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private void checkIncludePatterns() {\n    ensureNonPatternSetsReady();\n\n    Map roots = collectIncludeRoots();\n    if (roots.containsKey(TokenizedPath.EMPTY_PATH) && basedir != null) {\n        scandir(basedir, \"\", true);\n        return;\n    }\n\n    File canonicalBase = getCanonicalBase();\n    for (Iterator iterator = roots.entrySet().iterator();\n         iterator.hasNext();) {\n        scanIncludeRoot((Map.Entry) iterator.next(), canonicalBase);\n    }\n}\n\nprivate Map collectIncludeRoots() {\n    Map roots = new HashMap();\n\n    for (int i = 0; i < includePatterns.length; i++) {\n        String pattern = includePatterns[i].toString();\n        if (!shouldSkipPattern(pattern)) {\n            roots.put(includePatterns[i].rtrimWildcardTokens(), pattern);\n        }\n    }\n\n    for (Iterator iterator = includeNonPatterns.entrySet().iterator();\n         iterator.hasNext();) {\n        Map.Entry entry = (Map.Entry) iterator.next();\n        String pattern = (String) entry.getKey();\n        if (!shouldSkipPattern(pattern)) {\n            roots.put((TokenizedPath) entry.getValue(), pattern);\n        }\n    }\n\n    return roots;\n}\n\nprivate File getCanonicalBase() {\n    if (basedir == null) {\n        return null;\n    }\n\n    try {\n        return basedir.getCanonicalFile();\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    }\n}\n\nprivate void scanIncludeRoot(Map.Entry entry, File canonicalBase) {\n    TokenizedPath currentPath = (TokenizedPath) entry.getKey();\n    String currentElement = currentPath.toString();\n\n    if (basedir == null && !FileUtils.isAbsolutePath(currentElement)) {\n        return;\n    }\n\n    File file = new File(basedir, currentElement);\n    Object[] resolved = resolveFile(currentPath, currentElement, file,\n                                    canonicalBase);\n    currentPath = (TokenizedPath) resolved[0];\n    currentElement = (String) resolved[1];\n    file = (File) resolved[2];\n\n    if (file == null || !file.exists()) {\n        return;\n    }\n\n    if (shouldNotFollowSymlink(currentPath, file)) {\n        return;\n    }\n\n    if (file.isDirectory()) {\n        processIncludeDirectory(currentPath, currentElement, file);\n    } else {\n        processIncludeFile(entry, currentPath, currentElement, file);\n    }\n}\n\nprivate Object[] resolveFile(TokenizedPath path, String element, File file,\n                             File canonicalBase) {\n    if (file.exists()) {\n        Object[] canonicalResult =\n            resolveCanonicalFile(path, element, file, canonicalBase);\n        path = (TokenizedPath) canonicalResult[0];\n        element = (String) canonicalResult[1];\n        file = (File) canonicalResult[2];\n    }\n\n    if ((file == null || !file.exists()) && !isCaseSensitive()) {\n        File caseInsensitiveFile = path.findFile(basedir, false);\n        if (caseInsensitiveFile != null && caseInsensitiveFile.exists()) {\n            element = basedir == null\n                ? caseInsensitiveFile.getAbsolutePath()\n                : FILE_UTILS.removeLeadingPath(basedir, caseInsensitiveFile);\n            file = caseInsensitiveFile;\n            path = new TokenizedPath(element);\n        }\n    }\n\n    return new Object[] {path, element, file};\n}\n\nprivate Object[] resolveCanonicalFile(TokenizedPath path, String element,\n                                      File file, File canonicalBase) {\n    try {\n        String actualPath = basedir == null\n            ? file.getCanonicalPath()\n            : FILE_UTILS.removeLeadingPath(canonicalBase,\n                                           file.getCanonicalFile());\n\n        if (!actualPath.equals(element) || ON_VMS) {\n            file = path.findFile(basedir, true);\n            if (file != null && basedir != null) {\n                String resolvedElement =\n                    FILE_UTILS.removeLeadingPath(basedir, file);\n                if (!path.toString().equals(resolvedElement)) {\n                    path = new TokenizedPath(resolvedElement);\n                }\n                element = resolvedElement;\n            }\n        }\n\n        return new Object[] {path, element, file};\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    }\n}\n\nprivate boolean shouldNotFollowSymlink(TokenizedPath path, File file) {\n    if (followSymlinks || !path.isSymlink(basedir)) {\n        return false;\n    }\n\n    if (!isExcluded(path)) {\n        notFollowedSymlinks.add(file.getAbsolutePath());\n    }\n    return true;\n}\n\nprivate void processIncludeDirectory(TokenizedPath path, String element,\n                                     File directory) {\n    if (element.length() > 0 && isIncluded(path)) {\n        accountForIncludedDir(path, directory, true);\n    } else {\n        scandir(directory, path, true);\n    }\n}\n\nprivate void processIncludeFile(Map.Entry entry, TokenizedPath path,\n                                String element, File file) {\n    String pattern = (String) entry.getValue();\n    boolean included = isCaseSensitive()\n        ? pattern.equals(element)\n        : pattern.equalsIgnoreCase(element);\n\n    if (included) {\n        accountForIncludedFile(path, file);\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2177,
+  "completion_tokens": 1281,
+  "total_tokens": 3458,
+  "prompt_tokens_details": {
+   "cached_tokens": 2174,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 185,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

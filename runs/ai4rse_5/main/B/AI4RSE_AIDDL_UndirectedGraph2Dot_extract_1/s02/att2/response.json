@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9Z1msiQijMl8RoSUoqPMCaWnxhB",
+ "object": "chat.completion",
+ "created": 1794430231,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public String extract(Term graph) {\n\tStringBuilder dot = new StringBuilder(\"graph {\\n\");\n\tMap<Term, Integer> nodeIds = new HashMap<Term, Integer>();\n\n\tappendNodes(dot, graph, nodeIds);\n\tappendEdges(dot, graph, nodeIds);\n\n\treturn dot.append(\"}\").toString();\n}\n\nprivate void appendNodes(\n\t\tStringBuilder dot,\n\t\tTerm graph,\n\t\tMap<Term, Integer> nodeIds) {\n\n\tTerm attributes = graph.get(GraphTerm.Attributes);\n\tint nodeId = 0;\n\n\tfor (Term node : graph.get(GraphTerm.Nodes).asCollection()) {\n\t\tnodeIds.put(node, ++nodeId);\n\t\tappendNode(dot, nodeId, node, attributes.get(node));\n\t}\n}\n\nprivate void appendNode(\n\t\tStringBuilder dot,\n\t\tint nodeId,\n\t\tTerm node,\n\t\tTerm attributes) {\n\n\tdot.append(\"  n\")\n\t\t\t.append(nodeId)\n\t\t\t.append(\" [label=\\\"\")\n\t\t\t.append(getNodeLabel(node, attributes))\n\t\t\t.append(\"\\\"\");\n\n\tappendPosition(dot, getAttribute(attributes, \"pos\"));\n\tappendShape(dot, getAttribute(attributes, \"shape\"));\n\n\tdot.append(\"];\\n\");\n}\n\nprivate String getNodeLabel(Term node, Term attributes) {\n\tTerm label = getAttribute(attributes, \"label\");\n\n\treturn java.util.Optional.ofNullable(label)\n\t\t\t.map(value -> CommonTerm.NIL.equals(value) ? \"\" : value.toString())\n\t\t\t.orElse(node.toString());\n}\n\nprivate Term getAttribute(Term attributes, String name) {\n\treturn java.util.Optional.ofNullable(attributes)\n\t\t\t.map(value -> value.get(Term.sym(name)))\n\t\t\t.orElse(null);\n}\n\nprivate void appendPosition(StringBuilder dot, Term position) {\n\tjava.util.Optional.ofNullable(position).ifPresent(value ->\n\t\t\tdot.append(\", pos=\\\"\")\n\t\t\t\t\t.append(value.get(0).getIntValue())\n\t\t\t\t\t.append(\",\")\n\t\t\t\t\t.append(value.get(1).getIntValue())\n\t\t\t\t\t.append(\"!\\\"\"));\n}\n\nprivate void appendShape(StringBuilder dot, Term shape) {\n\tjava.util.Optional.ofNullable(shape).ifPresent(value ->\n\t\t\tdot.append(\", shape=\\\"\")\n\t\t\t\t\t.append(value)\n\t\t\t\t\t.append(\"\\\"\"));\n}\n\nprivate void appendEdges(\n\t\tStringBuilder dot,\n\t\tTerm graph,\n\t\tMap<Term, Integer> nodeIds) {\n\n\tSetTerm weights = getOptionalSet(graph, GraphTerm.Weights);\n\tSetTerm labels = getOptionalSet(graph, GraphTerm.Labels);\n\n\tfor (Term edge : graph.get(GraphTerm.Edges).asCollection()) {\n\t\tTerm endpoints = Term.list(edge.getSetCopy());\n\n\t\tdot.append(\"  n\")\n\t\t\t\t.append(nodeIds.get(endpoints.get(0)))\n\t\t\t\t.append(\" -- n\")\n\t\t\t\t.append(nodeIds.get(endpoints.get(1)))\n\t\t\t\t.append(getEdgeConfiguration(edge, weights, labels))\n\t\t\t\t.append(\";\\n\");\n\t}\n}\n\nprivate SetTerm getOptionalSet(Term graph, Term key) {\n\treturn java.util.Optional.ofNullable(graph.get(key))\n\t\t\t.map(Term::asSet)\n\t\t\t.orElse(null);\n}\n\nprivate String getEdgeConfiguration(\n\t\tTerm edge,\n\t\tSetTerm weights,\n\t\tSetTerm labels) {\n\n\treturn java.util.stream.Stream.of(weights, labels)\n\t\t\t.filter(java.util.Objects::nonNull)\n\t\t\t.map(values -> values.get(edge))\n\t\t\t.filter(java.util.Objects::nonNull)\n\t\t\t.map(Term::toString)\n\t\t\t.reduce((left, right) -> left + \", \" + right)\n\t\t\t.map(label -> \"[label=\\\"\" + label + \"\\\"]\")\n\t\t\t.orElse(\"\");\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1847,
+  "completion_tokens": 2612,
+  "total_tokens": 4459,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1844,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1843,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,110 @@
+{
+ "case": "JFreeChart_PiePlot3D_draw_5",
+ "cond": "C",
+ "sample": 1,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 5101,
+   "completion_tokens": 1187,
+   "seconds": 27.15,
+   "timestamp_utc": "2026-10-20T15:27:34.495994+00:00",
+   "request_sha": "da913520be1f308f",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 45.94286066888807,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 2.0,
+    "loc": 23.0,
+    "cc": 14,
+    "SR": 7.46,
+    "SQ_pre": 50.49549549549549,
+    "dsq_as_run": 45.94286066888807,
+    "dsq_per_system": 35.040040040040125
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C2 placeholders: 'rest of the code', comment '// ...', comment-only method body: drawPie"
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C2 placeholders: 'rest of the code', comment '// ...', comment-only method body: drawPie\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void draw(Graphics2D g2, Rectangle2D plotArea, Point2D anchor,\n                 PlotState parentState,\n                 PlotRenderingInfo info) {\n\n    Rectangle2D adjustedPlotArea = adjustPlotArea(plotArea, info);\n    Shape savedClip = g2.getClip();\n    g2.clip(plotArea);\n\n    PiePlotState state = initialise(g2, plotArea, this, null, info);\n    Rectangle2D linkArea = calculateLinkArea(plotArea, state);\n\n    state.setPieArea(calculatePieArea(linkArea, state));\n\n    PieDataset dataset = getDataset();\n    if (DatasetUtilities.isEmptyOrNull(dataset)) {\n        drawNoDataMessage(g2, plotArea);\n        g2.setClip(savedClip);\n        drawOutline(g2, plotArea);\n        return;\n    }\n\n    if (dataset.getKeys().size() > plotArea.getWidth()) {\n        drawTooManyElementsMessage(g2, plotArea);\n        return;\n    }\n\n    if (isCircular()) {\n        plotArea = adjustPlotAreaForCircular(plotArea);\n    }\n\n    List sectionKeys = dataset.getKeys();\n    if (sectionKeys.size() == 0) {\n        return;\n    }\n\n    drawPie(g2, plotArea, linkArea, state, sectionKeys);\n\n    g2.setClip(savedClip);\n    drawOutline(g2, adjustedPlotArea);\n}\n\nprivate Rectangle2D adjustPlotArea(Rectangle2D plotArea, PlotRenderingInfo info) {\n    RectangleInsets insets = getInsets();\n    insets.trim(plotArea);\n\n    Rectangle2D originalPlotArea = (Rectangle2D) plotArea.clone();\n    if (info != null) {\n        info.setPlotArea(plotArea);\n        info.setDataArea(plotArea);\n    }\n\n    drawBackground(g2, plotArea);\n    return originalPlotArea;\n}\n\nprivate Rectangle2D calculateLinkArea(Rectangle2D plotArea, PiePlotState state) {\n    double gapPercent = getInteriorGap();\n    double labelPercent = 0.0;\n    if (getLabelGenerator() != null) {\n        labelPercent = getLabelGap() + getMaximumLabelWidth();\n    }\n    double gapHorizontal = plotArea.getWidth() * (gapPercent + labelPercent) * 2.0;\n    double gapVertical = plotArea.getHeight() * gapPercent * 2.0;\n\n    double linkX = plotArea.getX() + gapHorizontal / 2;\n    double linkY = plotArea.getY() + gapVertical / 2;\n    double linkW = plotArea.getWidth() - gapHorizontal;\n    double linkH = plotArea.getHeight() - gapVertical;\n\n    if (isCircular()) {\n        double min = Math.min(linkW, linkH) / 2;\n        linkX = (linkX + linkX + linkW) / 2 - min;\n        linkY = (linkY + linkY + linkH) / 2 - min;\n        linkW = 2 * min;\n        linkH = 2 * min;\n    }\n\n    Rectangle2D linkArea = new Rectangle2D.Double(linkX, linkY, linkW, linkH - depth);\n    state.setLinkArea(linkArea);\n    return linkArea;\n}\n\nprivate Rectangle2D calculatePieArea(Rectangle2D linkArea, PiePlotState state) {\n    double maximumExplodePercent = getMaximumExplodePercent();\n    double percent = maximumExplodePercent / (1.0 + maximumExplodePercent);\n\n    double h1 = explodeArea.getWidth() * percent;\n    double v1 = explodeArea.getHeight() * percent;\n    Rectangle2D pieArea = new Rectangle2D.Double(explodeArea.getX() + h1 / 2.0, explodeArea.getY() + v1 / 2.0,\n            explodeArea.getWidth() - h1, explodeArea.getHeight() - v1);\n\n    state.setPieCenterX(pieArea.getCenterX());\n    state.setPieCenterY(pieArea.getCenterY() - depth / 2.0);\n    state.setPieWRadius(pieArea.getWidth() / 2.0);\n    state.setPieHRadius((pieArea.getHeight() - depth) / 2.0);\n\n    return pieArea;\n}\n\nprivate void drawTooManyElementsMessage(Graphics2D g2, Rectangle2D plotArea) {\n    String text = \"Too many elements\";\n    Font sfont = new Font(\"dialog\", Font.BOLD, 10);\n    g2.setFont(sfont);\n    FontMetrics fm = g2.getFontMetrics(sfont);\n    int stringWidth = fm.stringWidth(text);\n\n    g2.drawString(text, (int) (plotArea.getX() + (plotArea.getWidth() - stringWidth) / 2), \n        (int) (plotArea.getY() + (plotArea.getHeight() / 2)));\n}\n\nprivate Rectangle2D adjustPlotAreaForCircular(Rectangle2D plotArea) {\n    double min = Math.min(plotArea.getWidth(), plotArea.getHeight()) / 2;\n    return new Rectangle2D.Double(plotArea.getCenterX() - min, plotArea.getCenterY() - min, 2 * min, 2 * min);\n}\n\nprivate void drawPie(Graphics2D g2, Rectangle2D plotArea, Rectangle2D linkArea, PiePlotState state, List sectionKeys) {\n    // ... the rest of the code for drawing the pie chart\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 6256,
+   "completion_tokens": 1835,
+   "seconds": 43.51,
+   "timestamp_utc": "2026-10-20T15:28:20.876969+00:00",
+   "request_sha": "7851bacc5d150997",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 42.10724423053192,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 7.0,
+    "loc": 12.0,
+    "cc": 28,
+    "SR": 16.24,
+    "SQ_pre": 50.49549549549549,
+    "dsq_as_run": 42.10724423053192,
+    "dsq_per_system": 18.07807807807815
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C3 unresolved calls: getArcBounds, getExplodePercent, getShadowPaint, getShadowXOffset, getShadowYOffset"
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C3 unresolved calls: getArcBounds, getExplodePercent, getShadowPaint, getShadowXOffset, getShadowYOffset\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void draw(Graphics2D g2, Rectangle2D plotArea, Point2D anchor,\n                 PlotState parentState,\n                 PlotRenderingInfo info) {\n\n    Rectangle2D originalPlotArea = adjustPlotArea(g2, plotArea, info);\n    PiePlotState state = initialise(g2, plotArea, this, null, info);\n    Rectangle2D linkArea = calculateLinkArea(plotArea, state);\n\n    state.setPieArea(calculatePieArea(linkArea, state));\n\n    PieDataset dataset = getDataset();\n    if (DatasetUtilities.isEmptyOrNull(dataset)) {\n        drawNoDataMessage(g2, plotArea);\n        g2.setClip(savedClip);\n        drawOutline(g2, plotArea);\n        return;\n    }\n\n    if (dataset.getKeys().size() > plotArea.getWidth()) {\n        drawTooManyElementsMessage(g2, plotArea);\n        return;\n    }\n\n    if (isCircular()) {\n        plotArea = adjustPlotAreaForCircular(plotArea);\n    }\n\n    List sectionKeys = dataset.getKeys();\n    if (sectionKeys.size() == 0) {\n        return;\n    }\n\n    drawPie(g2, plotArea, linkArea, state, sectionKeys);\n\n    drawOutline(g2, originalPlotArea);\n}\n\nprivate Rectangle2D adjustPlotArea(Graphics2D g2, Rectangle2D plotArea, PlotRenderingInfo info) {\n    RectangleInsets insets = getInsets();\n    insets.trim(plotArea);\n\n    Rectangle2D originalPlotArea = (Rectangle2D) plotArea.clone();\n    if (info != null) {\n        info.setPlotArea(plotArea);\n        info.setDataArea(plotArea);\n    }\n\n    drawBackground(g2, plotArea);\n    return originalPlotArea;\n}\n\nprivate Rectangle2D calculateLinkArea(Rectangle2D plotArea, PiePlotState state) {\n    double gapPercent = getInteriorGap();\n    double labelPercent = 0.0;\n    if (getLabelGenerator() != null) {\n        labelPercent = getLabelGap() + getMaximumLabelWidth();\n    }\n    double gapHorizontal = plotArea.getWidth() * (gapPercent + labelPercent) * 2.0;\n    double gapVertical = plotArea.getHeight() * gapPercent * 2.0;\n\n    double linkX = plotArea.getX() + gapHorizontal / 2;\n    double linkY = plotArea.getY() + gapVertical / 2;\n    double linkW = plotArea.getWidth() - gapHorizontal;\n    double linkH = plotArea.getHeight() - gapVertical;\n\n    if (isCircular()) {\n        double min = Math.min(linkW, linkH) / 2;\n        linkX = (linkX + linkX + linkW) / 2 - min;\n        linkY = (linkY + linkY + linkH) / 2 - min;\n        linkW = 2 * min;\n        linkH = 2 * min;\n    }\n\n    Rectangle2D linkArea = new Rectangle2D.Double(linkX, linkY, linkW, linkH - depth);\n    state.setLinkArea(linkArea);\n    return linkArea;\n}\n\nprivate Rectangle2D calculatePieArea(Rectangle2D linkArea, PiePlotState state) {\n    double maximumExplodePercent = getMaximumExplodePercent();\n    double percent = maximumExplodePercent / (1.0 + maximumExplodePercent);\n\n    double h1 = explodeArea.getWidth() * percent;\n    double v1 = explodeArea.getHeight() * percent;\n    Rectangle2D pieArea = new Rectangle2D.Double(explodeArea.getX() + h1 / 2.0, explodeArea.getY() + v1 / 2.0,\n            explodeArea.getWidth() - h1, explodeArea.getHeight() - v1);\n\n    state.setPieCenterX(pieArea.getCenterX());\n    state.setPieCenterY(pieArea.getCenterY() - depth / 2.0);\n    state.setPieWRadius(pieArea.getWidth() / 2.0);\n    state.setPieHRadius((pieArea.getHeight() - depth) / 2.0);\n\n    return pieArea;\n}\n\nprivate void drawTooManyElementsMessage(Graphics2D g2, Rectangle2D plotArea) {\n    String text = \"Too many elements\";\n    Font sfont = new Font(\"dialog\", Font.BOLD, 10);\n    g2.setFont(sfont);\n    FontMetrics fm = g2.getFontMetrics(sfont);\n    int stringWidth = fm.stringWidth(text);\n\n    g2.drawString(text, (int) (plotArea.getX() + (plotArea.getWidth() - stringWidth) / 2), \n        (int) (plotArea.getY() + (plotArea.getHeight() / 2)));\n}\n\nprivate Rectangle2D adjustPlotAreaForCircular(Rectangle2D plotArea) {\n    double min = Math.min(plotArea.getWidth(), plotArea.getHeight()) / 2;\n    return new Rectangle2D.Double(plotArea.getCenterX() - min, plotArea.getCenterY() - min, 2 * min, 2 * min);\n}\n\nprivate void drawPie(Graphics2D g2, Rectangle2D plotArea, Rectangle2D linkArea, PiePlotState state, List sectionKeys) {\n    Shape oldClip = g2.getClip();\n    Composite originalComposite = g2.getComposite();\n    g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, getForegroundAlpha()));\n\n    double totalValue = DatasetUtilities.calculatePieDatasetTotal(getDataset());\n    int categoryCount = sectionKeys.size();\n    for (int sectionIndex = 0; sectionIndex < categoryCount; sectionIndex++) {\n        drawPieSection(g2, sectionIndex, totalValue, plotArea, linkArea, state, oldClip);\n    }\n\n    g2.setClip(oldClip);\n    g2.setComposite(originalComposite);\n}\n\nprivate void drawPieSection(Graphics2D g2, int sectionIndex, double totalValue, Rectangle2D plotArea, Rectangle2D linkArea, PiePlotState state, Shape oldClip) {\n    Number dataValue = getDataset().getValue(sectionIndex);\n    if (dataValue == null) {\n        return;\n    }\n    double value = dataValue.doubleValue();\n    if (value <= 0) {\n        return;\n    }\n    double angle1 = calculateStartAngle(totalValue, value);\n    double angle2 = calculateEndAngle(totalValue, value);\n\n    if (Math.abs(angle2 - angle1) > getMinimumArcAngleToDraw()) {\n        double ep = 0.0;\n        if (getExplodePercent(getSectionKey(sectionIndex)) != null) {\n            ep = getExplodePercent(getSectionKey(sectionIndex)).doubleValue();\n        }\n        Rectangle2D arcBounds = getArcBounds(state.getPieArea(), state.getExplodedPieArea(), angle1, angle2, ep);\n        Arc2D.Double arc = new Arc2D.Double(arcBounds, angle1, angle2 - angle1, Arc2D.PIE);\n\n        if (getShadowPaint() != null) {\n            Shape shadowArc = ShapeUtilities.createTranslatedShape(arc, (float) getShadowXOffset(), (float) getShadowYOffset());\n            g2.setPaint(getShadowPaint());\n            g2.fill(shadowArc);\n        }\n\n        Comparable key = getSectionKey(sectionIndex);\n        g2.setPaint(lookupSectionPaint(key));\n        g2.fill(arc);\n        g2.setPaint(lookupSectionOutlinePaint(key));\n        g2.setStroke(lookupSectionOutlineStroke(key));\n        g2.draw(arc);\n\n        if (state.getInfo() != null) {\n            EntityCollection entities = state.getEntityCollection();\n            if (entities != null) {\n                addItemEntity(entities, getDataset(), sectionIndex, arc, state.getPieIndex(), getSectionKey(sectionIndex));\n            }\n        }\n    }\n}\n\nprivate double calculateStartAngle(double totalValue, double value) {\n    return getStartAngle() + (getDirection().getFactor() * (runningTotal * 360)) / totalValue;\n}\n\nprivate double calculateEndAngle(double totalValue, double value) {\n    return getStartAngle() + (getDirection().getFactor() * (runningTotal + value) * 360) / totalValue;\n}\n\nprivate void addItemEntity(EntityCollection entities, PieDataset dataset, int sectionIndex, Shape hotSpot, int pieIndex, Comparable key) {\n    String tip = null;\n    PieToolTipGenerator generator = getToolTipGenerator();\n    if (generator != null) {\n        tip = generator.generateToolTip(dataset, key);\n    }\n    String url = null;\n    if (getURLGenerator() != null) {\n        url = getURLGenerator().generateURL(dataset, key, pieIndex);\n    }\n    PieSectionEntity entity = new PieSectionEntity(hotSpot, dataset, pieIndex, sectionIndex, key, tip, url);\n    entities.add(entity);\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "length",
+   "prompt_tokens": 6983,
+   "completion_tokens": 1210,
+   "seconds": 31.9,
+   "timestamp_utc": "2026-10-20T15:28:55.745483+00:00",
+   "request_sha": "66685dcfdf18b29c",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 49.50450450450451,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 5.0,
+    "loc": 2.0,
+    "cc": 1,
+    "SR": 11.04,
+    "SQ_pre": 50.49549549549549,
+    "dsq_as_run": 49.50450450450451,
+    "dsq_per_system": 41.98198198198206
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C4 does not parse: LexerError: Could not process token at \"`\", line 4: ```java"
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: LexerError: Could not process token at \"`\", line 4: ```java\nPlease fix these problems.\nPrevious attempt:\n```java\nThe refactored code is as follows:\n\n```java\npublic void draw(Graphics2D g2, Rectangle2D plotArea, Point2D anchor,\n                 PlotState parentState,\n                 PlotRenderingInfo info) {\n\n    // adjust for insets...\n    RectangleInsets insets = getInsets();\n    insets.trim(plotArea);\n\n    Rectangle2D originalPlotArea = (Rectangle2D) plotArea.clone();\n    if (info != null) {\n        info.setPlotArea(plotArea);\n        info.setDataArea(plotArea);\n    }\n\n    drawBackground(g2, plotArea);\n\n    Shape savedClip = g2.getClip();\n    g2.clip(plotArea);\n\n    // adjust the plot area by the interior spacing value\n    double gapPercent = getInteriorGap();\n    double labelPercent = 0.0;\n    if (getLabelGenerator() != null) {\n        labelPercent = getLabelGap() + getMaximumLabelWidth();\n    }\n    double gapHorizontal = plotArea.getWidth() * (gapPercent\n            + labelPercent) * 2.0;\n    double gapVertical = plotArea.getHeight() * gapPercent * 2.0;\n\n    double linkX = plotArea.getX() + gapHorizontal / 2;\n    double linkY = plotArea.getY() + gapVertical / 2;\n    double linkW = plotArea.getWidth() - gapHorizontal;\n    double linkH = plotArea.getHeight() - gapVertical;\n\n    // make the link area a square if the pie chart is to be circular...\n    if (isCircular()) { // is circular?\n        double min = Math.min(linkW, linkH) / 2;\n        linkX = (linkX + linkX + linkW) / 2 - min;\n        linkY = (linkY + linkY + linkH) / 2 - min;\n        linkW = 2 * min;\n        linkH = 2 * min;\n    }\n\n    PiePlotState state = initialise(g2, plotArea, this, null, info);\n\n    // the link area defines the dog leg points for the linking lines to\n    // the labels\n    Rectangle2D linkArea = new Rectangle2D.Double(linkX, linkY, linkW,\n            linkH * (1 - this.depthFactor));\n    state.setLinkArea(linkArea);\n\n    // the explode area defines the max circle/ellipse for the exploded pie\n    // sections.\n    // it is defined by shrinking the linkArea by the linkMargin factor.\n    double hh = linkW * getLabelLinkMargin();\n    double vv = linkH * getLabelLinkMargin();\n    Rectangle2D explodeArea = new Rectangle2D.Double(linkX + hh / 2.0,\n            linkY + vv / 2.0, linkW - hh, linkH - vv);\n\n    state.setExplodedPieArea(explodeArea);\n\n    // the pie area defines the circle/ellipse for regular pie sections.\n    // it is defined by shrinking the explodeArea by the explodeMargin\n    // factor.\n    double maximumExplodePercent = getMaximumExplodePercent();\n    double percent = maximumExplodePercent / (1.0 + maximumExplodePercent);\n\n    double h1 = explodeArea.getWidth() * percent;\n    double v1 = explodeArea.getHeight() * percent;\n    Rectangle2D pieArea = new Rectangle2D.Double(explodeArea.getX()\n            + h1 / 2.0, explodeArea.getY() + v1 / 2.0,\n            explodeArea.getWidth() - h1, explodeArea.getHeight() - v1);\n\n    // the link area defines the dog-leg point for the linking lines to\n    // the labels\n    int depth = (int) (pieArea.getHeight() * this.depthFactor);\n    linkArea = new Rectangle2D.Double(linkX, linkY, linkW,\n            linkH - depth);\n    state.setLinkArea(linkArea);\n\n    state.setPieArea(pieArea);\n    state.setPieCenterX(pieArea.getCenterX());\n    state.setPieCenterY(pieArea.getCenterY() - depth / 2.0);\n    state.setPieWRadius(pieArea.getWidth() / 2.0);\n    state.setPieHRadius((pieArea.getHeight() - depth) / 2.0);\n\n    // get the data source - return if null;\n    PieDataset dataset = getDataset();\n    if (DatasetUtilities.isEmptyOrNull(getDataset())) {\n        drawNoDataMessage(g2, plotArea);\n        g2.setClip(savedClip);\n        drawOutline(g2, plotArea);\n        return;\n    }\n\n    // if too any elements\n    if (dataset.getKeys().size() > plotArea.getWidth()) {\n        String text = \"Too many elements\";\n        Font sfont = new Font(\"dialog\", Font.BOLD, 10);\n        g2.setFont(sfont);\n        FontMetrics fm = g2.getFontMetrics(sfont);\n        int stringWidth = fm.stringWidth(text);\n\n        g2.drawString(text, (int) (plotArea.getX() + (plotArea.getWidth()\n                - stringWidth) / 2), (int) (plotArea.getY()\n                + (plotArea.getHeight() / 2)));\n        return;\n    }\n    // if we are drawing a perfect circle, we need to readjust the top left\n    // coordinates of the drawing area for the arcs to arrive at this\n    // effect.\n    if (isCircular()) {\n        double min = Math.min(plotArea.getWidth(),\n                plotArea.getHeight()) / 2;\n        plotArea = new Rectangle2D.Double(plotArea.getCenterX() - min,\n                plotArea.getCenterY() - min, 2 * min, 2 * min);\n    }\n    // get a list of keys...\n    List sectionKeys = dataset.getKeys();\n\n    if (sectionKeys.size() == 0\n```"
+  }
+ ],
+ "eval": {
+  "behavioral": "COMPILE_ERROR",
+  "language_level": false,
+  "errors": "PiePlot3D.java:226: error: ';' expected\nThe refactored code is as follows:\n              ^\nPiePlot3D.java:226: error: ';' expected\nThe refactored code is as follows:\n                      ^\nPiePlot3D.java:226: error: ';' expected\nThe refactored code is as follows:\n                                 ^\nPiePlot3D.java:228: error: illegal character: '`'\n```java\n^\nPiePlot3D.java:228: error: illegal character: '`'\n```java\n ^",
+  "gate": "FAIL",
+  "gate_reasons": [
+   "C4 does not parse: LexerError: Could not process token at \"`\", line 4: ```java"
+  ],
+  "balanced": false,
+  "dsq_as_run": 49.50450450450451,
+  "dsq_per_system": 41.98198198198206,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": false
+ }
+}

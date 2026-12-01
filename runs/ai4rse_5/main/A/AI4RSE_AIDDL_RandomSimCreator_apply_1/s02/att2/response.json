@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjA9X32B4klp4dgQir13c7DFCujRN",
+ "object": "chat.completion",
+ "created": 1794432495,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Term apply(Term args) {\n    int lightCount = args.getIntValue();\n    if (lightCount < 1) {\n        throw new IllegalArgumentException(\"Light count must be positive\");\n    }\n\n    Random random = new Random();\n    Set<Term> actions = new LinkedHashSet<>();\n    List<Term> transitions = new ArrayList<>();\n\n    for (List<Term> values : createStateCombinations(lightCount)) {\n        processState(\n                createState(values),\n                lightCount,\n                random,\n                actions,\n                transitions);\n    }\n\n    logMessages(\n            \"Transitions: \" + transitions.size(),\n            \"Actions: \" + actions.size());\n\n    return createResult(transitions, actions);\n}\n\nprivate Iterable<List<Term>> createStateCombinations(int lightCount) {\n    List<Term> booleanValues = Arrays.asList(\n            Term.sym(\"true\"),\n            Term.sym(\"false\"));\n\n    List<List<Term>> choices = new ArrayList<>(\n            Collections.nCopies(lightCount, booleanValues));\n\n    return new ComboIterator<>(choices);\n}\n\nprivate SetTerm createState(List<Term> values) {\n    Set<Term> state = new LinkedHashSet<>();\n    Term trueValue = Term.sym(\"true\");\n\n    for (int index = 0; index < values.size(); index++) {\n        state.add(Term.keyVal(\n                createLightVariable(index + 1),\n                Term.bool(trueValue.equals(values.get(index)))));\n    }\n\n    return Term.set(state);\n}\n\nprivate void processState(\n        SetTerm state,\n        int lightCount,\n        Random random,\n        Set<Term> actions,\n        List<Term> transitions) {\n\n    if (!verbose) {\n        generateTransitions(state, lightCount, random, actions, transitions);\n        return;\n    }\n\n    Logger.msg(name, \"State: \" + state);\n    Logger.incDepth();\n    try {\n        generateTransitions(state, lightCount, random, actions, transitions);\n    } finally {\n        Logger.decDepth();\n    }\n}\n\nprivate void generateTransitions(\n        SetTerm state,\n        int lightCount,\n        Random random,\n        Set<Term> actions,\n        List<Term> transitions) {\n\n    int transitionCount = random.nextInt(3) + 1;\n\n    for (int index = 0; index < transitionCount; index++) {\n        Set<Integer> changedLights = selectChangedLights(lightCount, random);\n        Set<Term> nextState = createNextState(\n                state,\n                lightCount,\n                changedLights);\n\n        Term action = Term.tuple(\n                Term.sym(\"push\"),\n                Term.integer(random.nextInt(lightCount) + 1));\n\n        actions.add(action);\n        transitions.add(Term.keyVal(\n                Term.tuple(action, state),\n                Term.set(nextState)));\n\n        logMessages(\n                \"Action: \" + action,\n                \"Next state: \" + nextState);\n    }\n}\n\nprivate Set<Integer> selectChangedLights(\n        int lightCount,\n        Random random) {\n\n    List<Integer> lightIndexes = new ArrayList<>(lightCount);\n    for (int index = 1; index <= lightCount; index++) {\n        lightIndexes.add(index);\n    }\n\n    Collections.shuffle(lightIndexes, random);\n\n    int changeCount = random.nextInt(Math.min(2, lightCount)) + 1;\n    return new HashSet<>(lightIndexes.subList(0, changeCount));\n}\n\nprivate Set<Term> createNextState(\n        SetTerm state,\n        int lightCount,\n        Set<Integer> changedLights) {\n\n    Set<Term> nextState = new LinkedHashSet<>();\n\n    for (int index = 1; index <= lightCount; index++) {\n        Term variable = createLightVariable(index);\n        Term currentValue = state.get(variable);\n        Term nextValue = changedLights.contains(index)\n                ? Term.bool(!currentValue.getBooleanValue())\n                : currentValue;\n\n        nextState.add(Term.keyVal(variable, nextValue));\n    }\n\n    return nextState;\n}\n\nprivate Term createLightVariable(int index) {\n    return Term.tuple(\n            Term.sym(\"light\"),\n            Term.integer(index));\n}\n\nprivate void logMessages(String... messages) {\n    if (!verbose) {\n        return;\n    }\n\n    for (String message : messages) {\n        Logger.msg(name, message);\n    }\n}\n\nprivate Term createResult(\n        List<Term> transitions,\n        Set<Term> actions) {\n\n    LockableList result = new LockableList();\n    result.add(Term.keyVal(TransKey, Term.list(transitions)));\n    result.add(Term.keyVal(ActionsKey, Term.set(actions)));\n    return Term.list(result);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2062,
+  "completion_tokens": 2508,
+  "total_tokens": 4570,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2059,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1535,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

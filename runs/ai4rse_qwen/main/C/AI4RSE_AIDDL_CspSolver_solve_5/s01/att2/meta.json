@@ -1,0 +1,29 @@
+{
+ "att": 2,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 1532,
+ "completion_tokens": 944,
+ "seconds": 20.51,
+ "timestamp_utc": "2026-11-17T18:06:40.662053+00:00",
+ "request_sha": "8fbc20abbadeeed9",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 8.44874422278437,
+ "metrics": {
+  "wmc": 2.0,
+  "cbo": 1.0,
+  "loc": 5.0,
+  "cc": 1,
+  "SR": 4.1,
+  "SQ_pre": 90.78279270336331,
+  "dsq_as_run": 9.082707145755109,
+  "dsq_per_system": 8.44874422278437
+ },
+ "gate": "FAIL",
+ "gate_reasons": [
+  "C4 does not parse: JavaSyntaxError: "
+ ],
+ "stage_failed": "completeness",
+ "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\nprivate Substitution solve(List<Term> X, Map<Term, List<Term>> D, Map<Term, List<Function>> C_map, \n                          Map<Term, List<Term>> C_scope, Substitution a) {\n    if (X.isEmpty()) {\n        return handleEmptyVariables(a);\n    }\n    \n    VariableContext context = new VariableContext(X, a);\n    logVariableProcessing(context);\n    \n    return processVariableValues(context, D, C_map, C_scope);\n}\n\nprivate Substitution handleEmptyVariables(Substitution a) {\n    if (verbose >= 1) {\n        Logger.msg(this.loggerName, \"solution=\" + a);\n    }\n    return a;\n}\n\nprivate Substitution processVariableValues(VariableContext context, Map<Term, List<Term>> D, \n                                         Map<Term, List<Function>> C_map, Map<Term, List<Term>> C_scope) {\n    for (Term value : D.get(context.variable)) {\n        if (processValue(context, value, C_map, C_scope)) {\n            Substitution solution = solve(context.remainingVariables, D, C_map, C_scope, context.nextAssignment);\n            if (solution != null) {\n                if (verbose >= 1) Logger.decDepth();\n                return solution;\n            }\n        }\n    }\n    \n    context.restoreVariable();\n    if (verbose >= 1) Logger.decDepth();\n    return null;\n}\n\nprivate boolean processValue(VariableContext context, Term value, Map<Term, List<Function>> C_map, \n                           Map<Term, List<Term>> C_scope) {\n    if (verbose >= 1) Logger.msg(this.loggerName, \"v=\" + value);\n    \n    context.createNextAssignment(value);\n    return checkConstraints(context.variable, C_map, C_scope, context.nextAssignment);\n}\n\nprivate void logVariableProcessing(VariableContext context) {\n    if (verbose >= 1) {\n        Logger.msg(this.loggerName, \"a=\" + context.assignment);\n        Logger.msg(this.loggerName, \"x=\" + context.variable);\n        Logger.incDepth();\n    }\n}\n\nprivate boolean checkConstraints(Term variable, Map<Term, List<Function>> C_map, \n                               Map<Term, List<Term>> C_scope, Substitution assignment) {\n    ConstraintChecker checker = new ConstraintChecker(C_map, C_scope, variable, assignment, verbose, loggerName);\n    return checker.checkAllConstraints();\n}\n\nprivate static class VariableContext {\n    final List<Term> remainingVariables;\n    final Substitution assignment;\n    final Term variable;\n    Substitution nextAssignment;\n    \n    VariableContext(List<Term> variables, Substitution currentAssignment) {\n        this.remainingVariables = new ArrayList<>(variables);\n        this.assignment = currentAssignment;\n        this.variable = remainingVariables.remove(0);\n    }\n    \n    void createNextAssignment(Term value) {\n        nextAssignment = assignment.copy();\n        nextAssignment.add(variable, value);\n        \n        if (verbose >= 1) Logger.incDepth();\n    }\n    \n    void restoreVariable() {\n        remainingVariables.add(0, variable);\n    }\n}\n\nprivate static class ConstraintChecker {\n    private final List<Function> constraints;\n    private final List<Term> constraintScopes;\n    private final Substitution assignment;\n    private final int verbose;\n    private final String loggerName;\n    \n    ConstraintChecker(Map<Term, List<Function>> C_map, Map<Term, List<Term>> C_scope, \n                     Term variable, Substitution assignment, int verbose, String loggerName) {\n        this.constraints = C_map.getOrDefault(variable, EmptyList);\n        this.constraintScopes = C_scope.getOrDefault(variable, EmptyTermList);\n        this.assignment = assignment;\n        this.verbose = verbose;\n        this.loggerName = loggerName;\n    }\n    \n    boolean checkAllConstraints() {\n        for (int i = 0; i < constraints.size(); i++) {\n            if (!checkSingleConstraint(constraints.get(i), constraintScopes.get(i))) {\n                if (verbose >= 1) Logger.decDepth();\n                return false;\n            }\n        }\n        \n        if (verbose >= 1) Logger.decDepth();\n        return true;\n    }\n    \n    private boolean checkSingleConstraint(Function constraintFunction, Term scope) {\n        Term args = scope.substitute(assignment);\n        Term result = constraintFunction.apply(args);\n        \n        if (verbose >= 1) {\n            Logger.msg(loggerName, \"Constraint: \" + constraintFunction);\n            Logger.msg(loggerName, \"Result: \" + result);\n        }\n        \n        return result.getBooleanValue();\n    }\n}\n```"
+}

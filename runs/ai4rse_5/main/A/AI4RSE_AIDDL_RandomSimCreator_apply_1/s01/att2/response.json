@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjA8JDQd2n0kIdpJAuKE4rJxGoABj",
+ "object": "chat.completion",
+ "created": 1794432419,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Term apply(Term args) {\n\tint lightCount = args.getIntValue();\n\tRandom random = new Random();\n\n\tTerm trueValue = Term.sym(\"true\");\n\tTerm falseValue = Term.sym(\"false\");\n\tTerm lightSymbol = Term.sym(\"light\");\n\tTerm pushSymbol = Term.sym(\"push\");\n\n\tList<Term> booleanChoices = Arrays.asList(trueValue, falseValue);\n\tList<List<Term>> choices = new ArrayList<>(\n\t\t\tCollections.nCopies(lightCount, booleanChoices));\n\n\tSet<Term> actions = new LinkedHashSet<>();\n\tList<Term> stateTransitions = new ArrayList<>();\n\n\tfor (List<Term> combination : new ComboIterator<Term>(choices)) {\n\t\tSet<Term> stateValues = IntStream.range(0, combination.size())\n\t\t\t\t.mapToObj(index -> Term.keyVal(\n\t\t\t\t\t\tTerm.tuple(lightSymbol, Term.integer(index + 1)),\n\t\t\t\t\t\tTerm.bool(trueValue.equals(combination.get(index)))))\n\t\t\t\t.collect(Collectors.toSet());\n\t\tSetTerm state = Term.set(stateValues);\n\n\t\tif (verbose) {\n\t\t\tLogger.msg(name, \"State: \" + state);\n\t\t\tLogger.incDepth();\n\t\t}\n\n\t\tint transitionCount = random.nextInt(3) + 1;\n\t\tfor (int transition = 0; transition < transitionCount; transition++) {\n\t\t\tint changeCount = random.nextInt(Math.min(2, lightCount)) + 1;\n\t\t\tSet<Integer> changedLights = random\n\t\t\t\t\t.ints(1, lightCount + 1)\n\t\t\t\t\t.distinct()\n\t\t\t\t\t.limit(changeCount)\n\t\t\t\t\t.boxed()\n\t\t\t\t\t.collect(Collectors.toSet());\n\n\t\t\tSet<Term> nextState = IntStream.rangeClosed(1, lightCount)\n\t\t\t\t\t.mapToObj(index -> {\n\t\t\t\t\t\tTerm variable = Term.tuple(\n\t\t\t\t\t\t\t\tlightSymbol, Term.integer(index));\n\t\t\t\t\t\tboolean currentValue =\n\t\t\t\t\t\t\t\tstate.get(variable).getBooleanValue();\n\t\t\t\t\t\treturn Term.keyVal(\n\t\t\t\t\t\t\t\tvariable,\n\t\t\t\t\t\t\t\tTerm.bool(currentValue\n\t\t\t\t\t\t\t\t\t\t!= changedLights.contains(index)));\n\t\t\t\t\t})\n\t\t\t\t\t.collect(Collectors.toCollection(LinkedHashSet::new));\n\n\t\t\tTerm action = Term.tuple(\n\t\t\t\t\tpushSymbol,\n\t\t\t\t\tTerm.integer(random.nextInt(lightCount) + 1));\n\n\t\t\tactions.add(action);\n\t\t\tstateTransitions.add(Term.keyVal(\n\t\t\t\t\tTerm.tuple(action, state),\n\t\t\t\t\tTerm.set(nextState)));\n\n\t\t\tif (verbose) {\n\t\t\t\tLogger.msg(name, \"Action: \" + action);\n\t\t\t\tLogger.msg(name, \"Next state: \" + nextState);\n\t\t\t}\n\t\t}\n\n\t\tif (verbose) {\n\t\t\tLogger.decDepth();\n\t\t}\n\t}\n\n\tif (verbose) {\n\t\tLogger.msg(name, \"Transitions: \" + stateTransitions.size());\n\t\tLogger.msg(name, \"Actions: \" + actions.size());\n\t}\n\n\tLockableList result = new LockableList();\n\tresult.add(Term.keyVal(TransKey, Term.list(stateTransitions)));\n\tresult.add(Term.keyVal(ActionsKey, Term.set(actions)));\n\treturn Term.list(result);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2014,
+  "completion_tokens": 2903,
+  "total_tokens": 4917,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2011,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2244,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

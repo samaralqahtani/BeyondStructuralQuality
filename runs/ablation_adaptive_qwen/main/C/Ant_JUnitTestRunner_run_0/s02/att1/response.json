@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794543147-g0PhD608ucvBaojseZGb",
+ "object": "chat.completion",
+ "created": 1794543147,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Run the test.\n */\npublic void run() {\n    res = new TestResult();\n    res.addListener(wrapListener(this));\n    addFormattersToListeners();\n    \n    ByteArrayOutputStream errStrm = new ByteArrayOutputStream();\n    ByteArrayOutputStream outStrm = new ByteArrayOutputStream();\n    setupIOStreams(outStrm, errStrm);\n    \n    TestSuiteExecutionData data = new TestSuiteExecutionData();\n    boolean startTestSuiteSuccess = false;\n    \n    try {\n        data.suite = createTestSuite(data);\n        long start = System.currentTimeMillis();\n        \n        fireStartTestSuite();\n        startTestSuiteSuccess = true;\n        \n        executeTestSuite(data);\n        updateTestResults(data, start);\n        \n    } catch (Throwable e) {\n        handleTestConstructionException(e);\n    } finally {\n        cleanupAndSendResults(startTestSuiteSuccess, outStrm, errStrm);\n    }\n    \n    fireEndTestSuite();\n    updateReturnCode();\n}\n\nprivate void addFormattersToListeners() {\n    final int size = formatters.size();\n    for (int i = 0; i < size; i++) {\n        res.addListener(wrapListener((TestListener) formatters.elementAt(i)));\n    }\n}\n\nprivate Test createTestSuite(TestSuiteExecutionData data) throws Exception {\n    Class testClass = loadTestClass();\n    final boolean testMethodsSpecified = (methods != null);\n    \n    if (!testMethodsSpecified && hasSuiteMethod(testClass, data)) {\n        return (Test) data.suiteMethod.invoke(null, new Class[0]);\n    }\n    \n    return createTestSuiteFromTestClass(testClass, testMethodsSpecified);\n}\n\nprivate Class loadTestClass() throws ClassNotFoundException {\n    if (loader == null) {\n        return Class.forName(junitTest.getName());\n    } else {\n        return Class.forName(junitTest.getName(), true, loader);\n    }\n}\n\nprivate boolean hasSuiteMethod(Class testClass, TestSuiteExecutionData data) {\n    try {\n        data.suiteMethod = testClass.getMethod(\"suite\", new Class[0]);\n        return true;\n    } catch (NoSuchMethodException e) {\n        return false;\n    }\n}\n\nprivate Test createTestSuiteFromTestClass(Class testClass, boolean testMethodsSpecified) \n        throws Exception {\n    \n    if (shouldUseJUnit4(testClass)) {\n        return createJUnit4TestSuite(testClass, testMethodsSpecified);\n    } else {\n        return createJUnit3TestSuite(testClass, testMethodsSpecified);\n    }\n}\n\nprivate boolean shouldUseJUnit4(Class testClass) {\n    if (junit.framework.TestCase.class.isAssignableFrom(testClass)) {\n        return false;\n    }\n    \n    try {\n        Class.forName(\"java.lang.annotation.Annotation\");\n        return true;\n    } catch (ClassNotFoundException e) {\n        return false;\n    }\n}\n\nprivate Test createJUnit4TestSuite(Class testClass, boolean testMethodsSpecified) \n        throws Exception {\n    \n    Class junit4TestAdapterClass = loadJUnit4AdapterClass(testMethodsSpecified);\n    junit4 = true;\n    \n    if (testMethodsSpecified && isTestMethodAdapterAvailable()) {\n        Class[] formalParams = new Class[] {Class.class, String[].class};\n        Object[] actualParams = new Object[] {testClass, methods};\n        return (Test) junit4TestAdapterClass.getConstructor(formalParams)\n                                           .newInstance(actualParams);\n    } else {\n        Class[] formalParams = new Class[] {Class.class};\n        Object[] actualParams = new Object[] {testClass};\n        return (Test) junit4TestAdapterClass.getConstructor(formalParams)\n                                           .newInstance(actualParams);\n    }\n}\n\nprivate Class loadJUnit4AdapterClass(boolean testMethodsSpecified) throws Exception {\n    if (testMethodsSpecified) {\n        if (loader == null) {\n            return Class.forName(\"org.apache.tools.ant.taskdefs.optional.junit.JUnit4TestMethodAdapter\");\n        } else {\n            return Class.forName(\"org.apache.tools.ant.taskdefs.optional.junit.JUnit4TestMethodAdapter\", true, loader);\n        }\n    } else {\n        if (loader == null) {\n            return Class.forName(JUNIT_4_TEST_ADAPTER);\n        } else {\n            return Class.forName(JUNIT_4_TEST_ADAPTER, true, loader);\n        }\n    }\n}\n\nprivate boolean isTestMethodAdapterAvailable() {\n    try {\n        if (loader == null) {\n            Class.forName(\"org.apache.tools.ant.taskdefs.optional.junit.JUnit4TestMethodAdapter\");\n        } else {\n            Class.forName(\"org.apache.tools.ant.taskdefs.optional.junit.JUnit4TestMethodAdapter\", true, loader);\n        }\n        return true;\n    } catch (ClassNotFoundException e) {\n        return false;\n    }\n}\n\nprivate Test createJUnit3TestSuite(Class testClass, boolean testMethodsSpecified) {\n    junit4 = false;\n    \n    if (!testMethodsSpecified) {\n        return new TestSuite(testClass);\n    } else if (methods.length == 1) {\n        return TestSuite.createTest(testClass, methods[0]);\n    } else {\n        TestSuite testSuite = new TestSuite(testClass.getName());\n        for (int i = 0; i < methods.length; i++) {\n            testSuite.addTest(TestSuite.createTest(testClass, methods[i]));\n        }\n        return testSuite;\n    }\n}\n\nprivate void executeTestSuite(TestSuiteExecutionData data) {\n    logTestListenerEvent(\"tests to run: \" + data.suite.countTestCases());\n    data.suite.run(res);\n}\n\nprivate void updateTestResults(TestSuiteExecutionData data, long start) {\n    if (junit4 || data.suite.getClass().getName().equals(JUNIT_4_TEST_ADAPTER)) {\n        int[] cnts = findJUnit4FailureErrorCount(res);\n        junitTest.setCounts(res.runCount(), cnts[0], cnts[1]);\n    } else {\n        junitTest.setCounts(res.runCount(), res.failureCount(), res.errorCount());\n    }\n    junitTest.setRunTime(System.currentTimeMillis() - start);\n}\n\nprivate void handleTestConstructionException(Throwable e) {\n    retCode = ERRORS;\n    final int formatterSize = formatters.size();\n    for (int i = 0; i < formatterSize; i++) {\n        ((TestListener) formatters.elementAt(i)).addError(null, e);\n    }\n    junitTest.setCounts(1, 0, 1);\n    junitTest.setRunTime(0);\n}\n\nprivate void cleanupAndSendResults(boolean startTestSuiteSuccess, \n                                  ByteArrayOutputStream outStrm, \n                                  ByteArrayOutputStream errStrm) {\n    if (perm != null) {\n        perm.restoreSecurityManager();\n    }\n    if (savedOut != null) {\n        System.setOut(savedOut);\n    }\n    if (savedErr != null) {\n        System.setErr(savedErr);\n    }\n    \n    try {\n        systemError.close();\n    } catch (Exception e) {\n        // Ignore\n    }\n    systemError = null;\n    \n    try {\n        systemOut.close();\n    } catch (Exception e) {\n        // Ignore\n    }\n    systemOut = null;\n    \n    if (startTestSuiteSuccess) {\n        sendOutAndErr(new String(outStrm.toByteArray()),\n                      new String(errStrm.toByteArray()));\n    }\n}\n\nprivate void updateReturnCode() {\n    if (retCode != SUCCESS || junitTest.errorCount() != 0) {\n        retCode = ERRORS;\n    } else if (junitTest.failureCount() != 0) {\n        retCode = FAILURES;\n    }\n}\n\nprivate static class TestSuiteExecutionData {\n    public Test suite;\n    public Method suiteMethod;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2534,
+  "completion_tokens": 1562,
+  "total_tokens": 4096,
+  "cost": 0.0032299,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0032299,
+   "upstream_inference_prompt_cost": 0.0008869,
+   "upstream_inference_completions_cost": 0.002343
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

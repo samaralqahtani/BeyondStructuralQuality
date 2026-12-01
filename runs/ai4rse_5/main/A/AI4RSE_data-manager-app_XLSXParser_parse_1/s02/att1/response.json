@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjBOhzmsdFE1csaCgfsMEvZbtBUbG",
+ "object": "chat.completion",
+ "created": 1794437279,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private ParsingResult parse(XSSFWorkbook workbook) {\n  XSSFSheet metadataSheet = workbook.getSheetAt(0);\n  XSSFRow headerRow = requireHeaderRow(metadataSheet);\n  Map<String, Integer> propertyToIndex = parseHeader(headerRow);\n  List<ParsingResult.Row> rows = parseRows(metadataSheet, propertyToIndex);\n\n  return new ParsingResult(propertyToIndex, rows);\n}\n\nprivate XSSFRow requireHeaderRow(XSSFSheet sheet) {\n  return Optional.ofNullable(sheet.getRow(0))\n      .orElseThrow(() -> new ParsingException(\"No header row found\"));\n}\n\nprivate Map<String, Integer> parseHeader(XSSFRow headerRow) {\n  Map<String, Integer> propertyToIndex = new HashMap<>();\n\n  for (Cell cell : headerRow) {\n    String property = Sanitizer.headerEncoder(readCellAsString(cell));\n    Integer existingIndex = propertyToIndex.putIfAbsent(\n        property,\n        cell.getColumnIndex()\n    );\n\n    if (existingIndex != null) {\n      throw new ParsingException(\"Duplicate column found: \" + property);\n    }\n  }\n\n  return propertyToIndex;\n}\n\nprivate List<ParsingResult.Row> parseRows(\n    XSSFSheet sheet,\n    Map<String, Integer> propertyToIndex\n) {\n  List<ParsingResult.Row> rows = new ArrayList<>();\n  Iterator<Row> rowIterator = sheet.rowIterator();\n  rowIterator.next();\n\n  while (rowIterator.hasNext()) {\n    addRowIfPopulated(rowIterator.next(), propertyToIndex, rows);\n  }\n\n  return rows;\n}\n\nprivate void addRowIfPopulated(\n    Row row,\n    Map<String, Integer> propertyToIndex,\n    List<ParsingResult.Row> rows\n) {\n  String[] rowData = new String[propertyToIndex.size()];\n\n  for (Integer columnIndex : propertyToIndex.values()) {\n    rowData[columnIndex] = readCellAsString(row.getCell(columnIndex));\n  }\n\n  if (Sanitizer.containsInformation(rowData)) {\n    rows.add(new ParsingResult.Row(Arrays.stream(rowData).toList()));\n  }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 462,
+  "completion_tokens": 1357,
+  "total_tokens": 1819,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 909,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

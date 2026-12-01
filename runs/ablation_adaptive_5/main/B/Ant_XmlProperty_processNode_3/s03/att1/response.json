@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ehd32pTYwhcNQ5L2FaJGWE9dq6Wa9",
+ "object": "chat.completion",
+ "created": 1794066912,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private static class NodeResult {\n    private String id;\n    private Object addedPath;\n}\n\nprivate static class TextResult {\n    private String text;\n    private boolean empty;\n}\n\npublic Object processNode(Node node, String prefix, Object container) {\n    NodeResult result = processAttributes(node, prefix, container);\n    TextResult textResult = getNodeText(node);\n\n    if (textResult.text != null) {\n        String id = result.id;\n\n        if (semanticAttributes && id == null && container instanceof String) {\n            id = (String) container;\n        }\n\n        if (textResult.text.trim().length() != 0 || textResult.empty) {\n            addProperty(prefix, textResult.text, id);\n        }\n    }\n\n    return result.addedPath != null ? result.addedPath : result.id;\n}\n\nprivate NodeResult processAttributes(Node node, String prefix,\n                                     Object container) {\n    NodeResult result = new NodeResult();\n\n    if (!node.hasAttributes()) {\n        return result;\n    }\n\n    NamedNodeMap attributes = node.getAttributes();\n    result.id = getSemanticId(attributes);\n\n    for (int i = 0; i < attributes.getLength(); i++) {\n        Node attribute = attributes.item(i);\n\n        if (semanticAttributes) {\n            processSemanticAttribute(attribute, prefix, container, result);\n        } else {\n            addProperty(prefix + getAttributeName(attribute),\n                        getAttributeValue(attribute), null);\n        }\n    }\n\n    return result;\n}\n\nprivate String getSemanticId(NamedNodeMap attributes) {\n    if (!semanticAttributes) {\n        return null;\n    }\n\n    Node idAttribute = attributes.getNamedItem(ID);\n    return idAttribute == null ? null : idAttribute.getNodeValue();\n}\n\nprivate void processSemanticAttribute(Node attribute, String prefix,\n                                      Object container, NodeResult result) {\n    String name = attribute.getNodeName();\n\n    if (ID.equals(name)) {\n        return;\n    }\n\n    String value = getAttributeValue(attribute);\n    Path containingPath =\n        container instanceof Path ? (Path) container : null;\n\n    if (containingPath != null && PATH.equals(name)) {\n        containingPath.setPath(value);\n    } else if (containingPath != null && REF_ID.equals(name)) {\n        containingPath.setPath(value);\n    } else if (containingPath != null && LOCATION.equals(name)) {\n        containingPath.setLocation(resolveFile(value));\n    } else if (PATHID.equals(name)) {\n        result.addedPath = createPath(value, container);\n    } else {\n        addProperty(prefix + getAttributeName(attribute), value, result.id);\n    }\n}\n\nprivate Path createPath(String referenceId, Object container) {\n    if (container != null) {\n        throw new BuildException(\n            \"XmlProperty does not support nested paths\");\n    }\n\n    Path path = new Path(getProject());\n    getProject().addReference(referenceId, path);\n    return path;\n}\n\nprivate TextResult getNodeText(Node node) {\n    TextResult result = new TextResult();\n\n    if (node.getNodeType() == Node.TEXT_NODE) {\n        result.text = getAttributeValue(node);\n        return result;\n    }\n\n    if (node.getNodeType() != Node.ELEMENT_NODE) {\n        return result;\n    }\n\n    boolean semanticOverride = hasSemanticEmptyOverride(node);\n    NodeList children = node.getChildNodes();\n    int childCount = children.getLength();\n\n    if (childCount == 1\n            && node.getFirstChild().getNodeType()\n               == Node.CDATA_SECTION_NODE) {\n        result.text = node.getFirstChild().getNodeValue();\n        result.empty = \"\".equals(result.text) && !semanticOverride;\n    } else if (childCount == 0 && !semanticOverride) {\n        result.text = \"\";\n        result.empty = true;\n    } else if (childCount == 1\n            && node.getFirstChild().getNodeType() == Node.TEXT_NODE\n            && \"\".equals(node.getFirstChild().getNodeValue())\n            && !semanticOverride) {\n        result.text = \"\";\n        result.empty = true;\n    }\n\n    return result;\n}\n\nprivate boolean hasSemanticEmptyOverride(Node node) {\n    if (!semanticAttributes || !node.hasAttributes()) {\n        return false;\n    }\n\n    NamedNodeMap attributes = node.getAttributes();\n    return attributes.getNamedItem(VALUE) != null\n        || attributes.getNamedItem(LOCATION) != null\n        || attributes.getNamedItem(REF_ID) != null\n        || attributes.getNamedItem(PATH) != null\n        || attributes.getNamedItem(PATHID) != null;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1842,
+  "completion_tokens": 1466,
+  "total_tokens": 3308,
+  "prompt_tokens_details": {
+   "cached_tokens": 1839,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 512,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh4X8Iwd2PLTVebZ0GAErdW89VtGK",
+ "object": "chat.completion",
+ "created": 1793934238,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic CompletableFuture<Void> updateSamples(\n    Collection<SampleMetadata> sampleMetadata,\n    ProjectId projectId,\n    BatchId batchId,\n    String batchLabel,\n    boolean isPilot,\n    ExperimentReference experiment)\n    throws RegistrationException {\n\n  Batch batch = updateBatchDetails(batchId, batchLabel, isPilot);\n\n  Map<String, Sample> sampleBySampleCode = fetchSamplesByCode(sampleMetadata);\n  Map<Sample, SampleMetadata> updatedSamples = updateSamples(sampleBySampleCode, sampleMetadata);\n\n  updateSampleRepository(projectId, updatedSamples);\n  updateConfoundingVariables(projectId, experiment, updatedSamples);\n  addSamplesToBatch(sampleMetadata, batchId, projectId);\n\n  batchRepository.update(batch);\n  return CompletableFuture.completedFuture(null);\n}\n\nprivate Batch updateBatchDetails(BatchId batchId, String batchLabel, boolean isPilot) throws RegistrationException {\n  Batch batch = batchRepository.find(batchId)\n      .orElseThrow(() -> new RegistrationException(\"Batch not found.\"));\n  batch.setLabel(batchLabel);\n  batch.setPilot(isPilot);\n  return batch;\n}\n\nprivate Map<String, Sample> fetchSamplesByCode(Collection<SampleMetadata> sampleMetadata) {\n  List<SampleId> sampleIds = sampleMetadata.stream()\n      .map(SampleMetadata::sampleId)\n      .toList();\n  List<Sample> samples = sampleRepository.findSamplesBySampleId(sampleIds);\n  return samples.stream()\n      .collect(Collectors.toMap(sample -> sample.sampleCode().code(), Function.identity()));\n}\n\nprivate void updateSampleRepository(ProjectId projectId, Map<Sample, SampleMetadata> updatedSamples) {\n  sampleRepository.updateAll(projectId, updatedSamples.keySet());\n}\n\nprivate void updateConfoundingVariables(ProjectId projectId, ExperimentReference experiment, Map<Sample, SampleMetadata> updatedSamples) {\n  updatedSamples.forEach((sample, metadata) -> {\n    Map<VariableReference, String> levels = metadata.confoundingVariables()\n        .entrySet().stream()\n        .collect(Collectors.toMap(entry -> entry.getKey().id(), Entry::getValue));\n\n    SampleReference sampleReference = new SampleReference(sample.sampleId().value());\n    confoundingVariableService.setVariableLevelsForSample(projectId.value(), experiment, sampleReference, levels);\n  });\n}\n\nprivate void addSamplesToBatch(Collection<SampleMetadata> sampleMetadata, BatchId batchId, ProjectId projectId) {\n  List<SampleId> sampleIds = sampleMetadata.stream()\n      .map(SampleMetadata::sampleId)\n      .toList();\n  batchRegistrationService.addSamplesToBatch(sampleIds, batchId, projectId);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1087,
+  "completion_tokens": 539,
+  "total_tokens": 1626,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

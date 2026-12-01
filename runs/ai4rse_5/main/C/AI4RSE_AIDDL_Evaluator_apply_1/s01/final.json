@@ -1,0 +1,81 @@
+{
+ "case": "AI4RSE_AIDDL_Evaluator_apply_1",
+ "cond": "C",
+ "sample": 1,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 2250,
+   "completion_tokens": 2327,
+   "seconds": 20.79,
+   "timestamp_utc": "2026-11-11T20:29:53.902449+00:00",
+   "request_sha": "4f48725527ac897a",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 25.982633663154957,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 1.0,
+    "loc": 4.0,
+    "cc": 1,
+    "SR": 3.08,
+    "SQ_pre": 73.5033942809568,
+    "dsq_as_run": 26.494019177680087,
+    "dsq_per_system": 25.982633663154957
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\npublic Term apply(Term arg) {\n\tif (!evaluatable(arg)) {\n\t\treturn arg;\n\t}\n\n\tenterEvaluation(arg);\n\n\tTerm result;\n\tString tail = \"\";\n\n\tif (isFunctionCall(arg)) {\n\t\tTerm operator = resolveOperator(arg.get(0));\n\t\ttail = operator.toString();\n\t\tlogFunctionCall(arg);\n\t\tresult = evaluateFunctionCall(arg, operator);\n\t} else {\n\t\tresult = evaluateTerm(arg);\n\t}\n\n\tlogResult(result, tail);\n\trecursion_depth--;\n\treturn result;\n}\n\nprivate void enterEvaluation(Term arg) {\n\trecursion_depth++;\n\n\tInteger count = call_counter.get(recursion_depth);\n\tcall_counter.put(recursion_depth, count == null ? 1 : count + 1);\n\tmax_recursion_depth = Math.max(max_recursion_depth, recursion_depth);\n\n\tif (verbosity == 1) {\n\t\tLogger.msg(\"EVAL\", arg.toString());\n\t\tLogger.incDepth();\n\t}\n}\n\nprivate boolean isFunctionCall(Term arg) {\n\treturn arg instanceof TupleTerm && arg.size() > 0;\n}\n\nprivate Term evaluateTerm(Term arg) {\n\tif (arg instanceof ListTerm) {\n\t\tlogRecursiveEvaluation(\"List\", arg);\n\t\treturn evaluateList(arg);\n\t}\n\tif (arg instanceof SetTerm) {\n\t\tlogRecursiveEvaluation(\"Set\", arg);\n\t\treturn evaluateSet(arg);\n\t}\n\tif (arg instanceof KeyValueTerm) {\n\t\tlogRecursiveEvaluation(\"Key Value Term\", arg);\n\t\treturn Term.keyVal(apply(arg.getKey()), apply(arg.getValue()));\n\t}\n\tif (arg instanceof ReferenceTerm) {\n\t\tlogRecursiveEvaluation(\"Reference\", arg);\n\t\treturn evaluateReference((ReferenceTerm) arg);\n\t}\n\n\tlogAtomicTerm(arg);\n\treturn arg;\n}\n\nprivate Term evaluateList(Term arg) {\n\tLockableList evaluated = new LockableList();\n\tfor (Term element : arg.asList()) {\n\t\tevaluated.add(apply(element));\n\t}\n\treturn Term.list(evaluated);\n}\n\nprivate Term evaluateSet(Term arg) {\n\tLockableSet evaluated = new LockableSet();\n\tfor (Term element : arg.asSet()) {\n\t\tevaluated.add(apply(element));\n\t}\n\treturn Term.set(evaluated);\n}\n\nprivate Term evaluateReference(ReferenceTerm reference) {\n\tTerm resolved = db.resolveReference(reference);\n\treturn follow_reference ? apply(resolved) : resolved;\n}\n\nprivate Term resolveOperator(Term operator) {\n\tif (!(operator instanceof ReferenceTerm)) {\n\t\treturn operator;\n\t}\n\n\tReferenceTerm reference = (ReferenceTerm) operator;\n\tif (reference.asRef().getRefTarget() instanceof SymbolicTerm) {\n\t\tSymbolicTerm uri = reference.asRef().convert2uri();\n\t\tif (fReg.getFunction(uri) != null) {\n\t\t\treturn uri;\n\t\t}\n\t}\n\n\treturn db.resolveReference(reference);\n}\n\nprivate Term evaluateFunctionCall(Term arg, Term operator) {\n\tTerm processedOperator = apply(operator);\n\tFunction function = fReg.getFunctionOrDefault(processedOperator, identity);\n\tInvocationArguments arguments =\n\t\t\tprepareArguments(arg, processedOperator, function);\n\n\tTerm result = invoke(function, operator, arguments.term);\n\tif (arguments.popSelfStack) {\n\t\tselfStack.pop();\n\t}\n\treturn result;\n}\n\nprivate InvocationArguments prepareArguments(\n\t\tTerm arg,\n\t\tTerm processedOperator,\n\t\tFunction function) {\n\n\tLockableList resolved = new LockableList(\n\t\tLockableList.ListType.ArrayList,\n\t\tMapType.LinkedHashMap);\n\n\tif (!fReg.hasFunction(processedOperator)) {\n\t\tresolved.add(processedOperator);\n\t}\n\n\tboolean popSelfStack = false;\n\tfor (int i = 1; i < arg.size(); i++) {\n\t\tif (function instanceof LazyFunction) {\n\t\t\tresolved.add(arg.get(i));\n\t\t\tcontinue;\n\t\t}\n\n\t\tTerm argument = resolveArgumentReference(arg.get(i));\n\t\targument = substituteCurrentSelf(argument, processedOperator, i);\n\n\t\tif (isTypeSelfArgument(processedOperator, i)) {\n\t\t\tSubstitution self = createSelfSubstitution(resolved.get(0));\n\t\t\targument = argument.substitute(self);\n\t\t\tselfStack.push(self);\n\t\t\tpopSelfStack = true;\n\t\t}\n\n\t\tresolved.add(apply(argument));\n\t}\n\n\treturn new InvocationArguments(toArgumentTerm(resolved), popSelfStack);\n}\n\nprivate Term resolveArgumentReference(Term argument) {\n\tif (argument instanceof ReferenceTerm) {\n\t\treturn db.resolveReference((ReferenceTerm) argument);\n\t}\n\treturn argument;\n}\n\nprivate Term substituteCurrentSelf(\n\t\tTerm argument,\n\t\tTerm processedOperator,\n\t\tint argumentIndex) {\n\n\tif (selfStack.isEmpty()) {\n\t\treturn argument;\n\t}\n\n\tif (!processedOperator.equals(Uri.TYPE) || argumentIndex == 1) {\n\t\treturn argument.substitute(selfStack.peek());\n\t}\n\treturn argument;\n}\n\nprivate boolean isTypeSelfArgument(Term processedOperator, int argumentIndex) {\n\treturn processedOperator.equals(Uri.TYPE) && argumentIndex == 2;\n}\n\nprivate Substitution createSelfSubstitution(Term self) {\n\tSubstitution substitution = new Substitution();\n\tsubstitution.add(SELF, self);\n\tsubstitution.add(SELF_ALT, self);\n\treturn substitution;\n}\n\nprivate Term toArgumentTerm(LockableList arguments) {\n\treturn arguments.size() == 1\n\t\t? arguments.get(0)\n\t\t: Term.tuple(arguments);\n}\n\nprivate Term invoke(Function function, Term operator, Term arguments) {\n\ttry {\n\t\tif (verbosity >= 1) {\n\t\t\tLogger.msg(\"EVAL\", \"Calling: \" + operator + \"  with \" + arguments);\n\t\t}\n\t\treturn function.apply(arguments);\n\t} catch (Exception exception) {\n\t\thandleInvocationFailure(operator, arguments, exception);\n\t} catch (Error error) {\n\t\thandleInvocationFailure(operator, arguments, error);\n\t}\n\treturn null;\n}\n\nprivate void handleInvocationFailure(\n\t\tTerm operator,\n\t\tTerm arguments,\n\t\tThrowable failure) {\n\n\tSystem.err.println(\"Operator: \" + Logger.prettyPrint(operator, 1));\n\tSystem.err.println(\"Arguments: \" + Logger.prettyPrint(arguments, 1));\n\tfailure.printStackTrace();\n\tSystem.exit(0);\n}\n\nprivate void logFunctionCall(Term arg) {\n\tif (verbosity < 2) {\n\t\treturn;\n\t}\n\n\tLogger.msg(\"EVAL\", \"Function: \" + abbreviate(arg));\n\tLogger.incDepth();\n\tLogger.msg(\"EVAL\", \"Argument\", Logger.prettyPrint(arg, 0));\n\tLogger.msg(\"EVAL\", \"Recursive Eval\");\n\tLogger.incDepth();\n}\n\nprivate void logRecursiveEvaluation(String type, Term arg) {\n\tif (verbosity < 2) {\n\t\treturn;\n\t}\n\n\tLogger.msg(\"EVAL\", type + \": \" + abbreviate(arg));\n\tLogger.incDepth();\n\tLogger.msg(\"EVAL\", \"Argument\", arg.toString());\n\tLogger.msg(\"EVAL\", \"Recursive Eval\");\n\tLogger.incDepth();\n}\n\nprivate void logAtomicTerm(Term arg) {\n\tif (verbosity < 2) {\n\t\treturn;\n\t}\n\n\tLogger.msg(\"EVAL\", \"Function Reference: \" + arg);\n\tLogger.incDepth();\n\tLogger.incDepth();\n}\n\nprivate String abbreviate(Term term) {\n\tString value = term.toString();\n\treturn value.substring(0, Math.min(30, value.length()));\n}\n\nprivate void logResult(Term result, String tail) {\n\tif (verbosity <= 0) {\n\t\treturn;\n\t}\n\n\tif (verbosity >= 2) {\n\t\tLogger.decDepth();\n\t\tLogger.msg(\n\t\t\t\"EVAL\",\n\t\t\t\"Result \" + result + \" // \" + tail,\n\t\t\tresult.toString());\n\t\tLogger.decDepth();\n\t} else {\n\t\tLogger.decDepth();\n\t\tLogger.msg(\"EVAL\", result + \" // \" + tail);\n\t}\n}\n\nprivate static final class InvocationArguments {\n\tprivate final Term term;\n\tprivate final boolean popSelfStack;\n\n\tprivate InvocationArguments(Term term, boolean popSelfStack) {\n\t\tthis.term = term;\n\t\tthis.popSelfStack = popSelfStack;\n\t}\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 3909,
+   "completion_tokens": 2465,
+   "seconds": 20.5,
+   "timestamp_utc": "2026-11-11T20:30:16.774245+00:00",
+   "request_sha": "54b36a907038ad53",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 12.42651061513331,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 3.0,
+    "loc": 13.0,
+    "cc": 56,
+    "SR": 10.26,
+    "SQ_pre": 73.5033942809568,
+    "dsq_as_run": 20.654736542610294,
+    "dsq_per_system": 12.42651061513331
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 21,
+  "evaluation": "module-tests",
+  "probe": "method-tests",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 20.654736542610294,
+  "dsq_per_system": 12.42651061513331,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

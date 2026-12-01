@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbFesU0HQd0cP8fpQbOBjOtNWqdH7",
+ "object": "chat.completion",
+ "created": 1792547034,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "The provided code is quite complex and could be broken down into smaller methods to improve readability and maintainability. Here is a refactored version of the code:\n\n```java\nprivate void spinThreads() throws BuildException {\n    final int numTasks = nestedTasks.size();\n    TaskRunnable[] runnables = createTaskRunnables(numTasks);\n    final int maxRunning = Math.min(numTasks, numThreads);\n    TaskRunnable[] running = new TaskRunnable[maxRunning];\n    TaskRunnable[] daemons = createDaemonRunnables();\n    ThreadGroup group = new ThreadGroup(\"parallel\");\n\n    synchronized (semaphore) {\n        startDaemonThreads(daemons, group);\n        startInitialBatchOfThreads(runnables, running, group, maxRunning);\n        startTimeoutThreadIfNeeded();\n        runRemainingThreads(runnables, running, numTasks, maxRunning, group);\n        waitForAllThreadsToFinish(running, maxRunning);\n    }\n\n    handleExceptions(daemons, runnables);\n}\n\nprivate TaskRunnable[] createTaskRunnables(int numTasks) {\n    TaskRunnable[] runnables = new TaskRunnable[numTasks];\n    int threadNumber = 0;\n    for (Enumeration e = nestedTasks.elements(); e.hasMoreElements(); threadNumber++) {\n        Task nestedTask = (Task) e.nextElement();\n        runnables[threadNumber] = new TaskRunnable(nestedTask);\n    }\n    return runnables;\n}\n\nprivate TaskRunnable[] createDaemonRunnables() {\n    TaskRunnable[] daemons = null;\n    if (daemonTasks != null && daemonTasks.tasks.size() != 0) {\n        daemons = new TaskRunnable[daemonTasks.tasks.size()];\n    }\n    return daemons;\n}\n\nprivate void startDaemonThreads(TaskRunnable[] daemons, ThreadGroup group) {\n    if (daemons != null) {\n        for (int i = 0; i < daemons.length; ++i) {\n            daemons[i] = new TaskRunnable((Task) daemonTasks.tasks.get(i));\n            Thread daemonThread = new Thread(group, daemons[i]);\n            daemonThread.setDaemon(true);\n            daemonThread.start();\n        }\n    }\n}\n\nprivate void startInitialBatchOfThreads(TaskRunnable[] runnables, TaskRunnable[] running, ThreadGroup group, int maxRunning) {\n    for (int i = 0; i < maxRunning; ++i) {\n        running[i] = runnables[i];\n        Thread thread = new Thread(group, running[i]);\n        thread.start();\n    }\n}\n\nprivate void startTimeoutThreadIfNeeded() {\n    if (timeout != 0) {\n        Thread timeoutThread = new Thread() {\n            public synchronized void run() {\n                try {\n                    wait(timeout);\n                    synchronized (semaphore) {\n                        stillRunning = false;\n                        timedOut = true;\n                        semaphore.notifyAll();\n                    }\n                } catch (InterruptedException e) {\n                    // ignore\n                }\n            }\n        };\n        timeoutThread.start();\n    }\n}\n\nprivate void runRemainingThreads(TaskRunnable[] runnables, TaskRunnable[] running, int numTasks, int maxRunning, ThreadGroup group) {\n    int threadNumber = maxRunning;\n    while (threadNumber < numTasks && stillRunning) {\n        for (int i = 0; i < maxRunning; i++) {\n            if (running[i] == null || running[i].isFinished()) {\n                running[i] = runnables[threadNumber++];\n                Thread thread = new Thread(group, running[i]);\n                thread.start();\n                break;\n            }\n        }\n    }\n}\n\nprivate void waitForAllThreadsToFinish(TaskRunnable[] running, int maxRunning) {\n    while (stillRunning) {\n        for (int i = 0; i < maxRunning; ++i) {\n            if (running[i] != null && !running[i].isFinished()) {\n                continue;\n            }\n            stillRunning = false;\n        }\n    }\n}\n\nprivate void handleExceptions(TaskRunnable[] daemons, TaskRunnable[] runnables) {\n    exceptionMessage = new StringBuffer();\n    numExceptions = 0;\n    firstException = null;\n    firstLocation = Location.UNKNOWN_LOCATION;\n    processExceptions(daemons);\n    processExceptions(runnables);\n\n    if (numExceptions == 1) {\n        if (firstException instanceof BuildException) {\n            throw (BuildException) firstException;\n        } else {\n            throw new BuildException(firstException);\n        }\n    } else if (numExceptions > 1) {\n        throw new BuildException(exceptionMessage.toString(), firstLocation);\n    }\n}\n```\n\nThis refactoring breaks down the original method into smaller, more manageable methods. Each new method has a single responsibility, making the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1061,
+  "completion_tokens": 966,
+  "total_tokens": 2027,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

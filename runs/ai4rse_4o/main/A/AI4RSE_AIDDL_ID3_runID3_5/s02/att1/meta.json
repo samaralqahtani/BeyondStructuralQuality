@@ -1,0 +1,25 @@
+{
+ "att": 1,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 612,
+ "completion_tokens": 871,
+ "seconds": 4.27,
+ "timestamp_utc": "2026-11-06T02:14:17.394781+00:00",
+ "request_sha": "76700ebe624e72b0",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 3.238869853875073,
+ "metrics": {
+  "wmc": 3.0,
+  "cbo": 2.0,
+  "loc": 12.0,
+  "cc": 24,
+  "SR": 7.24,
+  "SQ_pre": 90.28944784228337,
+  "dsq_as_run": 7.116393584255789,
+  "dsq_per_system": 3.238869853875073
+ },
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=24, CBO=2.0). Please improve further.\nPrevious attempt:\n```java\nprivate Term runID3(ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values) {\n    Map<Term, ListTerm> partitions = partition(examples, labelIdx, values.get(labelIdx));\n    Term mostCommon = findMostCommonLabel(partitions);\n    Set<Term> leftovers = findNonEmptyLabels(partitions);\n\n    if (shouldReturnLeaf(attributes, examples, mostCommon, leftovers)) {\n        return createLeafNode(leftovers, mostCommon);\n    }\n\n    int bestAttribute = findBestAttribute(attributes, examples, labelIdx, values);\n    List<TupleTerm> children = buildChildrenNodes(examples, labelIdx, attributes, attNames, values, bestAttribute, mostCommon, leftovers);\n\n    return Term.list(children);\n}\n\nprivate Term findMostCommonLabel(Map<Term, ListTerm> partitions) {\n    Term mostCommon = null;\n    int max = 0;\n    for (Map.Entry<Term, ListTerm> entry : partitions.entrySet()) {\n        if (entry.getValue().size() > max) {\n            max = entry.getValue().size();\n            mostCommon = entry.getKey();\n        }\n    }\n    return mostCommon;\n}\n\nprivate Set<Term> findNonEmptyLabels(Map<Term, ListTerm> partitions) {\n    Set<Term> leftovers = new LinkedHashSet<>();\n    for (Map.Entry<Term, ListTerm> entry : partitions.entrySet()) {\n        if (!entry.getValue().isEmpty()) {\n            leftovers.add(entry.getKey());\n        }\n    }\n    return leftovers;\n}\n\nprivate boolean shouldReturnLeaf(List<Integer> attributes, ListTerm examples, Term mostCommon, Set<Term> leftovers) {\n    return attributes.isEmpty() || examples.size() == mostCommon || (includeAllLeafes && leftovers.size() > 1);\n}\n\nprivate Term createLeafNode(Set<Term> leftovers, Term mostCommon) {\n    if (includeAllLeafes && leftovers.size() > 1) {\n        return Term.set(leftovers);\n    }\n    return mostCommon;\n}\n\nprivate int findBestAttribute(List<Integer> attributes, ListTerm examples, int labelIdx, List<List<Term>> values) {\n    double maxGain = -1.0;\n    int bestAttribute = -1;\n    for (Integer attIdx : attributes) {\n        double gain = information_gain(examples, attIdx, labelIdx, values.get(attIdx));\n        if (gain > maxGain) {\n            maxGain = gain;\n            bestAttribute = attIdx;\n        }\n    }\n    return bestAttribute;\n}\n\nprivate List<TupleTerm> buildChildrenNodes(ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values, int bestAttribute, Term mostCommon, Set<Term> leftovers) {\n    List<TupleTerm> children = new ArrayList<>();\n    Map<Term, ListTerm> attPartitions = partition(examples, bestAttribute, values.get(bestAttribute));\n\n    for (Term value : values.get(bestAttribute)) {\n        Term condition = Term.tuple(Term.sym(\"=\"), attNames.get(bestAttribute), value);\n        ListTerm partition = attPartitions.get(value);\n\n        if (partition.isEmpty()) {\n            children.add(createLeafChild(condition, leftovers, mostCommon));\n        } else {\n            List<Integer> newAttributes = filterAttributes(attributes, bestAttribute);\n            Term subTree = runID3(partition, labelIdx, newAttributes, attNames, values);\n            children.add(Term.tuple(condition, subTree));\n        }\n    }\n    return children;\n}\n\nprivate TupleTerm createLeafChild(Term condition, Set<Term> leftovers, Term mostCommon) {\n    if (includeAllLeafes && leftovers.size() > 1) {\n        return Term.tuple(condition, Term.set(leftovers));\n    }\n    return Term.tuple(condition, mostCommon);\n}\n\nprivate List<Integer> filterAttributes(List<Integer> attributes, int excludedAttribute) {\n    List<Integer> newAttributes = new ArrayList<>();\n    for (Integer attribute : attributes) {\n        if (!attribute.equals(excludedAttribute)) {\n            newAttributes.add(attribute);\n        }\n    }\n    return newAttributes;\n}\n```"
+}

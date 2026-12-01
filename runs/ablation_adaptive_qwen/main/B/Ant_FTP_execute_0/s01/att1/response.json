@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794590316-NTHCURh79Wp9EFGPQawv",
+ "object": "chat.completion",
+ "created": 1794590316,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @throws BuildException if the task fails or is not configured\n *         correctly.\n */\npublic void execute() throws BuildException {\n    checkAttributes();\n\n    FTPClient ftp = null;\n\n    try {\n        ftp = connectAndLogin();\n        \n        configureFTPClient(ftp);\n        \n        executeInitialCommands(ftp);\n        \n        performAction(ftp);\n\n    } catch (IOException ex) {\n        throw new BuildException(\"error during FTP transfer: \" + ex, ex);\n    } finally {\n        disconnectFTPClient(ftp);\n    }\n}\n\nprivate FTPClient connectAndLogin() throws BuildException, IOException {\n    log(\"Opening FTP connection to \" + server, Project.MSG_VERBOSE);\n\n    FTPClient ftp = new FTPClient();\n    if (this.isConfigurationSet) {\n        ftp = FTPConfigurator.configure(ftp, this);\n    }\n\n    ftp.setRemoteVerificationEnabled(enableRemoteVerification);\n    ftp.connect(server, port);\n    if (!FTPReply.isPositiveCompletion(ftp.getReplyCode())) {\n        throw new BuildException(\"FTP connection failed: \"\n                                 + ftp.getReplyString());\n    }\n\n    log(\"connected\", Project.MSG_VERBOSE);\n    log(\"logging in to FTP server\", Project.MSG_VERBOSE);\n\n    if ((this.account != null && !ftp.login(userid, password, account))\n        || (this.account == null && !ftp.login(userid, password))) {\n        throw new BuildException(\"Could not login to FTP server\");\n    }\n\n    log(\"login succeeded\", Project.MSG_VERBOSE);\n    return ftp;\n}\n\nprivate void configureFTPClient(FTPClient ftp) throws BuildException, IOException {\n    setTransferType(ftp);\n    setPassiveMode(ftp);\n}\n\nprivate void setTransferType(FTPClient ftp) throws BuildException, IOException {\n    if (binary) {\n        ftp.setFileType(org.apache.commons.net.ftp.FTP.BINARY_FILE_TYPE);\n    } else {\n        ftp.setFileType(org.apache.commons.net.ftp.FTP.ASCII_FILE_TYPE);\n    }\n    \n    if (!FTPReply.isPositiveCompletion(ftp.getReplyCode())) {\n        throw new BuildException(\"could not set transfer type: \"\n                                 + ftp.getReplyString());\n    }\n}\n\nprivate void setPassiveMode(FTPClient ftp) throws BuildException, IOException {\n    if (passive) {\n        log(\"entering passive mode\", Project.MSG_VERBOSE);\n        ftp.enterLocalPassiveMode();\n        if (!FTPReply.isPositiveCompletion(ftp.getReplyCode())) {\n            throw new BuildException(\"could not enter into passive \"\n                                     + \"mode: \" + ftp.getReplyString());\n        }\n    }\n}\n\nprivate void executeInitialCommands(FTPClient ftp) throws IOException {\n    executeInitialSiteCommand(ftp);\n    executeUmaskCommand(ftp);\n}\n\nprivate void executeInitialSiteCommand(FTPClient ftp) {\n    if (this.initialSiteCommand != null) {\n        RetryHandler h = new RetryHandler(this.retriesAllowed, this);\n        final FTPClient lftp = ftp;\n        executeRetryable(h, new Retryable() {\n                public void execute() throws IOException {\n                    doSiteCommand(lftp, FTP.this.initialSiteCommand);\n                }\n            }, \"initial site command: \" + this.initialSiteCommand);\n    }\n}\n\nprivate void executeUmaskCommand(FTPClient ftp) {\n    if (umask != null) {\n        RetryHandler h = new RetryHandler(this.retriesAllowed, this);\n        final FTPClient lftp = ftp;\n        executeRetryable(h, new Retryable() {\n                public void execute() throws IOException {\n                    doSiteCommand(lftp, \"umask \" + umask);\n                }\n            }, \"umask \" + umask);\n    }\n}\n\nprivate void performAction(FTPClient ftp) throws IOException, BuildException {\n    switch (action) {\n        case MK_DIR:\n            executeMakeDirectory(ftp);\n            break;\n        case SITE_CMD:\n            executeSiteCommand(ftp);\n            break;\n        default:\n            executeDefaultAction(ftp);\n            break;\n    }\n}\n\nprivate void executeMakeDirectory(FTPClient ftp) {\n    RetryHandler h = new RetryHandler(this.retriesAllowed, this);\n    final FTPClient lftp = ftp;\n    executeRetryable(h, new Retryable() {\n            public void execute() throws IOException {\n                makeRemoteDir(lftp, remotedir);\n            }\n        }, remotedir);\n}\n\nprivate void executeSiteCommand(FTPClient ftp) {\n    RetryHandler h = new RetryHandler(this.retriesAllowed, this);\n    final FTPClient lftp = ftp;\n    executeRetryable(h, new Retryable() {\n            public void execute() throws IOException {\n                doSiteCommand(lftp, FTP.this.siteCommand);\n            }\n        }, \"Site Command: \" + this.siteCommand);\n}\n\nprivate void executeDefaultAction(FTPClient ftp) throws IOException, BuildException {\n    if (remotedir != null) {\n        log(\"changing the remote directory to \" + remotedir,\n            Project.MSG_VERBOSE);\n        ftp.changeWorkingDirectory(remotedir);\n        if (!FTPReply.isPositiveCompletion(ftp.getReplyCode())) {\n            throw new BuildException(\"could not change remote \"\n                                     + \"directory: \" + ftp.getReplyString());\n        }\n    }\n    \n    if (newerOnly && timeDiffAuto) {\n        // in this case we want to find how much time span there is between local\n        // and remote\n        timeDiffMillis = getTimeDiff(ftp);\n    }\n    \n    log(ACTION_STRS[action] + \" \" + ACTION_TARGET_STRS[action]);\n    transferFiles(ftp);\n}\n\nprivate void disconnectFTPClient(FTPClient ftp) {\n    if (ftp != null && ftp.isConnected()) {\n        try {\n            log(\"disconnecting\", Project.MSG_VERBOSE);\n            ftp.logout();\n            ftp.disconnect();\n        } catch (IOException ex) {\n            // ignore it\n        }\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2887,
+  "completion_tokens": 1209,
+  "total_tokens": 4096,
+  "cost": 0.00282395,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00282395,
+   "upstream_inference_prompt_cost": 0.00101045,
+   "upstream_inference_completions_cost": 0.0018135
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

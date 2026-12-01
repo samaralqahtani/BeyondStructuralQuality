@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9MFuTB7LZ3GWcLJ1F6G1a90Rsmy",
+ "object": "chat.completion",
+ "created": 1794429439,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Term apply(Term args) {\n\tSetTerm goals = args.get(PlanningTerm.Goal).asSet();\n\tSetTerm queries = args.get(Term.sym(\"query\")).asSet();\n\tTerm knowledgeBase = args.get(Term.sym(\"kb\"));\n\tboolean satisfiable = true;\n\n\tfor (Term query : queries) {\n\t\tTerm goal = query.get(0);\n\t\tTerm signature = query.get(1);\n\n\t\trunWhenVerbose(() -> {\n\t\t\tLogger.msg(name, \"Query: \" + query);\n\t\t\tLogger.incDepth();\n\t\t});\n\n\t\tTerm inferredGoal;\n\t\ttry {\n\t\t\tinferredGoal = inferGoal(goal, signature, knowledgeBase);\n\t\t} finally {\n\t\t\trunWhenVerbose(Logger::decDepth);\n\t\t}\n\n\t\tif (inferredGoal == null) {\n\t\t\tsatisfiable = false;\n\t\t\trunWhenVerbose(() ->\n\t\t\t\t\tLogger.msg(name, \"Goal unreachable: \" + goal));\n\t\t} else {\n\t\t\tgoals = (SetTerm) goals.remove(goal).add(inferredGoal);\n\t\t}\n\n\t\tTerm result = inferredGoal;\n\t\trunWhenVerbose(() ->\n\t\t\t\tLogger.msg(name, \"Usable goal: \" + result));\n\t}\n\n\tSetTerm updatedGoals = goals;\n\trunWhenVerbose(() ->\n\t\t\tLogger.msg(name, \"New set of goals: \" + updatedGoals));\n\n\tLockableList result = new LockableList();\n\tresult.add(Term.keyVal(LogicTerm.SAT, Term.bool(satisfiable)));\n\tresult.add(Term.keyVal(PlanningTerm.Goal, updatedGoals));\n\treturn Term.list(result);\n}\n\nprivate Term inferGoal(Term goal, Term signature, Term knowledgeBase) {\n\tif (goal instanceof KeyValueTerm) {\n\t\treturn inferKeyValueGoal(goal, signature, knowledgeBase);\n\t}\n\treturn inferTupleGoal(goal.asTuple(), signature.asTuple(), knowledgeBase);\n}\n\nprivate Term inferKeyValueGoal(\n\t\tTerm goal,\n\t\tTerm signature,\n\t\tTerm knowledgeBase) {\n\n\tTerm inferredKey = inferTupleGoal(\n\t\t\tgoal.getKey().asTuple(),\n\t\t\tsignature.getKey().asTuple(),\n\t\t\tknowledgeBase);\n\n\tif (inferredKey == null) {\n\t\treturn null;\n\t}\n\n\tTerm inferredValue = infer(\n\t\t\tgoal.getValue(),\n\t\t\tsignature.getValue(),\n\t\t\tknowledgeBase);\n\n\tif (inferredValue == null) {\n\t\treturn null;\n\t}\n\n\treturn Term.keyVal(inferredKey, inferredValue);\n}\n\nprivate Term inferTupleGoal(\n\t\tTupleTerm goal,\n\t\tTupleTerm signature,\n\t\tTerm knowledgeBase) {\n\n\tList<Term> inferredTerms = new ArrayList<>(goal.size());\n\n\tfor (int i = 0; i < goal.size(); i++) {\n\t\tTerm inferredTerm = infer(goal.get(i), signature.get(i), knowledgeBase);\n\t\tif (inferredTerm == null) {\n\t\t\treturn null;\n\t\t}\n\t\tinferredTerms.add(inferredTerm);\n\t}\n\n\treturn Term.tuple(inferredTerms);\n}\n\nprivate void runWhenVerbose(Runnable action) {\n\tif (verbose >= 1) {\n\t\taction.run();\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1369,
+  "completion_tokens": 3194,
+  "total_tokens": 4563,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1366,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2527,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

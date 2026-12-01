@@ -1,0 +1,98 @@
+{
+ "case": "AI4RSE_AIDDL_UndirectedGraph2Dot_extract_1",
+ "cond": "A",
+ "sample": 1,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 765,
+   "completion_tokens": 1011,
+   "seconds": 10.25,
+   "timestamp_utc": "2026-11-17T16:11:25.070109+00:00",
+   "request_sha": "48812890b7fcd4eb",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 3.079189215152539,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 5.0,
+    "loc": 8.0,
+    "cc": 27,
+    "SR": 11.16,
+    "SQ_pre": 88.82937333888373,
+    "dsq_as_run": 7.801648837629244,
+    "dsq_per_system": 3.079189215152539
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=27, CBO=5.0). Please improve further.\nPrevious attempt:\n```java\npublic String extract( Term G ) {\n\t\tStringBuilder sB = new StringBuilder();\n\t\tsB.append(\"graph {\\n\");\n\t\t\n\t\tMap<Term, Integer> nodeMap = buildNodeMap(G, sB);\n\t\tbuildEdges(G, sB, nodeMap);\n\t\t\n\t\tsB.append(\"}\");\n\t\treturn sB.toString();\n\t}\n\t\n\tprivate Map<Term, Integer> buildNodeMap(Term G, StringBuilder sB) {\n\t\tMap<Term, Integer> nodeMap = new HashMap<>();\n\t\tint nextFree = 0;\n\t\t\n\t\tTerm attributes = G.get(GraphTerm.Attributes);\n\t\t\n\t\tfor ( Term u : G.get(GraphTerm.Nodes).asCollection() ) {\n\t\t\tnextFree++;\n\t\t\tnodeMap.put(u, nextFree);\n\t\t\tbuildNode(sB, u, attributes, nextFree);\n\t\t}\n\t\t\n\t\treturn nodeMap;\n\t}\n\t\n\tprivate void buildNode(StringBuilder sB, Term node, Term attributes, int nodeId) {\n\t\tTerm nodeAtts = attributes.get(node);\n\t\t\n\t\tString additional = buildNodeAttributes(nodeAtts);\n\t\tString label = getNodeLabel(node, nodeAtts);\n\t\t\n\t\tsB.append(String.format(\"  n%d [label=\\\"%s\\\"%s];\\n\", nodeId, label, additional));\n\t}\n\t\n\tprivate String buildNodeAttributes(Term nodeAtts) {\n\t\tStringBuilder additional = new StringBuilder();\n\t\t\n\t\tif (nodeAtts != null) {\n\t\t\tif (nodeAtts.asCollection().containsKey(Term.sym(\"pos\"))) {\n\t\t\t\tTerm pos = nodeAtts.get(Term.sym(\"pos\"));\n\t\t\t\tadditional.append(String.format(\", pos=\\\"%d,%d!\\\"\", \n\t\t\t\t\tpos.get(0).getIntValue(), pos.get(1).getIntValue()));\n\t\t\t}\n\t\t\t\n\t\t\tif (nodeAtts.asCollection().containsKey(Term.sym(\"shape\"))) {\n\t\t\t\tadditional.append(String.format(\", shape=\\\"%s\\\"\", \n\t\t\t\t\tnodeAtts.get(Term.sym(\"shape\")).toString()));\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn additional.toString();\n\t}\n\t\n\tprivate String getNodeLabel(Term node, Term nodeAtts) {\n\t\tString label = node.toString();\n\t\t\n\t\tif (nodeAtts != null && nodeAtts.asCollection().containsKey(Term.sym(\"label\"))) {\n\t\t\tTerm labelTerm = nodeAtts.get(Term.sym(\"label\"));\n\t\t\tif (labelTerm.equals(CommonTerm.NIL)) {\n\t\t\t\tlabel = \"\";\n\t\t\t} else {\n\t\t\t\tlabel = labelTerm.toString();\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn label;\n\t}\n\t\n\tprivate void buildEdges(Term G, StringBuilder sB, Map<Term, Integer> nodeMap) {\n\t\tSetTerm weights = getWeights(G);\n\t\tSetTerm labels = getLabels(G);\n\t\t\n\t\tfor (Term e : G.get(GraphTerm.Edges).asCollection()) {\n\t\t\tbuildEdge(sB, e, weights, labels, nodeMap);\n\t\t}\n\t}\n\t\n\tprivate SetTerm getWeights(Term G) {\n\t\tif (G.asTuple().containsKey(GraphTerm.Weights)) {\n\t\t\treturn G.get(GraphTerm.Weights).asSet();\n\t\t}\n\t\treturn null;\n\t}\n\t\n\tprivate SetTerm getLabels(Term G) {\n\t\tif (G.asTuple().containsKey(GraphTerm.Labels)) {\n\t\t\treturn G.get(GraphTerm.Labels).asSet();\n\t\t}\n\t\treturn null;\n\t}\n\t\n\tprivate void buildEdge(StringBuilder sB, Term edge, SetTerm weights, SetTerm labels, Map<Term, Integer> nodeMap) {\n\t\tListTerm edgeNodes = Term.list(edge.getSetCopy());\n\t\tTerm source = edgeNodes.get(0);\n\t\tTerm dest = edgeNodes.get(1);\n\t\t\n\t\tString labelStr = buildEdgeLabel(edge, weights, labels);\n\t\tString config = buildEdgeConfig(labelStr);\n\t\t\n\t\tsB.append(String.format(\"  n%d -- n%d%s;\\n\", \n\t\t\tnodeMap.get(source), nodeMap.get(dest), config));\n\t}\n\t\n\tprivate String buildEdgeLabel(Term edge, SetTerm weights, SetTerm labels) {\n\t\tStringBuilder labelStr = new StringBuilder();\n\t\t\n\t\tif (weights != null) {\n\t\t\tTerm weight = weights.get(edge);\n\t\t\tif (weight != null) {\n\t\t\t\tlabelStr.append(weight.toString());\n\t\t\t}\n\t\t}\n\t\t\n\t\tif (labels != null) {\n\t\t\tTerm label = labels.get(edge);\n\t\t\tif (label != null) {\n\t\t\t\tif (labelStr.length() > 0) {\n\t\t\t\t\tlabelStr.append(\", \");\n\t\t\t\t}\n\t\t\t\tlabelStr.append(label.toString());\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn labelStr.toString();\n\t}\n\t\n\tprivate String buildEdgeConfig(String labelStr) {\n\t\tString config = \"\";\n\t\t\n\t\tif (!labelStr.isEmpty()) {\n\t\t\tconfig = String.format(\"[label=\\\"%s\\\"]\", labelStr);\n\t\t}\n\t\t\n\t\treturn config;\n\t}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1804,
+   "completion_tokens": 862,
+   "seconds": 7.0,
+   "timestamp_utc": "2026-11-17T16:11:34.766524+00:00",
+   "request_sha": "b1d4bc1058c549b0",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 3.970401443103057,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 4.0,
+    "loc": 8.0,
+    "cc": 24,
+    "SR": 10.16,
+    "SQ_pre": 88.82937333888373,
+    "dsq_as_run": 8.19883304864176,
+    "dsq_per_system": 3.970401443103057
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=24, CBO=4.0). Please improve further.\nPrevious attempt:\n```java\npublic String extract(Term G) {\n    StringBuilder sB = new StringBuilder();\n    sB.append(\"graph {\\n\");\n    \n    Map<Term, Integer> nodeMap = processNodes(G, sB);\n    processEdges(G, sB, nodeMap);\n    \n    sB.append(\"}\");\n    return sB.toString();\n}\n\nprivate Map<Term, Integer> processNodes(Term G, StringBuilder sB) {\n    Map<Term, Integer> nodeMap = new HashMap<>();\n    int nextFree = 0;\n    Term attributes = G.get(GraphTerm.Attributes);\n    \n    for (Term node : G.get(GraphTerm.Nodes).asCollection()) {\n        nextFree++;\n        nodeMap.put(node, nextFree);\n        String nodeDefinition = buildNodeDefinition(node, attributes, nextFree);\n        sB.append(nodeDefinition);\n    }\n    \n    return nodeMap;\n}\n\nprivate String buildNodeDefinition(Term node, Term attributes, int nodeId) {\n    Term nodeAttrs = attributes.get(node);\n    String label = getNodeLabel(node, nodeAttrs);\n    String additionalAttrs = getNodeAttributes(nodeAttrs);\n    return String.format(\"  n%d [label=\\\"%s\\\"%s];\\n\", nodeId, label, additionalAttrs);\n}\n\nprivate String getNodeLabel(Term node, Term nodeAttrs) {\n    if (nodeAttrs == null || !nodeAttrs.asCollection().containsKey(Term.sym(\"label\"))) {\n        return node.toString();\n    }\n    \n    Term labelTerm = nodeAttrs.get(Term.sym(\"label\"));\n    return labelTerm.equals(CommonTerm.NIL) ? \"\" : labelTerm.toString();\n}\n\nprivate String getNodeAttributes(Term nodeAttrs) {\n    if (nodeAttrs == null) {\n        return \"\";\n    }\n    \n    StringBuilder attrs = new StringBuilder();\n    \n    if (nodeAttrs.asCollection().containsKey(Term.sym(\"pos\"))) {\n        Term pos = nodeAttrs.get(Term.sym(\"pos\"));\n        attrs.append(String.format(\", pos=\\\"%d,%d!\\\"\", \n            pos.get(0).getIntValue(), pos.get(1).getIntValue()));\n    }\n    \n    if (nodeAttrs.asCollection().containsKey(Term.sym(\"shape\"))) {\n        attrs.append(String.format(\", shape=\\\"%s\\\"\", \n            nodeAttrs.get(Term.sym(\"shape\")).toString()));\n    }\n    \n    return attrs.toString();\n}\n\nprivate void processEdges(Term G, StringBuilder sB, Map<Term, Integer> nodeMap) {\n    SetTerm weights = getOptionalSet(G, GraphTerm.Weights);\n    SetTerm labels = getOptionalSet(G, GraphTerm.Labels);\n    \n    for (Term edge : G.get(GraphTerm.Edges).asCollection()) {\n        String edgeDefinition = buildEdgeDefinition(edge, weights, labels, nodeMap);\n        sB.append(edgeDefinition);\n    }\n}\n\nprivate SetTerm getOptionalSet(Term G, String key) {\n    return G.asTuple().containsKey(key) ? G.get(key).asSet() : null;\n}\n\nprivate String buildEdgeDefinition(Term edge, SetTerm weights, SetTerm labels, Map<Term, Integer> nodeMap) {\n    ListTerm edgeNodes = Term.list(edge.getSetCopy());\n    Term source = edgeNodes.get(0);\n    Term dest = edgeNodes.get(1);\n    \n    String label = buildEdgeLabel(edge, weights, labels);\n    String config = label.isEmpty() ? \"\" : String.format(\"[label=\\\"%s\\\"]\", label);\n    \n    return String.format(\"  n%d -- n%d%s;\\n\", \n        nodeMap.get(source), nodeMap.get(dest), config);\n}\n\nprivate String buildEdgeLabel(Term edge, SetTerm weights, SetTerm labels) {\n    StringBuilder labelBuilder = new StringBuilder();\n    \n    if (weights != null) {\n        Term weight = weights.get(edge);\n        if (weight != null) {\n            labelBuilder.append(weight.toString());\n        }\n    }\n    \n    if (labels != null) {\n        Term label = labels.get(edge);\n        if (label != null) {\n            if (labelBuilder.length() > 0) {\n                labelBuilder.append(\", \");\n            }\n            labelBuilder.append(label.toString());\n        }\n    }\n    \n    return labelBuilder.toString();\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1655,
+   "completion_tokens": 846,
+   "seconds": 14.11,
+   "timestamp_utc": "2026-11-17T16:11:51.409428+00:00",
+   "request_sha": "d5dfd2e5adef93a2",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 4.9733954550791,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 1.0,
+    "loc": 7.0,
+    "cc": 24,
+    "SR": 6.14,
+    "SQ_pre": 88.82937333888373,
+    "dsq_as_run": 8.71872786262631,
+    "dsq_per_system": 4.9733954550791
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=24, CBO=1.0). Please improve further.\nPrevious attempt:\n```java\npublic String extract(Term G) {\n    StringBuilder sB = new StringBuilder();\n    sB.append(\"graph {\\n\");\n    \n    Map<Term, Integer> nodeMap = processNodes(G, sB);\n    processEdges(G, sB, nodeMap);\n    \n    sB.append(\"}\");\n    return sB.toString();\n}\n\nprivate Map<Term, Integer> processNodes(Term G, StringBuilder sB) {\n    Map<Term, Integer> nodeMap = new HashMap<>();\n    int nextFree = 0;\n    Term attributes = G.get(GraphTerm.Attributes);\n    \n    for (Term node : G.get(GraphTerm.Nodes).asCollection()) {\n        nextFree++;\n        nodeMap.put(node, nextFree);\n        sB.append(buildNodeDefinition(node, attributes, nextFree));\n    }\n    \n    return nodeMap;\n}\n\nprivate String buildNodeDefinition(Term node, Term attributes, int nodeId) {\n    Term nodeAttrs = attributes.get(node);\n    String label = getNodeLabel(node, nodeAttrs);\n    String additionalAttrs = getNodeAttributes(nodeAttrs);\n    return String.format(\"  n%d [label=\\\"%s\\\"%s];\\n\", nodeId, label, additionalAttrs);\n}\n\nprivate String getNodeLabel(Term node, Term nodeAttrs) {\n    if (nodeAttrs == null || !nodeAttrs.asCollection().containsKey(Term.sym(\"label\"))) {\n        return node.toString();\n    }\n    \n    Term labelTerm = nodeAttrs.get(Term.sym(\"label\"));\n    return labelTerm.equals(CommonTerm.NIL) ? \"\" : labelTerm.toString();\n}\n\nprivate String getNodeAttributes(Term nodeAttrs) {\n    if (nodeAttrs == null) {\n        return \"\";\n    }\n    \n    StringBuilder attrs = new StringBuilder();\n    \n    if (nodeAttrs.asCollection().containsKey(Term.sym(\"pos\"))) {\n        Term pos = nodeAttrs.get(Term.sym(\"pos\"));\n        attrs.append(String.format(\", pos=\\\"%d,%d!\\\"\", \n            pos.get(0).getIntValue(), pos.get(1).getIntValue()));\n    }\n    \n    if (nodeAttrs.asCollection().containsKey(Term.sym(\"shape\"))) {\n        attrs.append(String.format(\", shape=\\\"%s\\\"\", \n            nodeAttrs.get(Term.sym(\"shape\")).toString()));\n    }\n    \n    return attrs.toString();\n}\n\nprivate void processEdges(Term G, StringBuilder sB, Map<Term, Integer> nodeMap) {\n    SetTerm weights = getOptionalSet(G, GraphTerm.Weights);\n    SetTerm labels = getOptionalSet(G, GraphTerm.Labels);\n    \n    for (Term edge : G.get(GraphTerm.Edges).asCollection()) {\n        sB.append(buildEdgeDefinition(edge, weights, labels, nodeMap));\n    }\n}\n\nprivate SetTerm getOptionalSet(Term G, String key) {\n    return G.asTuple().containsKey(key) ? G.get(key).asSet() : null;\n}\n\nprivate String buildEdgeDefinition(Term edge, SetTerm weights, SetTerm labels, Map<Term, Integer> nodeMap) {\n    ListTerm edgeNodes = Term.list(edge.getSetCopy());\n    Term source = edgeNodes.get(0);\n    Term dest = edgeNodes.get(1);\n    \n    String label = buildEdgeLabel(edge, weights, labels);\n    String config = label.isEmpty() ? \"\" : String.format(\"[label=\\\"%s\\\"]\", label);\n    \n    return String.format(\"  n%d -- n%d%s;\\n\", \n        nodeMap.get(source), nodeMap.get(dest), config);\n}\n\nprivate String buildEdgeLabel(Term edge, SetTerm weights, SetTerm labels) {\n    StringBuilder labelBuilder = new StringBuilder();\n    \n    if (weights != null) {\n        Term weight = weights.get(edge);\n        if (weight != null) {\n            labelBuilder.append(weight.toString());\n        }\n    }\n    \n    if (labels != null) {\n        Term label = labels.get(edge);\n        if (label != null) {\n            if (labelBuilder.length() > 0) {\n                labelBuilder.append(\", \");\n            }\n            labelBuilder.append(label.toString());\n        }\n    }\n    \n    return labelBuilder.toString();\n}\n```"
+  }
+ ],
+ "eval": {
+  "behavioral": "COMPILE_ERROR",
+  "language_level": false,
+  "errors": "UndirectedGraph2Dot.java:112: error: incompatible types: SymbolicTerm cannot be converted to String\n    SetTerm weights = getOptionalSet(G, GraphTerm.Weights);\n                                                 ^\nUndirectedGraph2Dot.java:113: error: incompatible types: SymbolicTerm cannot be converted to String\n    SetTerm labels = getOptionalSet(G, GraphTerm.Labels);\n                                                ^\nUndirectedGraph2Dot.java:121: error: incompatible types: String cannot be converted to Term\n    return G.asTuple().containsKey(key) ? G.get(key).asSet() : null;\n                                   ^\nUndirectedGraph2Dot.java:121: error: no suitable method found for get(String)\n    return G.asTuple().containsKey(key) ? G.get(key).asSet() : null;\n                                    ",
+  "evaluation": "compile-only",
+  "probe": "class-tests",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 8.71872786262631,
+  "dsq_per_system": 4.9733954550791,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": false
+ }
+}

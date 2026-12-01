@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Efv2IZBufSgiQcWQ3NFq82fALrB7i",
+ "object": "chat.completion",
+ "created": 1793659402,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Rescales the axis to ensure that all data is visible.\n */\npublic void autoAdjustRange() {\n    Plot plot = getPlot();\n    if (!(plot instanceof ValueAxisPlot)) {\n        return; // no plot or not a ValueAxisPlot, no data.\n    }\n\n    ValueAxisPlot vap = (ValueAxisPlot) plot;\n    Range dataRange = vap.getDataRange(this);\n    if (dataRange == null) {\n        dataRange = getDefaultAutoRange(); // no real data present\n    }\n\n    double lower = calculateLowerBound(dataRange);\n    double upper = calculateUpperBound(dataRange);\n\n    double minRange = getAutoRangeMinimumSize();\n    if (upper - lower < minRange) {\n        adjustRangeForMinimumSize(minRange, lower, upper);\n    }\n\n    setRange(new Range(lower, upper), false, false);\n    setupSmallLogFlag(); // setup flag based on bounds values\n}\n\nprivate double calculateLowerBound(Range dataRange) {\n    double lower = dataRange.getLowerBound();\n\n    if (strictValuesFlag && !allowNegativesFlag && lower <= 0.0) {\n        throw new RuntimeException(\"Values less than or equal to zero not allowed with logarithmic axis\");\n    }\n\n    if (lower > 0.0 && getLowerMargin() > 0.0) {\n        lower = applyMarginToLowerBound(lower);\n    }\n\n    if (autoRangeNextLogFlag) {\n        lower = computeLogFloor(lower);\n    }\n\n    if (!allowNegativesFlag && lower >= 0.0 && lower < SMALL_LOG_VALUE) {\n        lower = dataRange.getLowerBound();\n    }\n\n    return lower;\n}\n\nprivate double applyMarginToLowerBound(double lower) {\n    double logLower = Math.log(lower) / LOG10_VALUE;\n    double logAbs = Math.max(Math.abs(logLower), 1.0);\n    return Math.pow(10, logLower - (logAbs * getLowerMargin()));\n}\n\nprivate double calculateUpperBound(Range dataRange) {\n    double upper = dataRange.getUpperBound();\n\n    if (upper > 0.0 && getUpperMargin() > 0.0) {\n        upper = applyMarginToUpperBound(upper);\n    }\n\n    if (!allowNegativesFlag && upper < 1.0 && upper > 0.0) {\n        upper = roundUpToSignificantDigit(upper);\n    } else {\n        upper = autoRangeNextLogFlag ? computeLogCeil(upper) : Math.ceil(upper);\n    }\n\n    return upper;\n}\n\nprivate double applyMarginToUpperBound(double upper) {\n    double logUpper = Math.log(upper) / LOG10_VALUE;\n    double logAbs = Math.max(Math.abs(logUpper), 1.0);\n    return Math.pow(10, logUpper + (logAbs * getUpperMargin()));\n}\n\nprivate double roundUpToSignificantDigit(double upper) {\n    double expVal = Math.ceil(-Math.log(upper) / LOG10_VALUE + 0.001);\n    double multiplier = Math.pow(10, expVal);\n    return (multiplier > 0.0) ? Math.ceil(upper * multiplier) / multiplier : Math.ceil(upper);\n}\n\nprivate void adjustRangeForMinimumSize(double minRange, double lower, double upper) {\n    double mid = (upper + lower) / 2;\n    upper = mid + minRange / 2;\n    lower = mid - minRange / 2;\n\n    if (upper - lower < minRange) {\n        double adjustment = Math.max(Math.abs(upper) / 100.0, 0.01);\n        upper = mid + adjustment / 2;\n        lower = mid - adjustment / 2;\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3053,
+  "completion_tokens": 782,
+  "total_tokens": 3835,
+  "prompt_tokens_details": {
+   "cached_tokens": 2816,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_7cd4f1b2c2"
+}

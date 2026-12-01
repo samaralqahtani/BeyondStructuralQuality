@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795182884-JKpbGkreD8NCAOhVuPmB",
+ "object": "chat.completion",
+ "created": 1795182884,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected final void addResources(FileSet fileset, Resource[] resources,\n                                  ZipOutputStream zOut)\n    throws IOException {\n\n    ArchiveFileSetInfo info = extractArchiveFileSetInfo(fileset);\n    validatePrefixAndFullpath(info.prefix, info.fullpath, resources);\n    \n    if (info.prefix.length() > 0) {\n        handlePrefixPath(info.prefix, zOut, info.dirMode);\n    }\n\n    ZipFile zf = null;\n    try {\n        ProcessingContext context = initializeProcessingContext(fileset, info.zfs);\n        zf = context.zipFile;\n        \n        for (int i = 0; i < resources.length; i++) {\n            processResource(resources[i], zOut, info, context, zf);\n        }\n    } finally {\n        closeZipFile(zf);\n    }\n}\n\nprivate ArchiveFileSetInfo extractArchiveFileSetInfo(FileSet fileset) {\n    String prefix = \"\";\n    String fullpath = \"\";\n    int dirMode = ArchiveFileSet.DEFAULT_DIR_MODE;\n    int fileMode = ArchiveFileSet.DEFAULT_FILE_MODE;\n    ArchiveFileSet zfs = null;\n    \n    if (fileset instanceof ArchiveFileSet) {\n        zfs = (ArchiveFileSet) fileset;\n        prefix = zfs.getPrefix(getProject());\n        fullpath = zfs.getFullpath(getProject());\n        dirMode = zfs.getDirMode(getProject());\n        fileMode = zfs.getFileMode(getProject());\n    }\n    \n    return new ArchiveFileSetInfo(prefix, fullpath, dirMode, fileMode, zfs);\n}\n\nprivate void validatePrefixAndFullpath(String prefix, String fullpath, Resource[] resources) {\n    if (prefix.length() > 0 && fullpath.length() > 0) {\n        throw new BuildException(\"Both prefix and fullpath attributes must\"\n                                 + \" not be set on the same fileset.\");\n    }\n\n    if (resources.length != 1 && fullpath.length() > 0) {\n        throw new BuildException(\"fullpath attribute may only be specified\"\n                                 + \" for filesets that specify a single\"\n                                 + \" file.\");\n    }\n}\n\nprivate void handlePrefixPath(String prefix, ZipOutputStream zOut, int dirMode) \n    throws IOException {\n    if (!prefix.endsWith(\"/\") && !prefix.endsWith(\"\\\\\")) {\n        prefix += \"/\";\n    }\n    addParentDirs(null, prefix, zOut, \"\", dirMode);\n}\n\nprivate ProcessingContext initializeProcessingContext(FileSet fileset, ArchiveFileSet zfs) \n    throws IOException {\n    boolean dealingWithFiles = false;\n    File base = null;\n    ZipFile zf = null;\n    \n    if (zfs == null || zfs.getSrc(getProject()) == null) {\n        dealingWithFiles = true;\n        base = fileset.getDir(getProject());\n    } else if (zfs instanceof ZipFileSet) {\n        zf = new ZipFile(zfs.getSrc(getProject()), encoding);\n    }\n    \n    return new ProcessingContext(dealingWithFiles, base, zf);\n}\n\nprivate void processResource(Resource resource, ZipOutputStream zOut, \n                           ArchiveFileSetInfo info, ProcessingContext context, \n                           ZipFile zf) throws IOException {\n    String name = getResourceName(resource, info.fullpath);\n    \n    if (\"\".equals(name)) {\n        return;\n    }\n\n    if (resource.isDirectory()) {\n        processDirectoryResource(resource, name, info, context, zOut, zf);\n    } else {\n        processFileResource(resource, name, info, context, zOut, zf);\n    }\n}\n\nprivate String getResourceName(Resource resource, String fullpath) {\n    String name = fullpath.length() > 0 ? fullpath : resource.getName();\n    return name.replace(File.separatorChar, '/');\n}\n\nprivate void processDirectoryResource(Resource resource, String name, \n                                    ArchiveFileSetInfo info, ProcessingContext context,\n                                    ZipOutputStream zOut, ZipFile zf) throws IOException {\n    if (doFilesonly) {\n        return;\n    }\n    \n    int thisDirMode = info.zfs != null && info.zfs.hasDirModeBeenSet()\n        ? info.dirMode : getUnixMode(resource, zf, info.dirMode);\n    addDirectoryResource(resource, name, info.prefix, context.base, zOut,\n                         info.dirMode, thisDirMode);\n}\n\nprivate void processFileResource(Resource resource, String name, \n                               ArchiveFileSetInfo info, ProcessingContext context,\n                               ZipOutputStream zOut, ZipFile zf) throws IOException {\n    addParentDirs(context.base, name, zOut, info.prefix, info.dirMode);\n\n    if (context.dealingWithFiles) {\n        File f = FILE_UTILS.resolveFile(context.base, resource.getName());\n        zipFile(f, zOut, info.prefix + name, info.fileMode);\n    } else {\n        int thisFileMode = info.zfs != null && info.zfs.hasFileModeBeenSet()\n            ? info.fileMode : getUnixMode(resource, zf, info.fileMode);\n        addResource(resource, name, info.prefix, zOut, thisFileMode, zf,\n                    info.zfs == null ? null : info.zfs.getSrc(getProject()));\n    }\n}\n\nprivate void closeZipFile(ZipFile zf) throws IOException {\n    if (zf != null) {\n        zf.close();\n    }\n}\n\nprivate static class ArchiveFileSetInfo {\n    final String prefix;\n    final String fullpath;\n    final int dirMode;\n    final int fileMode;\n    final ArchiveFileSet zfs;\n    \n    ArchiveFileSetInfo(String prefix, String fullpath, int dirMode, \n                      int fileMode, ArchiveFileSet zfs) {\n        this.prefix = prefix;\n        this.fullpath = fullpath;\n        this.dirMode = dirMode;\n        this.fileMode = fileMode;\n        this.zfs = zfs;\n    }\n}\n\nprivate static class ProcessingContext {\n    final boolean dealingWithFiles;\n    final File base;\n    final ZipFile zipFile;\n    \n    ProcessingContext(boolean dealingWithFiles, File base, ZipFile zipFile) {\n        this.dealingWithFiles = dealingWithFiles;\n        this.base = base;\n        this.zipFile = zipFile;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2617,
+  "completion_tokens": 1273,
+  "total_tokens": 3890,
+  "cost": 0.00282545,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00282545,
+   "upstream_inference_prompt_cost": 0.00091595,
+   "upstream_inference_completions_cost": 0.0019095
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

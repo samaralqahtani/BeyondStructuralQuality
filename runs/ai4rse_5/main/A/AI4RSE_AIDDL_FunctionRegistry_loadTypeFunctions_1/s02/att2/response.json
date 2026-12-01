@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9bFfjVBPVMvJ8yhN2WL7qiW63Ck",
+ "object": "chat.completion",
+ "created": 1794430369,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void loadTypeFunctions(Container container) {\n\tEvaluator evaluator = (Evaluator) getFunction(Uri.EVAL);\n\n\tfor (int i = container.getModuleNames().size() - 1; i >= 0; i--) {\n\t\tTerm module = container.getModuleNames().get(i);\n\n\t\tif (verbose) {\n\t\t\tLogger.msg(\"FunReg\", \"Looking for types in module: \" + module);\n\t\t\tLogger.incDepth();\n\t\t}\n\n\t\ttry {\n\t\t\tfor (Entry entry : container.getMatchingEntries(\n\t\t\t\t\tmodule,\n\t\t\t\t\tTerm.sym(\"#type\"),\n\t\t\t\t\tTerm.anonymousVar())) {\n\n\t\t\t\tString registrationMessage = registerTypeFunction(module, entry, evaluator);\n\t\t\t\tif (verbose) {\n\t\t\t\t\tLogger.msg(\"FunReg\", registrationMessage);\n\t\t\t\t}\n\t\t\t}\n\t\t} finally {\n\t\t\tif (verbose) {\n\t\t\t\tLogger.decDepth();\n\t\t\t}\n\t\t}\n\t}\n}\n\nprivate String registerTypeFunction(Term module, Entry entry, Evaluator evaluator) {\n\tTerm name = entry.getName();\n\n\tif (!(name instanceof SymbolicTerm) && !(name instanceof TupleTerm)) {\n\t\tthrow new IllegalArgumentException(\n\t\t\t\"#type entry name not symbolic or tuple: \" + name\n\t\t);\n\t}\n\n\tTerm typeDefinition;\n\tevaluator.setEvalAllReferences(true);\n\ttry {\n\t\ttypeDefinition = evaluator.apply(entry.getValue());\n\t} finally {\n\t\tevaluator.setEvalAllReferences(false);\n\t}\n\n\tif (name instanceof SymbolicTerm) {\n\t\tTerm typeUri = module.asSym().concat(name.asSym());\n\t\taddFunction(typeUri, new TypeChecker(typeDefinition, evaluator));\n\t\treturn \"Registered type: \" + typeUri;\n\t}\n\n\tSymbolicTerm baseUri = module.asSym().concat(name.get(0).asSym());\n\tLockableList genericArguments = new LockableList();\n\n\tfor (int i = 1; i < name.size(); i++) {\n\t\tgenericArguments.add(name.get(i));\n\t}\n\n\tTerm arguments = genericArguments.size() == 1\n\t\t? genericArguments.get(0)\n\t\t: Term.tuple(genericArguments);\n\n\taddFunction(\n\t\tbaseUri,\n\t\tnew GenericTypeChecker(\n\t\t\tbaseUri,\n\t\t\targuments,\n\t\t\ttypeDefinition,\n\t\t\tevaluator,\n\t\t\tthis\n\t\t)\n\t);\n\n\treturn \"Registered generic type: \" + baseUri;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1232,
+  "completion_tokens": 2611,
+  "total_tokens": 3843,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1229,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2096,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

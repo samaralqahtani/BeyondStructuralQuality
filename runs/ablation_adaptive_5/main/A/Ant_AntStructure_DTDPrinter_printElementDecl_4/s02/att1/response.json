@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ei5mG13C7FWWCW0f9DTxswPTvHqiT",
+ "object": "chat.completion",
+ "created": 1794177348,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void printElementDecl(PrintWriter out, Project project,\n                             String name, Class<?> element) {\n    if (visited.containsKey(name)) {\n        return;\n    }\n    visited.put(name, \"\");\n\n    IntrospectionHelper helper = getIntrospectionHelper(project, element);\n    if (helper == null) {\n        return;\n    }\n\n    if (Reference.class.equals(element)) {\n        printReferenceDeclaration(out, name);\n        return;\n    }\n\n    java.util.List<String> nestedElements =\n        getNestedElements(helper, element);\n\n    printElementDefinition(out, name, nestedElements);\n    printAttributeDefinitions(out, name, helper);\n    printNestedElementDefinitions(\n        out, project, helper, nestedElements);\n}\n\nprivate IntrospectionHelper getIntrospectionHelper(Project project,\n                                                   Class<?> element) {\n    try {\n        return IntrospectionHelper.getHelper(project, element);\n    } catch (Throwable ignored) {\n        return null;\n    }\n}\n\nprivate void printReferenceDeclaration(PrintWriter out, String name) {\n    StringBuilder declaration = new StringBuilder()\n        .append(\"<!ELEMENT \").append(name).append(\" EMPTY>\")\n        .append(LINE_SEP)\n        .append(\"<!ATTLIST \").append(name)\n        .append(LINE_SEP).append(\"          id ID #IMPLIED\")\n        .append(LINE_SEP).append(\"          refid IDREF #IMPLIED\")\n        .append(\">\").append(LINE_SEP);\n\n    out.println(declaration);\n}\n\nprivate java.util.List<String> getNestedElements(\n        IntrospectionHelper helper, Class<?> element) {\n    java.util.List<String> elements = new java.util.ArrayList<String>();\n\n    if (helper.supportsCharacters()) {\n        elements.add(\"#PCDATA\");\n    }\n    if (TaskContainer.class.isAssignableFrom(element)) {\n        elements.add(TASKS);\n    }\n\n    java.util.Enumeration<?> nested = helper.getNestedElements();\n    while (nested.hasMoreElements()) {\n        elements.add((String) nested.nextElement());\n    }\n\n    return elements;\n}\n\nprivate void printElementDefinition(PrintWriter out, String name,\n                                    java.util.List<String> elements) {\n    StringBuilder declaration = new StringBuilder()\n        .append(\"<!ELEMENT \").append(name).append(' ');\n\n    if (elements.isEmpty()) {\n        declaration.append(\"EMPTY\");\n    } else {\n        appendChoice(declaration, elements);\n\n        if (elements.size() > 1 || !\"#PCDATA\".equals(elements.get(0))) {\n            declaration.append('*');\n        }\n    }\n\n    declaration.append('>');\n    out.println(declaration);\n}\n\nprivate void printAttributeDefinitions(PrintWriter out, String name,\n                                       IntrospectionHelper helper) {\n    StringBuilder declaration = new StringBuilder()\n        .append(\"<!ATTLIST \").append(name)\n        .append(LINE_SEP).append(\"          id ID #IMPLIED\");\n\n    java.util.Enumeration<?> attributes = helper.getAttributes();\n    while (attributes.hasMoreElements()) {\n        String attributeName = (String) attributes.nextElement();\n        if (!\"id\".equals(attributeName)) {\n            appendAttribute(\n                declaration,\n                attributeName,\n                helper.getAttributeType(attributeName));\n        }\n    }\n\n    declaration.append('>').append(LINE_SEP);\n    out.println(declaration);\n}\n\nprivate void appendAttribute(StringBuilder declaration,\n                             String attributeName,\n                             Class<?> type) {\n    declaration.append(LINE_SEP)\n        .append(\"          \")\n        .append(attributeName)\n        .append(' ');\n\n    appendAttributeType(declaration, type);\n    declaration.append(\"#IMPLIED\");\n}\n\nprivate void appendAttributeType(StringBuilder declaration, Class<?> type) {\n    if (Boolean.class.equals(type) || Boolean.TYPE.equals(type)) {\n        declaration.append(BOOLEAN).append(' ');\n    } else if (Reference.class.isAssignableFrom(type)) {\n        declaration.append(\"IDREF \");\n    } else if (EnumeratedAttribute.class.isAssignableFrom(type)) {\n        appendEnumeratedAttributeType(declaration, type);\n    } else if (type.isEnum()) {\n        appendEnumType(declaration, type);\n    } else {\n        declaration.append(\"CDATA \");\n    }\n}\n\nprivate void appendEnumeratedAttributeType(StringBuilder declaration,\n                                           Class<?> type) {\n    try {\n        EnumeratedAttribute attribute =\n            (EnumeratedAttribute) type.getDeclaredConstructor().newInstance();\n        String[] values = attribute.getValues();\n\n        if (values == null || values.length == 0 || !areNmtokens(values)) {\n            declaration.append(\"CDATA \");\n        } else {\n            appendChoice(declaration, java.util.Arrays.asList(values));\n            declaration.append(' ');\n        }\n    } catch (ReflectiveOperationException ex) {\n        declaration.append(\"CDATA \");\n    }\n}\n\nprivate void appendEnumType(StringBuilder declaration, Class<?> type) {\n    Object[] constants = type.getEnumConstants();\n\n    if (constants == null || constants.length == 0) {\n        declaration.append(\"CDATA \");\n        return;\n    }\n\n    java.util.List<String> names =\n        new java.util.ArrayList<String>(constants.length);\n    for (Object constant : constants) {\n        names.add(((Enum<?>) constant).name());\n    }\n\n    appendChoice(declaration, names);\n    declaration.append(' ');\n}\n\nprivate void appendChoice(StringBuilder declaration,\n                          java.util.List<String> values) {\n    declaration.append('(');\n\n    for (int i = 0; i < values.size(); i++) {\n        if (i > 0) {\n            declaration.append(\" | \");\n        }\n        declaration.append(values.get(i));\n    }\n\n    declaration.append(')');\n}\n\nprivate void printNestedElementDefinitions(\n        PrintWriter out,\n        Project project,\n        IntrospectionHelper helper,\n        java.util.List<String> nestedElements) {\n    for (String nestedName : nestedElements) {\n        if (isConcreteNestedElement(nestedName)) {\n            printElementDecl(\n                out,\n                project,\n                nestedName,\n                helper.getElementType(nestedName));\n        }\n    }\n}\n\nprivate boolean isConcreteNestedElement(String name) {\n    return !\"#PCDATA\".equals(name)\n        && !TASKS.equals(name)\n        && !TYPES.equals(name);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1127,
+  "completion_tokens": 1785,
+  "total_tokens": 2912,
+  "prompt_tokens_details": {
+   "cached_tokens": 1124,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 512,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

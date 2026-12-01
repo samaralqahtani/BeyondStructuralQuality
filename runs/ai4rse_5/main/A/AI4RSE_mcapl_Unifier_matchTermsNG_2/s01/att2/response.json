@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EirpUFwuLKhJZwEUsjaruv59idANl",
+ "object": "chat.completion",
+ "created": 1794362060,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public boolean matchTermsNG(Term first, Term second) {\n    Term evaluatedSecond = evaluateArithmeticExpression(second);\n\n    if (first.isVar()) {\n        return evaluatedSecond.isVar()\n                ? matchVariables((VarTerm) first, (VarTerm) evaluatedSecond)\n                : matchFirstVariable((VarTerm) first, evaluatedSecond);\n    }\n\n    if (evaluatedSecond.isVar()) {\n        return matchSecondVariable(first, (VarTerm) evaluatedSecond);\n    }\n\n    if (!first.isPredicate()) {\n        return first.equals(evaluatedSecond);\n    }\n\n    if (!evaluatedSecond.isPredicate()) {\n        return first.equals(evaluatedSecond);\n    }\n\n    return matchPredicates(first, evaluatedSecond);\n}\n\nprivate Term evaluateArithmeticExpression(Term term) {\n    if (!term.isArithExpr()) {\n        return term;\n    }\n\n    Term evaluated = (Term) term.clone();\n    evaluated.apply(this);\n    return evaluated;\n}\n\nprivate boolean matchVariables(VarTerm first, VarTerm second) {\n    Term firstValue = getConcreteValue(first);\n    Term secondValue = getConcreteValue(second);\n\n    if (firstValue != null) {\n        return secondValue != null && matchesNG(firstValue, secondValue);\n    }\n\n    if (secondValue != null) {\n        return matchesNG(first, secondValue);\n    }\n\n    clusterVariables(first, second);\n    return true;\n}\n\nprivate Term getConcreteValue(VarTerm variable) {\n    Term value = function.get(variable);\n    return value instanceof VarsCluster ? null : value;\n}\n\nprivate void clusterVariables(VarTerm first, VarTerm second) {\n    if (first.isUnnamedVar()) {\n        return;\n    }\n\n    if (second.isUnnamedVar()) {\n        return;\n    }\n\n    VarTerm firstClone = (VarTerm) first.clone();\n    VarTerm secondClone = (VarTerm) second.clone();\n    updateWithVarsCluster(new VarsCluster(firstClone, secondClone, this));\n}\n\nprivate boolean matchFirstVariable(VarTerm variable, Term term) {\n    Term value = getConcreteValue(variable);\n    return value != null && value.equals(term);\n}\n\nprivate boolean matchSecondVariable(Term term, VarTerm variable) {\n    Term value = getConcreteValue(variable);\n\n    if (value != null) {\n        return matchesNG(term, value);\n    }\n\n    return setVarValue(variable, term);\n}\n\nprivate boolean matchPredicates(Term first, Term second) {\n    if (!haveCompatibleNegation(first, second)) {\n        return false;\n    }\n\n    if (!haveCompatibleAnnotations(first, second)) {\n        return false;\n    }\n\n    Predicate firstPredicate = (Predicate) first;\n    Predicate secondPredicate = (Predicate) second;\n\n    if (!haveCompatibleSignature(firstPredicate, secondPredicate)) {\n        return false;\n    }\n\n    return matchPredicateTerms(firstPredicate, secondPredicate);\n}\n\nprivate boolean haveCompatibleNegation(Term first, Term second) {\n    return isNegated(first) == isNegated(second);\n}\n\nprivate boolean isNegated(Term term) {\n    return term.isLiteral() && ((Literal) term).negated();\n}\n\nprivate boolean haveCompatibleAnnotations(Term first, Term second) {\n    if (!first.hasAnnotation()) {\n        return true;\n    }\n\n    PredicatewAnnotation firstAnnotated = (PredicatewAnnotation) first;\n    if (!firstAnnotated.hasAnnot()) {\n        return true;\n    }\n\n    if (!second.hasAnnotation()) {\n        return false;\n    }\n\n    PredicatewAnnotation secondAnnotated = (PredicatewAnnotation) second;\n    if (!secondAnnotated.hasAnnot()) {\n        return true;\n    }\n\n    return firstAnnotated.getAnnot()\n            .compatibleAnnotations(secondAnnotated.getAnnot(), this);\n}\n\nprivate boolean haveCompatibleSignature(Predicate first, Predicate second) {\n    if ((first.getTerms() == null) != (second.getTerms() == null)) {\n        return false;\n    }\n\n    if (first.getTermsSize() != second.getTermsSize()) {\n        return false;\n    }\n\n    if (first.getFunctor() == null) {\n        return true;\n    }\n\n    return first.getFunctor().equals(second.getFunctor());\n}\n\nprivate boolean matchPredicateTerms(Predicate first, Predicate second) {\n    int termCount = first.getTermsSize();\n\n    for (int index = 0; index < termCount; index++) {\n        if (!matchesNG(first.getTerm(index), second.getTerm(index))) {\n            return false;\n        }\n    }\n\n    return true;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2410,
+  "completion_tokens": 2179,
+  "total_tokens": 4589,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2407,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1242,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

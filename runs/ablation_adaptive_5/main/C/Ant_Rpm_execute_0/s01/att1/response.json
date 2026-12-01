@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ei5YJvjyD6hRN6r7COLyvUEZQrXuM",
+ "object": "chat.completion",
+ "created": 1794176483,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void execute() throws BuildException {\n    Commandline commandline = createCommandline();\n    OutputStream[] streams = new OutputStream[2];\n    ExecuteStreamHandler streamHandler = createStreamHandler(streams);\n\n    try {\n        Execute executable = getExecute(commandline, streamHandler);\n        log(\"Building the RPM based on the \" + specFile + \" file\");\n        handleResult(commandline, executable.execute());\n    } catch (IOException e) {\n        throw new BuildException(e, getLocation());\n    } finally {\n        FileUtils.close(streams[0]);\n        FileUtils.close(streams[1]);\n    }\n}\n\nprivate Commandline createCommandline() {\n    Commandline commandline = new Commandline();\n    commandline.setExecutable(getRpmBuildCommand());\n\n    if (topDir != null) {\n        addArgument(commandline, \"--define\");\n        addArgument(commandline, \"_topdir \" + topDir);\n    }\n\n    commandline.createArgument().setLine(command);\n    addOptionalArgument(commandline, cleanBuildDir, \"--clean\");\n    addOptionalArgument(commandline, removeSpec, \"--rmspec\");\n    addOptionalArgument(commandline, removeSource, \"--rmsource\");\n    addArgument(commandline, \"SPECS/\" + specFile);\n\n    return commandline;\n}\n\nprivate String getRpmBuildCommand() {\n    return rpmBuildCommand == null ? guessRpmBuildCommand() : rpmBuildCommand;\n}\n\nprivate void addOptionalArgument(Commandline commandline,\n                                 boolean enabled,\n                                 String value) {\n    if (enabled) {\n        addArgument(commandline, value);\n    }\n}\n\nprivate void addArgument(Commandline commandline, String value) {\n    commandline.createArgument().setValue(value);\n}\n\nprivate ExecuteStreamHandler createStreamHandler(OutputStream[] streams)\n    throws BuildException {\n    if (output == null && error == null) {\n        return createLogStreamHandler();\n    }\n\n    try {\n        streams[0] = createOutputStream(output, getOutputLogLevel());\n        streams[1] = createOutputStream(error, getErrorLogLevel());\n        return new PumpStreamHandler(streams[0], streams[1]);\n    } catch (IOException e) {\n        FileUtils.close(streams[0]);\n        FileUtils.close(streams[1]);\n        throw new BuildException(e, getLocation());\n    }\n}\n\nprivate ExecuteStreamHandler createLogStreamHandler() {\n    return new LogStreamHandler(this, getOutputLogLevel(),\n                                 getErrorLogLevel());\n}\n\nprivate OutputStream createOutputStream(File file, int logLevel)\n    throws IOException {\n    if (file == null) {\n        return new LogOutputStream(this, logLevel);\n    }\n\n    return new PrintStream(\n        new BufferedOutputStream(new FileOutputStream(file)));\n}\n\nprivate int getOutputLogLevel() {\n    return quiet ? Project.MSG_DEBUG : Project.MSG_INFO;\n}\n\nprivate int getErrorLogLevel() {\n    return quiet ? Project.MSG_DEBUG : Project.MSG_WARN;\n}\n\nprivate void handleResult(Commandline commandline, int returnCode)\n    throws BuildException {\n    if (!Execute.isFailure(returnCode)) {\n        return;\n    }\n\n    String message = \"'\" + commandline.getExecutable()\n        + \"' failed with exit code \" + returnCode;\n\n    if (failOnError) {\n        throw new BuildException(message);\n    }\n\n    log(message, Project.MSG_ERR);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1500,
+  "completion_tokens": 1071,
+  "total_tokens": 2571,
+  "prompt_tokens_details": {
+   "cached_tokens": 1497,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 371,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

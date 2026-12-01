@@ -1,0 +1,14 @@
+{
+ "model": "gpt-5.6-sol",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are an expert Java engineer specializing in legacy code modernization. Refactor the Java method to reduce complexity and improve maintainability. Return ONLY the refactored Java code."
+  },
+  {
+   "role": "user",
+   "content": "Refactor this Java method.\nMetrics: CC=9, CBO=12, MI=44.23\n\n```java\n  public Result<ExperimentId, RuntimeException> addExperimentToProject(ProjectId projectId,\n      String experimentName,\n      List<OntologyTerm> species,\n      List<OntologyTerm> specimens,\n      List<OntologyTerm> analytes) {\n      requireNonNull(projectId, \"project id must not be null during experiment creation\");\n      if (experimentName.isBlank()) {\n        experimentName = \"Unnamed Experiment\";\n      }\n      if (CollectionUtils.isEmpty(species)) {\n        throw new ApplicationException(ErrorCode.NO_SPECIES_DEFINED,\n            ErrorParameters.of(species));\n      }\n      if (CollectionUtils.isEmpty(specimens)) {\n        throw new ApplicationException(ErrorCode.NO_SPECIMEN_DEFINED,\n            ErrorParameters.of(specimens));\n      }\n      if (CollectionUtils.isEmpty(analytes)) {\n        throw new ApplicationException(ErrorCode.NO_ANALYTE_DEFINED,\n            ErrorParameters.of(analytes));\n      }\n      Optional<Project> optionalProject = projectRepository.find(projectId);\n      if (optionalProject.isEmpty()) {\n        return Result.fromError(new ProjectNotFoundException());\n      }\n        \n    List<DomainEvent> domainEventsCache = new ArrayList<>();\n    var localDomainEventDispatcher = LocalDomainEventDispatcher.instance();\n    localDomainEventDispatcher.reset();\n    localDomainEventDispatcher.subscribe(\n        new ExperimentCreatedDomainEventSubscriber(domainEventsCache));\n      Project project = optionalProject.get();\n      return Result.<Experiment, RuntimeException>fromValue(\n              Experiment.create(experimentName))\n          .onValue(exp -> exp.addAnalytes(analytes))\n          .onValue(exp -> exp.addSpecies(species))\n          .onValue(exp -> exp.addSpecimens(specimens))\n          .onValue(experiment -> {\n            project.addExperiment(experiment);\n            projectRepository.update(project);\n          })\n        .map(Experiment::experimentId)\n        .onValue(experimentId ->\n            domainEventsCache.forEach(\n                domainEvent -> DomainEventDispatcher.instance().dispatch(domainEvent)));\n  }\n```"
+  }
+ ],
+ "temperature": 1.0
+}

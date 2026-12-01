@@ -1,0 +1,28 @@
+{
+ "att": 2,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 1382,
+ "completion_tokens": 559,
+ "seconds": 76.13,
+ "timestamp_utc": "2026-11-17T19:43:30.959022+00:00",
+ "request_sha": "26370f2f24524579",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 23.0038269911185,
+ "metrics": {
+  "wmc": 4.0,
+  "cbo": 2.0,
+  "loc": 11.0,
+  "cc": 13,
+  "SR": 8.22,
+  "SQ_pre": 57.5088454040003,
+  "dsq_as_run": 40.75239835288944,
+  "dsq_per_system": 23.0038269911185
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nAddExperimentToProjectService.java:[66,55] local variables referenced from a lambda expression must be final or effectively final\nAddExperimentToProjectService.java:[66,55] local variables referenced from a lambda expression must be final or effectively final\nPlease fix these problems.\nPrevious attempt:\n```java\npublic Result<ExperimentId, RuntimeException> addExperimentToProject(ProjectId projectId,\n    String experimentName,\n    List<OntologyTerm> species,\n    List<OntologyTerm> specimens,\n    List<OntologyTerm> analytes) {\n  requireNonNull(projectId, \"project id must not be null during experiment creation\");\n  \n  experimentName = validateAndSetDefaultName(experimentName);\n  \n  validateInputLists(species, specimens, analytes);\n  \n  return projectRepository.find(projectId)\n      .map(project -> createAndAddExperiment(project, experimentName, species, specimens, analytes))\n      .orElseGet(() -> Result.fromError(new ProjectNotFoundException()));\n}\n\nprivate String validateAndSetDefaultName(String experimentName) {\n  return experimentName == null || experimentName.isBlank() ? \"Unnamed Experiment\" : experimentName;\n}\n\nprivate void validateInputLists(List<OntologyTerm> species, List<OntologyTerm> specimens, List<OntologyTerm> analytes) {\n  if (CollectionUtils.isEmpty(species)) {\n    throw new ApplicationException(ErrorCode.NO_SPECIES_DEFINED, ErrorParameters.of(species));\n  }\n  if (CollectionUtils.isEmpty(specimens)) {\n    throw new ApplicationException(ErrorCode.NO_SPECIMEN_DEFINED, ErrorParameters.of(specimens));\n  }\n  if (CollectionUtils.isEmpty(analytes)) {\n    throw new ApplicationException(ErrorCode.NO_ANALYTE_DEFINED, ErrorParameters.of(analytes));\n  }\n}\n\nprivate Result<ExperimentId, RuntimeException> createAndAddExperiment(Project project, \n    String experimentName, \n    List<OntologyTerm> species, \n    List<OntologyTerm> specimens, \n    List<OntologyTerm> analytes) {\n  \n  List<DomainEvent> domainEventsCache = new ArrayList<>();\n  var localDomainEventDispatcher = LocalDomainEventDispatcher.instance();\n  localDomainEventDispatcher.reset();\n  localDomainEventDispatcher.subscribe(new ExperimentCreatedDomainEventSubscriber(domainEventsCache));\n  \n  Result<ExperimentId, RuntimeException> result = Result.<Experiment, RuntimeException>fromValue(Experiment.create(experimentName))\n      .onValue(exp -> exp.addAnalytes(analytes))\n      .onValue(exp -> exp.addSpecies(species))\n      .onValue(exp -> exp.addSpecimens(specimens))\n      .onValue(experiment -> {\n        project.addExperiment(experiment);\n        projectRepository.update(project);\n      })\n      .map(Experiment::experimentId);\n      \n  // Dispatch events after experiment creation\n  result.onValue(experimentId -> dispatchEvents(domainEventsCache));\n  \n  return result;\n}\n\nprivate void dispatchEvents(List<DomainEvent> domainEventsCache) {\n  domainEventsCache.forEach(domainEvent -> DomainEventDispatcher.instance().dispatch(domainEvent));\n}\n```"
+}

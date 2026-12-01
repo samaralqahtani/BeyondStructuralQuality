@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbFEiqbbZzLcGF7f5wENORzDexp5I",
+ "object": "chat.completion",
+ "created": 1792545412,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored code:\n\n```java\nprivate void spinThreads() throws BuildException {\n    final int numTasks = nestedTasks.size();\n    TaskRunnable[] runnables = createTaskRunnables(numTasks);\n    stillRunning = true;\n    timedOut = false;\n    boolean interrupted = false;\n\n    final int maxRunning = Math.min(numTasks, numThreads);\n    TaskRunnable[] running = new TaskRunnable[maxRunning];\n\n    ThreadGroup group = new ThreadGroup(\"parallel\");\n    TaskRunnable[] daemons = createDaemonRunnables();\n\n    startDaemonThreads(group, daemons);\n    startInitialThreads(group, running, runnables);\n\n    if (timeout != 0) {\n        startTimeoutThread();\n    }\n\n    try {\n        findAvailableRunningSlots(runnables, running, maxRunning, numTasks);\n        checkRunningThreads(running, maxRunning);\n    } catch (InterruptedException ie) {\n        interrupted = true;\n    }\n\n    if (!timedOut && !failOnAny) {\n        killAll(running);\n    }\n\n    handleInterruptedException(interrupted);\n    handleTimeoutException();\n\n    processAllExceptions(daemons, runnables);\n}\n\nprivate TaskRunnable[] createTaskRunnables(int numTasks) {\n    TaskRunnable[] runnables = new TaskRunnable[numTasks];\n    int threadNumber = 0;\n    for (Enumeration e = nestedTasks.elements(); e.hasMoreElements(); threadNumber++) {\n        Task nestedTask = (Task) e.nextElement();\n        runnables[threadNumber] = new TaskRunnable(nestedTask);\n    }\n    return runnables;\n}\n\nprivate TaskRunnable[] createDaemonRunnables() {\n    TaskRunnable[] daemons = null;\n    if (daemonTasks != null && daemonTasks.tasks.size() != 0) {\n        daemons = new TaskRunnable[daemonTasks.tasks.size()];\n    }\n    return daemons;\n}\n\nprivate void startDaemonThreads(ThreadGroup group, TaskRunnable[] daemons) {\n    if (daemons != null) {\n        for (int i = 0; i < daemons.length; ++i) {\n            daemons[i] = new TaskRunnable((Task) daemonTasks.tasks.get(i));\n            Thread daemonThread = new Thread(group, daemons[i]);\n            daemonThread.setDaemon(true);\n            daemonThread.start();\n        }\n    }\n}\n\nprivate void startInitialThreads(ThreadGroup group, TaskRunnable[] running, TaskRunnable[] runnables) {\n    for (int i = 0; i < running.length; ++i) {\n        running[i] = runnables[i];\n        Thread thread = new Thread(group, running[i]);\n        thread.start();\n    }\n}\n\nprivate void startTimeoutThread() {\n    Thread timeoutThread = new Thread() {\n        public synchronized void run() {\n            try {\n                wait(timeout);\n                synchronized (semaphore) {\n                    stillRunning = false;\n                    timedOut = true;\n                    semaphore.notifyAll();\n                }\n            } catch (InterruptedException e) {\n                // ignore\n            }\n        }\n    };\n    timeoutThread.start();\n}\n\nprivate void findAvailableRunningSlots(TaskRunnable[] runnables, TaskRunnable[] running, int maxRunning, int numTasks) throws InterruptedException {\n    int threadNumber = maxRunning;\n    outer: while (threadNumber < numTasks && stillRunning) {\n        for (int i = 0; i < maxRunning; i++) {\n            if (running[i] == null || running[i].isFinished()) {\n                running[i] = runnables[threadNumber++];\n                Thread thread = new Thread(running[i]);\n                thread.start();\n                continue outer;\n            }\n        }\n        semaphore.wait();\n    }\n}\n\nprivate void checkRunningThreads(TaskRunnable[] running, int maxRunning) throws InterruptedException {\n    outer2: while (stillRunning) {\n        for (int i = 0; i < maxRunning; ++i) {\n            if (running[i] != null && !running[i].isFinished()) {\n                semaphore.wait();\n                continue outer2;\n            }\n        }\n        stillRunning = false;\n    }\n}\n\nprivate void handleInterruptedException(boolean interrupted) {\n    if (interrupted) {\n        throw new BuildException(\"Parallel execution interrupted.\");\n    }\n}\n\nprivate void handleTimeoutException() {\n    if (timedOut) {\n        throw new BuildException(\"Parallel execution timed out\");\n    }\n}\n\nprivate void processAllExceptions(TaskRunnable[] daemons, TaskRunnable[] runnables) {\n    exceptionMessage = new StringBuffer();\n    numExceptions = 0;\n    firstException = null;\n    firstLocation = Location.UNKNOWN_LOCATION;\n    processExceptions(daemons);\n    processExceptions(runnables);\n\n    if (numExceptions == 1) {\n        if (firstException instanceof BuildException) {\n            throw (BuildException) firstException;\n        } else {\n            throw new BuildException(firstException);\n        }\n    } else if (numExceptions > 1) {\n        throw new BuildException(exceptionMessage.toString(), firstLocation);\n    }\n}\n```\n\nThis refactoring breaks down the `spinThreads` method into smaller, more manageable methods. Each new method has a single responsibility, making the code easier to read and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1722,
+  "completion_tokens": 1061,
+  "total_tokens": 2783,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,78 @@
+{
+ "case": "JFreeChart_XYBoxAndWhiskerRenderer_drawVerticalItem_11",
+ "cond": "C",
+ "sample": 3,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 3723,
+   "completion_tokens": 1925,
+   "seconds": 41.66,
+   "timestamp_utc": "2026-10-21T15:28:59.202391+00:00",
+   "request_sha": "75a8503ea00cd576",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 33.48862561191329,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 6.0,
+    "loc": 11.0,
+    "cc": 28,
+    "SR": 14.22,
+    "SQ_pre": 59.114114114114116,
+    "dsq_as_run": 33.48862561191329,
+    "dsq_per_system": 10.975975975976041
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nXYBoxAndWhiskerRenderer.java:544: error: cannot find symbol\n    double width = calculateBoxWidth(dataArea, boxAndWhiskerData, series, exactBoxWidth);\n                                                                          ^\n  symbol:   variable exactBoxWidth\nXYBoxAndWhiskerRenderer.java:550: error: cannot find symbol\n    if (entities != null && box.intersects(dataArea)) {\n                            ^\n  symbol:   variable box\nXYBoxAndWhiskerRenderer.java:551: error: cannot find symbol\n        addEntity(entities, box, dataset, series, item, xx, yyValues[4]);\n                            ^\n  symbol:   variable box\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void drawVerticalItem(Graphics2D g2,\n                             Rectangle2D dataArea,\n                             PlotRenderingInfo info,\n                             XYPlot plot,\n                             ValueAxis domainAxis,\n                             ValueAxis rangeAxis,\n                             XYDataset dataset,\n                             int series,\n                             int item,\n                             CrosshairState crosshairState,\n                             int pass) {\n\n    EntityCollection entities = getEntities(info);\n    BoxAndWhiskerXYDataset boxAndWhiskerData = (BoxAndWhiskerXYDataset) dataset;\n\n    double xx = calculateXValue(domainAxis, dataArea, plot, boxAndWhiskerData, series, item);\n    double[] yyValues = calculateYValues(rangeAxis, dataArea, plot, boxAndWhiskerData, series, item);\n    double width = calculateBoxWidth(dataArea, boxAndWhiskerData, series, exactBoxWidth);\n\n    drawBoxAndWhisker(g2, series, item, xx, yyValues, width);\n    drawAverage(g2, xx, yyValues[4], width, dataArea);\n    drawOutliers(g2, boxAndWhiskerData, series, item, xx, width, dataArea, rangeAxis, plot.getRangeAxisEdge());\n\n    if (entities != null && box.intersects(dataArea)) {\n        addEntity(entities, box, dataset, series, item, xx, yyValues[4]);\n    }\n}\n\nprivate EntityCollection getEntities(PlotRenderingInfo info) {\n    return info != null ? info.getOwner().getEntityCollection() : null;\n}\n\nprivate double calculateXValue(ValueAxis domainAxis, Rectangle2D dataArea, XYPlot plot, BoxAndWhiskerXYDataset boxAndWhiskerData, int series, int item) {\n    Number x = boxAndWhiskerData.getX(series, item);\n    return domainAxis.valueToJava2D(x.doubleValue(), dataArea, plot.getDomainAxisEdge());\n}\n\nprivate double[] calculateYValues(ValueAxis rangeAxis, Rectangle2D dataArea, XYPlot plot, BoxAndWhiskerXYDataset boxAndWhiskerData, int series, int item) {\n    double[] yyValues = new double[6];\n    RectangleEdge location = plot.getRangeAxisEdge();\n    yyValues[0] = rangeAxis.valueToJava2D(boxAndWhiskerData.getMaxRegularValue(series, item).doubleValue(), dataArea, location);\n    yyValues[1] = rangeAxis.valueToJava2D(boxAndWhiskerData.getMinRegularValue(series, item).doubleValue(), dataArea, location);\n    yyValues[2] = rangeAxis.valueToJava2D(boxAndWhiskerData.getMedianValue(series, item).doubleValue(), dataArea, location);\n    yyValues[3] = boxAndWhiskerData.getMeanValue(series, item) != null ? rangeAxis.valueToJava2D(boxAndWhiskerData.getMeanValue(series, item).doubleValue(), dataArea, location) : 0.0;\n    yyValues[4] = rangeAxis.valueToJava2D(boxAndWhiskerData.getQ1Value(series, item).doubleValue(), dataArea, location);\n    yyValues[5] = rangeAxis.valueToJava2D(boxAndWhiskerData.getQ3Value(series, item).doubleValue(), dataArea, location);\n    return yyValues;\n}\n\nprivate double calculateBoxWidth(Rectangle2D dataArea, BoxAndWhiskerXYDataset boxAndWhiskerData, int series, double exactBoxWidth) {\n    double width = exactBoxWidth;\n    double dataAreaX = dataArea.getMaxX() - dataArea.getMinX();\n    double maxBoxPercent = 0.1;\n    double maxBoxWidth = dataAreaX * maxBoxPercent;\n    if (exactBoxWidth <= 0.0) {\n        int itemCount = boxAndWhiskerData.getItemCount(series);\n        exactBoxWidth = dataAreaX / itemCount * 4.5 / 7;\n        width = Math.max(Math.min(exactBoxWidth, maxBoxWidth), 3);\n    }\n    return width;\n}\n\nprivate void drawBoxAndWhisker(Graphics2D g2, int series, int item, double xx, double[] yyValues, double width) {\n    g2.setPaint(getItemPaint(series, item));\n    g2.setStroke(getItemStroke(series, item));\n\n    // draw the upper shadow\n    g2.draw(new Line2D.Double(xx, yyValues[0], xx, yyValues[5]));\n    g2.draw(new Line2D.Double(xx - width / 2, yyValues[0], xx + width / 2, yyValues[0]));\n\n    // draw the lower shadow\n    g2.draw(new Line2D.Double(xx, yyValues[1], xx, yyValues[4]));\n    g2.draw(new Line2D.Double(xx - width / 2, yyValues[1], xx + width / 2, yyValues[1]));\n\n    // draw the body\n    Shape box = yyValues[4] > yyValues[5] ? new Rectangle2D.Double(xx - width / 2, yyValues[5], width, yyValues[4] - yyValues[5]) : new Rectangle2D.Double(xx - width / 2, yyValues[4], width, yyValues[5] - yyValues[4]);\n    if (this.fillBox) {\n        g2.setPaint(lookupBoxPaint(series, item));\n        g2.fill(box);\n    }\n    g2.setStroke(getItemOutlineStroke(series, item));\n    g2.setPaint(getItemOutlinePaint(series, item));\n    g2.draw(box);\n\n    // draw median\n    g2.setPaint(getArtifactPaint());\n    g2.draw(new Line2D.Double(xx - width / 2, yyValues[2], xx + width / 2, yyValues[2]));\n}\n\nprivate void drawAverage(Graphics2D g2, double xx, double yyAverage, double width, Rectangle2D dataArea) {\n    double aRadius = width / 4;\n    if (yyAverage > 0.0 && yyAverage > (dataArea.getMinY() - aRadius) && yyAverage < (dataArea.getMaxY() + aRadius)) {\n        Ellipse2D.Double avgEllipse = new Ellipse2D.Double(xx - aRadius, yyAverage - aRadius, aRadius * 2, aRadius * 2);\n        g2.fill(avgEllipse);\n        g2.draw(avgEllipse);\n    }\n}\n\nprivate void drawOutliers(Graphics2D g2, BoxAndWhiskerXYDataset boxAndWhiskerData, int series, int item, double xx, double width, Rectangle2D dataArea, ValueAxis rangeAxis, RectangleEdge location) {\n    List yOutliers = boxAndWhiskerData.getOutliers(series, item);\n    double oRadius = width / 3;\n    List outliers = new ArrayList();\n    OutlierListCollection outlierListCollection = new OutlierListCollection();\n\n    for (int i = 0; i < yOutliers.size(); i++) {\n        double outlier = ((Number) yOutliers.get(i)).doubleValue();\n        if (outlier > boxAndWhiskerData.getMaxOutlier(series, item).doubleValue()) {\n            outlierListCollection.setHighFarOut(true);\n        } else if (outlier < boxAndWhiskerData.getMinOutlier(series, item).doubleValue()) {\n            outlierListCollection.setLowFarOut(true);\n        } else if (outlier > boxAndWhiskerData.getMaxRegularValue(series, item).doubleValue() || outlier < boxAndWhiskerData.getMinRegularValue(series, item).doubleValue()) {\n            outliers.add(new Outlier(xx, rangeAxis.valueToJava2D(outlier, dataArea, location), oRadius));\n        }\n        Collections.sort(outliers);\n    }\n\n    for (Iterator iterator = outliers.iterator(); iterator.hasNext();) {\n        Outlier outlier = (Outlier) iterator.next();\n        outlierListCollection.add(outlier);\n    }\n\n    double maxAxisValue = rangeAxis.valueToJava2D(rangeAxis.getUpperBound(), dataArea, location) + width / 4;\n    double minAxisValue = rangeAxis.valueToJava2D(rangeAxis.getLowerBound(), dataArea, location) - width / 4;\n\n    for (Iterator iterator = outlierListCollection.iterator(); iterator.hasNext();) {\n        OutlierList list = (OutlierList) iterator.next();\n        Outlier outlier = list.getAveragedOutlier();\n        Point2D point = outlier.getPoint();\n\n        if (list.isMultiple()) {\n            drawMultipleEllipse(point, width, oRadius, g2);\n        } else {\n            drawEllipse(point, oRadius, g2);\n        }\n    }\n\n    if (outlierListCollection.isHighFarOut()) {\n        drawHighFarOut(width / 4, g2, xx, maxAxisValue);\n    }\n\n    if (outlierListCollection.isLowFarOut()) {\n        drawLowFarOut(width / 4, g2, xx, minAxisValue);\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 5777,
+   "completion_tokens": 1907,
+   "seconds": 46.26,
+   "timestamp_utc": "2026-10-21T15:29:52.576898+00:00",
+   "request_sha": "6b0c5bc7bec22317",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 33.48862561191329,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 3.0,
+    "loc": 8.0,
+    "cc": 28,
+    "SR": 10.16,
+    "SQ_pre": 59.114114114114116,
+    "dsq_as_run": 33.48862561191329,
+    "dsq_per_system": 14.024024024024087
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 33.48862561191329,
+  "dsq_per_system": 14.024024024024087,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

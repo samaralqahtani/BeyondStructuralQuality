@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eg51h8B2WFPxeEn1mpNg0rjmuyw1K",
+ "object": "chat.completion",
+ "created": 1793697805,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Executes the Java command with the specified project.\n *\n * @param project the Project to use.\n * @throws BuildException on error.\n */\npublic void execute(Project project) throws BuildException {\n    final String classname = javaCommand.getExecutable();\n    AntClassLoader loader = null;\n\n    try {\n        setupSystemProperties();\n        Class<?> targetClass = loadTargetClass(project, classname);\n        Method mainMethod = validateMainMethod(targetClass, classname);\n        executeMainMethod(project, mainMethod);\n    } catch (BuildException | SecurityException | ThreadDeath e) {\n        throw e;\n    } catch (Throwable e) {\n        throw new BuildException(e);\n    } finally {\n        cleanupResources(loader);\n    }\n}\n\nprivate void setupSystemProperties() {\n    if (sysProperties != null) {\n        sysProperties.setSystem();\n    }\n}\n\nprivate Class<?> loadTargetClass(Project project, String classname) throws ClassNotFoundException, BuildException {\n    if (classpath == null) {\n        return Class.forName(classname);\n    } else {\n        AntClassLoader loader = createClassLoader(project);\n        try {\n            loader.forceLoadClass(classname);\n            return Class.forName(classname, true, loader);\n        } finally {\n            cleanupClassLoader(loader);\n        }\n    }\n}\n\nprivate AntClassLoader createClassLoader(Project project) {\n    AntClassLoader loader = project.createClassLoader(classpath);\n    loader.setParent(project.getCoreLoader());\n    loader.setParentFirst(false);\n    loader.addJavaLibraries();\n    loader.setIsolated(true);\n    loader.setThreadContextLoader();\n    return loader;\n}\n\nprivate void cleanupClassLoader(AntClassLoader loader) {\n    if (loader != null) {\n        loader.resetThreadContextLoader();\n        loader.cleanup();\n    }\n}\n\nprivate Method validateMainMethod(Class<?> targetClass, String classname) throws BuildException {\n    try {\n        Method main = targetClass.getMethod(\"main\", String[].class);\n        if (main == null || (main.getModifiers() & Modifier.STATIC) == 0) {\n            throw new BuildException(\"main() method in \" + classname + \" is not declared static or not found.\");\n        }\n        return main;\n    } catch (NoSuchMethodException e) {\n        throw new BuildException(\"Could not find main() method in \" + classname, e);\n    }\n}\n\nprivate void executeMainMethod(Project project, Method mainMethod) throws Throwable {\n    if (timeout == null) {\n        runMainMethod(mainMethod);\n    } else {\n        executeWithTimeout(project, mainMethod);\n    }\n}\n\nprivate void runMainMethod(Method mainMethod) throws Throwable {\n    try {\n        mainMethod.invoke(null, (Object) new String[0]);\n    } catch (InvocationTargetException e) {\n        throw e.getTargetException();\n    }\n}\n\nprivate void executeWithTimeout(Project project, Method mainMethod) throws Throwable {\n    thread = new Thread(() -> {\n        try {\n            runMainMethod(mainMethod);\n        } catch (Throwable t) {\n            caught = t;\n        }\n    }, \"ExecuteJava\");\n\n    Task currentThreadTask = project.getThreadTask(Thread.currentThread());\n    project.registerThreadTask(thread, currentThreadTask);\n\n    thread.setDaemon(true);\n    Watchdog watchdog = new Watchdog(timeout.longValue());\n    watchdog.addTimeoutObserver(this);\n\n    synchronized (this) {\n        thread.start();\n        watchdog.start();\n        waitForCompletion(project, watchdog);\n    }\n\n    if (caught != null) {\n        throw caught;\n    }\n}\n\nprivate void waitForCompletion(Project project, Watchdog watchdog) {\n    try {\n        wait();\n    } catch (InterruptedException e) {\n        Thread.currentThread().interrupt();\n    }\n\n    if (timedOut) {\n        project.log(\"Timeout: sub-process interrupted\", Project.MSG_WARN);\n    } else {\n        thread = null;\n        watchdog.stop();\n    }\n}\n\nprivate void cleanupResources(AntClassLoader loader) {\n    cleanupClassLoader(loader);\n    if (sysProperties != null) {\n        sysProperties.restoreSystem();\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 733,
+  "completion_tokens": 832,
+  "total_tokens": 1565,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_7cd4f1b2c2"
+}

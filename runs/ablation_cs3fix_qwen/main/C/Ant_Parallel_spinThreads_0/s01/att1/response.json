@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795138087-Bw9cdwAulc0iFjYvy6Nm",
+ "object": "chat.completion",
+ "created": 1795138087,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @exception BuildException if any of the threads failed.\n */\nprivate void spinThreads() throws BuildException {\n    final int numTasks = nestedTasks.size();\n    TaskRunnable[] runnables = createRunnables(nestedTasks);\n    TaskRunnable[] daemons = createDaemonRunnables();\n    \n    stillRunning = true;\n    timedOut = false;\n    boolean interrupted = false;\n\n    synchronized (semaphore) {\n        // Memory barrier - ensure data visibility\n    }\n\n    synchronized (semaphore) {\n        try {\n            // Start daemon threads if any\n            startDaemonThreads(daemons);\n            \n            // Execute main tasks with thread limiting\n            interrupted = executeMainTasks(runnables, numTasks);\n            \n        } catch (InterruptedException ie) {\n            interrupted = true;\n        } finally {\n            // Cleanup running threads if needed\n            if (!timedOut && !failOnAny) {\n                killAll(createRunningArray(runnables, numTasks));\n            }\n        }\n    }\n\n    handleExecutionCompletion(interrupted);\n    \n    // Process exceptions from all threads\n    processAllExceptions(daemons, runnables);\n}\n\nprivate TaskRunnable[] createRunnables(Vector tasks) {\n    TaskRunnable[] runnables = new TaskRunnable[tasks.size()];\n    int threadNumber = 0;\n    for (Enumeration e = tasks.elements(); e.hasMoreElements(); threadNumber++) {\n        Task nestedTask = (Task) e.nextElement();\n        runnables[threadNumber] = new TaskRunnable(nestedTask);\n    }\n    return runnables;\n}\n\nprivate TaskRunnable[] createDaemonRunnables() {\n    if (daemonTasks != null && daemonTasks.tasks.size() != 0) {\n        return new TaskRunnable[daemonTasks.tasks.size()];\n    }\n    return null;\n}\n\nprivate TaskRunnable[] createRunningArray(TaskRunnable[] runnables, int numTasks) {\n    final int maxRunning = Math.min(numTasks, numThreads);\n    return new TaskRunnable[maxRunning];\n}\n\nprivate void startDaemonThreads(TaskRunnable[] daemons) {\n    if (daemons != null) {\n        ThreadGroup group = new ThreadGroup(\"parallel\");\n        for (int i = 0; i < daemons.length; ++i) {\n            daemons[i] = new TaskRunnable((Task) daemonTasks.tasks.get(i));\n            Thread daemonThread = new Thread(group, daemons[i]);\n            daemonThread.setDaemon(true);\n            daemonThread.start();\n        }\n    }\n}\n\nprivate boolean executeMainTasks(TaskRunnable[] runnables, int numTasks) \n        throws InterruptedException {\n    final int maxRunning = Math.min(numTasks, numThreads);\n    TaskRunnable[] running = new TaskRunnable[maxRunning];\n    ThreadGroup group = new ThreadGroup(\"parallel\");\n    int threadNumber = 0;\n    boolean interrupted = false;\n\n    // Start timeout thread if configured\n    if (timeout != 0) {\n        startTimeoutThread();\n    }\n\n    try {\n        // Start initial batch of threads\n        threadNumber = startInitialThreads(running, runnables, group, maxRunning);\n        \n        // Execute remaining threads with slot management\n        threadNumber = executeRemainingThreads(running, runnables, group, \n                                              threadNumber, numTasks, maxRunning);\n        \n        // Wait for all threads to complete\n        waitForCompletion(running, maxRunning);\n        \n    } catch (InterruptedException ie) {\n        interrupted = true;\n    }\n    \n    return interrupted;\n}\n\nprivate void startTimeoutThread() {\n    Thread timeoutThread = new Thread() {\n        public synchronized void run() {\n            try {\n                wait(timeout);\n                synchronized (semaphore) {\n                    stillRunning = false;\n                    timedOut = true;\n                    semaphore.notifyAll();\n                }\n            } catch (InterruptedException e) {\n                // ignore\n            }\n        }\n    };\n    timeoutThread.start();\n}\n\nprivate int startInitialThreads(TaskRunnable[] running, TaskRunnable[] runnables, \n                               ThreadGroup group, int maxRunning) {\n    for (int i = 0; i < maxRunning; ++i) {\n        running[i] = runnables[i];\n        Thread thread = new Thread(group, running[i]);\n        thread.start();\n    }\n    return maxRunning;\n}\n\nprivate int executeRemainingThreads(TaskRunnable[] running, TaskRunnable[] runnables, \n                                   ThreadGroup group, int threadNumber, \n                                   int numTasks, int maxRunning) \n        throws InterruptedException {\n    outer: while (threadNumber < numTasks && stillRunning) {\n        for (int i = 0; i < maxRunning; i++) {\n            if (running[i] == null || running[i].isFinished()) {\n                running[i] = runnables[threadNumber++];\n                Thread thread = new Thread(group, running[i]);\n                thread.start();\n                continue outer;\n            }\n        }\n        semaphore.wait();\n    }\n    return threadNumber;\n}\n\nprivate void waitForCompletion(TaskRunnable[] running, int maxRunning) \n        throws InterruptedException {\n    outer: while (stillRunning) {\n        for (int i = 0; i < maxRunning; ++i) {\n            if (running[i] != null && !running[i].isFinished()) {\n                semaphore.wait();\n                continue outer;\n            }\n        }\n        stillRunning = false;\n    }\n}\n\nprivate void handleExecutionCompletion(boolean interrupted) {\n    if (interrupted) {\n        throw new BuildException(\"Parallel execution interrupted.\");\n    }\n    if (timedOut) {\n        throw new BuildException(\"Parallel execution timed out\");\n    }\n}\n\nprivate void processAllExceptions(TaskRunnable[] daemons, TaskRunnable[] runnables) {\n    exceptionMessage = new StringBuffer();\n    numExceptions = 0;\n    firstException = null;\n    firstLocation = Location.UNKNOWN_LOCATION;\n    \n    processExceptions(daemons);\n    processExceptions(runnables);\n\n    if (numExceptions == 1) {\n        if (firstException instanceof BuildException) {\n            throw (BuildException) firstException;\n        } else {\n            throw new BuildException(firstException);\n        }\n    } else if (numExceptions > 1) {\n        throw new BuildException(exceptionMessage.toString(), firstLocation);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1730,
+  "completion_tokens": 1276,
+  "total_tokens": 3006,
+  "cost": 0.0025195,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0025195,
+   "upstream_inference_prompt_cost": 0.0006055,
+   "upstream_inference_completions_cost": 0.001914
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

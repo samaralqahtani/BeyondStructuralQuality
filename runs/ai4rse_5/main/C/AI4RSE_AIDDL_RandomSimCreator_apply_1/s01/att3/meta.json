@@ -1,0 +1,28 @@
+{
+ "att": 3,
+ "model_returned": "gpt-5.6-sol",
+ "finish_reason": "stop",
+ "prompt_tokens": 2263,
+ "completion_tokens": 2499,
+ "seconds": 25.49,
+ "timestamp_utc": "2026-11-11T21:25:32.747769+00:00",
+ "request_sha": "00e2f2eaec773fea",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 1.7761268906038055,
+ "metrics": {
+  "wmc": 2.0,
+  "cbo": 6.0,
+  "loc": 9.0,
+  "cc": 21,
+  "SR": 14.18,
+  "SQ_pre": 90.66236510935347,
+  "dsq_as_run": 6.113803607044574,
+  "dsq_per_system": 1.7761268906038055
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=21, CBO=6.0). Please improve further.\nPrevious attempt:\n```java\n@Override\npublic Term apply(Term args) {\n\tint numberOfLights = args.getIntValue();\n\tRandom random = new Random();\n\tSet<Term> actions = new LinkedHashSet<Term>();\n\tList<Term> transitions = new ArrayList<Term>();\n\n\tComboIterator<Term> states =\n\t\t\tnew ComboIterator<Term>(createStateChoices(numberOfLights));\n\n\tfor (List<Term> values : states) {\n\t\tSetTerm state = createState(values);\n\t\tbeginStateLog(state);\n\t\ttry {\n\t\t\tcreateTransitions(state, numberOfLights, random, actions, transitions);\n\t\t} finally {\n\t\t\tendStateLog();\n\t\t}\n\t}\n\n\tlog(\"Transitions: \" + transitions.size());\n\tlog(\"Actions: \" + actions.size());\n\treturn createResult(actions, transitions);\n}\n\nprivate List<List<Term>> createStateChoices(int numberOfLights) {\n\tList<Term> values = new ArrayList<Term>(2);\n\tvalues.add(Term.sym(\"true\"));\n\tvalues.add(Term.sym(\"false\"));\n\n\tList<List<Term>> choices = new ArrayList<List<Term>>(numberOfLights);\n\tfor (int i = 0; i < numberOfLights; i++) {\n\t\tchoices.add(values);\n\t}\n\treturn choices;\n}\n\nprivate SetTerm createState(List<Term> values) {\n\tSet<Term> state = new LinkedHashSet<Term>();\n\tTerm trueValue = Term.sym(\"true\");\n\n\tfor (int i = 0; i < values.size(); i++) {\n\t\tstate.add(Term.keyVal(\n\t\t\t\tcreateLightVariable(i + 1),\n\t\t\t\tTerm.bool(trueValue.equals(values.get(i)))));\n\t}\n\treturn Term.set(state);\n}\n\nprivate void createTransitions(\n\t\tSetTerm state,\n\t\tint numberOfLights,\n\t\tRandom random,\n\t\tSet<Term> actions,\n\t\tList<Term> transitions) {\n\n\tint transitionCount = random.nextInt(3) + 1;\n\tfor (int i = 0; i < transitionCount; i++) {\n\t\tboolean[] changedLights = selectChangedLights(numberOfLights, random);\n\t\tSet<Term> nextState = createNextState(state, changedLights);\n\t\tTerm action = createAction(numberOfLights, random);\n\n\t\tactions.add(action);\n\t\ttransitions.add(Term.keyVal(\n\t\t\t\tTerm.tuple(action, state),\n\t\t\t\tTerm.set(nextState)));\n\n\t\tlog(\"Action: \" + action);\n\t\tlog(\"Next state: \" + nextState);\n\t}\n}\n\nprivate boolean[] selectChangedLights(int numberOfLights, Random random) {\n\tboolean[] changedLights = new boolean[numberOfLights + 1];\n\tint changeCount = random.nextInt(Math.min(2, numberOfLights)) + 1;\n\tint first = random.nextInt(numberOfLights) + 1;\n\n\tchangedLights[first] = true;\n\tif (changeCount == 2) {\n\t\tint offset = random.nextInt(numberOfLights - 1) + 1;\n\t\tint second = ((first - 1 + offset) % numberOfLights) + 1;\n\t\tchangedLights[second] = true;\n\t}\n\treturn changedLights;\n}\n\nprivate Set<Term> createNextState(SetTerm state, boolean[] changedLights) {\n\tSet<Term> nextState = new LinkedHashSet<Term>();\n\n\tfor (int i = 1; i < changedLights.length; i++) {\n\t\tTerm variable = createLightVariable(i);\n\t\tboolean currentValue = state.get(variable).getBooleanValue();\n\t\tnextState.add(Term.keyVal(\n\t\t\t\tvariable,\n\t\t\t\tTerm.bool(currentValue ^ changedLights[i])));\n\t}\n\treturn nextState;\n}\n\nprivate Term createLightVariable(int index) {\n\treturn Term.tuple(Term.sym(\"light\"), Term.integer(index));\n}\n\nprivate Term createAction(int numberOfLights, Random random) {\n\treturn Term.tuple(\n\t\t\tTerm.sym(\"push\"),\n\t\t\tTerm.integer(random.nextInt(numberOfLights) + 1));\n}\n\nprivate void beginStateLog(SetTerm state) {\n\tif (verbose) {\n\t\tLogger.msg(name, \"State: \" + state);\n\t\tLogger.incDepth();\n\t}\n}\n\nprivate void endStateLog() {\n\tif (verbose) {\n\t\tLogger.decDepth();\n\t}\n}\n\nprivate void log(String message) {\n\tif (verbose) {\n\t\tLogger.msg(name, message);\n\t}\n}\n\nprivate Term createResult(Set<Term> actions, List<Term> transitions) {\n\tLockableList result = new LockableList();\n\tresult.add(Term.keyVal(TransKey, Term.list(transitions)));\n\tresult.add(Term.keyVal(ActionsKey, Term.set(actions)));\n\treturn Term.list(result);\n}\n```"
+}

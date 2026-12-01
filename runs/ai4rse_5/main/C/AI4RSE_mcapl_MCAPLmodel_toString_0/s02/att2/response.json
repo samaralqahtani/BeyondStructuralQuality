@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej2TjDV1oD5pqVFdEpLTZzoWOXZAx",
+ "object": "chat.completion",
+ "created": 1794402995,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "@Override\npublic String toString() {\n\tupdateOutputFormat();\n\n\tswitch (output) {\n\t\tcase Prism:\n\t\t\treturn buildPrismModel();\n\t\tcase Promela:\n\t\t\treturn buildPromelaModel();\n\t\tcase Default:\n\t\tdefault:\n\t\t\treturn buildDefaultModel();\n\t}\n}\n\nprivate void updateOutputFormat() {\n\tString target = config.getProperty(\"ajpf.target_modelchecker\");\n\n\tif (\"spin\".equals(target)) {\n\t\toutput = OutputFormat.Promela;\n\t} else if (\"prism\".equals(target)) {\n\t\toutput = OutputFormat.Prism;\n\t}\n}\n\nprivate String buildPrismModel() {\n\thigheststatenum = states_by_num.size() - 1;\n\n\tString declarations = props.stream()\n\t\t\t.map(this::toPrismDeclaration)\n\t\t\t.collect(java.util.stream.Collectors.joining());\n\n\tString transitions = states_by_num.values().stream()\n\t\t\t.filter(state -> model_edges.get(state.getNum()) != null)\n\t\t\t.map(this::toPrismTransition)\n\t\t\t.collect(java.util.stream.Collectors.joining());\n\n\treturn new StringBuilder(\"dtmc\\n\\n module jpfModel\\n\")\n\t\t\t.append(\"state : [0 ..\")\n\t\t\t.append(higheststatenum)\n\t\t\t.append(\"] init 0;\\n\")\n\t\t\t.append(declarations)\n\t\t\t.append(transitions)\n\t\t\t.append(\"endmodule\")\n\t\t\t.toString();\n}\n\nprivate String toPrismDeclaration(Proposition proposition) {\n\tModelState initialState = states_by_num.get(0);\n\n\treturn convertPropForSpin(proposition.toString())\n\t\t\t+ \": bool init \"\n\t\t\t+ initialState.getProps().contains(proposition)\n\t\t\t+ \";\\n\";\n}\n\nprivate String toPrismTransition(ModelState state) {\n\tint from = state.getNum();\n\n\tString edges = model_edges.get(from).stream()\n\t\t\t.map(to -> toPrismEdge(from, to))\n\t\t\t.collect(java.util.stream.Collectors.joining(\" + \"));\n\n\treturn \"[] state = \" + from + \" -> \" + edges + \";\\n\";\n}\n\nprivate String toPrismEdge(int from, int to) {\n\tModelState destination = states_by_num.get(to);\n\n\tString updates = props.stream()\n\t\t\t.map(proposition -> toPrismPropertyUpdate(proposition, destination))\n\t\t\t.collect(java.util.stream.Collectors.joining());\n\n\treturn printEdge(from, to, OutputFormat.Prism) + updates;\n}\n\nprivate String toPrismPropertyUpdate(\n\t\tProposition proposition, ModelState destination) {\n\treturn \" & (\"\n\t\t\t+ convertPropForSpin(proposition.toString())\n\t\t\t+ \"'= \"\n\t\t\t+ destination.getProps().contains(proposition)\n\t\t\t+ \")\";\n}\n\nprivate String buildPromelaModel() {\n\tString declarations = props.isEmpty()\n\t\t\t? \"\"\n\t\t\t: \"bool \" + props.stream()\n\t\t\t\t\t.map(proposition ->\n\t\t\t\t\t\t\tconvertPropForSpin(proposition.toString()))\n\t\t\t\t\t.collect(java.util.stream.Collectors.joining(\", \"))\n\t\t\t\t\t+ \"\\n\\n\";\n\n\tString states = states_by_num.values().stream()\n\t\t\t.map(this::toPromelaState)\n\t\t\t.collect(java.util.stream.Collectors.joining());\n\n\treturn declarations\n\t\t\t+ \"active proctype JPFModel()\\n\"\n\t\t\t+ \"{\\n\"\n\t\t\t+ states\n\t\t\t+ \"}\";\n}\n\nprivate String toPromelaState(ModelState state) {\n\tString assignments = props.stream()\n\t\t\t.map(proposition -> toPromelaAssignment(state, proposition))\n\t\t\t.collect(java.util.stream.Collectors.joining());\n\n\tSet<Integer> edges = model_edges.get(state.getNum());\n\tString transitions = edges == null\n\t\t\t? \"\\tprintf(\\\"end state\\\\n\\\");\\n\"\n\t\t\t: toPromelaTransitions(edges);\n\n\treturn toPromelaLabel(state.getNum())\n\t\t\t+ \":\\n\"\n\t\t\t+ assignments\n\t\t\t+ transitions;\n}\n\nprivate String toPromelaAssignment(\n\t\tModelState state, Proposition proposition) {\n\treturn \"\\t\"\n\t\t\t+ convertPropForSpin(proposition.toString())\n\t\t\t+ \" = \"\n\t\t\t+ state.getProps().contains(proposition)\n\t\t\t+ \";\\n\";\n}\n\nprivate String toPromelaTransitions(Set<Integer> edges) {\n\tString transitions = edges.stream()\n\t\t\t.map(this::toPromelaGoto)\n\t\t\t.collect(java.util.stream.Collectors.joining());\n\n\treturn edges.size() > 1\n\t\t\t? \"\\tif\\n\" + transitions + \"\\tfi;\\n\"\n\t\t\t: transitions;\n}\n\nprivate String toPromelaGoto(int destination) {\n\treturn \"\\t\"\n\t\t\t+ (destination < 0 ? \":: \" : \"\")\n\t\t\t+ \"goto \"\n\t\t\t+ toPromelaLabel(destination)\n\t\t\t+ \";\\n\";\n}\n\nprivate String toPromelaLabel(int stateNumber) {\n\treturn stateNumber < 0\n\t\t\t? \"end_state\" + Math.abs(stateNumber)\n\t\t\t: \"state\" + stateNumber;\n}\n\nprivate String buildDefaultModel() {\n\tString states = states_by_num.values().stream()\n\t\t\t.map(this::toDefaultState)\n\t\t\t.collect(java.util.stream.Collectors.joining());\n\n\tString edges = model_edges.entrySet().stream()\n\t\t\t.flatMap(entry -> entry.getValue().stream()\n\t\t\t\t\t.map(to -> printEdge(\n\t\t\t\t\t\t\tentry.getKey(), to, OutputFormat.Default)))\n\t\t\t.collect(java.util.stream.Collectors.joining());\n\n\treturn \"MODEL PRODUCED BY AJPF\\n\"\n\t\t\t+ \"Model States:\\n\"\n\t\t\t+ \"=============\\n\\n\"\n\t\t\t+ states\n\t\t\t+ \"\\n\"\n\t\t\t+ \"Model Edges:\\n\"\n\t\t\t+ \"=============\\n\\n\"\n\t\t\t+ edges;\n}\n\nprivate String toDefaultState(ModelState state) {\n\tString properties = props.stream()\n\t\t\t.map(proposition -> \"\\t\"\n\t\t\t\t\t+ proposition\n\t\t\t\t\t+ \" = \"\n\t\t\t\t\t+ state.getProps().contains(proposition)\n\t\t\t\t\t+ \";\\n\")\n\t\t\t.collect(java.util.stream.Collectors.joining());\n\n\treturn state.toVerboseString() + \"\\n\" + properties;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3110,
+  "completion_tokens": 2550,
+  "total_tokens": 5660,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 3107,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1300,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

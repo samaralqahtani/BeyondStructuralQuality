@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbKlRM9Eh8z1Ypdh1nsdjsVdUVDCP",
+ "object": "chat.completion",
+ "created": 1792566661,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored code. I have broken down the large method into smaller, more manageable methods. This makes the code easier to read, understand, and maintain.\n\n```java\nprotected ArchiveState getResourcesToAdd(FileSet[] filesets, File zipFile, boolean needsUpdate) throws BuildException {\n    Resource[][] initialResources = grabResources(filesets);\n    if (isEmpty(initialResources)) {\n        return handleEmptyInitialResources(filesets, zipFile, needsUpdate, initialResources);\n    }\n\n    if (!zipFile.exists() || (needsUpdate && !doUpdate)) {\n        return new ArchiveState(true, initialResources);\n    }\n\n    return handleNonEmptyInitialResources(filesets, zipFile, needsUpdate, initialResources);\n}\n\nprivate ArchiveState handleEmptyInitialResources(FileSet[] filesets, File zipFile, boolean needsUpdate, Resource[][] initialResources) {\n    if (Boolean.FALSE.equals(haveNonFileSetResourcesToAdd.get())) {\n        if (needsUpdate && doUpdate) {\n            return new ArchiveState(true, initialResources);\n        }\n\n        handleEmptyBehavior(zipFile, needsUpdate);\n\n        if (!zipFile.exists()) {\n            needsUpdate = true;\n        }\n    }\n\n    return new ArchiveState(needsUpdate, initialResources);\n}\n\nprivate void handleEmptyBehavior(File zipFile, boolean needsUpdate) {\n    if (emptyBehavior.equals(\"skip\")) {\n        handleSkipBehavior(zipFile, needsUpdate);\n    } else if (emptyBehavior.equals(\"fail\")) {\n        throw new BuildException(\"Cannot create \" + archiveType + \" archive \" + zipFile + \": no files were included.\", getLocation());\n    }\n}\n\nprivate void handleSkipBehavior(File zipFile, boolean needsUpdate) {\n    if (doUpdate) {\n        logWhenWriting(archiveType + \" archive \" + zipFile + \" not updated because no new files were included.\", Project.MSG_VERBOSE);\n    } else {\n        logWhenWriting(\"Warning: skipping \" + archiveType + \" archive \" + zipFile + \" because no files were included.\", Project.MSG_WARN);\n    }\n}\n\nprivate ArchiveState handleNonEmptyInitialResources(FileSet[] filesets, File zipFile, boolean needsUpdate, Resource[][] initialResources) {\n    Resource[][] newerResources = new Resource[filesets.length][];\n\n    for (int i = 0; i < filesets.length; i++) {\n        checkForZipFileSet(filesets, zipFile, initialResources, i);\n    }\n\n    for (int i = 0; i < filesets.length; i++) {\n        needsUpdate = updateNewerResources(filesets, initialResources, newerResources, needsUpdate, i);\n\n        if (needsUpdate && !doUpdate) {\n            break;\n        }\n    }\n\n    if (needsUpdate && !doUpdate) {\n        return new ArchiveState(true, initialResources);\n    }\n\n    return new ArchiveState(needsUpdate, newerResources);\n}\n\nprivate void checkForZipFileSet(FileSet[] filesets, File zipFile, Resource[][] initialResources, int i) {\n    if (!(filesets[i] instanceof ZipFileSet) || ((ZipFileSet) filesets[i]).getSrc(getProject()) == null) {\n        File base = filesets[i].getDir(getProject());\n\n        for (int j = 0; j < initialResources[i].length; j++) {\n            File resourceAsFile = FILE_UTILS.resolveFile(base, initialResources[i][j].getName());\n            if (resourceAsFile.equals(zipFile)) {\n                throw new BuildException(\"A zip file cannot include itself\", getLocation());\n            }\n        }\n    }\n}\n\nprivate boolean updateNewerResources(FileSet[] filesets, Resource[][] initialResources, Resource[][] newerResources, boolean needsUpdate, int i) {\n    if (initialResources[i].length == 0) {\n        newerResources[i] = new Resource[]{};\n        return needsUpdate;\n    }\n\n    FileNameMapper myMapper = getFileNameMapper(filesets, i);\n\n    newerResources[i] = selectOutOfDateResources(initialResources[i], myMapper);\n    return needsUpdate || (newerResources[i].length > 0);\n}\n\nprivate FileNameMapper getFileNameMapper(FileSet[] filesets, int i) {\n    FileNameMapper myMapper = new IdentityMapper();\n    if (filesets[i] instanceof ZipFileSet) {\n        ZipFileSet zfs = (ZipFileSet) filesets[i];\n        if (zfs.getFullpath(getProject()) != null && !zfs.getFullpath(getProject()).equals(\"\")) {\n            MergingMapper fm = new MergingMapper();\n            fm.setTo(zfs.getFullpath(getProject()));\n            myMapper = fm;\n        } else if (zfs.getPrefix(getProject()) != null && !zfs.getPrefix(getProject()).equals(\"\")) {\n            GlobPatternMapper gm = new GlobPatternMapper();\n            gm.setFrom(\"*\");\n            String prefix = zfs.getPrefix(getProject());\n            if (!prefix.endsWith(\"/\") && !prefix.endsWith(\"\\\\\")) {\n                prefix += \"/\";\n            }\n            gm.setTo(prefix + \"*\");\n            myMapper = gm;\n        }\n    }\n    return myMapper;\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1133,
+  "completion_tokens": 1050,
+  "total_tokens": 2183,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

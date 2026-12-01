@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ei2WpeR6mPBxNhSJ6epDgh63AiXJ4",
+ "object": "chat.completion",
+ "created": 1794164859,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private void checkIncludePatterns() {\n    Hashtable roots = createIncludeRoots();\n    AntFTPFile baseFTPFile = createBaseFTPFile();\n\n    rootPath = baseFTPFile.getAbsolutePath();\n\n    if (roots.containsKey(\"\")) {\n        scandir(rootPath, \"\", true);\n        return;\n    }\n\n    Enumeration rootNames = roots.keys();\n    while (rootNames.hasMoreElements()) {\n        String rootName = (String) rootNames.nextElement();\n        String originalPattern = (String) roots.get(rootName);\n        processIncludeRoot(baseFTPFile, rootName, originalPattern);\n    }\n}\n\nprivate Hashtable createIncludeRoots() {\n    Hashtable roots = new Hashtable();\n\n    for (int i = 0; i < includes.length; i++) {\n        String root = SelectorUtils.rtrimWildcardTokens(includes[i]);\n        roots.put(root, includes[i]);\n    }\n\n    return roots;\n}\n\nprivate AntFTPFile createBaseFTPFile() {\n    if (remotedir == null) {\n        remotedir = getRemoteWorkingDirectory();\n    }\n    return new AntFTPRootFile(ftp, remotedir);\n}\n\nprivate String getRemoteWorkingDirectory() {\n    try {\n        return ftp.printWorkingDirectory();\n    } catch (IOException e) {\n        throw new BuildException(\"could not read current ftp directory\",\n                                 getLocation());\n    }\n}\n\nprivate void processIncludeRoot(AntFTPFile baseFTPFile,\n                                String rootName,\n                                String originalPattern) {\n    AntFTPFile file = new AntFTPFile(baseFTPFile, rootName);\n\n    if (!file.exists()) {\n        return;\n    }\n\n    IncludeRootPath rootPathInfo = resolveIncludeRootPath(file);\n    if (rootPathInfo == null\n        || (!isFollowSymlinks() && rootPathInfo.traversesSymlinks)) {\n        return;\n    }\n\n    String relativePath = rootPathInfo.path.replace(\n        remoteFileSep.charAt(0), File.separatorChar);\n\n    if (file.isDirectory()) {\n        processIncludeDirectory(file, relativePath);\n    } else if (matchesOriginalPattern(originalPattern, relativePath)) {\n        accountForIncludedFile(relativePath);\n    }\n}\n\nprivate IncludeRootPath resolveIncludeRootPath(AntFTPFile file) {\n    forceRemoteSensitivityCheck();\n\n    if (canUseFastRelativePath()) {\n        return new IncludeRootPath(file.getFastRelativePath(), false);\n    }\n\n    try {\n        return new IncludeRootPath(file.getRelativePath(),\n                                   file.isTraverseSymlinks());\n    } catch (IOException e) {\n        throw new BuildException(e, getLocation());\n    } catch (BuildException e) {\n        return null;\n    }\n}\n\nprivate boolean canUseFastRelativePath() {\n    return remoteSensitivityChecked\n        && remoteSystemCaseSensitive\n        && isFollowSymlinks();\n}\n\nprivate void processIncludeDirectory(AntFTPFile directory,\n                                     String relativePath) {\n    if (relativePath.length() > 0 && isIncluded(relativePath)) {\n        accountForIncludedDir(relativePath, directory, true);\n        return;\n    }\n\n    scandir(directory.getAbsolutePath(),\n            appendFileSeparator(relativePath), true);\n}\n\nprivate String appendFileSeparator(String path) {\n    if (path.length() == 0\n        || path.charAt(path.length() - 1) == File.separatorChar) {\n        return path;\n    }\n    return path + File.separatorChar;\n}\n\nprivate boolean matchesOriginalPattern(String originalPattern,\n                                       String relativePath) {\n    if (isCaseSensitive) {\n        return originalPattern.equals(relativePath);\n    }\n    return originalPattern.equalsIgnoreCase(relativePath);\n}\n\nprivate static class IncludeRootPath {\n    private final String path;\n    private final boolean traversesSymlinks;\n\n    private IncludeRootPath(String path, boolean traversesSymlinks) {\n        this.path = path;\n        this.traversesSymlinks = traversesSymlinks;\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2292,
+  "completion_tokens": 1068,
+  "total_tokens": 3360,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2289,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 252,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

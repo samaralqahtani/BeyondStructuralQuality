@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794663141-SWXzJk9UB3JR3yYaZ1It",
+ "object": "chat.completion",
+ "created": 1794663141,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @return The range.\n */\npublic Range getDataRange(ValueAxis axis) {\n    Range result = null;\n    List mappedDatasets = new ArrayList();\n    List includedAnnotations = new ArrayList();\n    \n    // Determine axis type and populate datasets/annotations\n    AxisInfo axisInfo = determineAxisInfo(axis);\n    mappedDatasets = axisInfo.mappedDatasets;\n    includedAnnotations = axisInfo.includedAnnotations;\n    boolean isDomainAxis = axisInfo.isDomainAxis;\n    \n    // Process datasets to find bounds\n    result = processDatasetBounds(mappedDatasets, isDomainAxis);\n    \n    // Include annotation bounds if requested\n    result = includeAnnotationBounds(result, includedAnnotations, isDomainAxis);\n    \n    return result;\n}\n\nprivate AxisInfo determineAxisInfo(ValueAxis axis) {\n    List mappedDatasets = new ArrayList();\n    List includedAnnotations = new ArrayList();\n    boolean isDomainAxis = false;\n    \n    // Check if it's a domain axis\n    int domainIndex = getDomainAxisIndex(axis);\n    if (domainIndex >= 0) {\n        isDomainAxis = true;\n        mappedDatasets.addAll(getDatasetsMappedToDomainAxis(new Integer(domainIndex)));\n        if (domainIndex == 0) {\n            collectAnnotationBoundsInfo(includedAnnotations);\n        }\n    } else {\n        // Check if it's a range axis\n        int rangeIndex = getRangeAxisIndex(axis);\n        if (rangeIndex >= 0) {\n            isDomainAxis = false;\n            mappedDatasets.addAll(getDatasetsMappedToRangeAxis(new Integer(rangeIndex)));\n            if (rangeIndex == 0) {\n                collectAnnotationBoundsInfo(includedAnnotations);\n            }\n        }\n    }\n    \n    return new AxisInfo(mappedDatasets, includedAnnotations, isDomainAxis);\n}\n\nprivate void collectAnnotationBoundsInfo(List includedAnnotations) {\n    Iterator iterator = this.annotations.iterator();\n    while (iterator.hasNext()) {\n        XYAnnotation annotation = (XYAnnotation) iterator.next();\n        if (annotation instanceof XYAnnotationBoundsInfo) {\n            includedAnnotations.add(annotation);\n        }\n    }\n}\n\nprivate Range processDatasetBounds(List mappedDatasets, boolean isDomainAxis) {\n    Range result = null;\n    Iterator iterator = mappedDatasets.iterator();\n    \n    while (iterator.hasNext()) {\n        XYDataset d = (XYDataset) iterator.next();\n        if (d != null) {\n            XYItemRenderer r = getRendererForDataset(d);\n            result = combineDatasetBounds(result, d, r, isDomainAxis);\n            \n            // Handle renderer annotations\n            if (r instanceof AbstractXYItemRenderer) {\n                AbstractXYItemRenderer rr = (AbstractXYItemRenderer) r;\n                Collection c = rr.getAnnotations();\n                Iterator i = c.iterator();\n                while (i.hasNext()) {\n                    XYAnnotation a = (XYAnnotation) i.next();\n                    if (a instanceof XYAnnotationBoundsInfo) {\n                        // Note: These would be processed later in includeAnnotationBounds\n                    }\n                }\n            }\n        }\n    }\n    \n    return result;\n}\n\nprivate Range combineDatasetBounds(Range currentRange, XYDataset dataset, \n                                  XYItemRenderer renderer, boolean isDomainAxis) {\n    Range combinedRange = currentRange;\n    \n    if (isDomainAxis) {\n        if (renderer != null) {\n            combinedRange = Range.combine(combinedRange, renderer.findDomainBounds(dataset));\n        } else {\n            combinedRange = Range.combine(combinedRange, \n                                         DatasetUtilities.findDomainBounds(dataset));\n        }\n    } else {\n        if (renderer != null) {\n            combinedRange = Range.combine(combinedRange, renderer.findRangeBounds(dataset));\n        } else {\n            combinedRange = Range.combine(combinedRange, \n                                        DatasetUtilities.findRangeBounds(dataset));\n        }\n    }\n    \n    return combinedRange;\n}\n\nprivate Range includeAnnotationBounds(Range currentRange, List includedAnnotations, \n                                    boolean isDomainAxis) {\n    Range result = currentRange;\n    Iterator it = includedAnnotations.iterator();\n    \n    while (it.hasNext()) {\n        XYAnnotationBoundsInfo xyabi = (XYAnnotationBoundsInfo) it.next();\n        if (xyabi.getIncludeInDataBounds()) {\n            if (isDomainAxis) {\n                result = Range.combine(result, xyabi.getXRange());\n            } else {\n                result = Range.combine(result, xyabi.getYRange());\n            }\n        }\n    }\n    \n    return result;\n}\n\n// Helper class to encapsulate axis information\nprivate static class AxisInfo {\n    final List mappedDatasets;\n    final List includedAnnotations;\n    final boolean isDomainAxis;\n    \n    AxisInfo(List mappedDatasets, List includedAnnotations, boolean isDomainAxis) {\n        this.mappedDatasets = mappedDatasets;\n        this.includedAnnotations = includedAnnotations;\n        this.isDomainAxis = isDomainAxis;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2578,
+  "completion_tokens": 989,
+  "total_tokens": 3567,
+  "cost": 0.0015922,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 2560,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0015922,
+   "upstream_inference_prompt_cost": 0.0001087,
+   "upstream_inference_completions_cost": 0.0014835
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjBNnggrkZzJpjnutSk3je2MRPeb8",
+ "object": "chat.completion",
+ "created": 1794437223,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private ParsingResult parse(XSSFWorkbook workbook) {\n  XSSFSheet metadataSheet = workbook.getSheetAt(0);\n  XSSFRow headerRow = requireHeaderRow(metadataSheet);\n  Map<String, Integer> propertyToIndex = parseHeader(headerRow);\n  List<ParsingResult.Row> rows = parseRows(metadataSheet, propertyToIndex);\n\n  return new ParsingResult(propertyToIndex, rows);\n}\n\nprivate XSSFRow requireHeaderRow(XSSFSheet sheet) {\n  return Optional.ofNullable(sheet.getRow(0))\n      .orElseThrow(() -> new ParsingException(\"No header row found\"));\n}\n\nprivate Map<String, Integer> parseHeader(XSSFRow headerRow) {\n  Map<String, Integer> propertyToIndex = new HashMap<>();\n\n  for (Cell cell : headerRow) {\n    String property = Sanitizer.headerEncoder(readCellAsString(cell));\n    Integer existingIndex = propertyToIndex.putIfAbsent(property, cell.getColumnIndex());\n\n    if (existingIndex != null) {\n      throw new ParsingException(\"Duplicate column found: \" + property);\n    }\n  }\n\n  return propertyToIndex;\n}\n\nprivate List<ParsingResult.Row> parseRows(\n    XSSFSheet sheet, Map<String, Integer> propertyToIndex) {\n  List<ParsingResult.Row> rows = new ArrayList<>();\n\n  for (Row row : sheet) {\n    if (row.getRowNum() == 0) {\n      continue;\n    }\n\n    String[] rowData = readRow(row, propertyToIndex);\n    if (Sanitizer.containsInformation(rowData)) {\n      rows.add(new ParsingResult.Row(Arrays.stream(rowData).toList()));\n    }\n  }\n\n  return rows;\n}\n\nprivate String[] readRow(Row row, Map<String, Integer> propertyToIndex) {\n  String[] rowData = new String[propertyToIndex.size()];\n\n  for (Integer columnIndex : propertyToIndex.values()) {\n    rowData[columnIndex] = readCellAsString(row.getCell(columnIndex));\n  }\n\n  return rowData;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 462,
+  "completion_tokens": 1039,
+  "total_tokens": 1501,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 608,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

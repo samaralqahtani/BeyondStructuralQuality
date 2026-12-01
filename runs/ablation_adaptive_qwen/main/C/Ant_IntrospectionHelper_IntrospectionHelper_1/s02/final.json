@@ -1,0 +1,106 @@
+{
+ "case": "Ant_IntrospectionHelper_IntrospectionHelper_1",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1964,
+   "completion_tokens": 1324,
+   "seconds": 7.2,
+   "timestamp_utc": "2026-11-13T03:29:52.689050+00:00",
+   "request_sha": "5bef4c1072d69bb0",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 52.07692307692308,
+   "metrics": {
+    "wmc": 6.0,
+    "cbo": 3.0,
+    "loc": 13.0,
+    "cc": 1,
+    "SR": 12.26,
+    "SQ_pre": 47.92307692307692,
+    "dsq_as_run": 52.07692307692308,
+    "dsq_per_system": 43.43076923076923
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\nprivate IntrospectionHelper(final Class bean) {\n    this.bean = bean;\n    Method[] methods = bean.getMethods();\n    Method addTextMethod = null;\n    \n    for (int i = 0; i < methods.length; i++) {\n        final Method m = methods[i];\n        processMethod(m, &addTextMethod);\n    }\n    addText = addTextMethod;\n}\n\nprivate void processMethod(Method m, Method[] addTextMethodRef) {\n    final String name = m.getName();\n    Class returnType = m.getReturnType();\n    Class[] args = m.getParameterTypes();\n\n    // Check add[Configured](Class) pattern\n    if (isAddTypeMethod(m, name, returnType, args)) {\n        insertAddTypeMethod(m);\n        return;\n    }\n    \n    // Skip hidden set methods\n    if (shouldSkipHiddenSetMethod(args, name)) {\n        return;\n    }\n    \n    // Skip hidden addTask for TaskContainers\n    if (shouldSkipAddTaskMethod(args, name)) {\n        return;\n    }\n    \n    // Handle addText method\n    if (isAddTextMethod(name, returnType, args)) {\n        addTextMethodRef[0] = m;\n    } else if (isSetterMethod(name, returnType, args)) {\n        processSetterMethod(m, name, args);\n    } else if (isCreateMethod(name, returnType, args)) {\n        processCreateMethod(m, name);\n    } else if (isAddConfiguredMethod(name, returnType, args)) {\n        processAddConfiguredMethod(m, args);\n    } else if (isAddMethod(name, returnType, args)) {\n        processAddMethod(m, args);\n    }\n}\n\nprivate boolean isAddTypeMethod(Method m, String name, Class returnType, Class[] args) {\n    return args.length == 1 && java.lang.Void.TYPE.equals(returnType)\n            && (\"add\".equals(name) || \"addConfigured\".equals(name));\n}\n\nprivate boolean shouldSkipHiddenSetMethod(Class[] args, String name) {\n    return org.apache.tools.ant.ProjectComponent.class.isAssignableFrom(bean)\n            && args.length == 1 && isHiddenSetMethod(name, args[0]);\n}\n\nprivate boolean shouldSkipAddTaskMethod(Class[] args, String name) {\n    return isContainer() && args.length == 1 && \"addTask\".equals(name)\n            && org.apache.tools.ant.Task.class.equals(args[0]);\n}\n\nprivate boolean isAddTextMethod(String name, Class returnType, Class[] args) {\n    return \"addText\".equals(name) && java.lang.Void.TYPE.equals(returnType)\n            && args.length == 1 && java.lang.String.class.equals(args[0]);\n}\n\nprivate boolean isSetterMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"set\") && java.lang.Void.TYPE.equals(returnType)\n            && args.length == 1 && !args[0].isArray();\n}\n\nprivate boolean isCreateMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"create\") && !returnType.isArray()\n            && !returnType.isPrimitive() && args.length == 0;\n}\n\nprivate boolean isAddConfiguredMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"addConfigured\")\n            && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n            && !java.lang.String.class.equals(args[0])\n            && !args[0].isArray() && !args[0].isPrimitive();\n}\n\nprivate boolean isAddMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"add\")\n            && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n            && !java.lang.String.class.equals(args[0])\n            && !args[0].isArray() && !args[0].isPrimitive();\n}\n\nprivate void processSetterMethod(Method m, String name, Class[] args) {\n    String propName = getPropertyName(name, \"set\");\n    AttributeSetter as = (AttributeSetter) attributeSetters.get(propName);\n    \n    if (shouldSkipSetterMethod(args, as)) {\n        return;\n    }\n    \n    as = createAttributeSetter(m, args[0], propName);\n    if (as != null) {\n        attributeTypes.put(propName, args[0]);\n        attributeSetters.put(propName, as);\n    }\n}\n\nprivate boolean shouldSkipSetterMethod(Class[] args, AttributeSetter as) {\n    if (as != null) {\n        if (java.lang.String.class.equals(args[0])) {\n            return true;\n        }\n        if (java.io.File.class.equals(args[0])) {\n            if (Resource.class.equals(as.type) || FileProvider.class.equals(as.type)) {\n                return true;\n            }\n        }\n    }\n    return false;\n}\n\nprivate void processCreateMethod(Method m, String name) {\n    String propName = getPropertyName(name, \"create\");\n    if (nestedCreators.get(propName) == null) {\n        nestedTypes.put(propName, m.getReturnType());\n        nestedCreators.put(propName, new CreateNestedCreator(m));\n    }\n}\n\nprivate void processAddConfiguredMethod(Method m, Class[] args) {\n    try {\n        Constructor constructor = getConstructorWithFallback(args[0]);\n        String propName = getPropertyName(m.getName(), \"addConfigured\");\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(m,\n            constructor, AddNestedCreator.ADD_CONFIGURED));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n\nprivate void processAddMethod(Method m, Class[] args) {\n    try {\n        Constructor constructor = getConstructorWithFallback(args[0]);\n        String propName = getPropertyName(m.getName(), \"add\");\n        \n        if (nestedTypes.get(propName) != null) {\n            return;\n        }\n        \n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(m,\n                constructor, AddNestedCreator.ADD));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n\nprivate Constructor getConstructorWithFallback(Class argClass) throws NoSuchMethodException {\n    try {\n        return argClass.getConstructor(new Class[] {});\n    } catch (NoSuchMethodException ex) {\n        return argClass.getConstructor(new Class[] {Project.class});\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 3307,
+   "completion_tokens": 1259,
+   "seconds": 7.6,
+   "timestamp_utc": "2026-11-13T03:30:03.133632+00:00",
+   "request_sha": "e08b22beb25e1181",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 32.55898514785224,
+   "metrics": {
+    "wmc": 37.0,
+    "cbo": 5.0,
+    "loc": 42.0,
+    "cc": 53,
+    "SR": 47.84,
+    "SQ_pre": 47.92307692307692,
+    "dsq_as_run": 32.55898514785224,
+    "dsq_per_system": -14.526696832579205
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nIntrospectionHelper.java:180: error: cannot assign a value to final variable attributeTypes\n    attributeTypes = new Hashtable();\n    ^\nIntrospectionHelper.java:181: error: cannot assign a value to final variable attributeSetters\n    attributeSetters = new Hashtable();\n    ^\nIntrospectionHelper.java:182: error: cannot assign a value to final variable nestedTypes\n    nestedTypes = new Hashtable();\n    ^\nIntrospectionHelper.java:183: error: cannot assign a value to final variable nestedCreators\n    nestedCreators = new Hashtable();\n    ^\nIntrospectionHelper.java:184: error: cannot assign a value to final variable addTypeMethods\n    addTypeMethods = new ArrayList();\n    ^\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate IntrospectionHelper(final Class bean) {\n    this.bean = bean;\n    attributeTypes = new Hashtable();\n    attributeSetters = new Hashtable();\n    nestedTypes = new Hashtable();\n    nestedCreators = new Hashtable();\n    addTypeMethods = new ArrayList();\n    \n    Method[] methods = bean.getMethods();\n    Method addTextMethod = null;\n    \n    for (int i = 0; i < methods.length; i++) {\n        final Method m = methods[i];\n        final String name = m.getName();\n        Class returnType = m.getReturnType();\n        Class[] args = m.getParameterTypes();\n\n        // check of add[Configured](Class) pattern\n        if (args.length == 1 && java.lang.Void.TYPE.equals(returnType)\n                && (\"add\".equals(name) || \"addConfigured\".equals(name))) {\n            insertAddTypeMethod(m);\n            continue;\n        }\n        \n        // not really user settable properties on tasks/project components\n        if (org.apache.tools.ant.ProjectComponent.class.isAssignableFrom(bean)\n                && args.length == 1 && isHiddenSetMethod(name, args[0])) {\n            continue;\n        }\n        \n        // hide addTask for TaskContainers\n        if (isContainer() && args.length == 1 && \"addTask\".equals(name)\n                && org.apache.tools.ant.Task.class.equals(args[0])) {\n            continue;\n        }\n        \n        if (\"addText\".equals(name) && java.lang.Void.TYPE.equals(returnType)\n                && args.length == 1 && java.lang.String.class.equals(args[0])) {\n            addTextMethod = m;\n        } else if (name.startsWith(\"set\") && java.lang.Void.TYPE.equals(returnType)\n                && args.length == 1 && !args[0].isArray()) {\n            handleSetterMethod(m, name, args);\n        } else if (name.startsWith(\"create\") && !returnType.isArray()\n                && !returnType.isPrimitive() && args.length == 0) {\n            handleCreateMethod(m, name);\n        } else if (name.startsWith(\"addConfigured\")\n                && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n                && !java.lang.String.class.equals(args[0])\n                && !args[0].isArray() && !args[0].isPrimitive()) {\n            handleAddConfiguredMethod(m, args);\n        } else if (name.startsWith(\"add\")\n                && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n                && !java.lang.String.class.equals(args[0])\n                && !args[0].isArray() && !args[0].isPrimitive()) {\n            handleAddMethod(m, args);\n        }\n    }\n    addText = addTextMethod;\n}\n\nprivate void handleSetterMethod(Method m, String name, Class[] args) {\n    String propName = getPropertyName(name, \"set\");\n    AttributeSetter as = (AttributeSetter) attributeSetters.get(propName);\n    if (as != null) {\n        if (java.lang.String.class.equals(args[0])) {\n            return;\n        }\n        if (java.io.File.class.equals(args[0])) {\n            // Ant Resources/FileProviders override java.io.File\n            if (Resource.class.equals(as.type) || FileProvider.class.equals(as.type)) {\n                return;\n            }\n        }\n    }\n    as = createAttributeSetter(m, args[0], propName);\n    if (as != null) {\n        attributeTypes.put(propName, args[0]);\n        attributeSetters.put(propName, as);\n    }\n}\n\nprivate void handleCreateMethod(Method m, String name) {\n    String propName = getPropertyName(name, \"create\");\n    // Check if a create of this property is already present\n    // add takes preference over create for CB purposes\n    if (nestedCreators.get(propName) == null) {\n        nestedTypes.put(propName, m.getReturnType());\n        nestedCreators.put(propName, new CreateNestedCreator(m));\n    }\n}\n\nprivate void handleAddConfiguredMethod(Method m, Class[] args) {\n    try {\n        Constructor constructor = null;\n        try {\n            constructor = args[0].getConstructor(new Class[] {});\n        } catch (NoSuchMethodException ex) {\n            constructor = args[0].getConstructor(new Class[] {Project.class});\n        }\n        String propName = getPropertyName(m.getName(), \"addConfigured\");\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(m,\n            constructor, AddNestedCreator.ADD_CONFIGURED));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n\nprivate void handleAddMethod(Method m, Class[] args) {\n    try {\n        Constructor constructor = null;\n        try {\n            constructor = args[0].getConstructor(new Class[] {});\n        } catch (NoSuchMethodException ex) {\n            constructor = args[0].getConstructor(new Class[] {Project.class});\n        }\n        String propName = getPropertyName(m.getName(), \"add\");\n        if (nestedTypes.get(propName) != null) {\n            return;\n        }\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(m,\n                constructor, AddNestedCreator.ADD));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 3239,
+   "completion_tokens": 1099,
+   "seconds": 5.66,
+   "timestamp_utc": "2026-11-13T03:30:13.578224+00:00",
+   "request_sha": "b2c0ba552c22f0ba",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 32.55898514785224,
+   "metrics": {
+    "wmc": 37.0,
+    "cbo": 5.0,
+    "loc": 42.0,
+    "cc": 53,
+    "SR": 47.84,
+    "SQ_pre": 47.92307692307692,
+    "dsq_as_run": 32.55898514785224,
+    "dsq_per_system": -14.526696832579205
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nIntrospectionHelper.java:180: error: cannot assign a value to final variable attributeTypes\n    attributeTypes = new Hashtable();\n    ^\nIntrospectionHelper.java:181: error: cannot assign a value to final variable attributeSetters\n    attributeSetters = new Hashtable();\n    ^\nIntrospectionHelper.java:182: error: cannot assign a value to final variable nestedTypes\n    nestedTypes = new Hashtable();\n    ^\nIntrospectionHelper.java:183: error: cannot assign a value to final variable nestedCreators\n    nestedCreators = new Hashtable();\n    ^\nIntrospectionHelper.java:184: error: cannot assign a value to final variable addTypeMethods\n    addTypeMethods = new ArrayList();\n    ^\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate IntrospectionHelper(final Class bean) {\n    this.bean = bean;\n    attributeTypes = new Hashtable();\n    attributeSetters = new Hashtable();\n    nestedTypes = new Hashtable();\n    nestedCreators = new Hashtable();\n    addTypeMethods = new ArrayList();\n    \n    Method[] methods = bean.getMethods();\n    Method addTextMethod = null;\n    \n    for (int i = 0; i < methods.length; i++) {\n        final Method m = methods[i];\n        final String name = m.getName();\n        Class returnType = m.getReturnType();\n        Class[] args = m.getParameterTypes();\n\n        // check of add[Configured](Class) pattern\n        if (args.length == 1 && java.lang.Void.TYPE.equals(returnType)\n                && (\"add\".equals(name) || \"addConfigured\".equals(name))) {\n            insertAddTypeMethod(m);\n            continue;\n        }\n        \n        // not really user settable properties on tasks/project components\n        if (org.apache.tools.ant.ProjectComponent.class.isAssignableFrom(bean)\n                && args.length == 1 && isHiddenSetMethod(name, args[0])) {\n            continue;\n        }\n        \n        // hide addTask for TaskContainers\n        if (isContainer() && args.length == 1 && \"addTask\".equals(name)\n                && org.apache.tools.ant.Task.class.equals(args[0])) {\n            continue;\n        }\n        \n        if (\"addText\".equals(name) && java.lang.Void.TYPE.equals(returnType)\n                && args.length == 1 && java.lang.String.class.equals(args[0])) {\n            addTextMethod = m;\n        } else if (name.startsWith(\"set\") && java.lang.Void.TYPE.equals(returnType)\n                && args.length == 1 && !args[0].isArray()) {\n            handleSetterMethod(m, name, args);\n        } else if (name.startsWith(\"create\") && !returnType.isArray()\n                && !returnType.isPrimitive() && args.length == 0) {\n            handleCreateMethod(m, name);\n        } else if (name.startsWith(\"addConfigured\")\n                && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n                && !java.lang.String.class.equals(args[0])\n                && !args[0].isArray() && !args[0].isPrimitive()) {\n            handleAddConfiguredMethod(m, args);\n        } else if (name.startsWith(\"add\")\n                && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n                && !java.lang.String.class.equals(args[0])\n                && !args[0].isArray() && !args[0].isPrimitive()) {\n            handleAddMethod(m, args);\n        }\n    }\n    addText = addTextMethod;\n}\n\nprivate void handleSetterMethod(Method m, String name, Class[] args) {\n    String propName = getPropertyName(name, \"set\");\n    AttributeSetter as = (AttributeSetter) attributeSetters.get(propName);\n    if (as != null) {\n        if (java.lang.String.class.equals(args[0])) {\n            return;\n        }\n        if (java.io.File.class.equals(args[0])) {\n            // Ant Resources/FileProviders override java.io.File\n            if (Resource.class.equals(as.type) || FileProvider.class.equals(as.type)) {\n                return;\n            }\n        }\n    }\n    as = createAttributeSetter(m, args[0], propName);\n    if (as != null) {\n        attributeTypes.put(propName, args[0]);\n        attributeSetters.put(propName, as);\n    }\n}\n\nprivate void handleCreateMethod(Method m, String name) {\n    String propName = getPropertyName(name, \"create\");\n    // Check if a create of this property is already present\n    // add takes preference over create for CB purposes\n    if (nestedCreators.get(propName) == null) {\n        nestedTypes.put(propName, m.getReturnType());\n        nestedCreators.put(propName, new CreateNestedCreator(m));\n    }\n}\n\nprivate void handleAddConfiguredMethod(Method m, Class[] args) {\n    try {\n        Constructor constructor = null;\n        try {\n            constructor = args[0].getConstructor(new Class[] {});\n        } catch (NoSuchMethodException ex) {\n            constructor = args[0].getConstructor(new Class[] {Project.class});\n        }\n        String propName = getPropertyName(m.getName(), \"addConfigured\");\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(m,\n            constructor, AddNestedCreator.ADD_CONFIGURED));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n\nprivate void handleAddMethod(Method m, Class[] args) {\n    try {\n        Constructor constructor = null;\n        try {\n            constructor = args[0].getConstructor(new Class[] {});\n        } catch (NoSuchMethodException ex) {\n            constructor = args[0].getConstructor(new Class[] {Project.class});\n        }\n        String propName = getPropertyName(m.getName(), \"add\");\n        if (nestedTypes.get(propName) != null) {\n            return;\n        }\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(m,\n                constructor, AddNestedCreator.ADD));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n```"
+  }
+ ],
+ "eval": {
+  "behavioral": "COMPILE_ERROR",
+  "language_level": false,
+  "errors": "IntrospectionHelper.java:180: error: cannot assign a value to final variable attributeTypes\n    attributeTypes = new Hashtable();\n    ^\nIntrospectionHelper.java:181: error: cannot assign a value to final variable attributeSetters\n    attributeSetters = new Hashtable();\n    ^\nIntrospectionHelper.java:182: error: cannot assign a value to final variable nestedTypes\n    nestedTypes = new Hashtable();\n    ^\nIntrospectionHelper.java:183: error: cannot assign a value to final variable nestedCreators\n    nestedCreators = new Hashtable();\n    ^\nIntrospectionHelper.java:184: error: cannot assign a value to final variable addTypeMethods\n    addTypeMethods = new ArrayList();\n    ^\nNote: Some input files use or override a deprecated API.",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 32.55898514785224,
+  "dsq_per_system": -14.526696832579205,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": false
+ }
+}

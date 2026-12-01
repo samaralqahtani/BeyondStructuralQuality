@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794616789-UffTo79rHHS9NmNFbDzk",
+ "object": "chat.completion",
+ "created": 1794616789,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @param project the Project to use.\n * @throws BuildException on error.\n */\npublic void execute(Project project) throws BuildException {\n    final String classname = javaCommand.getExecutable();\n    AntClassLoader loader = null;\n    \n    try {\n        setupSystemProperties();\n        \n        Class target = loadTargetClass(project, classname, loader);\n        \n        validateMainMethod(target, classname);\n        \n        executeWithTimeout(project);\n        \n        handleExecutionResult();\n        \n    } catch (BuildException e) {\n        throw e;\n    } catch (SecurityException e) {\n        throw e;\n    } catch (ThreadDeath e) {\n        throw e;\n    } catch (Throwable e) {\n        throw new BuildException(e);\n    } finally {\n        cleanupResources(loader);\n    }\n}\n\nprivate void setupSystemProperties() {\n    if (sysProperties != null) {\n        sysProperties.setSystem();\n    }\n}\n\nprivate Class loadTargetClass(Project project, String classname, AntClassLoader loader) \n        throws BuildException, ClassNotFoundException {\n    if (classpath == null) {\n        return Class.forName(classname);\n    } else {\n        loader = project.createClassLoader(classpath);\n        loader.setParent(project.getCoreLoader());\n        loader.setParentFirst(false);\n        loader.addJavaLibraries();\n        loader.setIsolated(true);\n        loader.setThreadContextLoader();\n        loader.forceLoadClass(classname);\n        return Class.forName(classname, true, loader);\n    }\n}\n\nprivate void validateMainMethod(Class target, String classname) throws BuildException {\n    try {\n        main = target.getMethod(\"main\", new Class[] {String[].class});\n    } catch (NoSuchMethodException e) {\n        throw new BuildException(\"Could not find main() method in \" + classname);\n    }\n    \n    if (main == null) {\n        throw new BuildException(\"Could not find main() method in \" + classname);\n    }\n    \n    if ((main.getModifiers() & Modifier.STATIC) == 0) {\n        throw new BuildException(\"main() method in \" + classname + \" is not declared static\");\n    }\n}\n\nprivate void executeWithTimeout(Project project) {\n    if (timeout == null) {\n        run();\n    } else {\n        executeWithTimeoutHandling(project);\n    }\n}\n\nprivate void executeWithTimeoutHandling(Project project) {\n    thread = new Thread(this, \"ExecuteJava\");\n    Task currentThreadTask = project.getThreadTask(Thread.currentThread());\n    project.registerThreadTask(thread, currentThreadTask);\n    thread.setDaemon(true);\n    \n    Watchdog w = new Watchdog(timeout.longValue());\n    w.addTimeoutObserver(this);\n    \n    synchronized (this) {\n        thread.start();\n        w.start();\n        try {\n            wait();\n        } catch (InterruptedException e) {\n            // ignore\n        }\n        if (timedOut) {\n            project.log(\"Timeout: sub-process interrupted\", Project.MSG_WARN);\n        } else {\n            thread = null;\n            w.stop();\n        }\n    }\n}\n\nprivate void handleExecutionResult() throws Throwable {\n    if (caught != null) {\n        throw caught;\n    }\n}\n\nprivate void cleanupResources(AntClassLoader loader) {\n    if (loader != null) {\n        loader.resetThreadContextLoader();\n        loader.cleanup();\n    }\n    if (sysProperties != null) {\n        sysProperties.restoreSystem();\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1080,
+  "completion_tokens": 681,
+  "total_tokens": 1761,
+  "cost": 0.0013995,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0013995,
+   "upstream_inference_prompt_cost": 0.000378,
+   "upstream_inference_completions_cost": 0.0010215
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

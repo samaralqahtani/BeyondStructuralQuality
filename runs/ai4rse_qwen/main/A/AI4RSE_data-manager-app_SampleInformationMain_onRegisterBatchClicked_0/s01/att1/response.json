@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794956276-ajrH3c3g3hrSIsRyfZMC",
+ "object": "chat.completion",
+ "created": 1794956276,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate void onRegisterBatchClicked() {\n  ProjectId projectId = context.projectId().orElseThrow();\n  ExperimentId experimentId = context.experimentId().orElseThrow();\n  Experiment experiment = experimentInformationService.find(projectId.value(), experimentId)\n      .orElseThrow();\n\n  if (experiment.getExperimentalGroups().isEmpty()) {\n    return;\n  }\n\n  ProjectOverview projectOverview = projectInformationService.findOverview(projectId)\n      .orElseThrow();\n  \n  RegisterSampleBatchDialog dialog = createRegisterSampleBatchDialog(projectId, experimentId, projectOverview);\n  setupDialogEventHandlers(dialog, projectId, experimentId);\n  dialog.open();\n}\n\nprivate RegisterSampleBatchDialog createRegisterSampleBatchDialog(ProjectId projectId, \n    ExperimentId experimentId, ProjectOverview projectOverview) {\n  return new RegisterSampleBatchDialog(\n      asyncProjectService, \n      messageFactory, \n      experimentId.value(),\n      projectId.value(), \n      projectOverview.projectCode(),\n      uploadConfiguration);\n}\n\nprivate void setupDialogEventHandlers(RegisterSampleBatchDialog dialog, \n    ProjectId projectId, ExperimentId experimentId) {\n  UI ui = UI.getCurrent();\n  \n  dialog.addConfirmListener(event -> handleConfirmRegistration(event, ui, projectId, experimentId));\n  dialog.addCancelListener(event -> showCancelConfirmationDialog(event.getSource()));\n  dialog.setEscAction(() -> showCancelConfirmationDialog(dialog));\n}\n\nprivate void handleConfirmRegistration(ConfirmEvent event, UI ui, \n    ProjectId projectId, ExperimentId experimentId) {\n  event.getSource().close();\n  \n  var pendingToast = notificationFactory.pendingTaskToast(\"task.in-progress\",\n      new Object[]{\"Sample registration for batch %s\".formatted(event.batchName())},\n      getLocale());\n  ui.access(pendingToast::open);\n\n  CompletableFuture<Void> registrationTask = sampleRegistrationServiceV2\n      .registerSamples(new ArrayList<>(event.validatedSampleMetadata()), \n          projectId, event.batchName(), new ExperimentReference(experimentId.value()))\n      .orTimeout(5, TimeUnit.MINUTES);\n\n  registrationTask\n      .exceptionally(e -> handleRegistrationFailure(e, ui, pendingToast, event.batchName()))\n      .thenRun(() -> ui.access(this::setBatchAndSampleInformation))\n      .thenRun(() -> ui.access(() -> completeRegistrationSuccess(pendingToast, event.batchName())))\n      .exceptionally(e -> rethrowException(e));\n}\n\nprivate Void handleRegistrationFailure(Throwable e, UI ui, \n    Notification pendingToast, String batchName) {\n  ui.access(() -> {\n    pendingToast.close();\n    notificationFactory.toast(\"task.failed\",\n        new Object[]{\"Registration of batch '%s'\".formatted(batchName)},\n        getLocale()).open();\n  });\n  throw new HandledException(e);\n}\n\nprivate void completeRegistrationSuccess(Notification pendingToast, String batchName) {\n  pendingToast.close();\n  displayRegistrationSuccess(batchName);\n}\n\nprivate Void rethrowException(Throwable e) {\n  throw new HandledException(e);\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 599,
+  "completion_tokens": 600,
+  "total_tokens": 1199,
+  "cost": 0.00109973,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 32,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00109973,
+   "upstream_inference_prompt_cost": 0.00019973,
+   "upstream_inference_completions_cost": 0.0009
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

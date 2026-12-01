@@ -1,0 +1,25 @@
+{
+ "att": 3,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 1571,
+ "completion_tokens": 843,
+ "seconds": 13.72,
+ "timestamp_utc": "2026-11-17T16:18:45.602030+00:00",
+ "request_sha": "787c22e613984963",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 3.766157524523109,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 0.0,
+  "loc": 3.0,
+  "cc": 29,
+  "SR": 1.06,
+  "SQ_pre": 90.23455762272246,
+  "dsq_as_run": 7.265442377277537,
+  "dsq_per_system": 3.766157524523109
+ },
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=29, CBO=0.0). Please improve further.\nPrevious attempt:\n```java\npublic static Term parseFileInternal(String filename, Container db, FunctionRegistry freg) {\n    if (moduleFileMap.isEmpty()) {\n        loadAiddlPath();\n    }\n    \n    return parseFileWithHandling(filename, db, freg);\n}\n\nprivate static Term parseFileWithHandling(String filename, Container db, FunctionRegistry freg) {\n    try {\n        return parseFileSafely(filename, db, freg);\n    } catch (ParseException e) {\n        handleParseException(e, filename);\n    } catch (Exception e) {\n        handleGenericException(e);\n    }\n    return null;\n}\n\nprivate static Term parseFileSafely(String filename, Container db, FunctionRegistry freg) \n        throws Exception {\n    String resolvedPath = resolveExistingFilePath(filename);\n    if (resolvedPath == null) {\n        reportMissingFile(filename);\n        throw new FileNotFoundException(\"Could not find \" + filename);\n    }\n    \n    return processResolvedFile(resolvedPath, db, freg);\n}\n\nprivate static String resolveExistingFilePath(String filename) {\n    if (new File(filename).exists()) {\n        return filename;\n    }\n    \n    return searchForFileInPaths(filename, buildSearchPaths());\n}\n\nprivate static List<String> buildSearchPaths() {\n    List<String> paths = new ArrayList<>();\n    paths.add(currentFolder);\n    \n    String aiddlPath = System.getenv(\"AIDDL_PATH\");\n    if (aiddlPath != null) {\n        String separator = isWindows() ? \";\" : \":\";\n        Collections.addAll(paths, aiddlPath.split(separator));\n    }\n    \n    return paths;\n}\n\nprivate static boolean isWindows() {\n    return System.getProperty(\"os.name\").toLowerCase().contains(\"win\");\n}\n\nprivate static String searchForFileInPaths(String filename, List<String> paths) {\n    for (String path : paths) {\n        File file = new File(path, filename);\n        if (file.exists()) {\n            return file.getPath();\n        }\n    }\n    return null;\n}\n\nprivate static void reportMissingFile(String filename) {\n    parsedFiles.forEach(System.err::println);\n    System.err.println(\"Could not find \" + filename + \" locally or in AIDDL_PATH (\" + \n                       System.getenv(\"AIDDL_PATH\") + \")\");\n}\n\nprivate static Term processResolvedFile(String filepath, Container db, FunctionRegistry freg) \n        throws Exception {\n    if (!parsedFiles.contains(filepath)) {\n        parsedFiles.add(filepath);\n        if (verbose) {\n            System.out.println(\"Parsing: \" + filepath);\n        }\n    }\n    \n    File file = new File(filepath);\n    String prevFolder = currentFolder;\n    currentFolder = file.getParent();\n    \n    try {\n        return parseFileContent(file, db, freg);\n    } finally {\n        currentFolder = prevFolder;\n    }\n}\n\nprivate static Term parseFileContent(File file, Container db, FunctionRegistry freg) \n        throws Exception {\n    String content = readFileToString(file);\n    InputStream inStream = new ByteArrayInputStream(content.getBytes());\n    \n    AIDDLParser aiddlParser = new AIDDLParser(inStream);\n    Term moduleName = aiddlParser.DomainDefinition(db, freg);\n    \n    updateParserMaps(file, moduleName);\n    \n    if (open) {\n        throw new ParseException(\"Unclosed expression in: \" + file);\n    }\n    \n    return moduleName;\n}\n\nprivate static String readFileToString(File file) throws FileNotFoundException {\n    try (Scanner scanner = new Scanner(file)) {\n        scanner.useDelimiter(\"\\\\Z\");\n        return scanner.hasNext() ? scanner.next() : \"\";\n    }\n}\n\nprivate static void updateParserMaps(File file, Term moduleName) {\n    Parser.modulePathMap.put(moduleName, file.getAbsoluteFile().getParent() + \"/\");\n    Parser.moduleFileMap.put(moduleName, file.getAbsolutePath());\n    Parser.pathModuleMap.put(file.getPath(), moduleName);\n}\n\nprivate static void handleParseException(ParseException e, String filename) {\n    System.err.println(\"In file \" + filename);\n    e.printStackTrace();\n    System.exit(1);\n}\n\nprivate static void handleGenericException(Exception e) {\n    e.printStackTrace();\n    System.exit(1);\n}\n```"
+}

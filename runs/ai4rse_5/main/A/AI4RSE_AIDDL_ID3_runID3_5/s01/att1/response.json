@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9vD4kqISFKJJmbOTMwRjUmBbVAJ",
+ "object": "chat.completion",
+ "created": 1794431607,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private Term runID3(\n\t\tListTerm examples,\n\t\tint labelIdx,\n\t\tList<Integer> attributes,\n\t\tList<Term> attNames,\n\t\tList<List<Term>> values) {\n\n\tMap<Term, ListTerm> labelPartitions =\n\t\t\tpartition(examples, labelIdx, values.get(labelIdx));\n\tLabelSummary labelSummary = summarizeLabels(labelPartitions);\n\n\tif (shouldCreateLeaf(examples, attributes, labelSummary)) {\n\t\treturn createLeaf(labelSummary);\n\t}\n\n\tint selectedAttribute = selectBestAttribute(\n\t\t\texamples, labelIdx, attributes, values);\n\n\treturn createSubtree(\n\t\t\texamples,\n\t\t\tlabelIdx,\n\t\t\tattributes,\n\t\t\tselectedAttribute,\n\t\t\tattNames,\n\t\t\tvalues,\n\t\t\tlabelSummary);\n}\n\nprivate LabelSummary summarizeLabels(Map<Term, ListTerm> partitions) {\n\tint maximumCount = 0;\n\tTerm mostCommon = null;\n\tSet<Term> presentLabels = new LinkedHashSet<>();\n\n\tfor (Map.Entry<Term, ListTerm> partition : partitions.entrySet()) {\n\t\tint count = partition.getValue().size();\n\n\t\tif (count > maximumCount) {\n\t\t\tmaximumCount = count;\n\t\t\tmostCommon = partition.getKey();\n\t\t}\n\t\tif (count > 0) {\n\t\t\tpresentLabels.add(partition.getKey());\n\t\t}\n\t}\n\n\treturn new LabelSummary(maximumCount, mostCommon, presentLabels);\n}\n\nprivate boolean shouldCreateLeaf(\n\t\tListTerm examples,\n\t\tList<Integer> attributes,\n\t\tLabelSummary labelSummary) {\n\n\treturn attributes.isEmpty()\n\t\t\t|| labelSummary.maximumCount == examples.size();\n}\n\nprivate Term createLeaf(LabelSummary labelSummary) {\n\tif (includeAllLeafes && labelSummary.presentLabels.size() > 1) {\n\t\treturn Term.set(labelSummary.presentLabels);\n\t}\n\treturn labelSummary.mostCommon;\n}\n\nprivate int selectBestAttribute(\n\t\tListTerm examples,\n\t\tint labelIdx,\n\t\tList<Integer> attributes,\n\t\tList<List<Term>> values) {\n\n\tdouble maximumGain = -1.0;\n\tint selectedAttribute = -1;\n\n\tfor (int attribute : attributes) {\n\t\tdouble gain = information_gain(\n\t\t\t\texamples,\n\t\t\t\tattribute,\n\t\t\t\tlabelIdx,\n\t\t\t\tvalues.get(attribute));\n\n\t\tif (gain > maximumGain) {\n\t\t\tmaximumGain = gain;\n\t\t\tselectedAttribute = attribute;\n\t\t}\n\t}\n\n\treturn selectedAttribute;\n}\n\nprivate Term createSubtree(\n\t\tListTerm examples,\n\t\tint labelIdx,\n\t\tList<Integer> attributes,\n\t\tint selectedAttribute,\n\t\tList<Term> attributeNames,\n\t\tList<List<Term>> values,\n\t\tLabelSummary labelSummary) {\n\n\tList<Term> attributeValues = values.get(selectedAttribute);\n\tMap<Term, ListTerm> partitions =\n\t\t\tpartition(examples, selectedAttribute, attributeValues);\n\tList<Integer> remainingAttributes =\n\t\t\twithoutAttribute(attributes, selectedAttribute);\n\tList<TupleTerm> children = new ArrayList<>();\n\n\tfor (Term value : attributeValues) {\n\t\tTerm condition = Term.tuple(\n\t\t\t\tTerm.sym(\"=\"),\n\t\t\t\tattributeNames.get(selectedAttribute),\n\t\t\t\tvalue);\n\n\t\tTerm child = createChild(\n\t\t\t\tpartitions.get(value),\n\t\t\t\tlabelIdx,\n\t\t\t\tremainingAttributes,\n\t\t\t\tattributeNames,\n\t\t\t\tvalues,\n\t\t\t\tlabelSummary);\n\n\t\tchildren.add(Term.tuple(condition, child));\n\t}\n\n\treturn Term.list(children);\n}\n\nprivate Term createChild(\n\t\tListTerm examples,\n\t\tint labelIdx,\n\t\tList<Integer> remainingAttributes,\n\t\tList<Term> attributeNames,\n\t\tList<List<Term>> values,\n\t\tLabelSummary labelSummary) {\n\n\tif (examples.isEmpty()) {\n\t\treturn createLeaf(labelSummary);\n\t}\n\n\treturn runID3(\n\t\t\texamples,\n\t\t\tlabelIdx,\n\t\t\tremainingAttributes,\n\t\t\tattributeNames,\n\t\t\tvalues);\n}\n\nprivate List<Integer> withoutAttribute(\n\t\tList<Integer> attributes,\n\t\tint excludedAttribute) {\n\n\tList<Integer> remainingAttributes = new ArrayList<>(attributes.size() - 1);\n\n\tfor (int attribute : attributes) {\n\t\tif (attribute != excludedAttribute) {\n\t\t\tremainingAttributes.add(attribute);\n\t\t}\n\t}\n\n\treturn remainingAttributes;\n}\n\nprivate static final class LabelSummary {\n\tprivate final int maximumCount;\n\tprivate final Term mostCommon;\n\tprivate final Set<Term> presentLabels;\n\n\tprivate LabelSummary(\n\t\t\tint maximumCount,\n\t\t\tTerm mostCommon,\n\t\t\tSet<Term> presentLabels) {\n\n\t\tthis.maximumCount = maximumCount;\n\t\tthis.mostCommon = mostCommon;\n\t\tthis.presentLabels = presentLabels;\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 611,
+  "completion_tokens": 1313,
+  "total_tokens": 1924,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 386,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

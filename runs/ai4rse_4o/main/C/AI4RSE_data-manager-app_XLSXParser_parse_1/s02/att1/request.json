@@ -1,0 +1,14 @@
+{
+ "model": "gpt-4o-2024-11-20",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are an expert Java engineer specializing in legacy code modernization. Refactor the Java method to reduce complexity and improve maintainability. Return ONLY the refactored Java code."
+  },
+  {
+   "role": "user",
+   "content": "Refactor this Java method.\nMetrics: CC=9, CBO=11, MI=43.20\n\nThe project compiles with Java source level 21. The method belongs to class XLSXParser, whose members are listed below.\n\n\n\n```java\n  private ParsingResult parse(XSSFWorkbook workbook) {\n    XSSFSheet metadataSheet = workbook.getSheetAt(0);\n    XSSFRow headerRow = Optional.ofNullable(metadataSheet.getRow(0))\n        .orElseThrow(() -> new ParsingException(\"No header row found\"));\n\n    if (isNull(headerRow)) {\n      throw new MetadataParser.UnknownPropertiesException(\n          \"No properties have been found: did you provide a header row?\");\n    }\n    List<ParsingResult.Row> rows = new ArrayList<>();\n    Map<String, Integer> propertyToIndex = new HashMap<>();\n    Iterator<Cell> cellIterator = headerRow.cellIterator();\n    //do not use while loop with the cell iterator!\n    //It will not return null but the same cell over and over if hasNext is not checked.\n\n    Cell cell;\n    while (cellIterator.hasNext()) {\n      cell = cellIterator.next();\n      var cellValue = Sanitizer.headerEncoder(readCellAsString(cell));\n      if (propertyToIndex.containsKey(cellValue)) {\n        throw new ParsingException(\"Duplicate column found: \" + cellValue);\n      }\n      propertyToIndex.put(cellValue, cell.getColumnIndex());\n    }\n\n    Iterator<Row> rowIterator = metadataSheet.rowIterator();\n    Row row;\n    rowIterator.next(); // skip the first entry, since it contains the header\n\n    while (rowIterator.hasNext()) {\n      row = rowIterator.next();\n      String[] rowData = new String[propertyToIndex.size()];\n      for (Entry<String, Integer> columnEntry : propertyToIndex.entrySet()) {\n        rowData[columnEntry.getValue()] = readCellAsString(row.getCell(columnEntry.getValue()));\n      }\n      if (Sanitizer.containsInformation(rowData)) {\n        rows.add(new ParsingResult.Row(Arrays.stream(rowData).toList()));\n      }\n    }\n\n    return new ParsingResult(propertyToIndex, rows);\n  }\n```"
+  }
+ ],
+ "temperature": 0.2
+}

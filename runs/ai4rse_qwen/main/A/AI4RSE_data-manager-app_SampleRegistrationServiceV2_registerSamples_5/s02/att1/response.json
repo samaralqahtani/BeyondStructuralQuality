@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794941815-r1llFgVwB9X9Xb0TNtSa",
+ "object": "chat.completion",
+ "created": 1794941815,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic CompletableFuture<Void> registerSamples(Collection<SampleMetadata> sampleMetadata,\n    ProjectId projectId, String batchLabel, boolean batchIsPilot, ExperimentReference experiment)\n    throws RegistrationException {\n  \n  BatchId batchId = createBatch(batchLabel, batchIsPilot, projectId, experiment);\n  \n  try {\n    registerAndProcessSamples(sampleMetadata, batchId, projectId, experiment);\n  } catch (RuntimeException e) {\n    handleRegistrationFailure(batchId, projectId, sampleMetadata, e);\n  }\n  \n  return CompletableFuture.completedFuture(null);\n}\n\nprivate BatchId createBatch(String batchLabel, boolean batchIsPilot, ProjectId projectId, \n    ExperimentReference experiment) throws RegistrationException {\n  var result = batchRegistrationService.registerBatch(batchLabel, batchIsPilot, projectId,\n      ExperimentId.parse(experiment.id()));\n      \n  if (result.isError()) {\n    throw new RegistrationException(\"Batch registration failed\");\n  }\n  \n  return result.getValue();\n}\n\nprivate void registerAndProcessSamples(Collection<SampleMetadata> sampleMetadata, \n    BatchId batchId, ProjectId projectId, ExperimentReference experiment) {\n  var registeredSamples = registerSamples(sampleMetadata, batchId, projectId);\n  \n  updateConfoundingVariables(registeredSamples, projectId, experiment);\n  addSamplesToBatch(registeredSamples, batchId, projectId);\n}\n\nprivate void updateConfoundingVariables(Map<Sample, SampleMetadata> registeredSamples,\n    ProjectId projectId, ExperimentReference experiment) {\n  for (Entry<Sample, SampleMetadata> registeredSample : registeredSamples.entrySet()) {\n    Map<VariableReference, String> levels = registeredSample.getValue().confoundingVariables()\n        .entrySet().stream()\n        .collect(Collectors.toMap(entry -> entry.getKey().id(), Entry::getValue));\n        \n    SampleReference sampleReference = new SampleReference(registeredSample.getKey().sampleId().value());\n    confoundingVariableService.setVariableLevelsForSample(projectId.value(), experiment, sampleReference, levels);\n  }\n}\n\nprivate void addSamplesToBatch(Map<Sample, SampleMetadata> registeredSamples, \n    BatchId batchId, ProjectId projectId) {\n  Set<SampleId> sampleIds = registeredSamples.keySet().stream()\n      .map(Sample::sampleId)\n      .collect(Collectors.toSet());\n      \n  batchRegistrationService.addSamplesToBatch(sampleIds, batchId, projectId);\n}\n\nprivate void handleRegistrationFailure(BatchId batchId, ProjectId projectId,\n    Collection<SampleMetadata> sampleMetadata, RuntimeException e) {\n  log.error(e.getMessage(), e);\n  rollbackSampleRegistration(batchId);\n  deletionService.deleteSamples(projectId, batchId,\n      sampleMetadata.stream().map(SampleMetadata::sampleId).toList());\n  deletionService.deleteBatch(projectId, batchId);\n  throw e;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 417,
+  "completion_tokens": 566,
+  "total_tokens": 983,
+  "cost": 0.00099495,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00099495,
+   "upstream_inference_prompt_cost": 0.00014595,
+   "upstream_inference_completions_cost": 0.000849
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

@@ -1,0 +1,110 @@
+{
+ "case": "JFreeChart_CandlestickRenderer_drawItem_12",
+ "cond": "C",
+ "sample": 3,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 3629,
+   "completion_tokens": 1902,
+   "seconds": 70.23,
+   "timestamp_utc": "2026-10-21T11:07:57.308614+00:00",
+   "request_sha": "43abe8225038aeea",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 35.62466576165207,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 5.0,
+    "loc": 26.0,
+    "cc": 31,
+    "SR": 14.52,
+    "SQ_pre": 56.15615615615616,
+    "dsq_as_run": 35.62466576165207,
+    "dsq_per_system": 11.486486486486541
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nCandlestickRenderer.java:765: error: cannot find symbol\n                double pos = domainAxis.valueToJava2D(highLowData.getXValue(series, i), dataArea, domainEdge);\n                             ^\n  symbol:   variable domainAxis\nCandlestickRenderer.java:773: error: cannot find symbol\n            IntervalXYDataset intervalXYData = (IntervalXYDataset) dataset;\n                                                                   ^\n  symbol:   variable dataset\nCandlestickRenderer.java:774: error: plot has private access in AbstractXYItemRenderer\n            double startPos = domainAxis.valueToJava2D(intervalXYData.getStartXValue(series, item), dataArea, plot.getDomainAxisEdge());\n                                                                                                              ^\nCandlestickRenderer.java:774: error: cannot find symbol\n            double startPos = domainAxis.valueToJava2D(intervalXYData.getStartXValue(series, item), dataArea, plot.getDomainAxisEdge());\n                              ^\n  symbol:   variable domainAxis\nCandlestickRenderer.java:775: error: plot has private access in AbstractXYItemRenderer\n            double endPos = domainAxis.valueToJava2D(intervalXYData.getEndXValue(series, item), dataArea, plot.getDomainAxisEdge());\n                                                                                                          ^\nCandlestickRenderer.java:775: error: cannot find symbol\n            double endPos = domainAxis.valueToJava2D(intervalXYData.getEndXValue(series, item), dataArea, plot.getDomainAxisEdge());\n                            ^\n  symbol:   variable domainAxis\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    PlotOrientation orientation = plot.getOrientation();\n    if (orientation != PlotOrientation.HORIZONTAL && orientation != PlotOrientation.VERTICAL) {\n        return;\n    }\n\n    EntityCollection entities = null;\n    if (info != null) {\n        entities = info.getOwner().getEntityCollection();\n    }\n\n    OHLCDataset highLowData = (OHLCDataset) dataset;\n\n    double x = highLowData.getXValue(series, item);\n    double yHigh = highLowData.getHighValue(series, item);\n    double yLow = highLowData.getLowValue(series, item);\n    double yOpen = highLowData.getOpenValue(series, item);\n    double yClose = highLowData.getCloseValue(series, item);\n\n    RectangleEdge domainEdge = plot.getDomainAxisEdge();\n    double xx = domainAxis.valueToJava2D(x, dataArea, domainEdge);\n\n    RectangleEdge edge = plot.getRangeAxisEdge();\n    double yyHigh = rangeAxis.valueToJava2D(yHigh, dataArea, edge);\n    double yyLow = rangeAxis.valueToJava2D(yLow, dataArea, edge);\n    double yyOpen = rangeAxis.valueToJava2D(yOpen, dataArea, edge);\n    double yyClose = rangeAxis.valueToJava2D(yClose, dataArea, edge);\n\n    double volumeWidth;\n    double stickWidth;\n    if (this.candleWidth > 0) {\n        volumeWidth = this.candleWidth;\n        stickWidth = this.candleWidth;\n    } else {\n        double xxWidth = calculateXXWidth(highLowData, dataArea, domainEdge, series, item, orientation);\n        volumeWidth = Math.max(Math.min(1, this.maxCandleWidth), xxWidth);\n        stickWidth = Math.max(Math.min(3, this.maxCandleWidth), xxWidth);\n    }\n\n    Paint p = getItemPaint(series, item);\n    Paint outlinePaint = null;\n    if (this.useOutlinePaint) {\n        outlinePaint = getItemOutlinePaint(series, item);\n    }\n    Stroke s = getItemStroke(series, item);\n\n    g2.setStroke(s);\n\n    drawVolume(g2, highLowData, series, item, xx, volumeWidth, dataArea, orientation);\n\n    if (this.useOutlinePaint) {\n        g2.setPaint(outlinePaint);\n    } else {\n        g2.setPaint(p);\n    }\n\n    double yyMaxOpenClose = Math.max(yyOpen, yyClose);\n    double yyMinOpenClose = Math.min(yyOpen, yyClose);\n    double maxOpenClose = Math.max(yOpen, yClose);\n    double minOpenClose = Math.min(yOpen, yClose);\n\n    drawUpperShadow(g2, yHigh, maxOpenClose, xx, yyHigh, yyMaxOpenClose, orientation);\n    drawLowerShadow(g2, yLow, minOpenClose, xx, yyLow, yyMinOpenClose, orientation);\n\n    Rectangle2D body = null;\n    Rectangle2D hotspot = null;\n    double length = Math.abs(yyHigh - yyLow);\n    double base = Math.min(yyHigh, yyLow);\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        body = new Rectangle2D.Double(yyMinOpenClose, xx - stickWidth / 2,\n                yyMaxOpenClose - yyMinOpenClose, stickWidth);\n        hotspot = new Rectangle2D.Double(base, xx - stickWidth / 2,\n                length, stickWidth);\n    } else {\n        body = new Rectangle2D.Double(xx - stickWidth / 2, yyMinOpenClose,\n                stickWidth, yyMaxOpenClose - yyMinOpenClose);\n        hotspot = new Rectangle2D.Double(xx - stickWidth / 2,\n                base, stickWidth, length);\n    }\n\n    drawBody(g2, yClose, yOpen, body, p);\n    if (this.useOutlinePaint) {\n        g2.setPaint(outlinePaint);\n    } else {\n        g2.setPaint(p);\n    }\n    g2.draw(body);\n\n    if (entities != null) {\n        addEntity(entities, hotspot, dataset, series, item, 0.0, 0.0);\n    }\n}\n\nprivate double calculateXXWidth(OHLCDataset highLowData, Rectangle2D dataArea, RectangleEdge domainEdge, int series, int item, PlotOrientation orientation) {\n    double xxWidth = 0;\n    int itemCount;\n    switch (this.autoWidthMethod) {\n        case WIDTHMETHOD_AVERAGE:\n            itemCount = highLowData.getItemCount(series);\n            xxWidth = (orientation == PlotOrientation.HORIZONTAL) ? dataArea.getHeight() / itemCount : dataArea.getWidth() / itemCount;\n            break;\n        case WIDTHMETHOD_SMALLEST:\n            itemCount = highLowData.getItemCount(series);\n            double lastPos = -1;\n            xxWidth = dataArea.getWidth();\n            for (int i = 0; i < itemCount; i++) {\n                double pos = domainAxis.valueToJava2D(highLowData.getXValue(series, i), dataArea, domainEdge);\n                if (lastPos != -1) {\n                    xxWidth = Math.min(xxWidth, Math.abs(pos - lastPos));\n                }\n                lastPos = pos;\n            }\n            break;\n        case WIDTHMETHOD_INTERVALDATA:\n            IntervalXYDataset intervalXYData = (IntervalXYDataset) dataset;\n            double startPos = domainAxis.valueToJava2D(intervalXYData.getStartXValue(series, item), dataArea, plot.getDomainAxisEdge());\n            double endPos = domainAxis.valueToJava2D(intervalXYData.getEndXValue(series, item), dataArea, plot.getDomainAxisEdge());\n            xxWidth = Math.abs(endPos - startPos);\n            break;\n    }\n    xxWidth -= 2 * this.autoWidthGap;\n    xxWidth *= this.autoWidthFactor;\n    xxWidth = Math.min(xxWidth, this.maxCandleWidth);\n    return xxWidth;\n}\n\nprivate void drawVolume(Graphics2D g2, OHLCDataset highLowData, int series, int item, double xx, double volumeWidth, Rectangle2D dataArea, PlotOrientation orientation) {\n    if (this.drawVolume) {\n        int volume = (int) highLowData.getVolumeValue(series, item);\n        double volumeHeight = volume / this.maxVolume;\n\n        double min, max;\n        if (orientation == PlotOrientation.HORIZONTAL) {\n            min = dataArea.getMinX();\n            max = dataArea.getMaxX();\n        } else {\n            min = dataArea.getMinY();\n            max = dataArea.getMaxY();\n        }\n\n        double zzVolume = volumeHeight * (max - min);\n\n        g2.setPaint(getVolumePaint());\n        Composite originalComposite = g2.getComposite();\n        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.3f));\n\n        if (orientation == PlotOrientation.HORIZONTAL) {\n            g2.fill(new Rectangle2D.Double(min, xx - volumeWidth / 2, zzVolume, volumeWidth));\n        } else {\n            g2.fill(new Rectangle2D.Double(xx - volumeWidth / 2, max - zzVolume, volumeWidth, zzVolume));\n        }\n\n        g2.setComposite(originalComposite);\n    }\n}\n\nprivate void drawUpperShadow(Graphics2D g2, double yHigh, double maxOpenClose, double xx, double yyHigh, double yyMaxOpenClose, PlotOrientation orientation) {\n    if (yHigh > maxOpenClose) {\n        if (orientation == PlotOrientation.HORIZONTAL) {\n            g2.draw(new Line2D.Double(yyHigh, xx, yyMaxOpenClose, xx));\n        } else {\n            g2.draw(new Line2D.Double(xx, yyHigh, xx, yyMaxOpenClose));\n        }\n    }\n}\n\nprivate void drawLowerShadow(Graphics2D g2, double yLow, double minOpenClose, double xx, double yyLow, double yyMinOpenClose, PlotOrientation orientation) {\n    if (yLow < minOpenClose) {\n        if (orientation == PlotOrientation.HORIZONTAL) {\n            g2.draw(new Line2D.Double(yyLow, xx, yyMinOpenClose, xx));\n        } else {\n            g2.draw(new Line2D.Double(xx, yyLow, xx, yyMinOpenClose));\n        }\n    }\n}\n\nprivate void drawBody(Graphics2D g2, double yClose, double yOpen, Rectangle2D body, Paint p) {\n    if (yClose > yOpen) {\n        if (this.upPaint != null) {\n            g2.setPaint(this.upPaint);\n        } else {\n            g2.setPaint(p);\n        }\n        g2.fill(body);\n    } else {\n        if (this.downPaint != null) {\n            g2.setPaint(this.downPaint);\n        } else {\n            g2.setPaint(p);\n        }\n        g2.fill(body);\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 5853,
+   "completion_tokens": 669,
+   "seconds": 16.65,
+   "timestamp_utc": "2026-10-21T11:08:25.399863+00:00",
+   "request_sha": "71d8ab7508578e07",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 41.37809041918632,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 5.0,
+    "loc": 18.0,
+    "cc": 10,
+    "SR": 14.36,
+    "SQ_pre": 56.15615615615616,
+    "dsq_as_run": 41.37809041918632,
+    "dsq_per_system": 27.162162162162232
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C1 target method 'drawItem' not found in output"
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C1 target method 'drawItem' not found in output\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate double calculateXXWidth(OHLCDataset highLowData, Rectangle2D dataArea, RectangleEdge domainEdge, int series, int item, PlotOrientation orientation) {\n    double xxWidth = 0;\n    switch (this.autoWidthMethod) {\n        case WIDTHMETHOD_AVERAGE:\n            xxWidth = calculateAverageWidth(highLowData, dataArea, series, orientation);\n            break;\n        case WIDTHMETHOD_SMALLEST:\n            xxWidth = calculateSmallestWidth(highLowData, dataArea, domainEdge, series);\n            break;\n        case WIDTHMETHOD_INTERVALDATA:\n            xxWidth = calculateIntervalDataWidth(series, item, dataArea);\n            break;\n    }\n    xxWidth -= 2 * this.autoWidthGap;\n    xxWidth *= this.autoWidthFactor;\n    xxWidth = Math.min(xxWidth, this.maxCandleWidth);\n    return xxWidth;\n}\n\nprivate double calculateAverageWidth(OHLCDataset highLowData, Rectangle2D dataArea, int series, PlotOrientation orientation) {\n    int itemCount = highLowData.getItemCount(series);\n    return (orientation == PlotOrientation.HORIZONTAL) ? dataArea.getHeight() / itemCount : dataArea.getWidth() / itemCount;\n}\n\nprivate double calculateSmallestWidth(OHLCDataset highLowData, Rectangle2D dataArea, RectangleEdge domainEdge, int series) {\n    int itemCount = highLowData.getItemCount(series);\n    double lastPos = -1;\n    double xxWidth = dataArea.getWidth();\n    for (int i = 0; i < itemCount; i++) {\n        double pos = domainAxis.valueToJava2D(highLowData.getXValue(series, i), dataArea, domainEdge);\n        if (lastPos != -1) {\n            xxWidth = Math.min(xxWidth, Math.abs(pos - lastPos));\n        }\n        lastPos = pos;\n    }\n    return xxWidth;\n}\n\nprivate double calculateIntervalDataWidth(int series, int item, Rectangle2D dataArea) {\n    IntervalXYDataset intervalXYData = (IntervalXYDataset) dataset;\n    double startPos = domainAxis.valueToJava2D(intervalXYData.getStartXValue(series, item), dataArea, plot.getDomainAxisEdge());\n    double endPos = domainAxis.valueToJava2D(intervalXYData.getEndXValue(series, item), dataArea, plot.getDomainAxisEdge());\n    return Math.abs(endPos - startPos);\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 4154,
+   "completion_tokens": 403,
+   "seconds": 10.33,
+   "timestamp_utc": "2026-10-21T11:08:38.147896+00:00",
+   "request_sha": "c14658bf39dda478",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 42.74795343288494,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 10.0,
+    "loc": 9.0,
+    "cc": 5,
+    "SR": 23.18,
+    "SQ_pre": 56.15615615615616,
+    "dsq_as_run": 42.74795343288494,
+    "dsq_per_system": 24.2442442442443
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C2 placeholders: '// Implementation of ...' stub, comment-only method body: drawHorizontalItem,drawVerticalItem"
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C2 placeholders: '// Implementation of ...' stub, comment-only method body: drawHorizontalItem,drawVerticalItem\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    PlotOrientation orientation = plot.getOrientation();\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        drawHorizontalItem(g2, state, dataArea, info, plot, domainAxis, rangeAxis, dataset, series, item, crosshairState, pass);\n    } else if (orientation == PlotOrientation.VERTICAL) {\n        drawVerticalItem(g2, state, dataArea, info, plot, domainAxis, rangeAxis, dataset, series, item, crosshairState, pass);\n    }\n}\n\nprivate void drawHorizontalItem(Graphics2D g2,\n                                XYItemRendererState state,\n                                Rectangle2D dataArea,\n                                PlotRenderingInfo info,\n                                XYPlot plot,\n                                ValueAxis domainAxis,\n                                ValueAxis rangeAxis,\n                                XYDataset dataset,\n                                int series,\n                                int item,\n                                CrosshairState crosshairState,\n                                int pass) {\n    // implementation for horizontal orientation\n}\n\nprivate void drawVerticalItem(Graphics2D g2,\n                              XYItemRendererState state,\n                              Rectangle2D dataArea,\n                              PlotRenderingInfo info,\n                              XYPlot plot,\n                              ValueAxis domainAxis,\n                              ValueAxis rangeAxis,\n                              XYDataset dataset,\n                              int series,\n                              int item,\n                              CrosshairState crosshairState,\n                              int pass) {\n    // implementation for vertical orientation\n}\n```"
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "FAIL",
+  "gate_reasons": [
+   "C2 placeholders: '// Implementation of ...' stub, comment-only method body: drawHorizontalItem,drawVerticalItem"
+  ],
+  "balanced": true,
+  "dsq_as_run": 42.74795343288494,
+  "dsq_per_system": 24.2442442442443,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

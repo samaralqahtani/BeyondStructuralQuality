@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh3udGovfeuhQ4QTff23dtbOKQBRC",
+ "object": "chat.completion",
+ "created": 1793931851,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void toggleNamespaces(boolean flag) {\n    Map<Term, Substitution> subMap = createNamespaceSubstitutionMap(flag);\n\n    for (int i = moduleList.size() - 1; i >= 0; i--) {\n        Module module = moduleList.get(i);\n        Collection<Entry> namespaces = collectNamespaceEntries(module);\n\n        Substitution substitution = new Substitution(true);\n        processNamespaces(module, namespaces, substitution, subMap);\n\n        module.substitute(substitution);\n    }\n}\n\nprivate Map<Term, Substitution> createNamespaceSubstitutionMap(boolean flag) {\n    Map<Term, Substitution> subMap = new HashMap<>();\n    for (int i = moduleList.size() - 1; i >= 0; i--) {\n        Module module = moduleList.get(i);\n        Substitution nsSub = module.getNamespaceSubstitution();\n        if (!flag) {\n            nsSub = nsSub.inverse();\n        }\n        subMap.put(module.getName(), nsSub);\n    }\n    return subMap;\n}\n\nprivate Collection<Entry> collectNamespaceEntries(Module module) {\n    Collection<Entry> namespaces = this.getMatchingEntries(module.getName(), Term.sym(\"#namespace\"), null);\n    namespaces.addAll(this.getMatchingEntries(module.getName(), Term.sym(\"#nms\"), null));\n    return namespaces;\n}\n\nprivate void processNamespaces(Module module, Collection<Entry> namespaces, Substitution substitution, Map<Term, Substitution> subMap) {\n    for (Entry ns : namespaces) {\n        Term nsTerm = ns.getValue();\n        if (nsTerm instanceof TupleTerm) {\n            processTupleNamespace(module, nsTerm, substitution);\n        } else if (nsTerm instanceof SymbolicTerm) {\n            processSymbolicNamespace(module, ns, substitution, subMap);\n        } else {\n            processDefaultNamespace(ns, substitution);\n        }\n    }\n}\n\nprivate void processTupleNamespace(Module module, Term nsTerm, Substitution substitution) {\n    Term nsName = nsTerm.get(0);\n    Term nsTable = this.resolveReference(nsTerm.get(1).asRef());\n\n    Substitution nsSub = createSubstitutionFromTable(nsName, nsTable);\n\n    if (!substitution.add(nsSub)) {\n        handleNamespaceConflict(nsTerm, substitution, nsSub, module);\n    }\n}\n\nprivate Substitution createSubstitutionFromTable(Term nsName, Term nsTable) {\n    Substitution nsSub = new Substitution();\n    for (Term entry : nsTable.asCollection()) {\n        nsSub.add(entry.get(nsName), entry.get(0));\n    }\n    return nsSub;\n}\n\nprivate void processSymbolicNamespace(Module module, Entry ns, Substitution substitution, Map<Term, Substitution> subMap) {\n    System.out.println(\"[Warning] Deprecated #nms/#namespace usage: \" + ns + \". Use (reference to) set of key-values instead.\");\n    Term nsModName = this.resolveModuleAlias(module.getName(), ns.getName());\n\n    if (!substitution.add(subMap.get(nsModName))) {\n        handleSymbolicNamespaceConflict(ns, substitution, nsModName, subMap, module);\n    }\n}\n\nprivate void processDefaultNamespace(Entry ns, Substitution substitution) {\n    Term nsTerm = ns.getValue().resolve(this);\n    Substitution nsSub = new Substitution(nsTerm);\n\n    if (!substitution.add(nsSub)) {\n        handleDefaultNamespaceConflict(ns, substitution);\n    }\n}\n\nprivate void handleNamespaceConflict(Term nsTerm, Substitution substitution, Substitution nsSub, Module module) {\n    System.err.println(\"Namespace term: \" + nsTerm);\n    System.err.println(\"Substitution before: \" + substitution);\n    System.err.println(\"Substitution failed: \" + nsSub);\n    throw new IllegalStateException(\"Name space conflict in module: \" + module.getName() +\n            \"\\nConsider using #req instead of #namespace and use references.\");\n}\n\nprivate void handleSymbolicNamespaceConflict(Entry ns, Substitution substitution, Term nsModName, Map<Term, Substitution> subMap, Module module) {\n    System.err.println(subMap);\n    System.err.println(ns);\n    System.err.println(substitution);\n    System.err.println(nsModName);\n    System.err.println(subMap.get(nsModName));\n    throw new IllegalStateException(\"Name space conflict in module: \" + module.getName() +\n            \"\\nConsider using #req instead of #namespace and use references.\");\n}\n\nprivate void handleDefaultNamespaceConflict(Entry ns, Substitution substitution) {\n    System.err.println(ns);\n    System.err.println(substitution);\n    throw new IllegalStateException(\"Name space \" + ns.getName() + \" creates conflict in module: \" +\n            \"\\nConsider using #req instead of #namespace and use references or use a different namespace.\");\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 759,
+  "completion_tokens": 985,
+  "total_tokens": 1744,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

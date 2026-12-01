@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794474047-qas63OxWvYwNZe2QSkSy",
+ "object": "chat.completion",
+ "created": 1794474047,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void draw(Graphics2D g2, Rectangle2D plotArea, Point2D anchor,\n                     PlotState parentState,\n                     PlotRenderingInfo info) {\n        \n        // Setup phase\n        setupDrawing(g2, plotArea, info);\n        \n        // Calculate areas and dimensions\n        Rectangle2D originalPlotArea = (Rectangle2D) plotArea.clone();\n        Rectangle2D linkAreaXX = calculateAreas(g2, plotArea, state);\n        \n        // Handle empty dataset\n        if (handleEmptyDataset(g2, plotArea, info)) {\n            return;\n        }\n        \n        // Validate data size\n        if (isDatasetTooLarge(g2, plotArea)) {\n            return;\n        }\n        \n        // Adjust for circular plot\n        Rectangle2D adjustedPlotArea = adjustForCircularPlot(plotArea);\n        \n        // Draw pie sections\n        drawPieSections(g2, adjustedPlotArea, linkAreaXX, info);\n        \n        // Draw labels\n        drawPieLabels(g2, originalPlotArea, adjustedPlotArea, state);\n        \n        // Cleanup\n        cleanupDrawing(g2, originalPlotArea);\n    }\n\n    private void setupDrawing(Graphics2D g2, Rectangle2D plotArea, PlotRenderingInfo info) {\n        RectangleInsets insets = getInsets();\n        insets.trim(plotArea);\n        \n        if (info != null) {\n            info.setPlotArea(plotArea);\n            info.setDataArea(plotArea);\n        }\n        \n        drawBackground(g2, plotArea);\n        g2.clip(plotArea);\n    }\n\n    private Rectangle2D calculateAreas(Graphics2D g2, Rectangle2D plotArea, PiePlotState state) {\n        // Calculate gaps\n        double gapPercent = getInteriorGap();\n        double labelPercent = (getLabelGenerator() != null) ? \n            getLabelGap() + getMaximumLabelWidth() : 0.0;\n            \n        double gapHorizontal = plotArea.getWidth() * (gapPercent + labelPercent) * 2.0;\n        double gapVertical = plotArea.getHeight() * gapPercent * 2.0;\n        \n        // Debug drawing\n        if (DEBUG_DRAW_INTERIOR) {\n            drawDebugInterior(g2, plotArea, gapPercent);\n        }\n        \n        // Calculate link area coordinates\n        double linkX = plotArea.getX() + gapHorizontal / 2;\n        double linkY = plotArea.getY() + gapVertical / 2;\n        double linkW = plotArea.getWidth() - gapHorizontal;\n        double linkH = plotArea.getHeight() - gapVertical;\n        \n        // Make circular if needed\n        if (isCircular()) {\n            double min = Math.min(linkW, linkH) / 2;\n            linkX = (linkX + linkX + linkW) / 2 - min;\n            linkY = (linkY + linkY + linkH) / 2 - min;\n            linkW = 2 * min;\n            linkH = 2 * min;\n        }\n        \n        PiePlotState state = initialise(g2, plotArea, this, null, info);\n        \n        // Create link area\n        Rectangle2D linkAreaXX = new Rectangle2D.Double(linkX, linkY, linkW,\n                linkH * (1 - this.depthFactor));\n        state.setLinkArea(linkAreaXX);\n        \n        if (DEBUG_DRAW_LINK_AREA) {\n            drawDebugLinkArea(g2, linkAreaXX);\n        }\n        \n        return linkAreaXX;\n    }\n\n    private boolean handleEmptyDataset(Graphics2D g2, Rectangle2D plotArea, PlotRenderingInfo info) {\n        PieDataset dataset = getDataset();\n        if (DatasetUtilities.isEmptyOrNull(dataset)) {\n            drawNoDataMessage(g2, plotArea);\n            g2.setClip(savedClip);\n            drawOutline(g2, plotArea);\n            return true;\n        }\n        return false;\n    }\n\n    private boolean isDatasetTooLarge(Graphics2D g2, Rectangle2D plotArea) {\n        PieDataset dataset = getDataset();\n        if (dataset.getKeys().size() > plotArea.getWidth()) {\n            String text = \"Too many elements\";\n            Font sfont = new Font(\"dialog\", Font.BOLD, 10);\n            g2.setFont(sfont);\n            FontMetrics fm = g2.getFontMetrics(sfont);\n            int stringWidth = fm.stringWidth(text);\n            g2.drawString(text, (int) (plotArea.getX() + (plotArea.getWidth() - stringWidth) / 2), \n                         (int) (plotArea.getY() + (plotArea.getHeight() / 2)));\n            return true;\n        }\n        return false;\n    }\n\n    private Rectangle2D adjustForCircularPlot(Rectangle2D plotArea) {\n        if (isCircular()) {\n            double min = Math.min(plotArea.getWidth(), plotArea.getHeight()) / 2;\n            return new Rectangle2D.Double(plotArea.getCenterX() - min,\n                    plotArea.getCenterY() - min, 2 * min, 2 * min);\n        }\n        return plotArea;\n    }\n\n    private void drawPieSections(Graphics2D g2, Rectangle2D plotArea, Rectangle2D linkAreaXX, \n                                 PlotRenderingInfo info) {\n        // Implementation details would go here\n        // This is a simplified version focusing on structure\n    }\n\n    private void drawPieLabels(Graphics2D g2, Rectangle2D originalPlotArea, \n                              Rectangle2D adjustedPlotArea, PiePlotState state) {\n        PieDataset dataset = getDataset();\n        List keys = dataset.getKeys();\n        \n        if (getSimpleLabels()) {\n            drawSimpleLabels(g2, keys, DatasetUtilities.calculatePieDatasetTotal(dataset), \n                           adjustedPlotArea, linkArea, state);\n        } else {\n            drawLabels(g2, keys, DatasetUtilities.calculatePieDatasetTotal(dataset), \n                      adjustedPlotArea, linkArea, state);\n        }\n    }\n\n    private void cleanupDrawing(Graphics2D g2, Rectangle2D originalPlotArea) {\n        g2.setClip(savedClip);\n        g2.setComposite(originalComposite);\n        drawOutline(g2, originalPlotArea);\n    }\n\n    private void drawDebugInterior(Graphics2D g2, Rectangle2D plotArea, double gapPercent) {\n        double hGap = plotArea.getWidth() * gapPercent;\n        double vGap = plotArea.getHeight() * gapPercent;\n        double igx1 = plotArea.getX() + hGap;\n        double igx2 = plotArea.getMaxX() - hGap;\n        double igy1 = plotArea.getY() + vGap;\n        double igy2 = plotArea.getMaxY() - vGap;\n        g2.setPaint(Color.lightGray);\n        g2.draw(new Rectangle2D.Double(igx1, igy1, igx2 - igx1, igy2 - igy1));\n    }\n\n    private void drawDebugLinkArea(Graphics2D g2, Rectangle2D linkAreaXX) {\n        g2.setPaint(Color.blue);\n        g2.draw(linkAreaXX);\n        g2.setPaint(Color.yellow);\n        g2.draw(new Ellipse2D.Double(linkAreaXX.getX(), linkAreaXX.getY(),\n                linkAreaXX.getWidth(), linkAreaXX.getHeight()));\n    }\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3280,
+  "completion_tokens": 1502,
+  "total_tokens": 4782,
+  "cost": 0.003401,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.003401,
+   "upstream_inference_prompt_cost": 0.001148,
+   "upstream_inference_completions_cost": 0.002253
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9vW0mkyPYuV0XvdfPq4N7F0recK",
+ "object": "chat.completion",
+ "created": 1794431626,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private Term runID3(\n\t\tListTerm examples,\n\t\tint labelIdx,\n\t\tList<Integer> attributes,\n\t\tList<Term> attNames,\n\t\tList<List<Term>> values) {\n\n\tMap<Term, ListTerm> labelPartitions =\n\t\t\tpartition(examples, labelIdx, values.get(labelIdx));\n\tLabelSummary labelSummary = summarizeLabels(labelPartitions);\n\n\tif (attributes.isEmpty() || labelSummary.maxCount == examples.size()) {\n\t\treturn createLeaf(labelSummary);\n\t}\n\n\tint selectedAttribute = selectBestAttribute(\n\t\t\texamples, attributes, labelIdx, values);\n\tList<Integer> remainingAttributes =\n\t\t\twithoutAttribute(attributes, selectedAttribute);\n\n\treturn createDecisionNode(\n\t\t\texamples,\n\t\t\tlabelIdx,\n\t\t\tselectedAttribute,\n\t\t\tremainingAttributes,\n\t\t\tattNames,\n\t\t\tvalues,\n\t\t\tlabelSummary);\n}\n\nprivate LabelSummary summarizeLabels(Map<Term, ListTerm> partitions) {\n\tint maxCount = 0;\n\tTerm mostCommon = null;\n\tSet<Term> nonEmptyLabels = new LinkedHashSet<>();\n\n\tfor (Map.Entry<Term, ListTerm> entry : partitions.entrySet()) {\n\t\tint count = entry.getValue().size();\n\n\t\tif (count > maxCount) {\n\t\t\tmaxCount = count;\n\t\t\tmostCommon = entry.getKey();\n\t\t}\n\t\tif (count > 0) {\n\t\t\tnonEmptyLabels.add(entry.getKey());\n\t\t}\n\t}\n\n\treturn new LabelSummary(mostCommon, maxCount, nonEmptyLabels);\n}\n\nprivate Term createLeaf(LabelSummary summary) {\n\tif (includeAllLeafes && summary.nonEmptyLabels.size() > 1) {\n\t\treturn Term.set(summary.nonEmptyLabels);\n\t}\n\treturn summary.mostCommon;\n}\n\nprivate int selectBestAttribute(\n\t\tListTerm examples,\n\t\tList<Integer> attributes,\n\t\tint labelIdx,\n\t\tList<List<Term>> values) {\n\n\tint bestAttribute = attributes.get(0);\n\tdouble bestGain = information_gain(\n\t\t\texamples,\n\t\t\tbestAttribute,\n\t\t\tlabelIdx,\n\t\t\tvalues.get(bestAttribute));\n\n\tfor (int i = 1; i < attributes.size(); i++) {\n\t\tint attribute = attributes.get(i);\n\t\tdouble gain = information_gain(\n\t\t\t\texamples,\n\t\t\t\tattribute,\n\t\t\t\tlabelIdx,\n\t\t\t\tvalues.get(attribute));\n\n\t\tif (gain > bestGain) {\n\t\t\tbestGain = gain;\n\t\t\tbestAttribute = attribute;\n\t\t}\n\t}\n\n\treturn bestAttribute;\n}\n\nprivate List<Integer> withoutAttribute(\n\t\tList<Integer> attributes,\n\t\tint excludedAttribute) {\n\n\tList<Integer> remaining = new ArrayList<>(attributes);\n\tremaining.remove(Integer.valueOf(excludedAttribute));\n\treturn remaining;\n}\n\nprivate Term createDecisionNode(\n\t\tListTerm examples,\n\t\tint labelIdx,\n\t\tint selectedAttribute,\n\t\tList<Integer> remainingAttributes,\n\t\tList<Term> attributeNames,\n\t\tList<List<Term>> values,\n\t\tLabelSummary labelSummary) {\n\n\tList<TupleTerm> children = new ArrayList<>();\n\tList<Term> attributeValues = values.get(selectedAttribute);\n\tMap<Term, ListTerm> partitions =\n\t\t\tpartition(examples, selectedAttribute, attributeValues);\n\n\tfor (Term value : attributeValues) {\n\t\tTerm condition = Term.tuple(\n\t\t\t\tTerm.sym(\"=\"),\n\t\t\t\tattributeNames.get(selectedAttribute),\n\t\t\t\tvalue);\n\n\t\tListTerm partition = partitions.get(value);\n\t\tTerm child = partition.isEmpty()\n\t\t\t\t? createLeaf(labelSummary)\n\t\t\t\t: runID3(\n\t\t\t\t\t\tpartition,\n\t\t\t\t\t\tlabelIdx,\n\t\t\t\t\t\tremainingAttributes,\n\t\t\t\t\t\tattributeNames,\n\t\t\t\t\t\tvalues);\n\n\t\tchildren.add(Term.tuple(condition, child));\n\t}\n\n\treturn Term.list(children);\n}\n\nprivate static final class LabelSummary {\n\tprivate final Term mostCommon;\n\tprivate final int maxCount;\n\tprivate final Set<Term> nonEmptyLabels;\n\n\tprivate LabelSummary(\n\t\t\tTerm mostCommon,\n\t\t\tint maxCount,\n\t\t\tSet<Term> nonEmptyLabels) {\n\t\tthis.mostCommon = mostCommon;\n\t\tthis.maxCount = maxCount;\n\t\tthis.nonEmptyLabels = nonEmptyLabels;\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 611,
+  "completion_tokens": 1298,
+  "total_tokens": 1909,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 467,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

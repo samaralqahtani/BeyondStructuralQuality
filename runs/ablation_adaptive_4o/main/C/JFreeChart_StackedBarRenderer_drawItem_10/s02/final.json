@@ -1,0 +1,111 @@
+{
+ "case": "JFreeChart_StackedBarRenderer_drawItem_10",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 2853,
+   "completion_tokens": 1348,
+   "seconds": 7.18,
+   "timestamp_utc": "2026-11-03T02:41:11.334404+00:00",
+   "request_sha": "ffd7c2246f05a519",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 34.97572915381133,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 1.0,
+    "loc": 3.0,
+    "cc": 40,
+    "SR": 3.06,
+    "SQ_pre": 54.33933933933935,
+    "dsq_as_run": 34.97572915381133,
+    "dsq_per_system": 15.240240240240311
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nStackedBarRenderer.java:386: error: cannot find symbol\n        RectangleEdge barBase = determineBarBase(orientation, value, rangeAxis.isInverted());\n                                                                     ^\n  symbol:   variable rangeAxis\nStackedBarRenderer.java:392: error: cannot find symbol\n    RectangleEdge barBase = determineBarBase(orientation, bar.getHeight() > 0, rangeAxis.isInverted());\n                                                                               ^\n  symbol:   variable rangeAxis\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void drawItem(Graphics2D g2,\n                     CategoryItemRendererState state,\n                     Rectangle2D dataArea,\n                     CategoryPlot plot,\n                     CategoryAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     CategoryDataset dataset,\n                     int row,\n                     int column,\n                     int pass) {\n\n    if (!isSeriesVisible(row) || dataset.getValue(row, column) == null) {\n        return;\n    }\n\n    double value = getValue(dataset, row, column);\n    double total = this.renderAsPercentages\n            ? DataUtilities.calculateColumnTotal(dataset, column, state.getVisibleSeriesArray())\n            : 0.0;\n\n    if (this.renderAsPercentages) {\n        value /= total;\n    }\n\n    PlotOrientation orientation = plot.getOrientation();\n    double barW0 = calculateBarW0(domainAxis, dataArea, plot, column, state);\n    double[] bases = calculateBases(dataset, row, column, total);\n\n    double translatedBase = calculateTranslatedBase(rangeAxis, dataArea, plot, value, bases);\n    double translatedValue = calculateTranslatedValue(rangeAxis, dataArea, plot, value, bases);\n\n    double barL0 = Math.min(translatedBase, translatedValue);\n    double barLength = Math.max(Math.abs(translatedValue - translatedBase), getMinimumBarLength());\n\n    Rectangle2D bar = createBarRectangle(orientation, barW0, barL0, barLength, state.getBarWidth());\n\n    if (pass == 0) {\n        drawBarShadow(g2, row, column, bar, orientation, value, bases);\n    } else if (pass == 1) {\n        drawBar(g2, row, column, bar, orientation);\n        addEntity(state, dataset, row, column, bar);\n    } else if (pass == 2) {\n        drawItemLabelIfVisible(g2, dataset, row, column, plot, bar, value);\n    }\n}\n\nprivate double getValue(CategoryDataset dataset, int row, int column) {\n    return dataset.getValue(row, column).doubleValue();\n}\n\nprivate double calculateBarW0(CategoryAxis domainAxis, Rectangle2D dataArea, CategoryPlot plot, int column, CategoryItemRendererState state) {\n    return domainAxis.getCategoryMiddle(column, getColumnCount(), dataArea, plot.getDomainAxisEdge())\n            - state.getBarWidth() / 2.0;\n}\n\nprivate double[] calculateBases(CategoryDataset dataset, int row, int column, double total) {\n    double positiveBase = getBase();\n    double negativeBase = positiveBase;\n\n    for (int i = 0; i < row; i++) {\n        Number v = dataset.getValue(i, column);\n        if (v != null && isSeriesVisible(i)) {\n            double d = v.doubleValue();\n            if (this.renderAsPercentages) {\n                d /= total;\n            }\n            if (d > 0) {\n                positiveBase += d;\n            } else {\n                negativeBase += d;\n            }\n        }\n    }\n    return new double[]{positiveBase, negativeBase};\n}\n\nprivate double calculateTranslatedBase(ValueAxis rangeAxis, Rectangle2D dataArea, CategoryPlot plot, double value, double[] bases) {\n    RectangleEdge location = plot.getRangeAxisEdge();\n    return value > 0\n            ? rangeAxis.valueToJava2D(bases[0], dataArea, location)\n            : rangeAxis.valueToJava2D(bases[1], dataArea, location);\n}\n\nprivate double calculateTranslatedValue(ValueAxis rangeAxis, Rectangle2D dataArea, CategoryPlot plot, double value, double[] bases) {\n    RectangleEdge location = plot.getRangeAxisEdge();\n    return value > 0\n            ? rangeAxis.valueToJava2D(bases[0] + value, dataArea, location)\n            : rangeAxis.valueToJava2D(bases[1] + value, dataArea, location);\n}\n\nprivate Rectangle2D createBarRectangle(PlotOrientation orientation, double barW0, double barL0, double barLength, double barWidth) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return new Rectangle2D.Double(barL0, barW0, barLength, barWidth);\n    } else {\n        return new Rectangle2D.Double(barW0, barL0, barWidth, barLength);\n    }\n}\n\nprivate void drawBarShadow(Graphics2D g2, int row, int column, Rectangle2D bar, PlotOrientation orientation, double value, double[] bases) {\n    if (getShadowsVisible()) {\n        boolean pegToBase = (value > 0 && bases[0] == getBase()) || (value <= 0 && bases[1] == getBase());\n        RectangleEdge barBase = determineBarBase(orientation, value, rangeAxis.isInverted());\n        getBarPainter().paintBarShadow(g2, this, row, column, bar, barBase, pegToBase);\n    }\n}\n\nprivate void drawBar(Graphics2D g2, int row, int column, Rectangle2D bar, PlotOrientation orientation) {\n    RectangleEdge barBase = determineBarBase(orientation, bar.getHeight() > 0, rangeAxis.isInverted());\n    getBarPainter().paintBar(g2, this, row, column, bar, barBase);\n}\n\nprivate void addEntity(CategoryItemRendererState state, CategoryDataset dataset, int row, int column, Rectangle2D bar) {\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n\nprivate void drawItemLabelIfVisible(Graphics2D g2, CategoryDataset dataset, int row, int column, CategoryPlot plot, Rectangle2D bar, double value) {\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar, value < 0.0);\n    }\n}\n\nprivate RectangleEdge determineBarBase(PlotOrientation orientation, boolean positive, boolean inverted) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return (positive && inverted) || (!positive && !inverted) ? RectangleEdge.RIGHT : RectangleEdge.LEFT;\n    } else {\n        return (positive && !inverted) || (!positive && inverted) ? RectangleEdge.BOTTOM : RectangleEdge.TOP;\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 4313,
+   "completion_tokens": 1358,
+   "seconds": 5.54,
+   "timestamp_utc": "2026-11-03T02:41:28.563924+00:00",
+   "request_sha": "793161aa3a7f4e87",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 34.97572915381133,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 1.0,
+    "loc": 3.0,
+    "cc": 40,
+    "SR": 3.06,
+    "SQ_pre": 54.33933933933935,
+    "dsq_as_run": 34.97572915381133,
+    "dsq_per_system": 15.240240240240311
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\npublic void drawItem(Graphics2D g2,\n                     CategoryItemRendererState state,\n                     Rectangle2D dataArea,\n                     CategoryPlot plot,\n                     CategoryAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     CategoryDataset dataset,\n                     int row,\n                     int column,\n                     int pass) {\n\n    if (!isSeriesVisible(row) || dataset.getValue(row, column) == null) {\n        return;\n    }\n\n    double value = getValue(dataset, row, column);\n    double total = this.renderAsPercentages\n            ? DataUtilities.calculateColumnTotal(dataset, column, state.getVisibleSeriesArray())\n            : 0.0;\n\n    if (this.renderAsPercentages) {\n        value /= total;\n    }\n\n    PlotOrientation orientation = plot.getOrientation();\n    double barW0 = calculateBarW0(domainAxis, dataArea, plot, column, state);\n    double[] bases = calculateBases(dataset, row, column, total);\n\n    double translatedBase = calculateTranslatedBase(rangeAxis, dataArea, plot, value, bases);\n    double translatedValue = calculateTranslatedValue(rangeAxis, dataArea, plot, value, bases);\n\n    double barL0 = Math.min(translatedBase, translatedValue);\n    double barLength = Math.max(Math.abs(translatedValue - translatedBase), getMinimumBarLength());\n\n    Rectangle2D bar = createBarRectangle(orientation, barW0, barL0, barLength, state.getBarWidth());\n\n    switch (pass) {\n        case 0 -> drawBarShadow(g2, rangeAxis, row, column, bar, orientation, value, bases);\n        case 1 -> {\n            drawBar(g2, rangeAxis, row, column, bar, orientation);\n            addEntity(state, dataset, row, column, bar);\n        }\n        case 2 -> drawItemLabelIfVisible(g2, dataset, row, column, plot, bar, value);\n    }\n}\n\nprivate double getValue(CategoryDataset dataset, int row, int column) {\n    return dataset.getValue(row, column).doubleValue();\n}\n\nprivate double calculateBarW0(CategoryAxis domainAxis, Rectangle2D dataArea, CategoryPlot plot, int column, CategoryItemRendererState state) {\n    return domainAxis.getCategoryMiddle(column, getColumnCount(), dataArea, plot.getDomainAxisEdge())\n            - state.getBarWidth() / 2.0;\n}\n\nprivate double[] calculateBases(CategoryDataset dataset, int row, int column, double total) {\n    double positiveBase = getBase();\n    double negativeBase = positiveBase;\n\n    for (int i = 0; i < row; i++) {\n        Number v = dataset.getValue(i, column);\n        if (v != null && isSeriesVisible(i)) {\n            double d = v.doubleValue();\n            if (this.renderAsPercentages) {\n                d /= total;\n            }\n            if (d > 0) {\n                positiveBase += d;\n            } else {\n                negativeBase += d;\n            }\n        }\n    }\n    return new double[]{positiveBase, negativeBase};\n}\n\nprivate double calculateTranslatedBase(ValueAxis rangeAxis, Rectangle2D dataArea, CategoryPlot plot, double value, double[] bases) {\n    RectangleEdge location = plot.getRangeAxisEdge();\n    return value > 0\n            ? rangeAxis.valueToJava2D(bases[0], dataArea, location)\n            : rangeAxis.valueToJava2D(bases[1], dataArea, location);\n}\n\nprivate double calculateTranslatedValue(ValueAxis rangeAxis, Rectangle2D dataArea, CategoryPlot plot, double value, double[] bases) {\n    RectangleEdge location = plot.getRangeAxisEdge();\n    return value > 0\n            ? rangeAxis.valueToJava2D(bases[0] + value, dataArea, location)\n            : rangeAxis.valueToJava2D(bases[1] + value, dataArea, location);\n}\n\nprivate Rectangle2D createBarRectangle(PlotOrientation orientation, double barW0, double barL0, double barLength, double barWidth) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return new Rectangle2D.Double(barL0, barW0, barLength, barWidth);\n    } else {\n        return new Rectangle2D.Double(barW0, barL0, barWidth, barLength);\n    }\n}\n\nprivate void drawBarShadow(Graphics2D g2, ValueAxis rangeAxis, int row, int column, Rectangle2D bar, PlotOrientation orientation, double value, double[] bases) {\n    if (getShadowsVisible()) {\n        boolean pegToBase = (value > 0 && bases[0] == getBase()) || (value <= 0 && bases[1] == getBase());\n        RectangleEdge barBase = determineBarBase(orientation, value > 0, rangeAxis.isInverted());\n        getBarPainter().paintBarShadow(g2, this, row, column, bar, barBase, pegToBase);\n    }\n}\n\nprivate void drawBar(Graphics2D g2, ValueAxis rangeAxis, int row, int column, Rectangle2D bar, PlotOrientation orientation) {\n    RectangleEdge barBase = determineBarBase(orientation, bar.getHeight() > 0, rangeAxis.isInverted());\n    getBarPainter().paintBar(g2, this, row, column, bar, barBase);\n}\n\nprivate void addEntity(CategoryItemRendererState state, CategoryDataset dataset, int row, int column, Rectangle2D bar) {\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n\nprivate void drawItemLabelIfVisible(Graphics2D g2, CategoryDataset dataset, int row, int column, CategoryPlot plot, Rectangle2D bar, double value) {\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar, value < 0.0);\n    }\n}\n\nprivate RectangleEdge determineBarBase(PlotOrientation orientation, boolean positive, boolean inverted) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return (positive && inverted) || (!positive && !inverted) ? RectangleEdge.RIGHT : RectangleEdge.LEFT;\n    } else {\n        return (positive && !inverted) || (!positive && inverted) ? RectangleEdge.BOTTOM : RectangleEdge.TOP;\n    }\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 4241,
+   "completion_tokens": 1333,
+   "seconds": 5.64,
+   "timestamp_utc": "2026-11-03T02:41:36.858378+00:00",
+   "request_sha": "dfaeca8806cf39ff",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 35.24970175655106,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 2.0,
+    "loc": 3.0,
+    "cc": 39,
+    "SR": 6.06,
+    "SQ_pre": 54.33933933933935,
+    "dsq_as_run": 35.24970175655106,
+    "dsq_per_system": 13.728728728728797
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C3 unresolved calls: getPlot",
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C3 unresolved calls: getPlot\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\npublic void drawItem(Graphics2D g2,\n                     CategoryItemRendererState state,\n                     Rectangle2D dataArea,\n                     CategoryPlot plot,\n                     CategoryAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     CategoryDataset dataset,\n                     int row,\n                     int column,\n                     int pass) {\n\n    if (!isSeriesVisible(row) || dataset.getValue(row, column) == null) {\n        return;\n    }\n\n    double value = dataset.getValue(row, column).doubleValue();\n    double total = calculateTotalIfNeeded(dataset, column, state);\n    if (this.renderAsPercentages) {\n        value /= total;\n    }\n\n    PlotOrientation orientation = plot.getOrientation();\n    double barW0 = calculateBarW0(domainAxis, dataArea, plot, column, state);\n    double[] bases = calculateBases(dataset, row, column, total);\n\n    double translatedBase = calculateTranslatedBase(rangeAxis, dataArea, plot, value, bases);\n    double translatedValue = calculateTranslatedValue(rangeAxis, dataArea, plot, value, bases);\n\n    Rectangle2D bar = createBarRectangle(orientation, barW0, translatedBase, translatedValue, state.getBarWidth());\n\n    switch (pass) {\n        case 0 -> drawBarShadow(g2, row, column, bar, orientation, value, bases);\n        case 1 -> drawBarAndAddEntity(g2, state, dataset, row, column, bar, orientation);\n        case 2 -> drawItemLabelIfVisible(g2, dataset, row, column, plot, bar, value);\n    }\n}\n\nprivate double calculateTotalIfNeeded(CategoryDataset dataset, int column, CategoryItemRendererState state) {\n    return this.renderAsPercentages\n            ? DataUtilities.calculateColumnTotal(dataset, column, state.getVisibleSeriesArray())\n            : 0.0;\n}\n\nprivate double calculateBarW0(CategoryAxis domainAxis, Rectangle2D dataArea, CategoryPlot plot, int column, CategoryItemRendererState state) {\n    return domainAxis.getCategoryMiddle(column, getColumnCount(), dataArea, plot.getDomainAxisEdge())\n            - state.getBarWidth() / 2.0;\n}\n\nprivate double[] calculateBases(CategoryDataset dataset, int row, int column, double total) {\n    double positiveBase = getBase();\n    double negativeBase = positiveBase;\n\n    for (int i = 0; i < row; i++) {\n        Number v = dataset.getValue(i, column);\n        if (v != null && isSeriesVisible(i)) {\n            double d = v.doubleValue();\n            if (this.renderAsPercentages) {\n                d /= total;\n            }\n            if (d > 0) {\n                positiveBase += d;\n            } else {\n                negativeBase += d;\n            }\n        }\n    }\n    return new double[]{positiveBase, negativeBase};\n}\n\nprivate double calculateTranslatedBase(ValueAxis rangeAxis, Rectangle2D dataArea, CategoryPlot plot, double value, double[] bases) {\n    RectangleEdge location = plot.getRangeAxisEdge();\n    return value > 0\n            ? rangeAxis.valueToJava2D(bases[0], dataArea, location)\n            : rangeAxis.valueToJava2D(bases[1], dataArea, location);\n}\n\nprivate double calculateTranslatedValue(ValueAxis rangeAxis, Rectangle2D dataArea, CategoryPlot plot, double value, double[] bases) {\n    RectangleEdge location = plot.getRangeAxisEdge();\n    return value > 0\n            ? rangeAxis.valueToJava2D(bases[0] + value, dataArea, location)\n            : rangeAxis.valueToJava2D(bases[1] + value, dataArea, location);\n}\n\nprivate Rectangle2D createBarRectangle(PlotOrientation orientation, double barW0, double translatedBase, double translatedValue, double barWidth) {\n    double barL0 = Math.min(translatedBase, translatedValue);\n    double barLength = Math.max(Math.abs(translatedValue - translatedBase), getMinimumBarLength());\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return new Rectangle2D.Double(barL0, barW0, barLength, barWidth);\n    } else {\n        return new Rectangle2D.Double(barW0, barL0, barWidth, barLength);\n    }\n}\n\nprivate void drawBarShadow(Graphics2D g2, int row, int column, Rectangle2D bar, PlotOrientation orientation, double value, double[] bases) {\n    if (getShadowsVisible()) {\n        boolean pegToBase = (value > 0 && bases[0] == getBase()) || (value <= 0 && bases[1] == getBase());\n        RectangleEdge barBase = determineBarBase(orientation, value > 0, getPlot().getRangeAxis().isInverted());\n        getBarPainter().paintBarShadow(g2, this, row, column, bar, barBase, pegToBase);\n    }\n}\n\nprivate void drawBarAndAddEntity(Graphics2D g2, CategoryItemRendererState state, CategoryDataset dataset, int row, int column, Rectangle2D bar, PlotOrientation orientation) {\n    RectangleEdge barBase = determineBarBase(orientation, bar.getHeight() > 0, getPlot().getRangeAxis().isInverted());\n    getBarPainter().paintBar(g2, this, row, column, bar, barBase);\n\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n\nprivate void drawItemLabelIfVisible(Graphics2D g2, CategoryDataset dataset, int row, int column, CategoryPlot plot, Rectangle2D bar, double value) {\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar, value < 0.0);\n    }\n}\n\nprivate RectangleEdge determineBarBase(PlotOrientation orientation, boolean positive, boolean inverted) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return (positive && inverted) || (!positive && !inverted) ? RectangleEdge.RIGHT : RectangleEdge.LEFT;\n    } else {\n        return (positive && !inverted) || (!positive && inverted) ? RectangleEdge.BOTTOM : RectangleEdge.TOP;\n    }\n}\n```"
+  }
+ ],
+ "eval": {
+  "behavioral": "COMPILE_ERROR",
+  "language_level": false,
+  "errors": "StackedBarRenderer.java:316: error: : expected\n        case 0 -> drawBarShadow(g2, row, column, bar, orientation, value, bases);\n              ^\nStackedBarRenderer.java:316: error: illegal start of expression\n        case 0 -> drawBarShadow(g2, row, column, bar, orientation, value, bases);\n               ^\nStackedBarRenderer.java:316: error: ';' expected\n        case 0 -> drawBarShadow(g2, row, column, bar, orientation, value, bases);\n                               ^\nStackedBarRenderer.java:316: error: not a statement\n        case 0 -> drawBarShadow(g2, row, column, bar, orientation, value, bases);\n                                ^\nStackedBarRenderer.java:316: error: ';' expected\n        case 0 -> drawBarShadow(g2, row, column, bar, orientation, value, bases);\n                             ",
+  "gate": "FAIL",
+  "gate_reasons": [
+   "C3 unresolved calls: getPlot",
+   "C4 does not parse: JavaSyntaxError: "
+  ],
+  "balanced": true,
+  "dsq_as_run": 35.24970175655106,
+  "dsq_per_system": 13.728728728728797,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": false
+ }
+}

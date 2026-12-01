@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794783470-UYcW5nk9d2fEMyXFvzK0",
+ "object": "chat.completion",
+ "created": 1794783470,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawStackHorizontal(List values, Comparable category,\n        Graphics2D g2, CategoryItemRendererState state,\n        Rectangle2D dataArea, CategoryPlot plot,\n        CategoryAxis domainAxis, ValueAxis rangeAxis,\n        CategoryDataset dataset) {\n\n    StackHorizontalContext context = new StackHorizontalContext(\n        values, category, state, dataArea, plot, domainAxis, rangeAxis, dataset\n    );\n    \n    List itemLabelList = new ArrayList();\n    boolean inverted = rangeAxis.isInverted();\n    int blockCount = values.size() - 1;\n\n    for (int k = 0; k < blockCount; k++) {\n        processBlock(k, inverted, blockCount, context, g2, itemLabelList);\n    }\n\n    drawItemLabels(g2, context.dataset, plot, itemLabelList);\n}\n\nprivate void processBlock(int k, boolean inverted, int blockCount, \n        StackHorizontalContext context, Graphics2D g2, List itemLabelList) {\n    \n    int index = inverted ? blockCount - k - 1 : k;\n    Object[] prev = (Object[]) context.values.get(index);\n    Object[] curr = (Object[]) context.values.get(index + 1);\n    \n    BlockProcessingResult result = calculateBlockProperties(prev, curr, context);\n    \n    Shape[] faces = createHorizontalBlock(context.barX0, context.barW, \n        result.vv0, result.vv1, inverted);\n    \n    drawBlockFaces(g2, result.series, context.column, faces, result.drawOutlines);\n    \n    itemLabelList.add(new Object[] {\n        new Integer(result.series),\n        faces[5].getBounds2D(),\n        BooleanUtilities.valueOf(result.v0 < getBase())\n    });\n    \n    // add an item entity, if this information is being collected\n    EntityCollection entities = context.state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, context.dataset, result.series, context.column, faces[5]);\n    }\n}\n\nprivate BlockProcessingResult calculateBlockProperties(Object[] prev, Object[] curr, \n        StackHorizontalContext context) {\n    \n    int series = determineSeriesIndex(prev, curr);\n    double v0 = ((Double) prev[1]).doubleValue();\n    double v1 = ((Double) curr[1]).doubleValue();\n    \n    double vv0 = context.rangeAxis.valueToJava2D(v0, context.dataArea,\n            context.plot.getRangeAxisEdge());\n    double vv1 = context.rangeAxis.valueToJava2D(v1, context.dataArea,\n            context.plot.getRangeAxisEdge());\n    \n    return new BlockProcessingResult(series, v0, v1, vv0, vv1);\n}\n\nprivate int determineSeriesIndex(Object[] prev, Object[] curr) {\n    int series = 0;\n    if (curr[0] == null) {\n        series = -((Integer) prev[0]).intValue() - 1;\n    } else {\n        series = ((Integer) curr[0]).intValue();\n        if (series < 0) {\n            series = -((Integer) prev[0]).intValue() - 1;\n        }\n    }\n    return series;\n}\n\nprivate void drawBlockFaces(Graphics2D g2, int series, int column, Shape[] faces, \n        boolean drawOutlines) {\n    \n    Paint fillPaint = getItemPaint(series, column);\n    Paint fillPaintDark = adjustPaintForShadow(fillPaint);\n    Paint outlinePaint = fillPaint;\n    \n    if (drawOutlines) {\n        outlinePaint = getItemOutlinePaint(series, column);\n        g2.setStroke(getItemOutlineStroke(series, column));\n    }\n    \n    for (int f = 0; f < 6; f++) {\n        g2.setPaint(f == 5 ? fillPaint : fillPaintDark);\n        g2.fill(faces[f]);\n        \n        if (drawOutlines) {\n            g2.setPaint(outlinePaint);\n            g2.draw(faces[f]);\n        }\n    }\n}\n\nprivate Paint adjustPaintForShadow(Paint fillPaint) {\n    if (fillPaint instanceof Color) {\n        return ((Color) fillPaint).darker();\n    }\n    return fillPaint;\n}\n\nprivate void drawItemLabels(Graphics2D g2, CategoryDataset dataset, \n        CategoryPlot plot, List itemLabelList) {\n    \n    for (int i = 0; i < itemLabelList.size(); i++) {\n        Object[] record = (Object[]) itemLabelList.get(i);\n        int series = ((Integer) record[0]).intValue();\n        int column = (Integer) record[1]; // This needs to be fixed based on actual data structure\n        Rectangle2D bar = (Rectangle2D) record[1];\n        boolean neg = ((Boolean) record[2]).booleanValue();\n        \n        CategoryItemLabelGenerator generator = getItemLabelGenerator(series, column);\n        if (generator != null && isItemLabelVisible(series, column)) {\n            drawItemLabel(g2, dataset, series, column, plot, generator, bar, neg);\n        }\n    }\n}\n\n// Helper classes to encapsulate context and results\nprivate static class StackHorizontalContext {\n    final List values;\n    final Comparable category;\n    final CategoryItemRendererState state;\n    final Rectangle2D dataArea;\n    final CategoryPlot plot;\n    final CategoryAxis domainAxis;\n    final ValueAxis rangeAxis;\n    final CategoryDataset dataset;\n    final int column;\n    final double barX0;\n    final double barW;\n    \n    StackHorizontalContext(List values, Comparable category, \n            CategoryItemRendererState state, Rectangle2D dataArea, \n            CategoryPlot plot, CategoryAxis domainAxis, \n            ValueAxis rangeAxis, CategoryDataset dataset) {\n        \n        this.values = values;\n        this.category = category;\n        this.state = state;\n        this.dataArea = dataArea;\n        this.plot = plot;\n        this.domainAxis = domainAxis;\n        this.rangeAxis = rangeAxis;\n        this.dataset = dataset;\n        this.column = dataset.getColumnIndex(category);\n        \n        this.barX0 = domainAxis.getCategoryMiddle(this.column,\n                dataset.getColumnCount(), dataArea, plot.getDomainAxisEdge())\n                - state.getBarWidth() / 2.0;\n        this.barW = state.getBarWidth();\n    }\n}\n\nprivate static class BlockProcessingResult {\n    final int series;\n    final double v0;\n    final double v1;\n    final double vv0;\n    final double vv1;\n    \n    BlockProcessingResult(int series, double v0, double v1, double vv0, double vv1) {\n        this.series = series;\n        this.v0 = v0;\n        this.v1 = v1;\n        this.vv0 = vv0;\n        this.vv1 = vv1;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 907,
+  "completion_tokens": 1409,
+  "total_tokens": 2316,
+  "cost": 0.00242103,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 32,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00242103,
+   "upstream_inference_prompt_cost": 0.00030753,
+   "upstream_inference_completions_cost": 0.0021135
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

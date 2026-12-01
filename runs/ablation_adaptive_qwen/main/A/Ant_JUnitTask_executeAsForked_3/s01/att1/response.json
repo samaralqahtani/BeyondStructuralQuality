@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794706831-xRVCoL2pLbFLdUCHZOkG",
+ "object": "chat.completion",
+ "created": 1794706831,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate TestResultHolder executeAsForked(JUnitTest test,\n                                             ExecuteWatchdog watchdog,\n                                             File casesFile)\n        throws BuildException\n{\n    handlePermissionsWarning();\n    \n    CommandlineJava cmd = createCommandlineClone();\n    \n    addTestArguments(cmd, test, casesFile);\n    \n    addConfigurationArguments(cmd, test);\n    \n    addFormatterArguments(cmd, test);\n    \n    File vmWatcher = setupPropertyFiles(cmd, test);\n    \n    Execute execute = createExecuteInstance(watchdog);\n    configureExecuteInstance(execute, cmd);\n    \n    logExecutionDetails(cmd);\n    checkForkedPath(cmd);\n    \n    return executeAndHandleResults(execute, watchdog, vmWatcher, test, casesFile);\n}\n\nprivate void handlePermissionsWarning() {\n    if (perm != null) {\n        log(\"Permissions ignored when running in forked mode!\", Project.MSG_WARN);\n    }\n}\n\nprivate CommandlineJava createCommandlineClone() throws BuildException {\n    try {\n        return (CommandlineJava) (getCommandline().clone());\n    } catch (CloneNotSupportedException e) {\n        throw new BuildException(\"This shouldn't happen\", e, getLocation());\n    }\n}\n\nprivate void addTestArguments(CommandlineJava cmd, JUnitTest test, File casesFile) {\n    if (casesFile == null) {\n        cmd.createArgument().setValue(test.getName());\n        if (test.getMethods() != null) {\n            cmd.createArgument().setValue(Constants.METHOD_NAMES + test.getMethodsString());\n        }\n    } else {\n        log(\"Running multiple tests in the same VM\", Project.MSG_VERBOSE);\n        cmd.createArgument().setValue(Constants.TESTSFILE + casesFile);\n    }\n}\n\nprivate void addConfigurationArguments(CommandlineJava cmd, JUnitTest test) {\n    cmd.createArgument().setValue(Constants.FILTERTRACE + test.getFiltertrace());\n    cmd.createArgument().setValue(Constants.HALT_ON_ERROR + test.getHaltonerror());\n    cmd.createArgument().setValue(Constants.HALT_ON_FAILURE + test.getHaltonfailure());\n    \n    checkIncludeAntRuntime(cmd);\n    checkIncludeSummary(cmd);\n    \n    cmd.createArgument().setValue(Constants.SHOWOUTPUT + String.valueOf(showOutput));\n    cmd.createArgument().setValue(Constants.OUTPUT_TO_FORMATTERS + String.valueOf(outputToFormatters));\n    cmd.createArgument().setValue(Constants.LOG_FAILED_TESTS + String.valueOf(logFailedTests));\n    cmd.createArgument().setValue(Constants.LOGTESTLISTENEREVENTS + String.valueOf(getEnableTestListenerEvents()));\n}\n\nprivate void addFormatterArguments(CommandlineJava cmd, JUnitTest test) {\n    StringBuffer formatterArg = new StringBuffer(STRING_BUFFER_SIZE);\n    final FormatterElement[] feArray = mergeFormatters(test);\n    \n    for (FormatterElement fe : feArray) {\n        if (fe.shouldUse(this)) {\n            formatterArg.append(Constants.FORMATTER);\n            formatterArg.append(fe.getClassname());\n            File outFile = getOutput(fe, test);\n            if (outFile != null) {\n                formatterArg.append(\",\");\n                formatterArg.append(outFile);\n            }\n            cmd.createArgument().setValue(formatterArg.toString());\n            formatterArg = new StringBuffer();\n        }\n    }\n}\n\nprivate File setupPropertyFiles(CommandlineJava cmd, JUnitTest test) throws BuildException {\n    File vmWatcher = createTempPropertiesFile(\"junitvmwatcher\");\n    cmd.createArgument().setValue(Constants.CRASHFILE + vmWatcher.getAbsolutePath());\n    \n    File propsFile = createTempPropertiesFile(\"junit\");\n    cmd.createArgument().setValue(Constants.PROPSFILE + propsFile.getAbsolutePath());\n    \n    Properties props = convertProjectProperties();\n    \n    try {\n        FileOutputStream outstream = new FileOutputStream(propsFile);\n        props.store(outstream, \"Ant JUnitTask generated properties file\");\n        outstream.close();\n    } catch (java.io.IOException e) {\n        FILE_UTILS.tryHardToDelete(propsFile);\n        throw new BuildException(\"Error creating temporary properties file.\", e, getLocation());\n    }\n    \n    return vmWatcher;\n}\n\nprivate Properties convertProjectProperties() {\n    Hashtable p = getProject().getProperties();\n    Properties props = new Properties();\n    for (Enumeration e = p.keys(); e.hasMoreElements();) {\n        Object key = e.nextElement();\n        props.put(key, p.get(key));\n    }\n    return props;\n}\n\nprivate Execute createExecuteInstance(ExecuteWatchdog watchdog) {\n    return new Execute(\n        new JUnitLogStreamHandler(this, Project.MSG_INFO, Project.MSG_WARN),\n        watchdog);\n}\n\nprivate void configureExecuteInstance(Execute execute, CommandlineJava cmd) {\n    execute.setCommandline(cmd.getCommandline());\n    execute.setAntRun(getProject());\n    \n    if (dir != null) {\n        execute.setWorkingDirectory(dir);\n    }\n    \n    String[] environment = env.getVariables();\n    if (environment != null) {\n        for (String envVar : environment) {\n            log(\"Setting environment variable: \" + envVar, Project.MSG_VERBOSE);\n        }\n    }\n    \n    execute.setNewenvironment(newEnvironment);\n    execute.setEnvironment(environment);\n}\n\nprivate void logExecutionDetails(CommandlineJava cmd) {\n    log(cmd.describeCommand(), Project.MSG_VERBOSE);\n}\n\nprivate TestResultHolder executeAndHandleResults(Execute execute, \n                                                 ExecuteWatchdog watchdog, \n                                                 File vmWatcher, \n                                                 JUnitTest test, \n                                                 File casesFile) throws BuildException {\n    TestResultHolder result = new TestResultHolder();\n    \n    try {\n        result.exitCode = execute.execute();\n    } catch (IOException e) {\n        throw new BuildException(\"Process fork failed.\", e, getLocation());\n    } finally {\n        handleProcessCompletion(result, watchdog, vmWatcher, test, casesFile);\n    }\n    \n    return result;\n}\n\nprivate void handleProcessCompletion(TestResultHolder result,\n                                   ExecuteWatchdog watchdog,\n                                   File vmWatcher,\n                                   JUnitTest test,\n                                   File casesFile) throws BuildException {\n    String vmCrashString = readVmCrashString(vmWatcher);\n    \n    boolean crash = (watchdog != null && watchdog.killedProcess())\n        || !Constants.TERMINATED_SUCCESSFULLY.equals(vmCrashString);\n    \n    if (casesFile != null && crash) {\n        test = createDummyTestForBatchTest(test);\n    }\n    \n    if (watchdog != null && watchdog.killedProcess()) {\n        result.timedOut = true;\n        logTimeout(mergeFormatters(test), test, vmCrashString);\n    } else if (crash) {\n        result.crashed = true;\n        logVmCrash(mergeFormatters(test), test, vmCrashString);\n    }\n    \n    cleanupPropertyFiles(vmWatcher);\n}\n\nprivate String readVmCrashString(File vmWatcher) {\n    String vmCrashString = \"unknown\";\n    BufferedReader br = null;\n    \n    try {\n        if (vmWatcher.exists()) {\n            br = new BufferedReader(new FileReader(vmWatcher));\n            vmCrashString = br.readLine();\n        } else {\n            vmCrashString = \"Monitor file (\" + vmWatcher.getAbsolutePath()\n                + \") missing, location not writable,\"\n                + \" testcase not started or mixing ant versions?\";\n        }\n    } catch (Exception e) {\n        e.printStackTrace();\n        // ignored.\n    } finally {\n        FileUtils.close(br);\n        if (vmWatcher.exists()) {\n            FILE_UTILS.tryHardToDelete(vmWatcher);\n        }\n    }\n    \n    return vmCrashString;\n}\n\nprivate void cleanupPropertyFiles(File vmWatcher) throws BuildException {\n    File propsFile = new File(vmWatcher.getAbsolutePath().replace(\"junitvmwatcher\", \"junit\"));\n    if (!FILE_UTILS.tryHardToDelete(propsFile)) {\n        throw new BuildException(\"Could not delete temporary properties file '\"\n                                 + propsFile.getAbsolutePath() + \"'.\");\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1257,
+  "completion_tokens": 1572,
+  "total_tokens": 2829,
+  "cost": 0.00279795,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00279795,
+   "upstream_inference_prompt_cost": 0.00043995,
+   "upstream_inference_completions_cost": 0.002358
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

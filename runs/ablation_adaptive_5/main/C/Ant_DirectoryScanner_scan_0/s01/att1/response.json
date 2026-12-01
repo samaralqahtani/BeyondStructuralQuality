@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiMEYU23gXx7R8R7E5rO4mxEW7Kr4",
+ "object": "chat.completion",
+ "created": 1794240606,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void scan() throws IllegalStateException {\n    if (!beginScan()) {\n        return;\n    }\n\n    File savedBase = basedir;\n    try {\n        synchronized (this) {\n            performScan();\n        }\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    } finally {\n        basedir = savedBase;\n        endScan();\n    }\n}\n\nprivate boolean beginScan() {\n    synchronized (scanLock) {\n        if (!scanning) {\n            scanning = true;\n            return true;\n        }\n\n        while (scanning) {\n            try {\n                scanLock.wait();\n            } catch (InterruptedException ex) {\n                // Preserve the existing behavior and continue waiting.\n            }\n        }\n\n        if (illegal != null) {\n            throw illegal;\n        }\n        return false;\n    }\n}\n\nprivate void endScan() {\n    synchronized (scanLock) {\n        scanning = false;\n        scanLock.notifyAll();\n    }\n}\n\nprivate void performScan() throws IOException {\n    illegal = null;\n    clearResults();\n\n    boolean nullIncludes = includes == null;\n    boolean nullExcludes = excludes == null;\n\n    includes = nullIncludes\n        ? new String[] {SelectorUtils.DEEP_TREE_MATCH}\n        : includes;\n    excludes = nullExcludes ? new String[0] : excludes;\n\n    try {\n        excludeSymbolicLinkBaseDirectory();\n\n        if (!isBaseDirectoryValid(nullIncludes)) {\n            return;\n        }\n\n        accountForBaseDirectory();\n        checkIncludePatterns();\n    } finally {\n        clearCaches();\n        includes = nullIncludes ? null : includes;\n        excludes = nullExcludes ? null : excludes;\n    }\n}\n\nprivate void excludeSymbolicLinkBaseDirectory() throws IOException {\n    if (basedir != null\n        && !followSymlinks\n        && SYMLINK_UTILS.isSymbolicLink(basedir)) {\n        notFollowedSymlinks.add(basedir.getAbsolutePath());\n        basedir = null;\n    }\n}\n\nprivate boolean isBaseDirectoryValid(boolean nullIncludes) {\n    if (basedir == null) {\n        return !nullIncludes;\n    }\n\n    if (!basedir.exists()) {\n        if (!errorOnMissingDir) {\n            return false;\n        }\n        failScan(\"basedir \" + basedir + DOES_NOT_EXIST_POSTFIX);\n    }\n\n    if (!basedir.isDirectory()) {\n        failScan(\"basedir \" + basedir + \" is not a directory.\");\n    }\n\n    return true;\n}\n\nprivate void failScan(String message) {\n    illegal = new IllegalStateException(message);\n    throw illegal;\n}\n\nprivate void accountForBaseDirectory() {\n    if (!isIncluded(TokenizedPath.EMPTY_PATH)) {\n        dirsNotIncluded.addElement(\"\");\n        return;\n    }\n\n    if (isExcluded(TokenizedPath.EMPTY_PATH)) {\n        dirsExcluded.addElement(\"\");\n        return;\n    }\n\n    if (isSelected(\"\", basedir)) {\n        dirsIncluded.addElement(\"\");\n    } else {\n        dirsDeselected.addElement(\"\");\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1860,
+  "completion_tokens": 1365,
+  "total_tokens": 3225,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1857,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 733,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

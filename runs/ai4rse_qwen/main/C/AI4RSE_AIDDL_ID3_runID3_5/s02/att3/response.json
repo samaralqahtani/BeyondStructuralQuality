@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794937569-E6OCqRwI3l6SJROR0FUR",
+ "object": "chat.completion",
+ "created": 1794937569,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n\tprivate Term runID3( ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values ) {\n\t\tMap<Term, ListTerm> partitions = this.partition(examples, labelIdx, values.get(labelIdx));\n\t\t\n\t\tLabelInfo labelInfo = analyzeLabels(partitions);\n\t\t\n\t\tif ( attributes.isEmpty() || labelInfo.maxCount == examples.size() ) {\n\t\t\treturn createLeafResult(labelInfo.leftovers, labelInfo.mostCommon);\n\t\t}\n\n\t\tint bestAttributeIndex = findBestAttribute(attributes, examples, labelIdx, values);\n\t\treturn buildDecisionTree(examples, labelIdx, attNames, values, bestAttributeIndex, labelInfo, attributes);\n\t}\n\t\n\tprivate static class LabelInfo {\n\t\tfinal int maxCount;\n\t\tfinal Term mostCommon;\n\t\tfinal Set<Term> leftovers;\n\t\t\n\t\tLabelInfo(int maxCount, Term mostCommon, Set<Term> leftovers) {\n\t\t\tthis.maxCount = maxCount;\n\t\t\tthis.mostCommon = mostCommon;\n\t\t\tthis.leftovers = leftovers;\n\t\t}\n\t}\n\t\n\tprivate LabelInfo analyzeLabels(Map<Term, ListTerm> partitions) {\n\t\tint maxCount = 0;\n\t\tTerm mostCommon = null;\n\t\tSet<Term> leftovers = new LinkedHashSet<>();\n\t\t\n\t\tfor (Map.Entry<Term, ListTerm> entry : partitions.entrySet()) {\n\t\t\tint size = entry.getValue().size();\n\t\t\tif (size > maxCount) {\n\t\t\t\tmaxCount = size;\n\t\t\t\tmostCommon = entry.getKey();\n\t\t\t}\n\t\t\tif (size > 0) {\n\t\t\t\tleftovers.add(entry.getKey());\n\t\t\t}\n\t\t}\n\t\treturn new LabelInfo(maxCount, mostCommon, leftovers);\n\t}\n\t\n\tprivate Term createLeafResult(Set<Term> leftovers, Term mostCommon) {\n\t\tif ( includeAllLeafes && leftovers.size() > 1 ) {\n\t\t\treturn Term.set(leftovers);\n\t\t}\n\t\treturn mostCommon;\n\t}\n\t\n\tprivate int findBestAttribute(List<Integer> attributes, ListTerm examples, int labelIdx, List<List<Term>> values) {\n\t\tdouble maxGain = -1.0;\n\t\tint bestIndex = -1;\n\t\t\n\t\tfor (Integer attributeIndex : attributes) {\n\t\t\tdouble gain = information_gain(examples, attributeIndex, labelIdx, values.get(attributeIndex));\n\t\t\tif (gain > maxGain) {\n\t\t\t\tmaxGain = gain;\n\t\t\t\tbestIndex = attributeIndex;\n\t\t\t}\n\t\t}\n\t\treturn bestIndex;\n\t}\n\t\n\tprivate Term buildDecisionTree(ListTerm examples, int labelIdx, List<Term> attNames, \n\t\t\tList<List<Term>> values, int bestAttributeIndex, LabelInfo labelInfo, List<Integer> attributes) {\n\t\tList<TupleTerm> children = new ArrayList<>();\n\t\tMap<Term, ListTerm> attributePartitions = partition(examples, bestAttributeIndex, values.get(bestAttributeIndex));\n\t\t\n\t\tfor (Term value : values.get(bestAttributeIndex)) {\n\t\t\tTerm condition = Term.tuple(Term.sym(\"=\"), attNames.get(bestAttributeIndex), value);\n\t\t\t\n\t\t\tif (attributePartitions.get(value).size() == 0) {\n\t\t\t\tchildren.add(createLeafNode(condition, labelInfo.leftovers, labelInfo.mostCommon));\n\t\t\t} else {\n\t\t\t\tList<Integer> remainingAttributes = filterOutAttribute(attributes, bestAttributeIndex);\n\t\t\t\tTerm subTree = runID3(attributePartitions.get(value), labelIdx, remainingAttributes, attNames, values);\n\t\t\t\tchildren.add(Term.tuple(condition, subTree));\n\t\t\t}\n\t\t}\n\t\treturn Term.list(children);\n\t}\n\t\n\tprivate List<Integer> filterOutAttribute(List<Integer> attributes, int excludeIndex) {\n\t\tList<Integer> result = new ArrayList<>();\n\t\tfor (Integer index : attributes) {\n\t\t\tif (index != excludeIndex) {\n\t\t\t\tresult.add(index);\n\t\t\t}\n\t\t}\n\t\treturn result;\n\t}\n\t\n\tprivate TupleTerm createLeafNode(Term condition, Set<Term> leftovers, Term mostCommon) {\n\t\tif (includeAllLeafes && leftovers.size() > 1) {\n\t\t\treturn Term.tuple(condition, Term.set(leftovers));\n\t\t} else {\n\t\t\treturn Term.tuple(condition, mostCommon);\t\n\t\t}\n\t}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2016,
+  "completion_tokens": 885,
+  "total_tokens": 2901,
+  "cost": 0.0020331,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0020331,
+   "upstream_inference_prompt_cost": 0.0007056,
+   "upstream_inference_completions_cost": 0.0013275
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

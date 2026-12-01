@@ -1,0 +1,109 @@
+{
+ "case": "AI4RSE_data-manager-app_SampleInformationMain_onEditBatchClicked_1",
+ "cond": "C",
+ "sample": 3,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1751,
+   "completion_tokens": 732,
+   "seconds": 107.44,
+   "timestamp_utc": "2026-11-17T19:11:47.051085+00:00",
+   "request_sha": "7a2b87bc62e381b1",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 44.801068669218026,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 0.0,
+    "loc": 3.0,
+    "cc": 1,
+    "SR": 1.06,
+    "SQ_pre": 55.15127446024984,
+    "dsq_as_run": 44.84872553975016,
+    "dsq_per_system": 44.801068669218026
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\nprivate void onEditBatchClicked(EditBatchEvent editBatchEvent) {\n  ProjectId projectId = context.projectId().orElseThrow();\n  ExperimentId experimentId = context.experimentId().orElseThrow();\n\n  Experiment experiment = experimentInformationService.find(projectId.value(), experimentId)\n      .orElseThrow();\n\n  if (experiment.getExperimentalGroups().isEmpty()) {\n    return;\n  }\n  \n  ProjectOverview projectOverview = projectInformationService.findOverview(projectId)\n      .orElseThrow();\n      \n  BatchId batchId = editBatchEvent.batchPreview().batchId();\n  String batchLabel = editBatchEvent.batchPreview().batchLabel();\n  \n  var editSampleBatchDialog = createEditSampleBatchDialog(batchId, batchLabel, experimentId, \n      projectId, projectOverview.projectCode());\n      \n  setupEditDialogListeners(editSampleBatchDialog, projectId, batchId, experimentId);\n  editSampleBatchDialog.open();\n}\n\nprivate EditSampleBatchDialog createEditSampleBatchDialog(BatchId batchId, String batchLabel,\n    ExperimentId experimentId, ProjectId projectId, String projectCode) {\n  return new EditSampleBatchDialog(\n      asyncProjectService, messageFactory, batchId, batchLabel,\n      experimentId.value(), projectId.value(), projectCode,\n      sampleValidationService, uploadConfiguration);\n}\n\nprivate void setupEditDialogListeners(EditSampleBatchDialog dialog, ProjectId projectId, \n    BatchId batchId, ExperimentReference experimentRef) {\n  dialog.addConfirmListener(event -> handleEditConfirmation(event, projectId, batchId, experimentRef));\n  dialog.addCancelListener(event -> showCancelConfirmationDialog(event.getSource()));\n  dialog.setEscAction(() -> showCancelConfirmationDialog(dialog));\n}\n\nprivate void handleEditConfirmation(EditSampleBatchDialog.ConfirmEvent event, ProjectId projectId,\n    BatchId batchId, ExperimentReference experimentRef) {\n  event.getSource().close();\n  UI ui = UI.getCurrent();\n  \n  var pendingToast = notificationFactory.pendingTaskToast(\"task.in-progress\",\n      new Object[]{\"Update for batch %s\".formatted(event.batchName())}, getLocale());\n  ui.access(pendingToast::open);\n\n  CompletableFuture<Void> editTask = sampleRegistrationServiceV2.updateSamples(\n          new ArrayList<>(event.validatedSampleMetadata()),\n          projectId,\n          batchId,\n          event.batchName(),\n          false,\n          experimentRef)\n      .orTimeout(5, TimeUnit.MINUTES);\n      \n  executeEditTask(editTask, ui, pendingToast, event.batchName());\n}\n\nprivate void executeEditTask(CompletableFuture<Void> editTask, UI ui, \n    AlertDialog pendingToast, String batchName) {\n  try {\n    editTask\n        .exceptionally(e -> handleEditException(ui, pendingToast, batchName, e))\n        .thenRun(() -> ui.access(this::setBatchAndSampleInformation))\n        .thenRun(() -> ui.access(() -> {\n          pendingToast.close();\n          displayUpdateSuccess(batchName);\n        }))\n        .exceptionally(e -> {\n          throw new HandledException(e);\n        });\n  } catch (HandledException e) {\n    log.error(e.getMessage(), e);\n  }\n}\n\nprivate Void handleEditException(UI ui, AlertDialog pendingToast, String batchName, Throwable e) {\n  ui.access(() -> {\n    pendingToast.close();\n    notificationFactory.toast(\"task.failed\",\n        new String[]{\"Update of batch '%s'\".formatted(batchName)}, getLocale())\n        .open();\n  });\n  throw new HandledException(e);\n}\n\nprivate static class HandledException extends RuntimeException {\n  public HandledException(Throwable cause) {\n    super(cause);\n  }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 2512,
+   "completion_tokens": 696,
+   "seconds": 40.69,
+   "timestamp_utc": "2026-11-17T19:12:30.557912+00:00",
+   "request_sha": "f8f565a2bfb4250a",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 25.45815582352519,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 5.0,
+    "loc": 24.0,
+    "cc": 6,
+    "SR": 13.48,
+    "SQ_pre": 55.15127446024984,
+    "dsq_as_run": 43.05470891814268,
+    "dsq_per_system": 25.45815582352519
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nSampleInformationMain.java:[356,33] incompatible types: life.qbic.datamanager.views.notifications.Toast cannot be converted to life.qbic.datamanager.views.general.dialog.AlertDialog\nSampleInformationMain.java:[356,33] incompatible types: life.qbic.datamanager.views.notifications.Toast cannot be converted to life.qbic.datamanager.views.general.dialog.AlertDialog\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate void onEditBatchClicked(EditBatchEvent editBatchEvent) {\n  ProjectId projectId = context.projectId().orElseThrow();\n  ExperimentId experimentId = context.experimentId().orElseThrow();\n\n  Experiment experiment = experimentInformationService.find(projectId.value(), experimentId)\n      .orElseThrow();\n\n  if (experiment.getExperimentalGroups().isEmpty()) {\n    return;\n  }\n  \n  ProjectOverview projectOverview = projectInformationService.findOverview(projectId)\n      .orElseThrow();\n      \n  BatchId batchId = editBatchEvent.batchPreview().batchId();\n  String batchLabel = editBatchEvent.batchPreview().batchLabel();\n  \n  var editSampleBatchDialog = createEditSampleBatchDialog(batchId, batchLabel, experimentId, \n      projectId, projectOverview.projectCode());\n      \n  setupEditDialogListeners(editSampleBatchDialog, projectId, batchId, experimentId);\n  editSampleBatchDialog.open();\n}\n\nprivate EditSampleBatchDialog createEditSampleBatchDialog(BatchId batchId, String batchLabel,\n    ExperimentId experimentId, ProjectId projectId, String projectCode) {\n  return new EditSampleBatchDialog(\n      asyncProjectService, messageFactory, batchId, batchLabel,\n      experimentId.value(), projectId.value(), projectCode,\n      sampleValidationService, uploadConfiguration);\n}\n\nprivate void setupEditDialogListeners(EditSampleBatchDialog dialog, ProjectId projectId, \n    BatchId batchId, ExperimentId experimentId) {\n  dialog.addConfirmListener(event -> handleEditConfirmation(event, projectId, batchId, experimentId));\n  dialog.addCancelListener(event -> showCancelConfirmationDialog(event.getSource()));\n  dialog.setEscAction(() -> showCancelConfirmationDialog(dialog));\n}\n\nprivate void handleEditConfirmation(EditSampleBatchDialog.ConfirmEvent event, ProjectId projectId,\n    BatchId batchId, ExperimentId experimentId) {\n  event.getSource().close();\n  UI ui = UI.getCurrent();\n  \n  var pendingToast = notificationFactory.pendingTaskToast(\"task.in-progress\",\n      new Object[]{\"Update for batch %s\".formatted(event.batchName())}, getLocale());\n  ui.access(pendingToast::open);\n\n  CompletableFuture<Void> editTask = sampleRegistrationServiceV2.updateSamples(\n          new ArrayList<>(event.validatedSampleMetadata()),\n          projectId,\n          batchId,\n          event.batchName(),\n          false,\n          new ExperimentReference(experimentId.value()))\n      .orTimeout(5, TimeUnit.MINUTES);\n      \n  executeEditTask(editTask, ui, pendingToast, event.batchName());\n}\n\nprivate void executeEditTask(CompletableFuture<Void> editTask, UI ui, \n    AlertDialog pendingToast, String batchName) {\n  editTask\n      .handle((result, throwable) -> {\n        ui.access(() -> {\n          pendingToast.close();\n          if (throwable != null) {\n            notificationFactory.toast(\"task.failed\",\n                new String[]{\"Update of batch '%s'\".formatted(batchName)}, getLocale())\n                .open();\n          }\n        });\n        if (throwable != null) {\n          throw new RuntimeException(throwable);\n        }\n        return result;\n      })\n      .thenRun(() -> ui.access(this::setBatchAndSampleInformation))\n      .thenRun(() -> ui.access(() -> {\n        pendingToast.close();\n        displayUpdateSuccess(batchName);\n      }))\n      .exceptionally(throwable -> {\n        log.error(\"Error during batch update\", throwable);\n        return null;\n      });\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 2542,
+   "completion_tokens": 670,
+   "seconds": 15.93,
+   "timestamp_utc": "2026-11-17T19:13:01.470753+00:00",
+   "request_sha": "95c4334add8c2f1f",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 30.676583146797626,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 4.0,
+    "loc": 5.0,
+    "cc": 6,
+    "SR": 9.1,
+    "SQ_pre": 55.15127446024984,
+    "dsq_as_run": 43.621161476663175,
+    "dsq_per_system": 30.676583146797626
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 43,
+  "evaluation": "module-tests",
+  "probe": "compile-only",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 43.621161476663175,
+  "dsq_per_system": 30.676583146797626,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

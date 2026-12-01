@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EisPmuyXIk5jPznO5W1h7ud0W8UcB",
+ "object": "chat.completion",
+ "created": 1794364310,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public boolean matchTermsNG(Term t1, Term t2) {\n    t2 = evaluateArithmeticExpression(t2);\n\n    if (t1.isVar() && t2.isVar()) {\n        return matchVariablesNG((VarTerm) t1, (VarTerm) t2);\n    }\n    if (t1.isVar()) {\n        return matchLeftVariableNG((VarTerm) t1, t2);\n    }\n    if (t2.isVar()) {\n        return matchRightVariableNG(t1, (VarTerm) t2);\n    }\n    if (!t1.isPredicate() || !t2.isPredicate()) {\n        return t1.equals(t2);\n    }\n\n    return matchPredicatesNG((Predicate) t1, (Predicate) t2);\n}\n\nprivate Term evaluateArithmeticExpression(Term term) {\n    if (!term.isArithExpr()) {\n        return term;\n    }\n\n    Term evaluated = (Term) term.clone();\n    evaluated.apply(this);\n    return evaluated;\n}\n\nprivate boolean matchVariablesNG(VarTerm left, VarTerm right) {\n    Term leftValue = getConcreteVariableValue(left);\n    Term rightValue = getConcreteVariableValue(right);\n\n    if (leftValue != null && rightValue != null) {\n        return matchesNG(leftValue, rightValue);\n    }\n    if (leftValue != null) {\n        return false;\n    }\n    if (rightValue != null) {\n        return matchesNG(left, rightValue);\n    }\n\n    clusterVariables(left, right);\n    return true;\n}\n\nprivate Term getConcreteVariableValue(VarTerm variable) {\n    Term value = function.get(variable);\n    return value instanceof VarsCluster ? null : value;\n}\n\nprivate void clusterVariables(VarTerm left, VarTerm right) {\n    if (left.isUnnamedVar() || right.isUnnamedVar()) {\n        return;\n    }\n\n    VarTerm leftCopy = (VarTerm) left.clone();\n    VarTerm rightCopy = (VarTerm) right.clone();\n    updateWithVarsCluster(new VarsCluster(leftCopy, rightCopy, this));\n}\n\nprivate boolean matchLeftVariableNG(VarTerm variable, Term term) {\n    Term value = getConcreteVariableValue(variable);\n    return value != null && value.equals(term);\n}\n\nprivate boolean matchRightVariableNG(Term term, VarTerm variable) {\n    Term value = getConcreteVariableValue(variable);\n    return value != null\n            ? matchesNG(term, value)\n            : setVarValue(variable, term);\n}\n\nprivate boolean matchPredicatesNG(Predicate left, Predicate right) {\n    if (!haveCompatibleNegation(left, right)) {\n        return false;\n    }\n    if (!haveCompatibleAnnotations(left, right)) {\n        return false;\n    }\n    if (!haveCompatibleSignatures(left, right)) {\n        return false;\n    }\n\n    return matchPredicateTermsNG(left, right);\n}\n\nprivate boolean haveCompatibleNegation(Predicate left, Predicate right) {\n    boolean leftLiteral = left.isLiteral();\n    boolean rightLiteral = right.isLiteral();\n\n    if (leftLiteral && rightLiteral) {\n        return ((Literal) left).negated() == ((Literal) right).negated();\n    }\n    if (leftLiteral) {\n        return !((Literal) left).negated();\n    }\n    if (rightLiteral) {\n        return !((Literal) right).negated();\n    }\n    return true;\n}\n\nprivate boolean haveCompatibleAnnotations(Predicate left, Predicate right) {\n    boolean leftSupportsAnnotations = left.hasAnnotation();\n    boolean rightSupportsAnnotations = right.hasAnnotation();\n\n    if (leftSupportsAnnotations && !rightSupportsAnnotations) {\n        return !((PredicatewAnnotation) left).hasAnnot();\n    }\n    if (!leftSupportsAnnotations || !rightSupportsAnnotations) {\n        return true;\n    }\n\n    PredicatewAnnotation annotatedLeft = (PredicatewAnnotation) left;\n    PredicatewAnnotation annotatedRight = (PredicatewAnnotation) right;\n\n    if (!annotatedLeft.hasAnnot() || !annotatedRight.hasAnnot()) {\n        return true;\n    }\n\n    return annotatedLeft.getAnnot()\n            .compatibleAnnotations(annotatedRight.getAnnot(), this);\n}\n\nprivate boolean haveCompatibleSignatures(Predicate left, Predicate right) {\n    if ((left.getTerms() == null) != (right.getTerms() == null)) {\n        return false;\n    }\n    if (left.getTermsSize() != right.getTermsSize()) {\n        return false;\n    }\n\n    return left.getFunctor() == null\n            || left.getFunctor().equals(right.getFunctor());\n}\n\nprivate boolean matchPredicateTermsNG(Predicate left, Predicate right) {\n    for (int i = 0; i < left.getTermsSize(); i++) {\n        if (!matchesNG(left.getTerm(i), right.getTerm(i))) {\n            return false;\n        }\n    }\n    return true;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1765,
+  "completion_tokens": 1396,
+  "total_tokens": 3161,
+  "prompt_tokens_details": {
+   "cached_tokens": 1762,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 394,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

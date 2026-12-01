@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Efq8WKCbXNc6A8z2bEgx7Ohd0rMLs",
+ "object": "chat.completion",
+ "created": 1793640568,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void executeMain() throws BuildException {\n    checkAttributesAndElements();\n\n    addingNewFiles = true;\n    processDoUpdate();\n    processGroupFilesets();\n\n    ResourceCollection[] fileSets = collectFileSets();\n    boolean success = false;\n    File renamedFile = null;\n\n    try {\n        ArchiveState state = getResourcesToAdd(fileSets, zipFile, false);\n\n        if (!state.isOutOfDate()) {\n            return;\n        }\n\n        ensureParentDirectoryExists(zipFile);\n\n        updatedFile = true;\n\n        if (!zipFile.exists() && state.isWithoutAnyResources()) {\n            createEmptyZip(zipFile);\n            return;\n        }\n\n        Resource[][] resourcesToAdd = state.getResourcesToAdd();\n\n        if (doUpdate) {\n            renamedFile = renameFile();\n        }\n\n        if (!skipWriting) {\n            log((doUpdate ? \"Updating \" : \"Building \") + archiveType + \": \" + zipFile.getAbsolutePath());\n        }\n\n        try (ZipOutputStream zOut = createZipOutputStream()) {\n            initZipOutputStream(zOut);\n            addResourcesToArchive(fileSets, resourcesToAdd, zOut);\n\n            if (doUpdate) {\n                addOldFilesToArchive(renamedFile, zOut);\n            }\n\n            if (zOut != null) {\n                zOut.setComment(comment);\n            }\n\n            finalizeZipOutputStream(zOut);\n\n            if (doUpdate && renamedFile != null && !renamedFile.delete()) {\n                log(\"Warning: unable to delete temporary file \" + renamedFile.getName(), Project.MSG_WARN);\n            }\n\n            success = true;\n        }\n    } catch (IOException ioe) {\n        handleIOException(ioe, renamedFile);\n    } finally {\n        cleanUp();\n    }\n}\n\nprivate ResourceCollection[] collectFileSets() {\n    Vector<ResourceCollection> vfss = new Vector<>();\n\n    if (baseDir != null) {\n        FileSet fs = (FileSet) getImplicitFileSet().clone();\n        fs.setDir(baseDir);\n        vfss.addElement(fs);\n    }\n\n    for (Object resource : resources) {\n        vfss.addElement((ResourceCollection) resource);\n    }\n\n    ResourceCollection[] fileSets = new ResourceCollection[vfss.size()];\n    vfss.copyInto(fileSets);\n    return fileSets;\n}\n\nprivate void ensureParentDirectoryExists(File file) throws BuildException {\n    File parent = file.getParentFile();\n    if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {\n        throw new BuildException(\"Failed to create missing parent directory for \" + file);\n    }\n}\n\nprivate ZipOutputStream createZipOutputStream() throws IOException {\n    if (skipWriting) {\n        return null;\n    }\n\n    ZipOutputStream zOut = new ZipOutputStream(zipFile);\n    zOut.setEncoding(encoding);\n    zOut.setUseLanguageEncodingFlag(useLanguageEncodingFlag);\n    zOut.setCreateUnicodeExtraFields(createUnicodeExtraFields.getPolicy());\n    zOut.setFallbackToUTF8(fallBackToUTF8);\n    zOut.setMethod(doCompress ? ZipOutputStream.DEFLATED : ZipOutputStream.STORED);\n    zOut.setLevel(level);\n    return zOut;\n}\n\nprivate void addResourcesToArchive(ResourceCollection[] fileSets, Resource[][] resourcesToAdd, ZipOutputStream zOut) throws IOException {\n    for (int i = 0; i < fileSets.length; i++) {\n        if (resourcesToAdd[i].length != 0) {\n            addResources(fileSets[i], resourcesToAdd[i], zOut);\n        }\n    }\n}\n\nprivate void addOldFilesToArchive(File renamedFile, ZipOutputStream zOut) throws IOException {\n    addingNewFiles = false;\n\n    ZipFileSet oldFiles = new ZipFileSet();\n    oldFiles.setProject(getProject());\n    oldFiles.setSrc(renamedFile);\n    oldFiles.setDefaultexcludes(false);\n\n    for (Object addedFile : addedFiles) {\n        PatternSet.NameEntry ne = oldFiles.createExclude();\n        ne.setName((String) addedFile);\n    }\n\n    DirectoryScanner ds = oldFiles.getDirectoryScanner(getProject());\n    ((ZipScanner) ds).setEncoding(encoding);\n\n    Resource[] oldResources = collectOldResources(ds);\n    addResources(oldFiles, oldResources, zOut);\n}\n\nprivate Resource[] collectOldResources(DirectoryScanner ds) {\n    String[] files = ds.getIncludedFiles();\n    Resource[] fileResources = new Resource[files.length];\n    for (int i = 0; i < files.length; i++) {\n        fileResources[i] = ds.getResource(files[i]);\n    }\n\n    if (!doFilesonly) {\n        String[] dirs = ds.getIncludedDirectories();\n        Resource[] dirResources = new Resource[dirs.length];\n        for (int i = 0; i < dirs.length; i++) {\n            dirResources[i] = ds.getResource(dirs[i]);\n        }\n\n        Resource[] allResources = new Resource[fileResources.length + dirResources.length];\n        System.arraycopy(dirResources, 0, allResources, 0, dirResources.length);\n        System.arraycopy(fileResources, 0, allResources, dirResources.length, fileResources.length);\n        return allResources;\n    }\n\n    return fileResources;\n}\n\nprivate void handleIOException(IOException ioe, File renamedFile) throws BuildException {\n    String msg = \"Problem creating \" + archiveType + \": \" + ioe.getMessage();\n\n    if ((!doUpdate || renamedFile != null) && !zipFile.delete()) {\n        msg += \" (and the archive is probably corrupt but I could not delete it)\";\n    }\n\n    if (doUpdate && renamedFile != null) {\n        try {\n            FILE_UTILS.rename(renamedFile, zipFile);\n        } catch (IOException e) {\n            msg += \" (and I couldn't rename the temporary file \" + renamedFile.getName() + \" back)\";\n        }\n    }\n\n    throw new BuildException(msg, ioe, getLocation());\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1279,
+  "completion_tokens": 1234,
+  "total_tokens": 2513,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

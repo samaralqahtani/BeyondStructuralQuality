@@ -1,0 +1,29 @@
+{
+ "att": 1,
+ "model_returned": "gpt-5.6-sol",
+ "finish_reason": "stop",
+ "prompt_tokens": 2177,
+ "completion_tokens": 1448,
+ "seconds": 14.96,
+ "timestamp_utc": "2026-11-07T20:08:03.229072+00:00",
+ "request_sha": "bea819cbdd3ee5eb",
+ "metric": "as_run",
+ "prompt_text": "corrected",
+ "dsq": 57.733936651583704,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 2.0,
+  "loc": 5.0,
+  "cc": 1,
+  "SR": 5.1,
+  "SQ_pre": 42.266063348416296,
+  "dsq_as_run": 57.733936651583704,
+  "dsq_per_system": 54.59547511312216
+ },
+ "gate": "FAIL",
+ "gate_reasons": [
+  "C4 does not parse: JavaSyntaxError: "
+ ],
+ "stage_failed": "completeness",
+ "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\nprivate void checkIncludePatterns() {\n    ensureNonPatternSetsReady();\n\n    Map roots = collectIncludeRoots();\n    if (roots.containsKey(TokenizedPath.EMPTY_PATH) && basedir != null) {\n        scandir(basedir, \"\", true);\n        return;\n    }\n\n    File canonicalBase = getCanonicalBase();\n    for (Iterator iterator = roots.entrySet().iterator();\n         iterator.hasNext();) {\n        scanIncludeRoot((Map.Entry) iterator.next(), canonicalBase);\n    }\n}\n\nprivate Map collectIncludeRoots() {\n    Map roots = new HashMap();\n\n    for (int i = 0; i < includePatterns.length; i++) {\n        String pattern = includePatterns[i].toString();\n        if (!shouldSkipPattern(pattern)) {\n            roots.put(includePatterns[i].rtrimWildcardTokens(), pattern);\n        }\n    }\n\n    for (Iterator iterator = includeNonPatterns.entrySet().iterator();\n         iterator.hasNext();) {\n        Map.Entry entry = (Map.Entry) iterator.next();\n        String pattern = (String) entry.getKey();\n        if (!shouldSkipPattern(pattern)) {\n            roots.put((TokenizedPath) entry.getValue(), pattern);\n        }\n    }\n\n    return roots;\n}\n\nprivate File getCanonicalBase() {\n    if (basedir == null) {\n        return null;\n    }\n\n    try {\n        return basedir.getCanonicalFile();\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    }\n}\n\nprivate void scanIncludeRoot(Map.Entry entry, File canonicalBase) {\n    TokenizedPath path = (TokenizedPath) entry.getKey();\n    String pathName = path.toString();\n\n    if (basedir == null && !FileUtils.isAbsolutePath(pathName)) {\n        return;\n    }\n\n    IncludeRoot root = resolveIncludeRoot(path, pathName, canonicalBase);\n    if (root.file == null || !root.file.exists()) {\n        return;\n    }\n\n    if (isUnfollowedSymlink(root)) {\n        return;\n    }\n\n    if (root.file.isDirectory()) {\n        scanIncludeDirectory(root);\n    } else {\n        includeFileIfMatched(root, (String) entry.getValue());\n    }\n}\n\nprivate IncludeRoot resolveIncludeRoot(TokenizedPath path,\n                                       String pathName,\n                                       File canonicalBase) {\n    IncludeRoot root = new IncludeRoot(path, pathName,\n                                       new File(basedir, pathName));\n\n    if (root.file.exists()) {\n        resolveExactCase(root, canonicalBase);\n    }\n\n    if ((root.file == null || !root.file.exists()) && !isCaseSensitive()) {\n        resolveCaseInsensitive(root);\n    }\n\n    return root;\n}\n\nprivate void resolveExactCase(IncludeRoot root, File canonicalBase) {\n    try {\n        String actualPath = basedir == null\n            ? root.file.getCanonicalPath()\n            : FILE_UTILS.removeLeadingPath(canonicalBase,\n                                           root.file.getCanonicalFile());\n\n        if (actualPath.equals(root.pathName) && !ON_VMS) {\n            return;\n        }\n\n        root.file = root.path.findFile(basedir, true);\n        if (root.file != null && basedir != null) {\n            String actualName =\n                FILE_UTILS.removeLeadingPath(basedir, root.file);\n            root.updatePath(actualName);\n        }\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    }\n}\n\nprivate void resolveCaseInsensitive(IncludeRoot root) {\n    File file = root.path.findFile(basedir, false);\n    if (file == null || !file.exists()) {\n        return;\n    }\n\n    String actualName = basedir == null\n        ? file.getAbsolutePath()\n        : FILE_UTILS.removeLeadingPath(basedir, file);\n\n    root.file = file;\n    root.pathName = actualName;\n    root.path = new TokenizedPath(actualName);\n}\n\nprivate boolean isUnfollowedSymlink(IncludeRoot root) {\n    if (followSymlinks || !root.path.isSymlink(basedir)) {\n        return false;\n    }\n\n    if (!isExcluded(root.path)) {\n        notFollowedSymlinks.add(root.file.getAbsolutePath());\n    }\n    return true;\n}\n\nprivate void scanIncludeDirectory(IncludeRoot root) {\n    if (root.pathName.length() > 0 && isIncluded(root.path)) {\n        accountForIncludedDir(root.path, root.file, true);\n    } else {\n        scandir(root.file, root.path, true);\n    }\n}\n\nprivate void includeFileIfMatched(IncludeRoot root,\n                                  String originalPattern) {\n    boolean included = isCaseSensitive()\n        ? originalPattern.equals(root.pathName)\n        : originalPattern.equalsIgnoreCase(root.pathName);\n\n    if (included) {\n        accountForIncludedFile(root.path, root.file);\n    }\n}\n\nprivate static class IncludeRoot {\n    private TokenizedPath path;\n    private String pathName;\n    private File file;\n\n    private IncludeRoot(TokenizedPath path, String pathName, File file) {\n        this.path = path;\n        this.pathName = pathName;\n        this.file = file;\n    }\n\n    private void updatePath(String actualName) {\n        if (!path.toString().equals(actualName)) {\n            pathName = actualName;\n            path = new TokenizedPath(actualName);\n        }\n    }\n}\n```"
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EhyXkD4gMvVIQlcFKDC8RL67N3TuX",
+ "object": "chat.completion",
+ "created": 1794149540,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void execute() throws BuildException {\n    final boolean hasJar = jar != null;\n    final boolean hasSignedJar = signedjar != null;\n    final boolean hasDestDir = destDir != null;\n    final boolean hasMapper = mapper != null;\n    final boolean hasResourceSources = hasResources();\n\n    validateConfiguration(\n        hasJar,\n        hasSignedJar,\n        hasDestDir,\n        hasMapper,\n        hasResourceSources\n    );\n\n    beginExecution();\n    try {\n        if (hasJar && hasSignedJar) {\n            signOneJar(jar, signedjar);\n            return;\n        }\n\n        processSources(\n            createUnifiedSourcePath(),\n            createDestinationMapper(hasMapper),\n            hasDestDir\n        );\n    } finally {\n        endExecution();\n    }\n}\n\nprivate void validateConfiguration(\n    boolean hasJar,\n    boolean hasSignedJar,\n    boolean hasDestDir,\n    boolean hasMapper,\n    boolean hasResourceSources\n) throws BuildException {\n    require(hasJar || hasResourceSources, ERROR_NO_SOURCE);\n    require(alias != null, ERROR_NO_ALIAS);\n    require(storepass != null, ERROR_NO_STOREPASS);\n    require(!(hasDestDir && hasSignedJar), ERROR_TODIR_AND_SIGNEDJAR);\n    require(!(hasResourceSources && hasSignedJar), ERROR_SIGNEDJAR_AND_PATHS);\n    require(hasDestDir || !hasMapper, ERROR_MAPPER_WITHOUT_DEST);\n}\n\nprivate void require(boolean condition, String errorMessage)\n    throws BuildException {\n    if (!condition) {\n        throw new BuildException(errorMessage);\n    }\n}\n\nprivate FileNameMapper createDestinationMapper(boolean hasMapper) {\n    return hasMapper ? mapper : new IdentityMapper();\n}\n\nprivate void processSources(\n    Path sources,\n    FileNameMapper destinationMapper,\n    boolean hasDestDir\n) throws BuildException {\n    Iterator iterator = sources.iterator();\n\n    while (iterator.hasNext()) {\n        FileResource source = toFileResource((Resource) iterator.next());\n        File destination = createDestinationFile(\n            source,\n            destinationMapper,\n            hasDestDir\n        );\n\n        signOneJar(source.getFile(), destination);\n    }\n}\n\nprivate FileResource toFileResource(Resource resource) {\n    FileProvider provider =\n        (FileProvider) resource.as(FileProvider.class);\n    return ResourceUtils.asFileResource(provider);\n}\n\nprivate File createDestinationFile(\n    FileResource source,\n    FileNameMapper destinationMapper,\n    boolean hasDestDir\n) throws BuildException {\n    String destinationName = mapDestinationName(source, destinationMapper);\n    File destinationDirectory = hasDestDir ? destDir : source.getBaseDir();\n\n    return new File(destinationDirectory, destinationName);\n}\n\nprivate String mapDestinationName(\n    FileResource source,\n    FileNameMapper destinationMapper\n) throws BuildException {\n    String[] destinationNames =\n        destinationMapper.mapFileName(source.getName());\n\n    if (destinationNames == null || destinationNames.length != 1) {\n        throw new BuildException(ERROR_BAD_MAP + source.getFile());\n    }\n\n    return destinationNames[0];\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 712,
+  "completion_tokens": 823,
+  "total_tokens": 1535,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 192,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

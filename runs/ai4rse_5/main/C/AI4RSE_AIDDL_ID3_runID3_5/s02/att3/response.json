@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9xbLYmFYUwxaathF5gVJs5zEyRu",
+ "object": "chat.completion",
+ "created": 1794431755,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private Term runID3(ListTerm examples, int labelIdx,\n        List<Integer> attributes, List<Term> attNames,\n        List<List<Term>> values) {\n    Map<Term, ListTerm> labelPartitions =\n            partition(examples, labelIdx, values.get(labelIdx));\n\n    Set<Term> labels = nonEmptyLabels(labelPartitions);\n    Term mostCommonLabel = mostCommonLabel(labels, labelPartitions);\n    Term defaultLeaf = leafFor(labels, mostCommonLabel);\n\n    if (attributes.isEmpty()\n            || largestPartitionSize(labels, labelPartitions) == examples.size()) {\n        return defaultLeaf;\n    }\n\n    int bestAttribute =\n            bestAttribute(examples, labelIdx, attributes, values);\n    List<Integer> remainingAttributes =\n            remainingAttributes(attributes, bestAttribute);\n    Map<Term, ListTerm> attributePartitions =\n            partition(examples, bestAttribute, values.get(bestAttribute));\n\n    List<TupleTerm> children = new ArrayList<TupleTerm>();\n    values.get(bestAttribute).forEach(value -> {\n        Term condition = Term.tuple(\n                Term.sym(\"=\"), attNames.get(bestAttribute), value);\n        ListTerm matchingExamples = attributePartitions.get(value);\n        Term subtree = matchingExamples.size() == 0\n                ? defaultLeaf\n                : runID3(matchingExamples, labelIdx, remainingAttributes,\n                        attNames, values);\n\n        children.add(Term.tuple(condition, subtree));\n    });\n\n    return Term.list(children);\n}\n\nprivate Set<Term> nonEmptyLabels(Map<Term, ListTerm> partitions) {\n    Set<Term> labels = new LinkedHashSet<Term>(partitions.keySet());\n    labels.removeIf(label -> partitions.get(label).size() == 0);\n    return labels;\n}\n\nprivate Term mostCommonLabel(Set<Term> labels,\n        Map<Term, ListTerm> partitions) {\n    return labels.stream()\n            .max((left, right) -> Integer.compare(\n                    partitions.get(left).size(),\n                    partitions.get(right).size()))\n            .orElse(null);\n}\n\nprivate int largestPartitionSize(Set<Term> labels,\n        Map<Term, ListTerm> partitions) {\n    return labels.stream()\n            .mapToInt(label -> partitions.get(label).size())\n            .max()\n            .orElse(0);\n}\n\nprivate Term leafFor(Set<Term> labels, Term mostCommonLabel) {\n    return includeAllLeafes && labels.size() > 1\n            ? Term.set(labels)\n            : mostCommonLabel;\n}\n\nprivate int bestAttribute(ListTerm examples, int labelIdx,\n        List<Integer> attributes, List<List<Term>> values) {\n    Map<Integer, Double> gains = new HashMap<Integer, Double>();\n    attributes.forEach(attribute -> gains.put(attribute,\n            information_gain(examples, attribute, labelIdx,\n                    values.get(attribute))));\n\n    return attributes.stream()\n            .max((left, right) ->\n                    Double.compare(gains.get(left), gains.get(right)))\n            .get();\n}\n\nprivate List<Integer> remainingAttributes(List<Integer> attributes,\n        int selectedAttribute) {\n    List<Integer> remaining = new ArrayList<Integer>(attributes);\n    remaining.removeIf(\n            attribute -> attribute.intValue() == selectedAttribute);\n    return remaining;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1716,
+  "completion_tokens": 3086,
+  "total_tokens": 4802,
+  "prompt_tokens_details": {
+   "cached_tokens": 1713,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2391,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

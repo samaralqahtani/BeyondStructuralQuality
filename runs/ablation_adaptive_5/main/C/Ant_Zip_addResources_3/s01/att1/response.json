@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiSVY3sKXuKzpsVeHnYCnxVa9k7oB",
+ "object": "chat.completion",
+ "created": 1794264724,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "protected final void addResources(FileSet fileset, Resource[] resources,\n                                  ZipOutputStream zOut)\n    throws IOException {\n\n    ArchiveFileSet archiveFileSet = getArchiveFileSet(fileset);\n    String prefix = getPrefix(archiveFileSet);\n    String fullpath = getFullpath(archiveFileSet);\n\n    validatePathAttributes(prefix, fullpath, resources.length);\n\n    int dirMode = getDirectoryMode(archiveFileSet);\n    int fileMode = getFileMode(archiveFileSet);\n    prefix = normalizePrefix(prefix);\n\n    if (prefix.length() > 0) {\n        addParentDirs(null, prefix, zOut, \"\", dirMode);\n    }\n\n    File source = archiveFileSet == null\n        ? null : archiveFileSet.getSrc(getProject());\n    File base = source == null ? fileset.getDir(getProject()) : null;\n    ZipFile sourceZip = openSourceZip(archiveFileSet, source);\n\n    try {\n        addFileSetResources(resources, archiveFileSet, source, sourceZip,\n                            base, prefix, fullpath, dirMode, fileMode, zOut);\n    } finally {\n        if (sourceZip != null) {\n            sourceZip.close();\n        }\n    }\n}\n\nprivate ArchiveFileSet getArchiveFileSet(FileSet fileset) {\n    return fileset instanceof ArchiveFileSet\n        ? (ArchiveFileSet) fileset : null;\n}\n\nprivate String getPrefix(ArchiveFileSet fileset) {\n    return fileset == null ? \"\" : fileset.getPrefix(getProject());\n}\n\nprivate String getFullpath(ArchiveFileSet fileset) {\n    return fileset == null ? \"\" : fileset.getFullpath(getProject());\n}\n\nprivate int getDirectoryMode(ArchiveFileSet fileset) {\n    return fileset == null\n        ? ArchiveFileSet.DEFAULT_DIR_MODE\n        : fileset.getDirMode(getProject());\n}\n\nprivate int getFileMode(ArchiveFileSet fileset) {\n    return fileset == null\n        ? ArchiveFileSet.DEFAULT_FILE_MODE\n        : fileset.getFileMode(getProject());\n}\n\nprivate void validatePathAttributes(String prefix, String fullpath,\n                                    int resourceCount) {\n    if (prefix.length() > 0 && fullpath.length() > 0) {\n        throw new BuildException(\"Both prefix and fullpath attributes must\"\n                                 + \" not be set on the same fileset.\");\n    }\n\n    if (resourceCount != 1 && fullpath.length() > 0) {\n        throw new BuildException(\"fullpath attribute may only be specified\"\n                                 + \" for filesets that specify a single\"\n                                 + \" file.\");\n    }\n}\n\nprivate String normalizePrefix(String prefix) {\n    if (prefix.length() > 0\n        && !prefix.endsWith(\"/\")\n        && !prefix.endsWith(\"\\\\\")) {\n        return prefix + \"/\";\n    }\n    return prefix;\n}\n\nprivate ZipFile openSourceZip(ArchiveFileSet fileset, File source)\n    throws IOException {\n    if (source != null && fileset instanceof ZipFileSet) {\n        return new ZipFile(source, encoding);\n    }\n    return null;\n}\n\nprivate void addFileSetResources(Resource[] resources,\n                                 ArchiveFileSet fileset,\n                                 File source,\n                                 ZipFile sourceZip,\n                                 File base,\n                                 String prefix,\n                                 String fullpath,\n                                 int dirMode,\n                                 int fileMode,\n                                 ZipOutputStream zOut)\n    throws IOException {\n\n    for (int i = 0; i < resources.length; i++) {\n        Resource resource = resources[i];\n        String name = getResourceName(resource, fullpath);\n\n        if (name.length() == 0) {\n            continue;\n        }\n\n        if (resource.isDirectory()) {\n            addFileSetDirectory(resource, fileset, sourceZip, base, name,\n                                prefix, dirMode, zOut);\n        } else {\n            addFileSetFile(resource, fileset, source, sourceZip, base, name,\n                           prefix, dirMode, fileMode, zOut);\n        }\n    }\n}\n\nprivate String getResourceName(Resource resource, String fullpath) {\n    String name = fullpath.length() > 0 ? fullpath : resource.getName();\n    return name.replace(File.separatorChar, '/');\n}\n\nprivate void addFileSetDirectory(Resource resource,\n                                 ArchiveFileSet fileset,\n                                 ZipFile sourceZip,\n                                 File base,\n                                 String name,\n                                 String prefix,\n                                 int dirMode,\n                                 ZipOutputStream zOut)\n    throws IOException {\n\n    if (doFilesonly) {\n        return;\n    }\n\n    int resourceMode = fileset != null && fileset.hasDirModeBeenSet()\n        ? dirMode : getUnixMode(resource, sourceZip, dirMode);\n\n    addDirectoryResource(resource, name, prefix, base, zOut,\n                         dirMode, resourceMode);\n}\n\nprivate void addFileSetFile(Resource resource,\n                            ArchiveFileSet fileset,\n                            File source,\n                            ZipFile sourceZip,\n                            File base,\n                            String name,\n                            String prefix,\n                            int dirMode,\n                            int fileMode,\n                            ZipOutputStream zOut)\n    throws IOException {\n\n    addParentDirs(base, name, zOut, prefix, dirMode);\n\n    if (source == null) {\n        File file = FILE_UTILS.resolveFile(base, resource.getName());\n        zipFile(file, zOut, prefix + name, fileMode);\n        return;\n    }\n\n    int resourceMode = fileset != null && fileset.hasFileModeBeenSet()\n        ? fileMode : getUnixMode(resource, sourceZip, fileMode);\n\n    addResource(resource, name, prefix, zOut, resourceMode,\n                sourceZip, source);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2663,
+  "completion_tokens": 1652,
+  "total_tokens": 4315,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2660,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 477,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

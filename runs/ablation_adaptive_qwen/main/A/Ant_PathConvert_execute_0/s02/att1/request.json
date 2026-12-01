@@ -1,0 +1,20 @@
+{
+ "model": "qwen/qwen3-coder",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are an expert Java engineer specializing in legacy code modernization. Refactor the Java method to reduce complexity and improve maintainability. Return ONLY the refactored Java code."
+  },
+  {
+   "role": "user",
+   "content": "Refactor this Java method.\nMetrics: CC=17.0, CBO=7.0, MI=44.54\n\n```java\n* Do the execution.\n     * @throws BuildException if something is invalid.\n     */\n    public void execute() throws BuildException\n{\n        Resources savedPath = path;\n        String savedPathSep = pathSep; // may be altered in validateSetup\n        String savedDirSep = dirSep; // may be altered in validateSetup\n\n        try {\n            // If we are a reference, create a Path from the reference\n            if (isReference()) {\n                Object o = refid.getReferencedObject(getProject());\n                if (!(o instanceof ResourceCollection)) {\n                    throw new BuildException(\"refid '\" + refid.getRefId()\n                        + \"' does not refer to a resource collection.\");\n                }\n                getPath().add((ResourceCollection) o);\n            }\n            validateSetup(); // validate our setup\n\n            // Currently, we deal with only two path formats: Unix and Windows\n            // And Unix is everything that is not Windows\n            // (with the exception for NetWare and OS/2 below)\n\n            // for NetWare and OS/2, piggy-back on Windows, since here and\n            // in the apply code, the same assumptions can be made as with\n            // windows - that \\\\ is an OK separator, and do comparisons\n            // case-insensitive.\n            String fromDirSep = onWindows ? \"\\\\\" : \"/\";\n\n            StringBuffer rslt = new StringBuffer();\n\n            ResourceCollection resources = isPreserveDuplicates() ? (ResourceCollection) path : new Union(path);\n            List ret = new ArrayList();\n            FileNameMapper mapperImpl = mapper == null ? new IdentityMapper() : mapper.getImplementation();\n            for (Iterator iter = resources.iterator(); iter.hasNext(); ) {\n                String[] mapped = mapperImpl.mapFileName(String.valueOf(iter.next()));\n                for (int m = 0; mapped != null && m < mapped.length; ++m) {\n                    ret.add(mapped[m]);\n                }\n            }\n            boolean first = true;\n            for (Iterator mappedIter = ret.iterator(); mappedIter.hasNext(); ) {\n                String elem = mapElement((String) mappedIter.next()); // Apply the path prefix map\n\n                // Now convert the path and file separator characters from the\n                // current os to the target os.\n\n                if (!first) {\n                    rslt.append(pathSep);\n                }\n                first = false;\n\n                StringTokenizer stDirectory = new StringTokenizer(elem, fromDirSep, true);\n\n                while (stDirectory.hasMoreTokens()) {\n                    String token = stDirectory.nextToken();\n                    rslt.append(fromDirSep.equals(token) ? dirSep : token);\n                }\n            }\n            // Place the result into the specified property,\n            // unless setonempty == false\n            if (setonempty || rslt.length() > 0) {\n                String value = rslt.toString();\n                if (property == null) {\n                    log(value);\n                } else {\n                    log(\"Set property \" + property + \" = \" + value, Project.MSG_VERBOSE);\n                    getProject().setNewProperty(property, value);\n                }\n            }\n        } finally {\n            path = savedPath;\n            dirSep = savedDirSep;\n            pathSep = savedPathSep;\n        }\n    }\n```"
+  }
+ ],
+ "temperature": 0.2,
+ "provider": {
+  "order": [
+   "venice/fp8"
+  ],
+  "allow_fallbacks": false
+ }
+}

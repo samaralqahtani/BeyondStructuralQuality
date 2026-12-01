@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjAyC3bLhutFG9x7iRXjFwTx7JLtg",
+ "object": "chat.completion",
+ "created": 1794435636,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "List<VariableChange> getChanges() throws InvalidChangesException {\n  if (!hasChanges()) {\n    return List.of();\n  }\n\n  ensureChangesAreValid();\n\n  VariableRow previous = restoreInitialState();\n  if (isNewVariable(previous)) {\n    return createVariableAddedChange();\n  }\n\n  return buildChanges(previous);\n}\n\nprivate void ensureChangesAreValid() throws InvalidChangesException {\n  if (!validate().hasPassed()) {\n    throw new InvalidChangesException();\n  }\n}\n\nprivate VariableRow restoreInitialState() {\n  if (!(initialState instanceof ExperimentalVariableSnapshot snapshot)) {\n    throw new IllegalStateException();\n  }\n\n  var previous = new VariableRow();\n  previous.restore(snapshot);\n  return previous;\n}\n\nprivate boolean isNewVariable(VariableRow previous) {\n  return previous.getVariableName().isBlank() && !getVariableName().isBlank();\n}\n\nprivate List<VariableChange> createVariableAddedChange() {\n  return List.of(new VariableAdded(\n      getVariableName(),\n      getUnit().orElse(null),\n      variableLevels.getLevels()));\n}\n\nprivate List<VariableChange> buildChanges(VariableRow previous) {\n  var changes = new ArrayList<VariableChange>();\n  String originalName = previous.getVariableName();\n\n  addRenameChange(changes, originalName);\n  addUnitChange(changes, previous, originalName);\n  addLevelChange(changes, originalName);\n\n  return Collections.unmodifiableList(changes);\n}\n\nprivate void addRenameChange(\n    List<VariableChange> changes,\n    String originalName) {\n  if (!originalName.equals(getVariableName())) {\n    changes.add(new VariableRenamed(originalName, getVariableName()));\n  }\n}\n\nprivate void addUnitChange(\n    List<VariableChange> changes,\n    VariableRow previous,\n    String originalName) {\n  if (!previous.getUnit().equals(getUnit())) {\n    changes.add(new VariableUnitChanged(\n        originalName,\n        previous.getUnit().orElse(null),\n        getUnit().orElse(null)));\n  }\n}\n\nprivate void addLevelChange(\n    List<VariableChange> changes,\n    String originalName) {\n  if (variableLevels.hasChanges()) {\n    changes.add(new VariableLevelsChanged(\n        originalName,\n        variableLevels.getValue()));\n  }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 353,
+  "completion_tokens": 693,
+  "total_tokens": 1046,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 225,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

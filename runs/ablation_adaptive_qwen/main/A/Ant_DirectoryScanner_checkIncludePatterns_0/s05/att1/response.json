@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794537692-jePHaNOVrJE0iSXcFagK",
+ "object": "chat.completion",
+ "created": 1794537692,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Check include patterns and process them accordingly.\n * @since Ant 1.6\n */\nprivate void checkIncludePatterns() {\n    ensureNonPatternSetsReady();\n    Map newroots = buildNewRootsMap();\n    \n    if (shouldScanEverything(newroots)) {\n        scandir(basedir, \"\", true);\n    } else {\n        processIncludePatterns(newroots);\n    }\n}\n\nprivate Map buildNewRootsMap() {\n    Map newroots = new HashMap();\n    \n    // Add include patterns without wildcard tokens\n    for (int i = 0; i < includePatterns.length; i++) {\n        String pattern = includePatterns[i].toString();\n        if (!shouldSkipPattern(pattern)) {\n            newroots.put(includePatterns[i].rtrimWildcardTokens(), pattern);\n        }\n    }\n    \n    // Add non-pattern entries\n    for (Iterator iter = includeNonPatterns.entrySet().iterator(); iter.hasNext(); ) {\n        Map.Entry entry = (Map.Entry) iter.next();\n        String pattern = (String) entry.getKey();\n        if (!shouldSkipPattern(pattern)) {\n            newroots.put((TokenizedPath) entry.getValue(), pattern);\n        }\n    }\n    \n    return newroots;\n}\n\nprivate boolean shouldScanEverything(Map newroots) {\n    return newroots.containsKey(TokenizedPath.EMPTY_PATH) && basedir != null;\n}\n\nprivate void processIncludePatterns(Map newroots) {\n    File canonBase = getCanonicalBase();\n    \n    for (Iterator it = newroots.entrySet().iterator(); it.hasNext(); ) {\n        Map.Entry entry = (Map.Entry) it.next();\n        PatternProcessingContext context = createProcessingContext(entry, canonBase);\n        \n        if (shouldSkipProcessing(context)) {\n            continue;\n        }\n        \n        validateAndNormalizeFile(context);\n        handleFileProcessing(context);\n    }\n}\n\nprivate File getCanonicalBase() {\n    if (basedir == null) {\n        return null;\n    }\n    \n    try {\n        return basedir.getCanonicalFile();\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    }\n}\n\nprivate class PatternProcessingContext {\n    TokenizedPath currentPath;\n    String currentElement;\n    String originalPattern;\n    File file;\n    File canonicalBase;\n}\n\nprivate PatternProcessingContext createProcessingContext(Map.Entry entry, File canonBase) {\n    PatternProcessingContext context = new PatternProcessingContext();\n    context.currentPath = (TokenizedPath) entry.getKey();\n    context.currentElement = context.currentPath.toString();\n    context.originalPattern = (String) entry.getValue();\n    context.file = new File(basedir, context.currentElement);\n    context.canonicalBase = canonBase;\n    return context;\n}\n\nprivate boolean shouldSkipProcessing(PatternProcessingContext context) {\n    return basedir == null && !FileUtils.isAbsolutePath(context.currentElement);\n}\n\nprivate void validateAndNormalizeFile(PatternProcessingContext context) {\n    if (context.file.exists()) {\n        normalizeExistingFile(context);\n    }\n    \n    if ((context.file == null || !context.file.exists()) && !isCaseSensitive()) {\n        findCaseInsensitiveMatch(context);\n    }\n}\n\nprivate void normalizeExistingFile(PatternProcessingContext context) {\n    try {\n        String path = (basedir == null)\n            ? context.file.getCanonicalPath()\n            : FILE_UTILS.removeLeadingPath(context.canonicalBase,\n                         context.file.getCanonicalFile());\n                         \n        if (!path.equals(context.currentElement) || ON_VMS) {\n            File normalizedFile = context.currentPath.findFile(basedir, true);\n            if (normalizedFile != null && basedir != null) {\n                updateContextWithNormalizedFile(context, normalizedFile);\n            }\n        }\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    }\n}\n\nprivate void updateContextWithNormalizedFile(PatternProcessingContext context, File normalizedFile) {\n    String normalizedPath = FILE_UTILS.removeLeadingPath(basedir, normalizedFile);\n    if (!context.currentPath.toString().equals(normalizedPath)) {\n        context.currentPath = new TokenizedPath(normalizedPath);\n    }\n    context.file = normalizedFile;\n}\n\nprivate void findCaseInsensitiveMatch(PatternProcessingContext context) {\n    File match = context.currentPath.findFile(basedir, false);\n    if (match != null && match.exists()) {\n        context.currentElement = (basedir == null)\n            ? match.getAbsolutePath()\n            : FILE_UTILS.removeLeadingPath(basedir, match);\n        context.file = match;\n        context.currentPath = new TokenizedPath(context.currentElement);\n    }\n}\n\nprivate void handleFileProcessing(PatternProcessingContext context) {\n    if (context.file == null || !context.file.exists()) {\n        return;\n    }\n    \n    if (!followSymlinks && context.currentPath.isSymlink(basedir)) {\n        handleSymlink(context);\n        return;\n    }\n    \n    if (context.file.isDirectory()) {\n        handleDirectory(context);\n    } else {\n        handleFile(context);\n    }\n}\n\nprivate void handleSymlink(PatternProcessingContext context) {\n    if (!isExcluded(context.currentPath)) {\n        notFollowedSymlinks.add(context.file.getAbsolutePath());\n    }\n}\n\nprivate void handleDirectory(PatternProcessingContext context) {\n    if (isIncluded(context.currentPath) && context.currentElement.length() > 0) {\n        accountForIncludedDir(context.currentPath, context.file, true);\n    } else {\n        scandir(context.file, context.currentPath, true);\n    }\n}\n\nprivate void handleFile(PatternProcessingContext context) {\n    boolean included = isCaseSensitive()\n        ? context.originalPattern.equals(context.currentElement)\n        : context.originalPattern.equalsIgnoreCase(context.currentElement);\n        \n    if (included) {\n        accountForIncludedFile(context.currentPath, context.file);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 945,
+  "completion_tokens": 1180,
+  "total_tokens": 2125,
+  "cost": 0.00210075,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00210075,
+   "upstream_inference_prompt_cost": 0.00033075,
+   "upstream_inference_completions_cost": 0.00177
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794944671-bBDXEBWF3sCdCaOdFxe6",
+ "object": "chat.completion",
+ "created": 1794944671,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Result<ExperimentId, RuntimeException> addExperimentToProject(ProjectId projectId,\n    String experimentName,\n    List<OntologyTerm> species,\n    List<OntologyTerm> specimens,\n    List<OntologyTerm> analytes) {\n  requireNonNull(projectId, \"project id must not be null during experiment creation\");\n  \n  if (shouldUseDefaultName(experimentName)) {\n    experimentName = \"Unnamed Experiment\";\n  }\n  \n  try {\n    validateOntologyTerms(species, specimens, analytes);\n  } catch (ApplicationException e) {\n    return Result.fromError(e);\n  }\n  \n  return findProject(projectId)\n      .flatMap(project -> createAndAddExperiment(project, experimentName, species, specimens, analytes));\n}\n\nprivate boolean shouldUseDefaultName(String experimentName) {\n  return experimentName == null || experimentName.isBlank();\n}\n\nprivate void validateOntologyTerms(List<OntologyTerm> species, List<OntologyTerm> specimens,\n    List<OntologyTerm> analytes) {\n  if (CollectionUtils.isEmpty(species)) {\n    throw new ApplicationException(ErrorCode.NO_SPECIES_DEFINED, ErrorParameters.of(species));\n  }\n  if (CollectionUtils.isEmpty(specimens)) {\n    throw new ApplicationException(ErrorCode.NO_SPECIMEN_DEFINED, ErrorParameters.of(specimens));\n  }\n  if (CollectionUtils.isEmpty(analytes)) {\n    throw new ApplicationException(ErrorCode.NO_ANALYTE_DEFINED, ErrorParameters.of(analytes));\n  }\n}\n\nprivate Result<Project, RuntimeException> findProject(ProjectId projectId) {\n  Optional<Project> optionalProject = projectRepository.find(projectId);\n  return optionalProject.map(Result::<Project, RuntimeException>fromValue)\n      .orElseGet(() -> Result.fromError(new ProjectNotFoundException()));\n}\n\nprivate Result<ExperimentId, RuntimeException> createAndAddExperiment(Project project,\n    String experimentName,\n    List<OntologyTerm> species,\n    List<OntologyTerm> specimens,\n    List<OntologyTerm> analytes) {\n  \n  List<DomainEvent> domainEventsCache = new ArrayList<>();\n  var localDomainEventDispatcher = LocalDomainEventDispatcher.instance();\n  localDomainEventDispatcher.reset();\n  localDomainEventDispatcher.subscribe(new ExperimentCreatedDomainEventSubscriber(domainEventsCache));\n  \n  return Result.<Experiment, RuntimeException>fromValue(Experiment.create(experimentName))\n      .onValue(exp -> exp.addAnalytes(analytes))\n      .onValue(exp -> exp.addSpecies(species))\n      .onValue(exp -> exp.addSpecimens(specimens))\n      .onValue(experiment -> {\n        project.addExperiment(experiment);\n        projectRepository.update(project);\n      })\n      .map(Experiment::experimentId)\n      .onValue(experimentId -> \n          domainEventsCache.forEach(domainEvent -> DomainEventDispatcher.instance().dispatch(domainEvent)));\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 794,
+  "completion_tokens": 576,
+  "total_tokens": 1370,
+  "cost": 0.0011419,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0011419,
+   "upstream_inference_prompt_cost": 0.0002779,
+   "upstream_inference_completions_cost": 0.000864
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

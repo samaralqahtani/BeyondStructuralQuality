@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795171309-FUWjoFREhE96ctQ4TT19",
+ "object": "chat.completion",
+ "created": 1795171309,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void execute() throws BuildException {\n    try {\n        compileList.clear();\n        \n        validateOutputDir();\n        \n        if (verify) {\n            log(\"Verify has been turned on.\", Project.MSG_VERBOSE);\n        }\n        \n        RmicAdapter adapter = createRmicAdapter();\n        adapter.setRmic(this);\n        \n        Path classpath = adapter.getClasspath();\n        loader = getProject().createClassLoader(classpath);\n        \n        populateCompileList(adapter);\n        \n        processCompilation(adapter);\n        \n        handleGeneratedSources(adapter);\n        \n    } finally {\n        cleanup();\n    }\n}\n\nprivate void validateOutputDir() throws BuildException {\n    File outputDir = getOutputDir();\n    if (outputDir == null) {\n        throw new BuildException(ERROR_BASE_NOT_SET, getLocation());\n    }\n    if (!outputDir.exists()) {\n        throw new BuildException(ERROR_NO_BASE_EXISTS + outputDir, getLocation());\n    }\n    if (!outputDir.isDirectory()) {\n        throw new BuildException(ERROR_NOT_A_DIR + outputDir, getLocation());\n    }\n}\n\nprivate RmicAdapter createRmicAdapter() {\n    return nestedAdapter != null ? nestedAdapter :\n           RmicAdapterFactory.getRmic(getCompiler(), this, createCompilerClasspath());\n}\n\nprivate void populateCompileList(RmicAdapter adapter) {\n    if (classname == null) {\n        scanAllClasses(adapter);\n    } else {\n        scanSpecificClass(adapter);\n    }\n}\n\nprivate void scanAllClasses(RmicAdapter adapter) {\n    DirectoryScanner ds = this.getDirectoryScanner(baseDir);\n    String[] files = ds.getIncludedFiles();\n    scanDir(baseDir, files, adapter.getMapper());\n}\n\nprivate void scanSpecificClass(RmicAdapter adapter) {\n    String path = classname.replace('.', File.separatorChar) + \".class\";\n    File f = new File(baseDir, path);\n    if (f.isFile()) {\n        scanDir(baseDir, new String[] {path}, adapter.getMapper());\n    } else {\n        // Does not exist, so checking whether it is up to\n        // date makes no sense.  Compilation will fail\n        // later anyway, but tests expect a certain\n        // output.\n        compileList.add(classname);\n    }\n}\n\nprivate void processCompilation(RmicAdapter adapter) throws BuildException {\n    int fileCount = compileList.size();\n    if (fileCount > 0) {\n        log(\"RMI Compiling \" + fileCount + \" class\" \n            + (fileCount > 1 ? \"es\" : \"\") + \" to \" \n            + getOutputDir(), Project.MSG_INFO);\n\n        if (listFiles) {\n            for (int i = 0; i < fileCount; i++) {\n                log(compileList.get(i).toString());\n            }\n        }\n\n        // finally, lets execute the compiler!!\n        if (!adapter.execute()) {\n            throw new BuildException(ERROR_RMIC_FAILED, getLocation());\n        }\n    }\n}\n\nprivate void handleGeneratedSources(RmicAdapter adapter) throws BuildException {\n    int fileCount = compileList.size();\n    File outputDir = getOutputDir();\n    \n    if (null != sourceBase && !outputDir.equals(sourceBase) && fileCount > 0) {\n        if (idl) {\n            log(\"Cannot determine sourcefiles in idl mode, \", Project.MSG_WARN);\n            log(\"sourcebase attribute will be ignored.\", Project.MSG_WARN);\n        } else {\n            for (int j = 0; j < fileCount; j++) {\n                moveGeneratedFile(outputDir, sourceBase,\n                                  (String) compileList.elementAt(j), adapter);\n            }\n        }\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2299,
+  "completion_tokens": 740,
+  "total_tokens": 3039,
+  "cost": 0.00191465,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00191465,
+   "upstream_inference_prompt_cost": 0.00080465,
+   "upstream_inference_completions_cost": 0.00111
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

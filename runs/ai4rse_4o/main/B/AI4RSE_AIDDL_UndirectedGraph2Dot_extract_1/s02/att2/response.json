@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh3bq1dUCT6ToUm73lnuZ6kR7T8ws",
+ "object": "chat.completion",
+ "created": 1793930686,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic String extract(Term G) {\n    StringBuilder sB = new StringBuilder(\"graph {\\n\");\n    Map<Term, Integer> nodeMap = new HashMap<>();\n    int nextFree = 0;\n\n    SetTerm weights = getOptionalSet(G, GraphTerm.Weights);\n    SetTerm labels = getOptionalSet(G, GraphTerm.Labels);\n    Term attributes = G.get(GraphTerm.Attributes);\n\n    nextFree = processNodes(G, sB, nodeMap, attributes, nextFree);\n    processEdges(G, sB, nodeMap, weights, labels);\n\n    sB.append(\"}\");\n    return sB.toString();\n}\n\nprivate SetTerm getOptionalSet(Term G, Term key) {\n    return G.asTuple().containsKey(key) ? G.get(key).asSet() : null;\n}\n\nprivate int processNodes(Term G, StringBuilder sB, Map<Term, Integer> nodeMap, Term attributes, int nextFree) {\n    for (Term u : G.get(GraphTerm.Nodes).asCollection()) {\n        Term nodeAttributes = attributes != null ? attributes.get(u) : null;\n        int nodeId = ++nextFree;\n        nodeMap.put(u, nodeId);\n\n        String additional = buildNodeAttributes(nodeAttributes);\n        String label = extractNodeLabel(u, nodeAttributes);\n\n        sB.append(String.format(\"  n%d [label=\\\"%s\\\"%s];\\n\", nodeId, label, additional));\n    }\n    return nextFree;\n}\n\nprivate String buildNodeAttributes(Term nodeAttributes) {\n    if (nodeAttributes == null) return \"\";\n\n    StringBuilder additional = new StringBuilder();\n    appendAttribute(nodeAttributes, Term.sym(\"pos\"), pos -> {\n        Term x = pos.get(0);\n        Term y = pos.get(1);\n        return String.format(\", pos=\\\"%d,%d!\\\"\", x.getIntValue(), y.getIntValue());\n    }, additional);\n\n    appendAttribute(nodeAttributes, Term.sym(\"shape\"), shape -> String.format(\", shape=\\\"%s\\\"\", shape.toString()), additional);\n\n    return additional.toString();\n}\n\nprivate void appendAttribute(Term attributes, Term key, java.util.function.Function<Term, String> formatter, StringBuilder additional) {\n    if (attributes.asCollection().containsKey(key)) {\n        Term value = attributes.get(key);\n        additional.append(formatter.apply(value));\n    }\n}\n\nprivate String extractNodeLabel(Term u, Term nodeAttributes) {\n    if (nodeAttributes != null && nodeAttributes.asCollection().containsKey(Term.sym(\"label\"))) {\n        Term labelTerm = nodeAttributes.get(Term.sym(\"label\"));\n        return labelTerm.equals(CommonTerm.NIL) ? \"\" : labelTerm.toString();\n    }\n    return u.toString();\n}\n\nprivate void processEdges(Term G, StringBuilder sB, Map<Term, Integer> nodeMap, SetTerm weights, SetTerm labels) {\n    for (Term e : G.get(GraphTerm.Edges).asCollection()) {\n        ListTerm edgeNodes = Term.list(e.getSetCopy());\n        Term source = edgeNodes.get(0);\n        Term dest = edgeNodes.get(1);\n\n        String config = buildEdgeConfig(e, weights, labels);\n        sB.append(String.format(\"  n%d -- n%d%s;\\n\", nodeMap.get(source), nodeMap.get(dest), config));\n    }\n}\n\nprivate String buildEdgeConfig(Term e, SetTerm weights, SetTerm labels) {\n    StringBuilder config = new StringBuilder();\n    String labelStr = buildEdgeLabel(e, weights, labels);\n\n    if (!labelStr.isEmpty()) {\n        config.append(String.format(\"[label=\\\"%s\\\"]\", labelStr));\n    }\n\n    return config.toString();\n}\n\nprivate String buildEdgeLabel(Term e, SetTerm weights, SetTerm labels) {\n    StringBuilder labelStr = new StringBuilder();\n\n    appendEdgeLabel(e, weights, labelStr);\n    appendEdgeLabel(e, labels, labelStr);\n\n    return labelStr.toString();\n}\n\nprivate void appendEdgeLabel(Term e, SetTerm set, StringBuilder labelStr) {\n    if (set != null) {\n        Term value = set.get(e);\n        if (value != null) {\n            if (labelStr.length() > 0) {\n                labelStr.append(\", \");\n            }\n            labelStr.append(value.toString());\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1941,
+  "completion_tokens": 903,
+  "total_tokens": 2844,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

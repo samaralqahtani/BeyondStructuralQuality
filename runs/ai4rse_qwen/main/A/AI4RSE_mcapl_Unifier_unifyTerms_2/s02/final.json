@@ -1,0 +1,99 @@
+{
+ "case": "AI4RSE_mcapl_Unifier_unifyTerms_2",
+ "cond": "A",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1668,
+   "completion_tokens": 1352,
+   "seconds": 6.18,
+   "timestamp_utc": "2026-11-16T07:25:51.146548+00:00",
+   "request_sha": "cc2b667fbb79163b",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 4.527942270647117,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 1.0,
+    "loc": 8.0,
+    "cc": 56,
+    "SR": 4.16,
+    "SQ_pre": 68.396759348914,
+    "dsq_as_run": 26.55026659040081,
+    "dsq_per_system": 4.527942270647117
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=56, CBO=1.0). Please improve further.\nPrevious attempt:\n```java\npublic boolean unifyTerms(Term t1g, Term t2g) {\n    // Handle arithmetic expressions\n    t1g = handleArithmeticExpression(t1g);\n    t2g = handleArithmeticExpression(t2g);\n\n    // Both are variables\n    if (t1g.isVar() && t2g.isVar()) {\n        return unifyVariables((VarTerm) t1g, (VarTerm) t2g);\n    }\n\n    // Only t1 is variable\n    if (t1g.isVar()) {\n        return unifyVariableWithTerm((VarTerm) t1g, t2g);\n    }\n\n    // Only t2 is variable\n    if (t2g.isVar()) {\n        return unifyVariableWithTerm((VarTerm) t2g, t1g);\n    }\n\n    // Neither is variable\n    return unifyNonVariables(t1g, t2g);\n}\n\nprivate Term handleArithmeticExpression(Term term) {\n    if (term.isArithExpr()) {\n        Term clonedTerm = (Term) term.clone();\n        clonedTerm.apply(this);\n        return clonedTerm;\n    }\n    return term;\n}\n\nprivate boolean unifyVariables(VarTerm t1, VarTerm t2) {\n    Term t1Value = getVarValue(t1);\n    Term t2Value = getVarValue(t2);\n\n    // Both have values\n    if (t1Value != null && t2Value != null) {\n        return unifies(t1Value, t2Value);\n    }\n\n    // Only t1 has value\n    if (t1Value != null) {\n        return unifies(t2, t1Value);\n    }\n\n    // Only t2 has value\n    if (t2Value != null) {\n        return unifies(t1, t2Value);\n    }\n\n    // Both are unnamed variables with no value\n    if (!t1.isUnnamedVar() && !t2.isUnnamedVar()) {\n        handleVarCluster(t1, t2);\n    }\n\n    return true;\n}\n\nprivate Term getVarValue(VarTerm var) {\n    Term value = function.get(var);\n    return (value instanceof VarsCluster) ? null : value;\n}\n\nprivate void handleVarCluster(VarTerm t1, VarTerm t2) {\n    VarTerm t1Clone = (VarTerm) t1.clone();\n    VarTerm t2Clone = (VarTerm) t2.clone();\n    \n    if (!vars_not_varclusters) {\n        VarsCluster cluster = new VarsCluster(t1Clone, t2Clone, this);\n        updateWithVarsCluster(cluster);\n    } else {\n        setVarValue(t1Clone, t2Clone);\n    }\n}\n\nprivate boolean unifyVariableWithTerm(VarTerm var, Term term) {\n    Term varValue = getVarValue(var);\n    \n    if (varValue != null) {\n        return unifies(varValue, term);\n    } else if (!term.hasVar(var)) {\n        return setVarValue(var, term);\n    }\n    \n    return false;\n}\n\nprivate boolean unifyNonVariables(Term t1, Term t2) {\n    // Handle non-structure terms\n    if (!t1.isPredicate() || !t2.isPredicate()) {\n        return handleNonStructureTerms(t1, t2);\n    }\n\n    // Both are structures\n    return unifyStructures(t1, t2);\n}\n\nprivate boolean handleNonStructureTerms(Term t1, Term t2) {\n    if (t1 instanceof VarTerm && ((VarTerm) t1).getValue() instanceof VarsCluster) {\n        VarsCluster cluster = (VarsCluster) ((VarTerm) t1).getValue();\n        if (t2 instanceof VarsCluster) {\n            AJPFLogger.warning(logname, \"Warning unifying two vars clusters\");\n        } else {\n            if (cluster.hasValue()) {\n                return cluster.equals(t2);\n            } else {\n                cluster.setValue(t2);\n                compose(cluster.getVarUnifier());\n                return true;\n            }\n        }\n    }\n    return t1.equals(t2);\n}\n\nprivate boolean unifyStructures(Term t1, Term t2) {\n    Predicate p1 = (Predicate) t1;\n    Predicate p2 = (Predicate) t2;\n\n    // Check literals negation\n    if (!checkLiteralsNegation(p1, p2)) {\n        return false;\n    }\n\n    // Check annotations compatibility\n    if (!checkAnnotationsCompatibility(p1, p2)) {\n        return false;\n    }\n\n    // Check functors and arity\n    if (!p1.getFunctor().equals(p2.getFunctor()) || p1.getTermsSize() != p2.getTermsSize()) {\n        return false;\n    }\n\n    // Unify inner terms\n    return unifyInnerTerms(p1, p2);\n}\n\nprivate boolean checkLiteralsNegation(Predicate p1, Predicate p2) {\n    if (p1.isLiteral() && p2.isLiteral() && ((Literal)p1).negated() != ((Literal)p2).negated()) {\n        return false;\n    }\n    \n    if (p1.isLiteral() && !p2.isLiteral() && ((Literal)p1).negated()) {\n        return false;\n    }\n    \n    if (p2.isLiteral() && !p1.isLiteral() && ((Literal)p2).negated()) {\n        return false;\n    }\n    \n    return true;\n}\n\nprivate boolean checkAnnotationsCompatibility(Predicate p1, Predicate p2) {\n    if (p1.hasAnnotation() && !p2.hasAnnotation() && ((PredicatewAnnotation)p1).hasAnnot()) {\n        return false;\n    }\n    \n    if (p1.hasAnnotation() && p2.hasAnnotation()) {\n        PredicatewAnnotation pa1 = (PredicatewAnnotation) p1;\n        PredicatewAnnotation pa2 = (PredicatewAnnotation) p2;\n        if (pa1.hasAnnot() && pa2.hasAnnot()) {\n            if (!pa1.getAnnot().compatibleAnnotations(pa2.getAnnot(), this)) {\n                return false;\n            }\n        }\n    }\n    \n    return true;\n}\n\nprivate boolean unifyInnerTerms(Predicate p1, Predicate p2) {\n    final int termsSize = p1.getTermsSize();\n    for (int i = 0; i < termsSize; i++) {\n        if (!unifies(p1.getTerm(i), p2.getTerm(i))) {\n            return false;\n        }\n    }\n    return true;\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 3048,
+   "completion_tokens": 1308,
+   "seconds": 7.23,
+   "timestamp_utc": "2026-11-16T07:26:01.209317+00:00",
+   "request_sha": "e6f870aa2634d717",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 5.272071488997369,
+   "metrics": {
+    "wmc": 7.0,
+    "cbo": 3.0,
+    "loc": 17.0,
+    "cc": 53,
+    "SR": 13.34,
+    "SQ_pre": 68.396759348914,
+    "dsq_as_run": 25.630901247591694,
+    "dsq_per_system": 5.272071488997369
+   },
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "FAIL",
+  "new_or_worse": {
+   "ail.syntax.LogicalConsequenceQuickTests": [
+    1,
+    0
+   ],
+   "ail.syntax.TermSyntaxQuickTests": [
+    0,
+    2
+   ],
+   "goal.programming_guide.Chapter5QuickTests": [
+    1,
+    0
+   ],
+   "goal.programming_guide.Chapter5_2QuickTests": [
+    1,
+    0
+   ],
+   "goal.programming_guide.Chapter6QuickTests": [
+    1,
+    0
+   ],
+   "goal.semantics.RuleGuardsQuickTests": [
+    1,
+    0
+   ]
+  },
+  "flaky": {},
+  "tests": 255,
+  "evaluation": "module-tests",
+  "probe": "class-tests",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 25.630901247591694,
+  "dsq_per_system": 5.272071488997369,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": false
+ }
+}

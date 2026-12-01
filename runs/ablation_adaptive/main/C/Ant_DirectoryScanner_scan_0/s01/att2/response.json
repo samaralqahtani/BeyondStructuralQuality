@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbVxLAWhipi6Deh0DsSb3E7hC8I0K",
+ "object": "chat.completion",
+ "created": 1792609683,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "The previous attempt was rejected due to the variables `nullIncludes` and `nullExcludes` being out of scope in the `resetIncludesAndExcludes()` method. To fix this, we can pass these variables as parameters to the method. Here is the refactored code:\n\n```java\npublic void scan() throws IllegalStateException {\n    synchronized (scanLock) {\n        waitForScanToComplete();\n        if (illegal != null) {\n            throw illegal;\n        }\n    }\n    File savedBase = basedir;\n    try {\n        synchronized (this) {\n            illegal = null;\n            clearResults();\n            boolean nullIncludes = setDefaultIncludesAndExcludes();\n            handleBaseDirSymlink();\n            handleBaseDirExistence();\n            if (basedir == null) {\n                return;\n            }\n            handleIncludedDirs();\n            checkIncludePatterns();\n            clearCaches();\n            resetIncludesAndExcludes(nullIncludes);\n        }\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    } finally {\n        basedir = savedBase;\n        endScan();\n    }\n}\n\nprivate void waitForScanToComplete() throws InterruptedException {\n    if (scanning) {\n        while (scanning) {\n            try {\n                scanLock.wait();\n            } catch (InterruptedException e) {\n                continue;\n            }\n        }\n        return;\n    }\n    scanning = true;\n}\n\nprivate boolean setDefaultIncludesAndExcludes() {\n    boolean nullIncludes = (includes == null);\n    includes = nullIncludes ? new String[]{SelectorUtils.DEEP_TREE_MATCH} : includes;\n    boolean nullExcludes = (excludes == null);\n    excludes = nullExcludes ? new String[0] : excludes;\n    return nullIncludes;\n}\n\nprivate void handleBaseDirSymlink() throws IOException {\n    if (basedir != null && !followSymlinks && SYMLINK_UTILS.isSymbolicLink(basedir)) {\n        notFollowedSymlinks.add(basedir.getAbsolutePath());\n        basedir = null;\n    }\n}\n\nprivate void handleBaseDirExistence() {\n    if (basedir != null) {\n        if (!basedir.exists()) {\n            if (errorOnMissingDir) {\n                illegal = new IllegalStateException(\"basedir \" + basedir + DOES_NOT_EXIST_POSTFIX);\n            } else {\n                basedir = null;\n            }\n        } else if (!basedir.isDirectory()) {\n            illegal = new IllegalStateException(\"basedir \" + basedir + \" is not a directory.\");\n        }\n        if (illegal != null) {\n            throw illegal;\n        }\n    }\n}\n\nprivate void handleIncludedDirs() {\n    if (isIncluded(TokenizedPath.EMPTY_PATH)) {\n        if (!isExcluded(TokenizedPath.EMPTY_PATH)) {\n            if (isSelected(\"\", basedir)) {\n                dirsIncluded.addElement(\"\");\n            } else {\n                dirsDeselected.addElement(\"\");\n            }\n        } else {\n            dirsExcluded.addElement(\"\");\n        }\n    } else {\n        dirsNotIncluded.addElement(\"\");\n    }\n}\n\nprivate void resetIncludesAndExcludes(boolean nullIncludes) {\n    includes = nullIncludes ? null : includes;\n    excludes = nullExcludes ? null : excludes;\n}\n\nprivate void endScan() {\n    synchronized (scanLock) {\n        scanning = false;\n        scanLock.notifyAll();\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2534,
+  "completion_tokens": 671,
+  "total_tokens": 3205,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eg0xNyfM12lfTZSQGjkFBC4DMPvfY",
+ "object": "chat.completion",
+ "created": 1793682161,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Load the SQL file and execute it.\n * @throws BuildException on error.\n */\npublic void execute() throws BuildException {\n    Vector savedTransaction = (Vector) transactions.clone();\n    String savedSqlCommand = sqlCommand;\n\n    sqlCommand = sqlCommand.trim();\n\n    try {\n        validateInput();\n\n        if (resources != null) {\n            processResources();\n        }\n\n        Transaction mainTransaction = createMainTransaction();\n\n        if (getConnection() == null) {\n            return; // Not a valid RDBMS\n        }\n\n        executeTransactions(mainTransaction);\n    } finally {\n        restoreState(savedTransaction, savedSqlCommand);\n    }\n}\n\nprivate void validateInput() throws BuildException {\n    if (srcFile == null && sqlCommand.isEmpty() && resources == null && transactions.isEmpty()) {\n        throw new BuildException(\"Source file, resource collection, transactions, or SQL statement must be set!\", getLocation());\n    }\n\n    if (srcFile != null && !srcFile.isFile()) {\n        throw new BuildException(\"Source file \" + srcFile + \" is not a file!\", getLocation());\n    }\n}\n\nprivate void processResources() {\n    Iterator iter = resources.iterator();\n    while (iter.hasNext()) {\n        Resource resource = (Resource) iter.next();\n        Transaction transaction = createTransaction();\n        transaction.setSrcResource(resource);\n    }\n}\n\nprivate Transaction createMainTransaction() {\n    Transaction transaction = createTransaction();\n    transaction.setSrc(srcFile);\n    transaction.addText(sqlCommand);\n    return transaction;\n}\n\nprivate void executeTransactions(Transaction mainTransaction) throws BuildException {\n    try (PrintStream out = createOutputStream()) {\n        for (Enumeration e = transactions.elements(); e.hasMoreElements();) {\n            Transaction transaction = (Transaction) e.nextElement();\n            transaction.runTransaction(out);\n\n            if (!isAutocommit()) {\n                log(\"Committing transaction\", Project.MSG_VERBOSE);\n                getConnection().commit();\n            }\n        }\n    } catch (IOException | SQLException e) {\n        handleExecutionException(e);\n    } finally {\n        closeResources();\n    }\n\n    log(goodSql + \" of \" + totalSql + \" SQL statements executed successfully\");\n}\n\nprivate PrintStream createOutputStream() throws IOException {\n    if (output == null) {\n        return KeepAliveOutputStream.wrapSystemOut();\n    }\n\n    log(\"Opening PrintStream to output Resource \" + output, Project.MSG_VERBOSE);\n    OutputStream os = createOutputStreamForResource();\n    return new PrintStream(new BufferedOutputStream(os));\n}\n\nprivate OutputStream createOutputStreamForResource() throws IOException {\n    FileProvider fileProvider = (FileProvider) output.as(FileProvider.class);\n    if (fileProvider != null) {\n        return new FileOutputStream(fileProvider.getFile(), append);\n    }\n\n    if (append) {\n        Appendable appendable = (Appendable) output.as(Appendable.class);\n        if (appendable != null) {\n            return appendable.getAppendOutputStream();\n        }\n    }\n\n    OutputStream os = output.getOutputStream();\n    if (append) {\n        log(\"Ignoring append=true for non-appendable resource \" + output, Project.MSG_WARN);\n    }\n    return os;\n}\n\nprivate void handleExecutionException(Exception e) throws BuildException {\n    closeQuietly();\n    setErrorProperty();\n\n    if (\"abort\".equals(onError)) {\n        throw new BuildException(e, getLocation());\n    }\n}\n\nprivate void closeResources() {\n    try {\n        if (getStatement() != null) {\n            getStatement().close();\n        }\n    } catch (SQLException ignored) {\n        // Ignore\n    }\n\n    try {\n        if (getConnection() != null) {\n            getConnection().close();\n        }\n    } catch (SQLException ignored) {\n        // Ignore\n    }\n}\n\nprivate void restoreState(Vector savedTransaction, String savedSqlCommand) {\n    transactions = savedTransaction;\n    sqlCommand = savedSqlCommand;\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2289,
+  "completion_tokens": 807,
+  "total_tokens": 3096,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_7cd4f1b2c2"
+}

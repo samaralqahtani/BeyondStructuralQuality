@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795140981-RkoPHL4U1oYi4xBZ4wEF",
+ "object": "chat.completion",
+ "created": 1795140981,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @exception IOException if either the dependencies cache or the class\n *      files cannot be read or written\n */\nprivate void determineDependencies() throws IOException {\n    initializeDependencyMaps();\n    \n    Hashtable dependencyMap = loadDependencyCache();\n    boolean cacheDirty = false;\n    \n    cacheDirty = processClassFiles(dependencyMap, cacheDirty);\n    \n    processClasspathDependencies(dependencyMap);\n    \n    saveDependencyCache(dependencyMap, cacheDirty);\n}\n\nprivate void initializeDependencyMaps() {\n    affectedClassMap = new Hashtable();\n    classFileInfoMap = new Hashtable();\n}\n\nprivate Hashtable loadDependencyCache() throws IOException {\n    Hashtable dependencyMap = new Hashtable();\n    \n    if (cache != null) {\n        File cacheFile = new File(cache, CACHE_FILE_NAME);\n        if (cacheFile.exists()) {\n            dependencyMap = readCachedDependencies(cacheFile);\n        }\n    }\n    \n    return dependencyMap;\n}\n\nprivate boolean processClassFiles(Hashtable dependencyMap, boolean cacheDirty) throws IOException {\n    Vector classFiles = getClassFiles(destPath);\n    for (Enumeration classfileEnum = classFiles.elements(); classfileEnum.hasMoreElements();) {\n        ClassFileInfo info = (ClassFileInfo) classfileEnum.nextElement();\n        log(\"Adding class info for \" + info.className, Project.MSG_DEBUG);\n        classFileInfoMap.put(info.className, info);\n        \n        Vector dependencyList = getDependencyList(dependencyMap, info);\n        if (dependencyList == null) {\n            dependencyList = analyzeClassDependencies(info);\n            cacheDirty = true;\n            dependencyMap.put(info.className, dependencyList);\n        }\n        \n        updateAffectedClasses(info, dependencyList);\n    }\n    \n    return cacheDirty;\n}\n\nprivate Vector getDependencyList(Hashtable dependencyMap, ClassFileInfo info) {\n    if (cache == null) {\n        return null;\n    }\n    \n    File cacheFile = new File(cache, CACHE_FILE_NAME);\n    if (cacheFile.exists() && cacheFile.lastModified() > info.absoluteFile.lastModified()) {\n        return (Vector) dependencyMap.get(info.className);\n    }\n    \n    return null;\n}\n\nprivate Vector analyzeClassDependencies(ClassFileInfo info) throws IOException {\n    DependencyAnalyzer analyzer = new AntAnalyzer();\n    analyzer.addRootClass(info.className);\n    analyzer.addClassPath(destPath);\n    analyzer.setClosure(false);\n    \n    Vector dependencyList = new Vector();\n    for (Enumeration depEnum = analyzer.getClassDependencies(); depEnum.hasMoreElements();) {\n        Object dependency = depEnum.nextElement();\n        dependencyList.addElement(dependency);\n        log(\"Class \" + info.className + \" depends on \" + dependency, Project.MSG_DEBUG);\n    }\n    \n    return dependencyList;\n}\n\nprivate void updateAffectedClasses(ClassFileInfo info, Vector dependencyList) {\n    for (Enumeration depEnum = dependencyList.elements(); depEnum.hasMoreElements();) {\n        String dependentClass = (String) depEnum.nextElement();\n        \n        Hashtable affectedClasses = (Hashtable) affectedClassMap.get(dependentClass);\n        if (affectedClasses == null) {\n            affectedClasses = new Hashtable();\n            affectedClassMap.put(dependentClass, affectedClasses);\n        }\n        \n        affectedClasses.put(info.className, info);\n        log(dependentClass + \" affects \" + info.className, Project.MSG_DEBUG);\n    }\n}\n\nprivate void processClasspathDependencies(Hashtable dependencyMap) throws IOException {\n    classpathDependencies = null;\n    Path checkPath = getCheckClassPath();\n    \n    if (checkPath != null) {\n        classpathDependencies = new Hashtable();\n        AntClassLoader loader = null;\n        try {\n            loader = getProject().createClassLoader(checkPath);\n            Hashtable classpathFileCache = new Hashtable();\n            Object nullFileMarker = new Object();\n            \n            processDependenciesForClasses(dependencyMap, loader, classpathFileCache, nullFileMarker);\n        } finally {\n            if (loader != null) {\n                loader.cleanup();\n            }\n        }\n    } else {\n        log(\"No classpath to check\", Project.MSG_DEBUG);\n    }\n}\n\nprivate void processDependenciesForClasses(Hashtable dependencyMap, \n                                         AntClassLoader loader, \n                                         Hashtable classpathFileCache, \n                                         Object nullFileMarker) throws IOException {\n    for (Enumeration e = dependencyMap.keys(); e.hasMoreElements();) {\n        String className = (String) e.nextElement();\n        log(\"Determining classpath dependencies for \" + className, Project.MSG_DEBUG);\n        \n        Vector dependencyList = (Vector) dependencyMap.get(className);\n        Hashtable dependencies = new Hashtable();\n        classpathDependencies.put(className, dependencies);\n        \n        processClassDependencies(className, dependencyList, loader, \n                               classpathFileCache, nullFileMarker, dependencies);\n    }\n}\n\nprivate void processClassDependencies(String className, Vector dependencyList, \n                                    AntClassLoader loader, Hashtable classpathFileCache, \n                                    Object nullFileMarker, Hashtable dependencies) throws IOException {\n    for (Enumeration e2 = dependencyList.elements(); e2.hasMoreElements();) {\n        String dependency = (String) e2.nextElement();\n        log(\"Looking for \" + dependency, Project.MSG_DEBUG);\n        \n        Object classpathFileObject = classpathFileCache.get(dependency);\n        if (classpathFileObject == null) {\n            classpathFileObject = resolveClasspathFile(loader, dependency);\n            classpathFileCache.put(dependency, classpathFileObject);\n        }\n        \n        if (classpathFileObject != nullFileMarker) {\n            File jarFile = (File) classpathFileObject;\n            log(\"Adding a classpath dependency on \" + jarFile, Project.MSG_DEBUG);\n            dependencies.put(jarFile, jarFile);\n        }\n    }\n}\n\nprivate Object resolveClasspathFile(AntClassLoader loader, String dependency) throws IOException {\n    Object nullFileMarker = new Object();\n    \n    if (dependency.startsWith(\"java.\") || dependency.startsWith(\"javax.\")) {\n        log(\"Ignoring base classlib dependency \" + dependency, Project.MSG_DEBUG);\n        return nullFileMarker;\n    }\n    \n    URL classURL = loader.getResource(dependency.replace('.', '/') + \".class\");\n    log(\"URL is \" + classURL, Project.MSG_DEBUG);\n    \n    if (classURL != null) {\n        return createClasspathFileFromURL(classURL);\n    }\n    \n    return nullFileMarker;\n}\n\nprivate Object createClasspathFileFromURL(URL classURL) throws IOException {\n    if (classURL.getProtocol().equals(\"jar\")) {\n        String jarFilePath = classURL.getFile();\n        int classMarker = jarFilePath.indexOf('!');\n        jarFilePath = jarFilePath.substring(0, classMarker);\n        if (jarFilePath.startsWith(\"file:\")) {\n            return new File(FileUtils.getFileUtils().fromURI(jarFilePath));\n        } else {\n            throw new IOException(\"Bizarre nested path in jar: protocol: \" + jarFilePath);\n        }\n    } else if (classURL.getProtocol().equals(\"file\")) {\n        return new File(FileUtils.getFileUtils().fromURI(classURL.toExternalForm()));\n    }\n    \n    return new Object();\n}\n\nprivate void saveDependencyCache(Hashtable dependencyMap, boolean cacheDirty) throws IOException {\n    if (cache != null && cacheDirty) {\n        writeCachedDependencies(dependencyMap);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2533,
+  "completion_tokens": 1458,
+  "total_tokens": 3991,
+  "cost": 0.00307355,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00307355,
+   "upstream_inference_prompt_cost": 0.00088655,
+   "upstream_inference_completions_cost": 0.002187
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EhgSELa5yEYTQx6zk2r9A4kz5zYQM",
+ "object": "chat.completion",
+ "created": 1794080006,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void execute() throws org.apache.tools.ant.BuildException {\n    validateRepository();\n\n    Commandline commandLine = createListVersionedFilesCommand();\n    File listOutput = createTemporaryFile();\n    File getInput = createTemporaryFile();\n\n    try {\n        executeListVersionedFiles(commandLine, listOutput);\n        prepareGetInput(listOutput, getInput);\n\n        commandLine = createGetCommand(getInput);\n        executeGet(commandLine);\n    } catch (IOException e) {\n        throw createExecutionException(commandLine, e);\n    } catch (ParseException e) {\n        throw createExecutionException(commandLine, e);\n    } finally {\n        delete(listOutput);\n        delete(getInput);\n    }\n}\n\nprivate void validateRepository() {\n    if (repository == null || repository.trim().length() == 0) {\n        throw new BuildException(\"Required argument repository not specified\");\n    }\n}\n\nprivate Commandline createListVersionedFilesCommand() {\n    Commandline commandLine = new Commandline();\n    commandLine.setExecutable(getExecutable(PCLI_EXE));\n\n    addArgument(commandLine, \"lvf\");\n    addArgument(commandLine, \"-z\");\n    addArgument(commandLine, \"-aw\");\n    addOptionalPrefixedArgument(commandLine, \"-sp\", getWorkspace());\n    addArgument(commandLine, \"-pr\" + getRepository());\n    addOptionalPrefixedArgument(commandLine, \"-id\", getUserId());\n    addProjects(commandLine);\n\n    return commandLine;\n}\n\nprivate void addProjects(Commandline commandLine) {\n    if (getPvcsproject() == null && getPvcsprojects().isEmpty()) {\n        pvcsProject = \"/\";\n    }\n\n    if (getPvcsproject() != null) {\n        addArgument(commandLine, getPvcsproject());\n    }\n\n    Enumeration projects = getPvcsprojects().elements();\n    while (projects.hasMoreElements()) {\n        PvcsProject project = (PvcsProject) projects.nextElement();\n        String projectName = project.getName();\n\n        if (projectName == null || projectName.trim().length() == 0) {\n            throw new BuildException(\n                \"name is a required attribute of pvcsproject\");\n        }\n\n        addArgument(commandLine, projectName);\n    }\n}\n\nprivate void executeListVersionedFiles(Commandline commandLine, File output)\n        throws IOException {\n    FileOutputStream outputStream = new FileOutputStream(output);\n\n    log(commandLine.describeCommand(), Project.MSG_VERBOSE);\n    try {\n        int result = runCmd(\n            commandLine,\n            new PumpStreamHandler(\n                outputStream,\n                new LogOutputStream(this, Project.MSG_WARN)));\n\n        if (Execute.isFailure(result) && !ignorerc) {\n            throw new BuildException(\n                \"Failed executing: \" + commandLine.toString(),\n                getLocation());\n        }\n    } finally {\n        FileUtils.close(outputStream);\n    }\n\n    if (!output.exists()) {\n        throw new BuildException(\n            \"Communication between ant and pvcs failed. \"\n                + \"No output generated from executing PVCS commandline \"\n                + \"interface \\\"pcli\\\" and \\\"get\\\"\");\n    }\n}\n\nprivate void prepareGetInput(File listOutput, File getInput)\n        throws IOException, ParseException {\n    log(\"Creating folders\", Project.MSG_INFO);\n    createFolders(listOutput);\n    massagePCLI(listOutput, getInput);\n}\n\nprivate Commandline createGetCommand(File getInput) {\n    Commandline commandLine = new Commandline();\n    commandLine.setExecutable(getExecutable(GET_EXE));\n\n    addOptionalPrefixedArgument(commandLine, \"-c\", getConfig());\n    addArgument(commandLine, \"yes\".equals(getForce()) ? \"-Y\" : \"-N\");\n    addVersionArgument(commandLine);\n\n    if (updateOnly) {\n        addArgument(commandLine, \"-U\");\n    }\n\n    addArgument(commandLine, \"@\" + getInput.getAbsolutePath());\n    return commandLine;\n}\n\nprivate void addVersionArgument(Commandline commandLine) {\n    if (getPromotiongroup() != null) {\n        addArgument(commandLine, \"-G\" + getPromotiongroup());\n    } else if (getLabel() != null) {\n        addArgument(commandLine, \"-v\" + getLabel());\n    } else if (getRevision() != null) {\n        addArgument(commandLine, \"-r\" + getRevision());\n    }\n}\n\nprivate void executeGet(Commandline commandLine) throws IOException {\n    log(\"Getting files\", Project.MSG_INFO);\n    log(\"Executing \" + commandLine.toString(), Project.MSG_VERBOSE);\n\n    int result = runCmd(\n        commandLine,\n        new LogStreamHandler(this, Project.MSG_INFO, Project.MSG_WARN));\n\n    if (result != 0 && !ignorerc) {\n        throw new BuildException(\n            \"Failed executing: \" + commandLine.toString()\n                + \". Return code was \" + result,\n            getLocation());\n    }\n}\n\nprivate void addOptionalPrefixedArgument(\n        Commandline commandLine, String prefix, String value) {\n    if (value != null && value.length() > 0) {\n        addArgument(commandLine, prefix + value);\n    }\n}\n\nprivate void addArgument(Commandline commandLine, String value) {\n    commandLine.createArgument().setValue(value);\n}\n\nprivate File createTemporaryFile() {\n    Random random = new Random(System.currentTimeMillis());\n    return new File(\"pvcs_ant_\" + random.nextLong() + \".log\");\n}\n\nprivate BuildException createExecutionException(\n        Commandline commandLine, Exception exception) {\n    return new BuildException(\n        \"Failed executing: \" + commandLine.toString()\n            + \". Exception: \" + exception.getMessage(),\n        getLocation());\n}\n\nprivate void delete(File file) {\n    if (file != null) {\n        file.delete();\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1262,
+  "completion_tokens": 1701,
+  "total_tokens": 2963,
+  "prompt_tokens_details": {
+   "cached_tokens": 1259,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 512,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,28 @@
+{
+ "att": 1,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 1772,
+ "completion_tokens": 833,
+ "seconds": 4.52,
+ "timestamp_utc": "2026-11-06T02:56:31.150787+00:00",
+ "request_sha": "9f3e4f1d1c88d132",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 24.28911834789517,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 4.0,
+  "loc": 6.0,
+  "cc": 13,
+  "SR": 9.12,
+  "SQ_pre": 55.15127446024984,
+  "dsq_as_run": 42.99357493530009,
+  "dsq_per_system": 24.28911834789517
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nSampleInformationMain.java:[370,13] incompatible types: java.util.ArrayList<capture#1 of ?> cannot be converted to java.util.Collection<life.qbic.projectmanagement.application.sample.SampleMetadata>\nSampleInformationMain.java:[381,25] cannot find symbol\n  symbol:   method close()\n  location: variable pendingToast of type com.vaadin.flow.component.Component\nSampleInformationMain.java:[391,21] cannot find symbol\n  symbol:   method close()\n  location: variable pendingToast of type com.vaadin.flow.component.Component\nSampleInformationMain.java:[370,13] incompatible types: java.util.ArrayList<capture#1 of ?> cannot be converted to java.util.Collection<life.qbic.projectmanagement.application.sample.SampleMetadata>\nSampleInformationMain.java:[381,25] cannot find symbol\nSampleInformationMain.java:[391,21] cannot find symbol\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate void onEditBatchClicked(EditBatchEvent editBatchEvent) {\n    ProjectId projectId = getProjectId();\n    ExperimentId experimentId = getExperimentId();\n\n    Experiment experiment = fetchExperiment(projectId, experimentId);\n    if (experiment.getExperimentalGroups().isEmpty()) {\n        return;\n    }\n\n    ProjectOverview projectOverview = fetchProjectOverview(projectId);\n    BatchId batchId = editBatchEvent.batchPreview().batchId();\n    String batchLabel = editBatchEvent.batchPreview().batchLabel();\n\n    EditSampleBatchDialog editSampleBatchDialog = createEditSampleBatchDialog(\n        batchId, batchLabel, experimentId, projectId, projectOverview);\n\n    setupDialogListeners(editSampleBatchDialog, projectId, batchId);\n    editSampleBatchDialog.open();\n}\n\nprivate ProjectId getProjectId() {\n    return context.projectId().orElseThrow();\n}\n\nprivate ExperimentId getExperimentId() {\n    return context.experimentId().orElseThrow();\n}\n\nprivate Experiment fetchExperiment(ProjectId projectId, ExperimentId experimentId) {\n    return experimentInformationService.find(projectId.value(), experimentId)\n        .orElseThrow();\n}\n\nprivate ProjectOverview fetchProjectOverview(ProjectId projectId) {\n    return projectInformationService.findOverview(projectId)\n        .orElseThrow();\n}\n\nprivate EditSampleBatchDialog createEditSampleBatchDialog(\n    BatchId batchId, String batchLabel, ExperimentId experimentId, ProjectId projectId, ProjectOverview projectOverview) {\n    return new EditSampleBatchDialog(\n        asyncProjectService, messageFactory, batchId, batchLabel,\n        experimentId.value(), projectId.value(), projectOverview.projectCode(),\n        sampleValidationService, uploadConfiguration);\n}\n\nprivate void setupDialogListeners(EditSampleBatchDialog dialog, ProjectId projectId, BatchId batchId) {\n    UI ui = UI.getCurrent();\n\n    dialog.addConfirmListener(event -> handleConfirmEvent(event, ui, projectId, batchId));\n    dialog.addCancelListener(event -> showCancelConfirmationDialog(event.getSource()));\n    dialog.setEscAction(() -> showCancelConfirmationDialog(dialog));\n}\n\nprivate void handleConfirmEvent(EditSampleBatchDialog.ConfirmEvent event, UI ui, ProjectId projectId, BatchId batchId) {\n    var sampleMetadata = new ArrayList<>(event.validatedSampleMetadata());\n    event.getSource().close();\n\n    var pendingToast = notificationFactory.pendingTaskToast(\n        \"task.in-progress\",\n        new Object[]{\"Update for batch %s\".formatted(event.batchName())},\n        getLocale());\n    ui.access(pendingToast::open);\n\n    CompletableFuture<Void> editTask = executeEditTask(sampleMetadata, projectId, batchId, event.batchName());\n    handleEditTaskCompletion(editTask, ui, pendingToast, event.batchName());\n}\n\nprivate CompletableFuture<Void> executeEditTask(\n    ArrayList<?> sampleMetadata, ProjectId projectId, BatchId batchId, String batchName) {\n    return sampleRegistrationServiceV2.updateSamples(\n            sampleMetadata, projectId, batchId, batchName, false,\n            new ExperimentReference(context.experimentId().orElseThrow().value()))\n        .orTimeout(5, TimeUnit.MINUTES);\n}\n\nprivate void handleEditTaskCompletion(\n    CompletableFuture<Void> editTask, UI ui, Component pendingToast, String batchName) {\n    editTask\n        .exceptionally(e -> handleTaskException(e, ui, pendingToast, batchName))\n        .thenRun(() -> ui.access(this::setBatchAndSampleInformation))\n        .thenRun(() -> ui.access(() -> {\n            pendingToast.close();\n            displayUpdateSuccess(batchName);\n        }))\n        .exceptionally(e -> {\n            throw new HandledException(e);\n        });\n}\n\nprivate Void handleTaskException(Throwable e, UI ui, Component pendingToast, String batchName) {\n    ui.access(() -> {\n        pendingToast.close();\n        notificationFactory.toast(\n                \"task.failed\",\n                new String[]{\"Update of batch '%s'\".formatted(batchName)},\n                getLocale())\n            .open();\n    });\n    throw new HandledException(e);\n}\n```"
+}

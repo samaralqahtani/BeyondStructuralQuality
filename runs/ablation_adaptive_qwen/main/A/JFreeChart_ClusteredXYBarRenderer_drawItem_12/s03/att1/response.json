@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794639827-Vyh2YDzqXSPy8HueOFWU",
+ "object": "chat.completion",
+ "created": 1794639827,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset, int series, int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    IntervalXYDataset intervalDataset = (IntervalXYDataset) dataset;\n\n    // Get Y values\n    double[] yValues = getYValues(intervalDataset, series, item);\n    if (Double.isNaN(yValues[0]) || Double.isNaN(yValues[1])) {\n        return;\n    }\n\n    // Convert to Java2D coordinates\n    double yy0 = rangeAxis.valueToJava2D(yValues[0], dataArea, plot.getRangeAxisEdge());\n    double yy1 = rangeAxis.valueToJava2D(yValues[1], dataArea, plot.getRangeAxisEdge());\n\n    // Get X coordinates\n    double[] xCoordinates = getXCoordinates(intervalDataset, series, item, domainAxis, dataArea, plot);\n    double baseX = xCoordinates[0];\n    double intervalW = xCoordinates[1];\n\n    // Apply margin adjustments\n    double[] adjustedCoords = applyMargin(baseX, intervalW);\n    baseX = adjustedCoords[0];\n    intervalW = adjustedCoords[1];\n\n    // Calculate bar dimensions\n    double intervalH = Math.abs(yy0 - yy1);\n    double seriesBarWidth = intervalW / dataset.getSeriesCount();\n    \n    Rectangle2D bar = createBarRectangle(plot, baseX, seriesBarWidth, series, yy0, yy1, intervalH);\n    \n    // Determine bar base edge\n    RectangleEdge barBase = determineBarBase(plot, yValues[1], rangeAxis);\n\n    // Draw based on pass\n    drawBasedOnPass(g2, series, item, bar, barBase, dataset, plot, info, pass, yValues[1]);\n}\n\nprivate double[] getYValues(IntervalXYDataset dataset, int series, int item) {\n    double y0, y1;\n    if (getUseYInterval()) {\n        y0 = dataset.getStartYValue(series, item);\n        y1 = dataset.getEndYValue(series, item);\n    } else {\n        y0 = getBase();\n        y1 = dataset.getYValue(series, item);\n    }\n    return new double[]{y0, y1};\n}\n\nprivate double[] getXCoordinates(IntervalXYDataset dataset, int series, int item,\n                                ValueAxis domainAxis, Rectangle2D dataArea, XYPlot plot) {\n    double x0 = dataset.getStartXValue(series, item);\n    double xx0 = domainAxis.valueToJava2D(x0, dataArea, plot.getDomainAxisEdge());\n    double x1 = dataset.getEndXValue(series, item);\n    double xx1 = domainAxis.valueToJava2D(x1, dataArea, plot.getDomainAxisEdge());\n    \n    double intervalW = xx1 - xx0;\n    double baseX = xx0;\n    if (this.centerBarAtStartValue) {\n        baseX = baseX - intervalW / 2.0;\n    }\n    \n    return new double[]{baseX, intervalW};\n}\n\nprivate double[] applyMargin(double baseX, double intervalW) {\n    double adjustedBaseX = baseX;\n    double adjustedIntervalW = intervalW;\n    \n    double margin = getMargin();\n    if (margin > 0.0) {\n        double cut = intervalW * margin;\n        adjustedIntervalW = intervalW - cut;\n        adjustedBaseX = baseX + (cut / 2);\n    }\n    \n    return new double[]{adjustedBaseX, adjustedIntervalW};\n}\n\nprivate Rectangle2D createBarRectangle(XYPlot plot, double baseX, double seriesBarWidth,\n                                      int series, double yy0, double yy1, double intervalH) {\n    if (plot.getOrientation() == PlotOrientation.HORIZONTAL) {\n        double barY0 = baseX + (seriesBarWidth * series);\n        double barY1 = barY0 + seriesBarWidth;\n        double rx = Math.min(yy0, yy1);\n        double rw = intervalH;\n        double ry = Math.min(barY0, barY1);\n        double rh = Math.abs(barY1 - barY0);\n        return new Rectangle2D.Double(rx, ry, rw, rh);\n    } else {\n        double barX0 = baseX + (seriesBarWidth * series);\n        double barX1 = barX0 + seriesBarWidth;\n        double rx = Math.min(barX0, barX1);\n        double rw = Math.abs(barX1 - barX0);\n        double ry = Math.min(yy0, yy1);\n        double rh = intervalH;\n        return new Rectangle2D.Double(rx, ry, rw, rh);\n    }\n}\n\nprivate RectangleEdge determineBarBase(XYPlot plot, double y1, ValueAxis rangeAxis) {\n    boolean positive = (y1 > 0.0);\n    boolean inverted = rangeAxis.isInverted();\n    \n    if (plot.getOrientation() == PlotOrientation.HORIZONTAL) {\n        if (positive && inverted || !positive && !inverted) {\n            return RectangleEdge.RIGHT;\n        } else {\n            return RectangleEdge.LEFT;\n        }\n    } else {\n        if (positive && !inverted || !positive && inverted) {\n            return RectangleEdge.BOTTOM;\n        } else {\n            return RectangleEdge.TOP;\n        }\n    }\n}\n\nprivate void drawBasedOnPass(Graphics2D g2, int series, int item, Rectangle2D bar,\n                             RectangleEdge barBase, XYDataset dataset, XYPlot plot,\n                             PlotRenderingInfo info, int pass, double y1) {\n    if (pass == 0 && getShadowsVisible()) {\n        getBarPainter().paintBarShadow(g2, this, series, item, bar, barBase, !getUseYInterval());\n    }\n    \n    if (pass == 1) {\n        getBarPainter().paintBar(g2, this, series, item, bar, barBase);\n\n        if (isItemLabelVisible(series, item)) {\n            XYItemLabelGenerator generator = getItemLabelGenerator(series, item);\n            drawItemLabel(g2, dataset, series, item, plot, generator, bar, y1 < 0.0);\n        }\n\n        // Add entity for the item\n        if (info != null) {\n            EntityCollection entities = info.getOwner().getEntityCollection();\n            if (entities != null) {\n                addEntity(entities, bar, dataset, series, item, bar.getCenterX(), bar.getCenterY());\n            }\n        }\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1103,
+  "completion_tokens": 1399,
+  "total_tokens": 2502,
+  "cost": 0.00248455,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00248455,
+   "upstream_inference_prompt_cost": 0.00038605,
+   "upstream_inference_completions_cost": 0.0020985
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

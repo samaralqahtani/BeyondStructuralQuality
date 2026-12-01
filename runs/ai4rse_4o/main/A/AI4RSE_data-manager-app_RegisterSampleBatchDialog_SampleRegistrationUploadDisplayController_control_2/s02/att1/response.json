@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh5oF5bhS69gAOVI5KQm3RGBAfICQ",
+ "object": "chat.completion",
+ "created": 1793939143,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nRegistration control(SampleUploadDisplay sampleUploadDisplay,\n                     ContentUploadComponent contentUploadComponent) {\n\n    Objects.requireNonNull(sampleUploadDisplay);\n    Objects.requireNonNull(contentUploadComponent);\n\n    var changeRegistration = contentUploadComponent.addChangeListener(event -> {\n        var componentUI = contentUploadComponent.getUI();\n\n        switch (event.changeType()) {\n            case FILE_ADDED -> handleFileAdded(event, sampleUploadDisplay, contentUploadComponent, componentUI);\n            case FILE_REMOVED -> handleFileRemoved(event, sampleUploadDisplay);\n        }\n    });\n\n    var removedRegistration = contentUploadComponent.addFileRemovedListener(\n            event -> sampleUploadDisplay.removeDisplay(List.of(event.getFileName())));\n\n    return () -> {\n        changeRegistration.remove();\n        removedRegistration.remove();\n    };\n}\n\nprivate void handleFileAdded(ChangeEvent event,\n                             SampleUploadDisplay sampleUploadDisplay,\n                             ContentUploadComponent contentUploadComponent,\n                             Optional<ComponentUI> componentUI) {\n\n    event.changedFiles().forEach(fileEntry -> {\n        String fileName = fileEntry.fileName();\n        sampleUploadDisplay.setDisplay(fileName, new InProgressDisplay(fileName));\n\n        contentUploadComponent.getContent(fileName).ifPresentOrElse(\n                fileContent -> processFileContent(fileName, fileContent, sampleUploadDisplay, componentUI),\n                () -> setInvalidDisplay(componentUI, sampleUploadDisplay, fileName, \"No valid sample metadata provided.\")\n        );\n    });\n}\n\nprivate void processFileContent(String fileName,\n                                String fileContent,\n                                SampleUploadDisplay sampleUploadDisplay,\n                                Optional<ComponentUI> componentUI) {\n\n    List<SampleInformationForNewSample> sampleInfos;\n    try {\n        sampleInfos = new ArrayList<>(extractSampleInformationForNewSamples(fileContent));\n    } catch (ParsingException parsingException) {\n        log.warn(\"Could not parse sample file content: {}\", parsingException.getMessage());\n        setInvalidDisplay(componentUI, sampleUploadDisplay, fileName,\n                \"Could not complete validation. \" + parsingException.getMessage());\n        return;\n    }\n\n    if (sampleInfos.isEmpty()) {\n        setInvalidDisplay(componentUI, sampleUploadDisplay, fileName, \"No valid metadata provided.\");\n        return;\n    }\n\n    List<SampleRegistrationInformation> registrations = sampleInfos.stream()\n            .distinct()\n            .map(RegisterSampleBatchDialog::convertToRegistration)\n            .toList();\n\n    if (registrations.isEmpty()) {\n        return;\n    }\n\n    validateAndDisplayResults(fileName, registrations, sampleUploadDisplay, componentUI);\n}\n\nprivate void validateAndDisplayResults(String fileName,\n                                       List<SampleRegistrationInformation> registrations,\n                                       SampleUploadDisplay sampleUploadDisplay,\n                                       Optional<ComponentUI> componentUI) {\n\n    Stream<ValidationResponse> responseStream = executeValidation(registrations, projectId, experimentId)\n            .doOnError(cause -> {\n                log.error(\"Validation failed.\", cause);\n                setInvalidDisplay(componentUI, sampleUploadDisplay, fileName,\n                        \"Apologies, the validation failed. Please try again.\");\n            })\n            .toStream();\n\n    List<ValidationResult> failedValidations = new ArrayList<>();\n    List<ValidationResult> successfulValidations = new ArrayList<>();\n\n    responseStream.forEach(responseResult -> {\n        if (responseResult.result().containsFailures()) {\n            failedValidations.add(responseResult.result());\n        } else {\n            successfulValidations.add(responseResult.result());\n        }\n    });\n\n    if (!failedValidations.isEmpty()) {\n        setInvalidDisplay(componentUI, sampleUploadDisplay, fileName,\n                failedValidations.stream()\n                        .flatMap(res -> res.failures().stream())\n                        .toList());\n        validatedSampleMetadata.put(fileName, List.of());\n        return;\n    }\n\n    if (!successfulValidations.isEmpty()) {\n        componentUI.ifPresent(ui -> ui.access(() -> sampleUploadDisplay.setDisplay(\n                fileName, new ValidUploadDisplay(fileName, successfulValidations.size()))));\n        validatedSampleMetadata.put(fileName, registrations);\n    }\n}\n\nprivate void handleFileRemoved(ChangeEvent event, SampleUploadDisplay sampleUploadDisplay) {\n    event.changedFiles().forEach(it -> validatedSampleMetadata.remove(it.fileName()));\n    sampleUploadDisplay.removeDisplay(event.changedFiles().stream()\n            .map(FileEntry::fileName)\n            .toList());\n}\n\nprivate void setInvalidDisplay(Optional<ComponentUI> componentUI,\n                               SampleUploadDisplay sampleUploadDisplay,\n                               String fileName,\n                               Object message) {\n    componentUI.ifPresent(ui -> ui.access(() -> sampleUploadDisplay.setDisplay(\n            fileName, new InvalidUploadDisplay(fileName, message))));\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 907,
+  "completion_tokens": 943,
+  "total_tokens": 1850,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

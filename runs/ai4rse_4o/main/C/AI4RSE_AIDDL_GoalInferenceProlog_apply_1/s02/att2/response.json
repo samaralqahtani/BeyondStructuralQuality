@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh3WGfLErecouvsFrgTtyyaq5WJ3J",
+ "object": "chat.completion",
+ "created": 1793930340,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Term apply(Term args) {\n    SetTerm goals = args.get(PlanningTerm.Goal).asSet();\n    SetTerm queries = args.get(Term.sym(\"query\")).asSet();\n    Term knowledgeBase = args.get(Term.sym(\"kb\"));\n\n    SetTerm updatedGoals = goals;\n    boolean isSatisfiable = true;\n    Set<Term> inferredGoals = new HashSet<>();\n\n    for (Term query : queries) {\n        QueryResult queryResult = processQuery(query, knowledgeBase);\n        if (!queryResult.isGoalReachable) {\n            isSatisfiable = false;\n        }\n        if (queryResult.result != null) {\n            inferredGoals.add(queryResult.result);\n            updatedGoals = (SetTerm) updatedGoals.remove(query.get(0)).add(queryResult.result);\n        }\n    }\n\n    logUpdatedGoals(updatedGoals);\n\n    return buildResult(isSatisfiable, updatedGoals);\n}\n\nprivate QueryResult processQuery(Term query, Term knowledgeBase) {\n    logQuery(query);\n\n    Term goal = query.get(0);\n    Term signature = query.get(1);\n\n    TupleTerm goalTuple = extractTuple(goal);\n    TupleTerm signatureTuple = extractTuple(signature);\n\n    boolean isKeyValuePair = goal instanceof KeyValueTerm;\n    boolean goalReachable = true;\n\n    List<Term> tupleResult = inferGoalTuples(goalTuple, signatureTuple, knowledgeBase);\n    if (tupleResult == null) {\n        goalReachable = false;\n    }\n\n    Term result = buildResultForQuery(goal, signature, knowledgeBase, isKeyValuePair, goalReachable, tupleResult);\n\n    logUsableGoal(result);\n\n    return new QueryResult(result, goalReachable);\n}\n\nprivate List<Term> inferGoalTuples(TupleTerm goalTuple, TupleTerm signatureTuple, Term knowledgeBase) {\n    List<Term> tupleResult = new ArrayList<>();\n    for (int i = 0; i < goalTuple.size(); i++) {\n        Term result = infer(goalTuple.get(i), signatureTuple.get(i), knowledgeBase);\n        if (result != null) {\n            tupleResult.add(result);\n        } else {\n            logUnreachableGoal(goalTuple);\n            return null;\n        }\n    }\n    return tupleResult;\n}\n\nprivate TupleTerm extractTuple(Term term) {\n    return term instanceof KeyValueTerm ? term.getKey().asTuple() : term.asTuple();\n}\n\nprivate Term buildResultForQuery(Term goal, Term signature, Term knowledgeBase, boolean isKeyValuePair, boolean goalReachable, List<Term> tupleResult) {\n    if (!goalReachable) {\n        return null;\n    }\n\n    if (isKeyValuePair) {\n        Term valueResult = infer(goal.getValue(), signature.getValue(), knowledgeBase);\n        if (valueResult != null) {\n            return Term.keyVal(Term.tuple(tupleResult), valueResult);\n        } else {\n            logUnreachableGoal(goal);\n            return null;\n        }\n    }\n\n    return Term.tuple(tupleResult);\n}\n\nprivate Term buildResult(boolean isSatisfiable, SetTerm updatedGoals) {\n    LockableList resultList = new LockableList();\n    resultList.add(Term.keyVal(LogicTerm.SAT, Term.bool(isSatisfiable)));\n    resultList.add(Term.keyVal(PlanningTerm.Goal, updatedGoals));\n    return Term.list(resultList);\n}\n\nprivate void logQuery(Term query) {\n    if (verbose >= 1) {\n        Logger.msg(name, \"Query: \" + query);\n        Logger.incDepth();\n    }\n}\n\nprivate void logUnreachableGoal(Term goal) {\n    if (verbose >= 1) {\n        Logger.msg(name, \"Goal unreachable: \" + goal);\n    }\n}\n\nprivate void logUsableGoal(Term result) {\n    if (verbose >= 1) {\n        Logger.decDepth();\n        Logger.msg(name, \"Usable goal: \" + result);\n    }\n}\n\nprivate void logUpdatedGoals(SetTerm updatedGoals) {\n    if (verbose >= 1) {\n        Logger.msg(name, \"New set of goals: \" + updatedGoals);\n    }\n}\n\nprivate static class QueryResult {\n    final Term result;\n    final boolean isGoalReachable;\n\n    QueryResult(Term result, boolean isGoalReachable) {\n        this.result = result;\n        this.isGoalReachable = isGoalReachable;\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1727,
+  "completion_tokens": 910,
+  "total_tokens": 2637,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_7cd4f1b2c2"
+}

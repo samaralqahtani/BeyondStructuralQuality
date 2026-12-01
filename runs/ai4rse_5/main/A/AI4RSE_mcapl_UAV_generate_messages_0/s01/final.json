@@ -1,0 +1,99 @@
+{
+ "case": "AI4RSE_mcapl_UAV_generate_messages_0",
+ "cond": "A",
+ "sample": 1,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 2435,
+   "completion_tokens": 2171,
+   "seconds": 19.94,
+   "timestamp_utc": "2026-11-11T04:02:01.512780+00:00",
+   "request_sha": "91699092ad739419",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": -2.354835750614086,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 3.0,
+    "loc": 11.0,
+    "cc": 56,
+    "SR": 10.22,
+    "SQ_pre": 74.80471497151244,
+    "dsq_as_run": 19.358588934780855,
+    "dsq_per_system": -2.354835750614086
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=56, CBO=3.0). Please improve further.\nPrevious attempt:\n```java\npublic Set<Message> generate_messages() {\n    Set<Message> messages = collectPendingMessages();\n\n    processVehicleProgress(messages);\n    detectAndAvoidSensor(messages);\n\n    processFlightPhaseRequest(messages);\n    processFuelRequest(messages);\n    processPositionRequest(messages);\n    processAtcRequest(messages);\n    processTaxiRouteRequest(messages);\n    processRouteRequest(messages);\n    processEmergencyAvoidRequest(messages);\n    processEnactRouteRequest(messages);\n    processApproachRequest(messages);\n    processEnactApproachRequest(messages);\n    processFlightPhaseUpdate(messages);\n\n    AJPFLogger.info(logname, toString());\n    return messages;\n}\n\nprivate Set<Message> collectPendingMessages() {\n    Set<Message> messages = new HashSet<Message>();\n\n    for (Message message : exec_pending_messages) {\n        messages.add(message);\n        AJPFLogger.fine(logname, \"Sent Message: \" + message);\n    }\n\n    exec_pending_messages.clear();\n    return messages;\n}\n\nprivate void processVehicleProgress(Set<Message> messages) {\n    boolean cruisingToSumburgh = \"cruise\".equals(vehicleStatus) && !at_sumburgh;\n    boolean approachingToLand = \"approach\".equals(vehicleStatus) && !landed;\n\n    if (!cruisingToSumburgh && !approachingToLand) {\n        return;\n    }\n\n    boolean reachedDestination = random_bool_generator.nextBoolean();\n    AJPFLogger.info(\n        logname,\n        reachedDestination\n            ? \"At Sumburgh or Landed True\"\n            : \"At Sumburgh or Landed False\"\n    );\n\n    if (!reachedDestination) {\n        return;\n    }\n\n    if (cruisingToSumburgh) {\n        at_sumburgh = true;\n        addMessage(messages, predicate(\"veh\", literal(\"location\"), literal(\"sumburgh\")));\n    } else {\n        landed = true;\n        addMessage(messages, predicate(\"veh\", literal(\"landed\"), literal(\"sumburgh\")));\n    }\n}\n\nprivate void processFlightPhaseRequest(Set<Message> messages) {\n    if (!requesting_flight_phase) {\n        return;\n    }\n\n    AJPFLogger.info(logname, \"Flight Phase Returned\");\n    addMessage(\n        messages,\n        predicate(\"veh\", literal(\"status\"), literal(vehicleStatus))\n    );\n    requesting_flight_phase = false;\n}\n\nprivate void processFuelRequest(Set<Message> messages) {\n    if (!requesting_fuel) {\n        return;\n    }\n\n    AJPFLogger.info(logname, \"Fuel Returned\");\n    addMessage(messages, predicate(\"fuel\", literal(\"level\"), literal(\"200\")));\n    requesting_fuel = false;\n}\n\nprivate void processPositionRequest(Set<Message> messages) {\n    if (!requesting_position) {\n        return;\n    }\n\n    AJPFLogger.info(logname, \"Position Returned\");\n    addMessage(\n        messages,\n        predicate(\"position\", literal(\"52\"), literal(\"0\"), literal(\"1\"))\n    );\n    requesting_position = false;\n}\n\nprivate void processAtcRequest(Set<Message> messages) {\n    if (atc == null || atc.isEmpty() || !random_bool_generator.nextBoolean()) {\n        return;\n    }\n\n    AJPFLogger.info(logname, \"ATC Replies\");\n\n    boolean clearanceGiven = random_bool_generator.nextBoolean();\n    Predicate response = new Predicate(\"atc\");\n    response.addTerm(createAtcResponse(atc, clearanceGiven));\n\n    addMessage(messages, response);\n    atc = \"\";\n}\n\nprivate Predicate createAtcResponse(String request, boolean clearanceGiven) {\n    if (\"requestTaxiClearance\".equals(request)) {\n        if (clearanceGiven) {\n            Predicate clearance = new Literal(\"taxiClearanceGiven\");\n            clearance.addTerm(literal(\"rwy090\"));\n            return clearance;\n        }\n        return literal(\"taxiClearanceDenied\");\n    }\n\n    if (\"requestLineUpClearance\".equals(request)) {\n        return literal(\n            clearanceGiven\n                ? \"lineUpClearanceGiven\"\n                : \"lineUpClearanceDenied\"\n        );\n    }\n\n    return literal(\n        clearanceGiven\n            ? \"takeOffClearanceGiven\"\n            : \"takeOffClearanceDenied\"\n    );\n}\n\nprivate void processTaxiRouteRequest(Set<Message> messages) {\n    if (!requesting_taxi_route || !random_bool_generator.nextBoolean()) {\n        return;\n    }\n\n    addMessage(\n        messages,\n        predicate(\n            \"route\",\n            literal(\"taxi\"),\n            literal(\"0\"),\n            literal(\"5\"),\n            literal(\"1\"),\n            literal(\"90\")\n        )\n    );\n    requesting_taxi_route = false;\n}\n\nprivate void processRouteRequest(Set<Message> messages) {\n    if (!requesting_route || !random_bool_generator.nextBoolean()) {\n        return;\n    }\n\n    addMessage(\n        messages,\n        predicate(\n            \"route\",\n            literal(\"cruise\"),\n            literal(\"0\"),\n            literal(\"200\"),\n            literal(\"100\"),\n            literal(\"80\")\n        )\n    );\n    requesting_route = false;\n}\n\nprivate void processEmergencyAvoidRequest(Set<Message> messages) {\n    if (!requesting_emergency_avoid || !random_bool_generator.nextBoolean()) {\n        return;\n    }\n\n    addMessage(messages, predicate(\"enacting\", literal(\"emergencyAvoid\")));\n    requesting_emergency_avoid = false;\n}\n\nprivate void processEnactRouteRequest(Set<Message> messages) {\n    if (isNone(requesting_enact_route)) {\n        return;\n    }\n\n    addMessage(\n        messages,\n        predicate(\n            \"enactRoute\",\n            requesting_enact_route.getTerm(0),\n            requesting_enact_route.getTerm(1)\n        )\n    );\n    requesting_enact_route = none_pred;\n}\n\nprivate void processApproachRequest(Set<Message> messages) {\n    if (!requesting_approach || !random_bool_generator.nextBoolean()) {\n        return;\n    }\n\n    addMessage(\n        messages,\n        predicate(\n            \"appr\",\n            literal(\"0\"),\n            literal(\"240\"),\n            literal(\"100\"),\n            literal(\"80\")\n        )\n    );\n    requesting_approach = false;\n}\n\nprivate void processEnactApproachRequest(Set<Message> messages) {\n    if (isNone(requesting_enact_approach)) {\n        return;\n    }\n\n    addMessage(\n        messages,\n        predicate(\n            \"enactAppr\",\n            literal(requesting_enact_approach.getTerm(0).toString())\n        )\n    );\n    requesting_enact_approach = none_pred;\n}\n\nprivate void processFlightPhaseUpdate(Set<Message> messages) {\n    if (isNone(updating_flight_phase)) {\n        return;\n    }\n\n    String phase = updating_flight_phase.getTerm(0).getFunctor();\n    if (!isSupportedFlightPhase(phase)) {\n        updating_flight_phase = none_pred;\n        return;\n    }\n\n    if (!random_bool_generator.nextBoolean()) {\n        return;\n    }\n\n    updateVehicleStatus(phase);\n    addMessage(\n        messages,\n        predicate(\"veh\", literal(\"status\"), literal(vehicleStatus))\n    );\n    updating_flight_phase = none_pred;\n}\n\nprivate boolean isSupportedFlightPhase(String phase) {\n    return \"taxying\".equals(phase)\n        || \"lineup\".equals(phase)\n        || \"takeOff\".equals(phase);\n}\n\nprivate void updateVehicleStatus(String phase) {\n    if (\"taxying\".equals(phase)) {\n        setVehicleStatus(at_sumburgh ? \"waitingAtRamp\" : \"holding\");\n    } else if (\"lineup\".equals(phase)) {\n        setVehicleStatus(\"linedup\");\n    } else if (\"takeOff\".equals(phase)) {\n        setVehicleStatus(\"cruise\");\n    }\n}\n\nprivate boolean isNone(Predicate request) {\n    return request == null || \"none\".equals(request.getFunctor());\n}\n\nprivate Predicate predicate(String functor, Term... terms) {\n    Predicate predicate = new Predicate(functor);\n    for (Term term : terms) {\n        predicate.addTerm(term);\n    }\n    return predicate;\n}\n\nprivate Literal literal(String functor) {\n    return new Literal(functor);\n}\n\nprivate void addMessage(Set<Message> messages, Predicate content) {\n    messages.add(new Message(1, \"env\", \"exec\", content));\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 4169,
+   "completion_tokens": 3836,
+   "seconds": 47.5,
+   "timestamp_utc": "2026-11-11T04:02:51.855594+00:00",
+   "request_sha": "b737fc1538f1f47f",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 3.1692920408100917,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 3.0,
+    "loc": 10.0,
+    "cc": 45,
+    "SR": 8.2,
+    "SQ_pre": 74.80471497151244,
+    "dsq_as_run": 20.601972469597555,
+    "dsq_per_system": 3.1692920408100917
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=45, CBO=3.0). Please improve further.\nPrevious attempt:\n```java\npublic Set<Message> generate_messages() {\n    Set<Message> messages = drainPendingMessages();\n\n    processVehicleProgress(messages);\n    detectAndAvoidSensor(messages);\n\n    requesting_flight_phase = respondImmediately(\n        requesting_flight_phase,\n        messages,\n        createPredicate(\"veh\", \"status\", vehicleStatus),\n        \"Flight Phase Returned\"\n    );\n    requesting_fuel = respondImmediately(\n        requesting_fuel,\n        messages,\n        createPredicate(\"fuel\", \"level\", \"200\"),\n        \"Fuel Returned\"\n    );\n    requesting_position = respondImmediately(\n        requesting_position,\n        messages,\n        createPredicate(\"position\", \"52\", \"0\", \"1\"),\n        \"Position Returned\"\n    );\n\n    processAtcRequest(messages);\n\n    requesting_taxi_route = respondRandomly(\n        requesting_taxi_route,\n        messages,\n        createPredicate(\"route\", \"taxi\", \"0\", \"5\", \"1\", \"90\")\n    );\n    requesting_route = respondRandomly(\n        requesting_route,\n        messages,\n        createPredicate(\"route\", \"cruise\", \"0\", \"200\", \"100\", \"80\")\n    );\n    requesting_emergency_avoid = respondRandomly(\n        requesting_emergency_avoid,\n        messages,\n        createPredicate(\"enacting\", \"emergencyAvoid\")\n    );\n\n    processEnactRouteRequest(messages);\n\n    requesting_approach = respondRandomly(\n        requesting_approach,\n        messages,\n        createPredicate(\"appr\", \"0\", \"240\", \"100\", \"80\")\n    );\n\n    processEnactApproachRequest(messages);\n    processFlightPhaseUpdate(messages);\n\n    AJPFLogger.info(logname, toString());\n    return messages;\n}\n\nprivate Set<Message> drainPendingMessages() {\n    Set<Message> messages = new HashSet<Message>();\n\n    for (Message message : exec_pending_messages) {\n        messages.add(message);\n        AJPFLogger.fine(logname, \"Sent Message: \" + message);\n    }\n\n    exec_pending_messages.clear();\n    return messages;\n}\n\nprivate void processVehicleProgress(Set<Message> messages) {\n    String event = pendingVehicleProgressEvent();\n\n    if (event == null) {\n        return;\n    }\n\n    boolean completed = random_bool_generator.nextBoolean();\n    AJPFLogger.info(\n        logname,\n        \"At Sumburgh or Landed \" + (completed ? \"True\" : \"False\")\n    );\n\n    if (!completed) {\n        return;\n    }\n\n    applyVehicleProgress(event);\n    addMessage(messages, createPredicate(\"veh\", event, \"sumburgh\"));\n}\n\nprivate String pendingVehicleProgressEvent() {\n    if (\"cruise\".equals(vehicleStatus)) {\n        return at_sumburgh ? null : \"location\";\n    }\n\n    if (\"approach\".equals(vehicleStatus)) {\n        return landed ? null : \"landed\";\n    }\n\n    return null;\n}\n\nprivate void applyVehicleProgress(String event) {\n    if (\"location\".equals(event)) {\n        at_sumburgh = true;\n        return;\n    }\n\n    landed = true;\n}\n\nprivate boolean respondImmediately(\n    boolean pending,\n    Set<Message> messages,\n    Predicate response,\n    String logMessage\n) {\n    if (pending) {\n        AJPFLogger.info(logname, logMessage);\n        addMessage(messages, response);\n    }\n\n    return false;\n}\n\nprivate boolean respondRandomly(\n    boolean pending,\n    Set<Message> messages,\n    Predicate response\n) {\n    if (!pending) {\n        return false;\n    }\n\n    if (!random_bool_generator.nextBoolean()) {\n        return true;\n    }\n\n    addMessage(messages, response);\n    return false;\n}\n\nprivate void processAtcRequest(Set<Message> messages) {\n    if (atc.isEmpty()) {\n        return;\n    }\n\n    if (!random_bool_generator.nextBoolean()) {\n        return;\n    }\n\n    AJPFLogger.info(logname, \"ATC Replies\");\n\n    boolean clearanceGiven = random_bool_generator.nextBoolean();\n    Predicate response = new Predicate(\"atc\");\n    response.addTerm(createAtcResponse(atc, clearanceGiven));\n\n    addMessage(messages, response);\n    atc = \"\";\n}\n\nprivate Predicate createAtcResponse(String request, boolean clearanceGiven) {\n    int requestType = atcRequestType(request);\n    String[][] responses = {\n        {\"taxiClearanceDenied\", \"taxiClearanceGiven\"},\n        {\"lineUpClearanceDenied\", \"lineUpClearanceGiven\"},\n        {\"takeOffClearanceDenied\", \"takeOffClearanceGiven\"}\n    };\n\n    Predicate response = new Literal(responses[requestType][clearanceGiven ? 1 : 0]);\n\n    if (requestType == 0 && clearanceGiven) {\n        response.addTerm(new Literal(\"rwy090\"));\n    }\n\n    return response;\n}\n\nprivate int atcRequestType(String request) {\n    String[] requests = {\n        \"requestTaxiClearance\",\n        \"requestLineUpClearance\"\n    };\n\n    for (int index = 0; index < requests.length; index++) {\n        if (requests[index].equals(request)) {\n            return index;\n        }\n    }\n\n    return 2;\n}\n\nprivate void processEnactRouteRequest(Set<Message> messages) {\n    if (isNone(requesting_enact_route)) {\n        return;\n    }\n\n    Predicate response = new Predicate(\"enactRoute\");\n    response.addTerm(requesting_enact_route.getTerm(0));\n    response.addTerm(requesting_enact_route.getTerm(1));\n\n    addMessage(messages, response);\n    requesting_enact_route = none_pred;\n}\n\nprivate void processEnactApproachRequest(Set<Message> messages) {\n    if (isNone(requesting_enact_approach)) {\n        return;\n    }\n\n    Predicate response = createPredicate(\n        \"enactAppr\",\n        requesting_enact_approach.getTerm(0).toString()\n    );\n\n    addMessage(messages, response);\n    requesting_enact_approach = none_pred;\n}\n\nprivate void processFlightPhaseUpdate(Set<Message> messages) {\n    if (isNone(updating_flight_phase)) {\n        return;\n    }\n\n    String phase = updating_flight_phase.getTerm(0).getFunctor();\n    String nextStatus = statusForPhase(phase);\n\n    if (nextStatus == null) {\n        updating_flight_phase = none_pred;\n        return;\n    }\n\n    if (!random_bool_generator.nextBoolean()) {\n        return;\n    }\n\n    setVehicleStatus(nextStatus);\n    addMessage(messages, createPredicate(\"veh\", \"status\", vehicleStatus));\n    updating_flight_phase = none_pred;\n}\n\nprivate String statusForPhase(String phase) {\n    String[] phases = {\"taxying\", \"lineup\", \"takeOff\"};\n    String[] statuses = {\n        at_sumburgh ? \"waitingAtRamp\" : \"holding\",\n        \"linedup\",\n        \"cruise\"\n    };\n\n    for (int index = 0; index < phases.length; index++) {\n        if (phases[index].equals(phase)) {\n            return statuses[index];\n        }\n    }\n\n    return null;\n}\n\nprivate boolean isNone(Predicate predicate) {\n    return \"none\".equals(predicate.getFunctor());\n}\n\nprivate Predicate createPredicate(String functor, String... terms) {\n    Predicate predicate = new Predicate(functor);\n\n    for (String term : terms) {\n        predicate.addTerm(new Literal(term));\n    }\n\n    return predicate;\n}\n\nprivate void addMessage(Set<Message> messages, Predicate content) {\n    messages.add(new Message(1, \"env\", \"exec\", content));\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 4015,
+   "completion_tokens": 3933,
+   "seconds": 49.1,
+   "timestamp_utc": "2026-11-11T04:03:43.369470+00:00",
+   "request_sha": "2c0fdb81d7db1546",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 7.964286078297491,
+   "metrics": {
+    "wmc": 5.0,
+    "cbo": 2.0,
+    "loc": 13.0,
+    "cc": 35,
+    "SR": 9.26,
+    "SQ_pre": 74.80471497151244,
+    "dsq_as_run": 21.357742920210015,
+    "dsq_per_system": 7.964286078297491
+   },
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 255,
+  "evaluation": "module-tests",
+  "probe": "class-tests",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 21.357742920210015,
+  "dsq_per_system": 7.964286078297491,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

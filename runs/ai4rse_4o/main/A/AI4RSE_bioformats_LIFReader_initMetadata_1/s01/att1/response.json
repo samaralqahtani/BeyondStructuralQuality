@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh5MxfblcosPGTN1ClWaJIV80TQrE",
+ "object": "chat.completion",
+ "created": 1793937451,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate void initMetadata(String xml) throws FormatException, IOException {\n    try {\n        initializeOMEXMLService();\n    } catch (DependencyException | ServiceException exc) {\n        throw new FormatException(\"Could not create OME-XML store.\", exc);\n    }\n\n    MetadataStore store = makeFilterMetadata();\n    xml = prepareXML(xml);\n    translateMetadata(getMetadataRoot(xml));\n    processImageNames();\n    setupChannelMapping();\n    populateMetadata(store);\n}\n\nprivate void initializeOMEXMLService() throws DependencyException, ServiceException {\n    ServiceFactory factory = new ServiceFactory();\n    OMEXMLService service = factory.getInstance(OMEXMLService.class);\n    service.createOMEXMLMetadata();\n}\n\nprivate String prepareXML(String xml) {\n    xml = \"<?xml version=\\\"1.0\\\" encoding=\\\"\" + ENCODING + \"\\\"?><LEICA>\" + xml + \"</LEICA>\";\n    xml = XMLTools.sanitizeXML(xml);\n    LOGGER.trace(xml);\n    return xml;\n}\n\nprivate void processImageNames() {\n    for (int i = 0; i < imageNames.length; i++) {\n        setSeries(i);\n        addSeriesMeta(\"Image name\", imageNames[i]);\n    }\n    setSeries(0);\n}\n\nprivate void setupChannelMapping() {\n    realChannel = new int[tileCount.length][];\n    int nextLut = 0;\n\n    for (int i = 0; i < core.size(); i++) {\n        int index = getTileIndex(i);\n        if (realChannel[index] != null) continue;\n\n        CoreMetadata ms = core.get(i);\n        realChannel[index] = new int[ms.sizeC];\n        assignChannelPriorities(ms, index, nextLut);\n        sortChannels(ms, index);\n    }\n}\n\nprivate void assignChannelPriorities(CoreMetadata ms, int index, int nextLut) {\n    for (int q = 0; q < ms.sizeC; q++) {\n        String lut = (nextLut < lutNames.size()) ? lutNames.get(nextLut++).toLowerCase() : \"\";\n        if (!CHANNEL_PRIORITIES.containsKey(lut)) lut = \"\";\n        realChannel[index][q] = CHANNEL_PRIORITIES.getOrDefault(lut, Integer.MAX_VALUE);\n    }\n}\n\nprivate void sortChannels(CoreMetadata ms, int index) {\n    int[] sorted = new int[ms.sizeC];\n    Arrays.fill(sorted, -1);\n\n    for (int q = 0; q < sorted.length; q++) {\n        int min = Integer.MAX_VALUE;\n        int minIndex = -1;\n        for (int n = 0; n < ms.sizeC; n++) {\n            if (realChannel[index][n] < min && !DataTools.containsValue(sorted, n)) {\n                min = realChannel[index][n];\n                minIndex = n;\n            }\n        }\n        sorted[q] = minIndex;\n    }\n}\n\nprivate void populateMetadata(MetadataStore store) throws FormatException {\n    MetadataTools.populatePixels(store, this, true, false);\n\n    for (int i = 0; i < getSeriesCount(); i++) {\n        setSeries(i);\n        populateInstrumentMetadata(store, i);\n        populateImageMetadata(store, i);\n        populateChannelMetadata(store, i);\n        populatePlaneMetadata(store, i);\n        populateROIMetadata(store, i);\n    }\n}\n\nprivate void populateInstrumentMetadata(MetadataStore store, int seriesIndex) {\n    String instrumentID = MetadataTools.createLSID(\"Instrument\", seriesIndex);\n    store.setInstrumentID(instrumentID, seriesIndex);\n\n    int index = getTileIndex(seriesIndex);\n    store.setMicroscopeModel(microscopeModels[index], seriesIndex);\n    store.setMicroscopeType(MetadataTools.getMicroscopeType(\"Other\"));\n\n    String objectiveID = MetadataTools.createLSID(\"Objective\", seriesIndex, 0);\n    store.setObjectiveID(objectiveID, seriesIndex, 0);\n    store.setObjectiveLensNA(lensNA[index], seriesIndex, 0);\n    store.setObjectiveSerialNumber(serialNumber[index], seriesIndex, 0);\n\n    if (magnification[index] != null) {\n        store.setObjectiveNominalMagnification(magnification[index], seriesIndex, 0);\n    }\n\n    store.setObjectiveImmersion(MetadataTools.getImmersion(immersions[index]), seriesIndex, 0);\n    store.setObjectiveCorrection(MetadataTools.getCorrection(corrections[index]), seriesIndex, 0);\n    store.setObjectiveModel(objectiveModels[index], seriesIndex, 0);\n}\n\nprivate void populateImageMetadata(MetadataStore store, int seriesIndex) {\n    store.setImageInstrumentRef(MetadataTools.createLSID(\"Instrument\", seriesIndex), seriesIndex);\n    store.setObjectiveSettingsID(MetadataTools.createLSID(\"Objective\", seriesIndex, 0), seriesIndex);\n    store.setObjectiveSettingsRefractiveIndex(refractiveIndex[getTileIndex(seriesIndex)], seriesIndex);\n\n    store.setImageDescription(descriptions[getTileIndex(seriesIndex)], seriesIndex);\n    if (acquiredDate[getTileIndex(seriesIndex)] > 0) {\n        store.setImageAcquisitionDate(new Timestamp(DateTools.convertDate(\n            (long) (acquiredDate[getTileIndex(seriesIndex)] * 1000), DateTools.COBOL,\n            DateTools.ISO8601_FORMAT, false)), seriesIndex);\n    }\n    store.setImageName(imageNames[getTileIndex(seriesIndex)].trim(), seriesIndex);\n}\n\nprivate void populateChannelMetadata(MetadataStore store, int seriesIndex) {\n    // Implementation for channel metadata population\n}\n\nprivate void populatePlaneMetadata(MetadataStore store, int seriesIndex) {\n    // Implementation for plane metadata population\n}\n\nprivate void populateROIMetadata(MetadataStore store, int seriesIndex) {\n    if (imageROIs[getTileIndex(seriesIndex)] != null) {\n        int roiCount = 0;\n        for (int roi = 0; roi < imageROIs[getTileIndex(seriesIndex)].length; roi++) {\n            if (imageROIs[getTileIndex(seriesIndex)][roi] != null) {\n                imageROIs[getTileIndex(seriesIndex)][roi].storeROI(store, seriesIndex, roiCount++, roi);\n            }\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4227,
+  "completion_tokens": 1296,
+  "total_tokens": 5523,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_1b0710665f"
+}

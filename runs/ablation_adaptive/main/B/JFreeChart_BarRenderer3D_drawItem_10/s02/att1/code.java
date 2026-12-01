@@ -1,0 +1,134 @@
+public void drawItem(Graphics2D g2,
+                     CategoryItemRendererState state,
+                     Rectangle2D dataArea,
+                     CategoryPlot plot,
+                     CategoryAxis domainAxis,
+                     ValueAxis rangeAxis,
+                     CategoryDataset dataset,
+                     int row,
+                     int column,
+                     int pass) {
+
+    Number dataValue = dataset.getValue(row, column);
+    if (dataValue == null) {
+        return;
+    }
+
+    double value = dataValue.doubleValue();
+    Rectangle2D adjusted = calculateAdjustedArea(dataArea);
+    PlotOrientation orientation = plot.getOrientation();
+
+    double barW0 = calculateBarW0(plot, orientation, adjusted, domainAxis, state, row, column);
+    double[] barL0L1 = calculateBarL0L1(value);
+    if (barL0L1 == null) {
+        return;
+    }
+
+    RectangleEdge edge = plot.getRangeAxisEdge();
+    double transL0 = rangeAxis.valueToJava2D(barL0L1[0], adjusted, edge);
+    double transL1 = rangeAxis.valueToJava2D(barL0L1[1], adjusted, edge);
+    double barL0 = Math.min(transL0, transL1);
+    double barLength = Math.abs(transL1 - transL0);
+
+    Rectangle2D bar = createRectangle(orientation, barL0, barW0, barLength, state.getBarWidth());
+    Paint itemPaint = getItemPaint(row, column);
+    g2.setPaint(itemPaint);
+    g2.fill(bar);
+
+    drawBar(g2, bar, itemPaint);
+    drawItemLabel(g2, dataset, row, column, plot, bar, value);
+    addEntity(state, dataset, row, column, bar);
+}
+
+private Rectangle2D calculateAdjustedArea(Rectangle2D dataArea) {
+    return new Rectangle2D.Double(dataArea.getX(),
+            dataArea.getY() + getYOffset(),
+            dataArea.getWidth() - getXOffset(),
+            dataArea.getHeight() - getYOffset());
+}
+
+private Rectangle2D createRectangle(PlotOrientation orientation, double barL0, double barW0, double barLength, double barWidth) {
+    if (orientation == PlotOrientation.HORIZONTAL) {
+        return new Rectangle2D.Double(barL0, barW0, barLength, barWidth);
+    } else {
+        return new Rectangle2D.Double(barW0, barL0, barWidth, barLength);
+    }
+}
+
+private void drawBar(Graphics2D g2, Rectangle2D bar, Paint itemPaint) {
+    double x0 = bar.getMinX();
+    double x1 = x0 + getXOffset();
+    double x2 = bar.getMaxX();
+    double x3 = x2 + getXOffset();
+
+    double y0 = bar.getMinY() - getYOffset();
+    double y1 = bar.getMinY();
+    double y2 = bar.getMaxY() - getYOffset();
+    double y3 = bar.getMaxY();
+
+    GeneralPath bar3dRight = createBar3dRight(x2, y3, x2, y1, x3, y0, x3, y2, itemPaint);
+    GeneralPath bar3dTop = createBar3dTop(x0, y1, x1, y0, x3, y0, x2, y1);
+
+    g2.fill(bar3dTop);
+
+    if (isDrawBarOutline() && state.getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {
+        drawBarOutline(g2, bar, bar3dRight, bar3dTop, row, column);
+    }
+}
+
+private GeneralPath createBar3dRight(double... points) {
+    GeneralPath path = new GeneralPath();
+    path.moveTo((float) points[0], (float) points[1]);
+    path.lineTo((float) points[2], (float) points[3]);
+    path.lineTo((float) points[4], (float) points[5]);
+    path.lineTo((float) points[6], (float) points[7]);
+    path.closePath();
+    return path;
+}
+
+private GeneralPath createBar3dTop(double... points) {
+    GeneralPath path = new GeneralPath();
+    path.moveTo((float) points[0], (float) points[1]);
+    path.lineTo((float) points[2], (float) points[3]);
+    path.lineTo((float) points[4], (float) points[5]);
+    path.lineTo((float) points[6], (float) points[7]);
+    path.closePath();
+    return path;
+}
+
+private void drawItemLabel(Graphics2D g2, CategoryDataset dataset, int row, int column, CategoryPlot plot, Rectangle2D bar, double value) {
+    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);
+    if (generator != null && isItemLabelVisible(row, column)) {
+        drawItemLabel(g2, dataset, row, column, plot, generator, bar, (value < 0.0));
+    }
+}
+
+private void addEntity(CategoryItemRendererState state, CategoryDataset dataset, int row, int column, Rectangle2D bar) {
+    EntityCollection entities = state.getEntityCollection();
+    if (entities != null) {
+        GeneralPath barOutline = createBarOutline(bar);
+        addItemEntity(entities, dataset, row, column, barOutline);
+    }
+}
+
+private GeneralPath createBarOutline(Rectangle2D bar) {
+    double x0 = bar.getMinX();
+    double x1 = x0 + getXOffset();
+    double x2 = bar.getMaxX();
+    double x3 = x2 + getXOffset();
+
+    double y0 = bar.getMinY() - getYOffset();
+    double y1 = bar.getMinY();
+    double y2 = bar.getMaxY() - getYOffset();
+    double y3 = bar.getMaxY();
+
+    GeneralPath barOutline = new GeneralPath();
+    barOutline.moveTo((float) x0, (float) y3);
+    barOutline.lineTo((float) x0, (float) y1);
+    barOutline.lineTo((float) x1, (float) y0);
+    barOutline.lineTo((float) x3, (float) y0);
+    barOutline.lineTo((float) x3, (float) y2);
+    barOutline.lineTo((float) x2, (float) y3);
+    barOutline.closePath();
+    return barOutline;
+}

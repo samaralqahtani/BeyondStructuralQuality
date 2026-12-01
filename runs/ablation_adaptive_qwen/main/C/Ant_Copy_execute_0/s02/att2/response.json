@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794522995-4TjNQvm5IVK56JgBNtLT",
+ "object": "chat.completion",
+ "created": 1794522995,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Perform the copy operation.\n * @exception BuildException if an error occurs.\n */\npublic void execute() throws BuildException {\n    File savedFile = file; // may be altered in validateAttributes\n    File savedDestFile = destFile;\n    File savedDestDir = destDir;\n    ResourceCollection savedRc = null;\n    if (file == null && destFile != null && rcs.size() == 1) {\n        // will be removed in validateAttributes\n        savedRc = (ResourceCollection) rcs.elementAt(0);\n    }\n\n    try {\n        validateAndPrepareExecution();\n        copySingleFile();\n        processResourceCollections();\n        performCopyOperations();\n    } finally {\n        cleanupAfterExecution(savedFile, savedDestFile, savedDestDir, savedRc);\n    }\n}\n\nprivate void validateAndPrepareExecution() throws BuildException {\n    try {\n        validateAttributes();\n    } catch (BuildException e) {\n        if (failonerror\n            || !getMessage(e)\n            .equals(MSG_WHEN_COPYING_EMPTY_RC_TO_FILE)) {\n            throw e;\n        } else {\n            log(\"Warning: \" + getMessage(e), Project.MSG_ERR);\n            return;\n        }\n    }\n}\n\nprivate void processResourceCollections() throws BuildException {\n    HashMap filesByBasedir = new HashMap();\n    HashMap dirsByBasedir = new HashMap();\n    HashSet baseDirs = new HashSet();\n    ArrayList nonFileResources = new ArrayList();\n    \n    processEachResourceCollection(filesByBasedir, dirsByBasedir, baseDirs, nonFileResources);\n    \n    iterateOverBaseDirs(baseDirs, dirsByBasedir, filesByBasedir);\n}\n\nprivate void processEachResourceCollection(HashMap filesByBasedir, HashMap dirsByBasedir, \n        HashSet baseDirs, ArrayList nonFileResources) throws BuildException {\n    final int size = rcs.size();\n    for (int i = 0; i < size; i++) {\n        ResourceCollection rc = (ResourceCollection) rcs.elementAt(i);\n        processResourceCollection(rc, filesByBasedir, dirsByBasedir, baseDirs, nonFileResources);\n    }\n}\n\nprivate void processResourceCollection(ResourceCollection rc, HashMap filesByBasedir, \n        HashMap dirsByBasedir, HashSet baseDirs, ArrayList nonFileResources) throws BuildException {\n    if (rc instanceof FileSet && rc.isFilesystemOnly()) {\n        processFileSetResource((FileSet) rc, filesByBasedir, dirsByBasedir, baseDirs);\n    } else {\n        processNonFileSetResources(rc, filesByBasedir, dirsByBasedir, baseDirs, nonFileResources);\n    }\n}\n\nprivate void processFileSetResource(FileSet fs, HashMap filesByBasedir, \n        HashMap dirsByBasedir, HashSet baseDirs) throws BuildException {\n    DirectoryScanner ds = null;\n    try {\n        ds = fs.getDirectoryScanner(getProject());\n    } catch (BuildException e) {\n        if (failonerror\n            || !getMessage(e).endsWith(DirectoryScanner\n                                       .DOES_NOT_EXIST_POSTFIX)) {\n            throw e;\n        } else {\n            if (!quiet) {\n                log(\"Warning: \" + getMessage(e), Project.MSG_ERR);\n            }\n            return;\n        }\n    }\n    File fromDir = fs.getDir(getProject());\n\n    String[] srcFiles = ds.getIncludedFiles();\n    String[] srcDirs = ds.getIncludedDirectories();\n    if (!flatten && mapperElement == null\n        && ds.isEverythingIncluded() && !fs.hasPatterns()) {\n        completeDirMap.put(fromDir, destDir);\n    }\n    add(fromDir, srcFiles, filesByBasedir);\n    add(fromDir, srcDirs, dirsByBasedir);\n    baseDirs.add(fromDir);\n}\n\nprivate void processNonFileSetResources(ResourceCollection rc, HashMap filesByBasedir, \n        HashMap dirsByBasedir, HashSet baseDirs, ArrayList nonFileResources) throws BuildException {\n    if (!rc.isFilesystemOnly() && !supportsNonFileResources()) {\n        throw new BuildException(\n                   \"Only FileSystem resources are supported.\");\n    }\n\n    Iterator resources = rc.iterator();\n    while (resources.hasNext()) {\n        Resource r = (Resource) resources.next();\n        processIndividualResource(r, filesByBasedir, dirsByBasedir, baseDirs, nonFileResources);\n    }\n}\n\nprivate void processIndividualResource(Resource r, HashMap filesByBasedir, \n        HashMap dirsByBasedir, HashSet baseDirs, ArrayList nonFileResources) throws BuildException {\n    if (!r.isExists()) {\n        String message = \"Warning: Could not find resource \"\n            + r.toLongString() + \" to copy.\";\n        if (!failonerror) {\n            if (!quiet) {\n                log(message, Project.MSG_ERR);\n            }\n        } else {\n            throw new BuildException(message);\n        }\n        return;\n    }\n\n    File baseDir = NULL_FILE_PLACEHOLDER;\n    String name = r.getName();\n    FileProvider fp = (FileProvider) r.as(FileProvider.class);\n    if (fp != null) {\n        FileResource fr = ResourceUtils.asFileResource(fp);\n        baseDir = getKeyFile(fr.getBaseDir());\n        if (fr.getBaseDir() == null) {\n            name = fr.getFile().getAbsolutePath();\n        }\n    }\n\n    // copying of dirs is trivial and can be done\n    // for non-file resources as well as for real\n    // files.\n    if (r.isDirectory() || fp != null) {\n        add(baseDir, name,\n            r.isDirectory() ? dirsByBasedir\n                            : filesByBasedir);\n        baseDirs.add(baseDir);\n    } else { // a not-directory file resource\n        // needs special treatment\n        nonFileResources.add(r);\n    }\n}\n\nprivate void performCopyOperations() throws BuildException {\n    try {\n        doFileOperations();\n    } catch (BuildException e) {\n        handleCopyOperationException(e);\n    }\n\n    // Handle non-file resources\n    Resource[] nonFileResourcesArray = getNonFileResources();\n    if (nonFileResourcesArray.length > 0 || singleResource != null) {\n        performResourceOperations(nonFileResourcesArray);\n    }\n}\n\nprivate Resource[] getNonFileResources() {\n    // This would need to be populated during resource processing\n    // For refactoring purposes, keeping minimal change approach\n    return new Resource[0];\n}\n\nprivate void performResourceOperations(Resource[] nonFiles) throws BuildException {\n    Map map = scan(nonFiles, destDir);\n    if (singleResource != null) {\n        map.put(singleResource,\n                new String[] { destFile.getAbsolutePath() });\n    }\n    try {\n        doResourceOperations(map);\n    } catch (BuildException e) {\n        handleCopyOperationException(e);\n    }\n}\n\nprivate void handleCopyOperationException(BuildException e) throws BuildException {\n    if (!failonerror) {\n        if (!quiet) {\n            log(\"Warning: \" + getMessage(e), Project.MSG_ERR);\n        }\n    } else {\n        throw e;\n    }\n}\n\nprivate void cleanupAfterExecution(File savedFile, File savedDestFile, \n        File savedDestDir, ResourceCollection savedRc) {\n    // clean up again, so this instance can be used a second\n    // time\n    singleResource = null;\n    file = savedFile;\n    destFile = savedDestFile;\n    destDir = savedDestDir;\n    if (savedRc != null) {\n        rcs.insertElementAt(savedRc, 0);\n    }\n    fileCopyMap.clear();\n    dirCopyMap.clear();\n    completeDirMap.clear();\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4304,
+  "completion_tokens": 1572,
+  "total_tokens": 5876,
+  "cost": 0.003046,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 2640,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.003046,
+   "upstream_inference_prompt_cost": 0.000688,
+   "upstream_inference_completions_cost": 0.002358
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

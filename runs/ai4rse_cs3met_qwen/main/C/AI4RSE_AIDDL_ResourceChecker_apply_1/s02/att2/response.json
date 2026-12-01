@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795325652-XqBhSLhwkVx0f2apf8CM",
+ "object": "chat.completion",
+ "created": 1795325652,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Term apply(Term args) {\n    CollectionTerm r0 = args.get(0).asCollection();\n    ListTerm plan = args.get(1).asList();\n    Term constraints = args.get(2);\n    SetTerm O = args.get(3).asSet();\n\n    ResourceState state = initializeResourceState(r0, constraints);\n    boolean consistent = processPlan(plan, O, state);\n\n    if (verbose) {\n        logResourceProfiles(r0, constraints, state.resourceProfile, consistent);\n    }\n\n    return Term.bool(consistent);\n}\n\nprivate ResourceState initializeResourceState(CollectionTerm r0, Term constraints) {\n    Map<Term, LinkedList<NumericalTerm>> resourceProfile = new HashMap<>();\n    Map<Term, NumericalTerm> minValue = new HashMap<>();\n    Map<Term, NumericalTerm> maxValue = new HashMap<>();\n    \n    for (Term r0Entry : r0.asCollection()) {\n        if (verbose) {\n            Logger.msg(name, \"Setting initial resource state: \" + r0Entry);\n        }\n        \n        Term resource = r0Entry.getKey();\n        LinkedList<NumericalTerm> profile = new LinkedList<>();\n        profile.add((NumericalTerm) r0Entry.getValue());\n        resourceProfile.put(resource, profile);\n        \n        NumericalTerm min = constraints.get(resource).get(Term.sym(\"min\")).asNum();\n        NumericalTerm max = constraints.get(resource).get(Term.sym(\"max\")).asNum();\n        minValue.put(resource, min);\n        maxValue.put(resource, max);\n    }\n    \n    return new ResourceState(resourceProfile, minValue, maxValue);\n}\n\nprivate boolean processPlan(ListTerm plan, SetTerm operators, ResourceState state) {\n    int step = 0;\n    boolean consistent = true;\n    \n    for (Term action : plan) {\n        step++;\n        ProcessingResult result = processAction(action, operators, state, step, consistent);\n        consistent = result.consistent;\n        \n        advanceResources(state.resourceProfile, step, result.actionProcessed);\n    }\n    \n    return consistent;\n}\n\nprivate ProcessingResult processAction(Term action, SetTerm operators, \n                                     ResourceState state, int step, boolean consistent) {\n    for (Term operator : operators) {\n        Term operatorName = operator.get(PlanningTerm.Name);\n        Substitution substitution = operatorName.match(action);\n        \n        if (substitution != null) {\n            Term substitutedOperator = operator.substitute(substitution);\n            boolean result = processOperatorResources(substitutedOperator, state, consistent);\n            return new ProcessingResult(true, result);\n        }\n    }\n    \n    return new ProcessingResult(false, consistent);\n}\n\nprivate boolean processOperatorResources(Term operator, ResourceState state, boolean consistent) {\n    Term resourceUsage = operator.getOrDefault(Term.sym(\"resource\"), Term.set());\n    \n    for (Term usage : resourceUsage.asCollection()) {\n        Term resource = usage.getKey();\n        Term change = usage.getValue();\n        \n        if (!state.resourceProfile.containsKey(resource)) {\n            throw new IllegalArgumentException(\"Resource \" + resource + \" used in action:\\n\" + operator + \"\\nnot part of initial resource setting.\");\n        }\n        \n        LinkedList<NumericalTerm> profile = state.resourceProfile.get(resource);\n        NumericalTerm current = profile.getLast();\n        NumericalTerm newValue = calculateNewValue(current, change);\n        \n        if (!isWithinBounds(resource, newValue, state.minValue, state.maxValue)) {\n            return false;\n        }\n        \n        profile.addLast(newValue);\n    }\n    \n    return consistent;\n}\n\nprivate NumericalTerm calculateNewValue(NumericalTerm current, Term change) {\n    Term operation = change.get(0);\n    \n    if (operation.equals(Term.sym(\"+\"))) {\n        return current.add((NumericalTerm) change.get(1));\n    } else if (operation.equals(Term.sym(\"-\"))) {\n        return current.sub((NumericalTerm) change.get(1));\n    } else if (operation.equals(Term.sym(\"=\"))) {\n        return (NumericalTerm) change.get(1);\n    } else {\n        throw new IllegalArgumentException(\"Unsupported resource change \" + change + \".\\n\"\n                + \"\\tUse (= n), (+ n), or (- n) to set, increase, or decrease current value to/by numerical n.\");\n    }\n}\n\nprivate boolean isWithinBounds(Term resource, NumericalTerm value,\n                              Map<Term, NumericalTerm> minValue,\n                              Map<Term, NumericalTerm> maxValue) {\n    return !value.greaterThan(maxValue.get(resource)) \n           && !value.lessThan(minValue.get(resource));\n}\n\nprivate void advanceResources(Map<Term, LinkedList<NumericalTerm>> resourceProfile, \n                             int step, boolean actionProcessed) {\n    for (Term resource : resourceProfile.keySet()) {\n        LinkedList<NumericalTerm> profile = resourceProfile.get(resource);\n        if (profile.size() < step + 1) {\n            profile.add(profile.getLast());\n        }\n    }\n}\n\nprivate void logResourceProfiles(CollectionTerm r0, Term constraints, \n                                Map<Term, LinkedList<NumericalTerm>> resourceProfile, \n                                boolean consistent) {\n    Logger.msg(name, \"Profile consistent? \" + consistent);\n    Logger.incDepth();\n    \n    for (Term r0Kvp : r0) {\n        Logger.msg(name, r0Kvp.getKey() + \" \" + constraints.get(r0Kvp.getKey()) + resourceProfile.get(r0Kvp.getKey()));\n    }\n    \n    Logger.decDepth();\n}\n\nprivate static class ResourceState {\n    final Map<Term, LinkedList<NumericalTerm>> resourceProfile;\n    final Map<Term, NumericalTerm> minValue;\n    final Map<Term, NumericalTerm> maxValue;\n    \n    ResourceState(Map<Term, LinkedList<NumericalTerm>> resourceProfile,\n                  Map<Term, NumericalTerm> minValue,\n                  Map<Term, NumericalTerm> maxValue) {\n        this.resourceProfile = resourceProfile;\n        this.minValue = minValue;\n        this.maxValue = maxValue;\n    }\n}\n\nprivate static class ProcessingResult {\n    final boolean actionProcessed;\n    final boolean consistent;\n    \n    ProcessingResult(boolean actionProcessed, boolean consistent) {\n        this.actionProcessed = actionProcessed;\n        this.consistent = consistent;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2427,
+  "completion_tokens": 1280,
+  "total_tokens": 3707,
+  "cost": 0.00244209,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1056,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00244209,
+   "upstream_inference_prompt_cost": 0.00052209,
+   "upstream_inference_completions_cost": 0.00192
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

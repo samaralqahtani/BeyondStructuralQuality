@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eb2RZ6g83plzHNsKnevgJSrKlkKA7",
+ "object": "chat.completion",
+ "created": 1792496237,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored Java method:\n\n```java\nprivate IntrospectionHelper(final Class bean) {\n    this.bean = bean;\n    Method[] methods = bean.getMethods();\n    Method addTextMethod = null;\n\n    for (Method method : methods) {\n        processMethod(method);\n    }\n\n    addText = addTextMethod;\n}\n\nprivate void processMethod(Method method) {\n    final String name = method.getName();\n    Class returnType = method.getReturnType();\n    Class[] args = method.getParameterTypes();\n\n    if (isAddConfiguredPattern(name, returnType, args)) {\n        insertAddTypeMethod(method);\n    } else if (isHiddenSetMethod(name, args)) {\n        // continue\n    } else if (isAddTask(name, args)) {\n        // continue\n    } else if (isAddText(name, returnType, args)) {\n        addTextMethod = method;\n    } else if (isSetMethod(name, returnType, args)) {\n        processSetMethod(method, args);\n    } else if (isCreateMethod(name, returnType, args)) {\n        processCreateMethod(method, returnType);\n    } else if (isAddConfiguredMethod(name, returnType, args)) {\n        processAddConfiguredMethod(method, args);\n    } else if (isAddMethod(name, returnType, args)) {\n        processAddMethod(method, args);\n    }\n}\n\nprivate boolean isAddConfiguredPattern(String name, Class returnType, Class[] args) {\n    return args.length == 1 && java.lang.Void.TYPE.equals(returnType)\n            && (\"add\".equals(name) || \"addConfigured\".equals(name));\n}\n\nprivate boolean isHiddenSetMethod(String name, Class[] args) {\n    return org.apache.tools.ant.ProjectComponent.class.isAssignableFrom(bean)\n            && args.length == 1 && isHiddenSetMethod(name, args[0]);\n}\n\nprivate boolean isAddTask(String name, Class[] args) {\n    return isContainer() && args.length == 1 && \"addTask\".equals(name)\n            && org.apache.tools.ant.Task.class.equals(args[0]);\n}\n\nprivate boolean isAddText(String name, Class returnType, Class[] args) {\n    return \"addText\".equals(name) && java.lang.Void.TYPE.equals(returnType)\n            && args.length == 1 && java.lang.String.class.equals(args[0]);\n}\n\nprivate boolean isSetMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"set\") && java.lang.Void.TYPE.equals(returnType)\n            && args.length == 1 && !args[0].isArray();\n}\n\nprivate boolean isCreateMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"create\") && !returnType.isArray()\n            && !returnType.isPrimitive() && args.length == 0;\n}\n\nprivate boolean isAddConfiguredMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"addConfigured\")\n            && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n            && !java.lang.String.class.equals(args[0])\n            && !args[0].isArray() && !args[0].isPrimitive();\n}\n\nprivate boolean isAddMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"add\")\n            && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n            && !java.lang.String.class.equals(args[0])\n            && !args[0].isArray() && !args[0].isPrimitive();\n}\n\nprivate void processSetMethod(Method method, Class[] args) {\n    String propName = getPropertyName(method.getName(), \"set\");\n    AttributeSetter as = (AttributeSetter) attributeSetters.get(propName);\n    if (as != null) {\n        if (java.lang.String.class.equals(args[0])) {\n            return;\n        }\n        if (java.io.File.class.equals(args[0])) {\n            if (Resource.class.equals(as.type) || FileProvider.class.equals(as.type)) {\n                return;\n            }\n        }\n    }\n    as = createAttributeSetter(method, args[0], propName);\n    if (as != null) {\n        attributeTypes.put(propName, args[0]);\n        attributeSetters.put(propName, as);\n    }\n}\n\nprivate void processCreateMethod(Method method, Class returnType) {\n    String propName = getPropertyName(method.getName(), \"create\");\n    if (nestedCreators.get(propName) == null) {\n        nestedTypes.put(propName, returnType);\n        nestedCreators.put(propName, new CreateNestedCreator(method));\n    }\n}\n\nprivate void processAddConfiguredMethod(Method method, Class[] args) {\n    try {\n        Constructor constructor = getConstructor(args);\n        String propName = getPropertyName(method.getName(), \"addConfigured\");\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(method, constructor, AddNestedCreator.ADD_CONFIGURED));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n\nprivate void processAddMethod(Method method, Class[] args) {\n    try {\n        Constructor constructor = getConstructor(args);\n        String propName = getPropertyName(method.getName(), \"add\");\n        if (nestedTypes.get(propName) != null) {\n            return;\n        }\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(method, constructor, AddNestedCreator.ADD));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n\nprivate Constructor getConstructor(Class[] args) throws NoSuchMethodException {\n    Constructor constructor;\n    try {\n        constructor = args[0].getConstructor(new Class[] {});\n    } catch (NoSuchMethodException ex) {\n        constructor = args[0].getConstructor(new Class[] {Project.class});\n    }\n    return constructor;\n}\n```\n\nIn this refactoring, I have broken down the large method into smaller, more manageable methods. Each of these smaller methods handles a specific part of the original method's functionality. This makes the code easier to read and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1194,
+  "completion_tokens": 1238,
+  "total_tokens": 2432,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

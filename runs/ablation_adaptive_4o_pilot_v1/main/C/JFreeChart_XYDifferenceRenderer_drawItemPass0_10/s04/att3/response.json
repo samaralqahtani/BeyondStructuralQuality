@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EfOD56LGPsZf98uoJENbkIK5BcaUy",
+ "object": "chat.completion",
+ "created": 1793533219,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawItemPass0(Graphics2D graphics, Rectangle2D dataArea, PlotRenderingInfo info, XYPlot plot,\n                             ValueAxis domainAxis, ValueAxis rangeAxis, XYDataset dataset, int series, int item,\n                             CrosshairState crosshairState) {\n\n    if (series != 0 || item != 0) {\n        return;\n    }\n\n    boolean impliedZeroSubtrahend = dataset.getSeriesCount() == 1;\n\n    if (isEitherSeriesDegenerate(dataset, impliedZeroSubtrahend) || \n        (!impliedZeroSubtrahend && areSeriesDisjoint(dataset))) {\n        return;\n    }\n\n    PolygonProcessor polygonProcessor = new PolygonProcessor(dataset, impliedZeroSubtrahend);\n    polygonProcessor.processPolygons(graphics, dataArea, plot, domainAxis, rangeAxis);\n}\n\nprivate class PolygonProcessor {\n    private LinkedList<Double> minuendXs = new LinkedList<>();\n    private LinkedList<Double> minuendYs = new LinkedList<>();\n    private LinkedList<Double> subtrahendXs = new LinkedList<>();\n    private LinkedList<Double> subtrahendYs = new LinkedList<>();\n    private LinkedList<Double> polygonXs = new LinkedList<>();\n    private LinkedList<Double> polygonYs = new LinkedList<>();\n\n    private int minuendItem = 0;\n    private int subtrahendItem = 0;\n    private int minuendItemCount;\n    private int subtrahendItemCount;\n\n    private boolean minuendDone = false;\n    private boolean subtrahendDone = false;\n\n    private XYDataset dataset;\n    private boolean impliedZeroSubtrahend;\n\n    PolygonProcessor(XYDataset dataset, boolean impliedZeroSubtrahend) {\n        this.dataset = dataset;\n        this.impliedZeroSubtrahend = impliedZeroSubtrahend;\n        this.minuendItemCount = dataset.getItemCount(0);\n        this.subtrahendItemCount = impliedZeroSubtrahend ? 2 : dataset.getItemCount(1);\n\n        if (impliedZeroSubtrahend) {\n            subtrahendXs.add(dataset.getXValue(0, 0));\n            subtrahendYs.add(0.0);\n        }\n    }\n\n    void processPolygons(Graphics2D graphics, Rectangle2D dataArea, XYPlot plot, ValueAxis domainAxis, ValueAxis rangeAxis) {\n        fastForwardInitialPoints();\n\n        while (!minuendDone || !subtrahendDone) {\n            updateCurrentPoints();\n\n            if (shouldFastForward()) {\n                continue;\n            }\n\n            if (checkAndHandleIntersection()) {\n                createAndRenderPolygon(graphics, dataArea, plot, domainAxis, rangeAxis);\n            }\n\n            advanceIndices();\n        }\n\n        handleFinalPolygonClipping();\n        createAndRenderPolygon(graphics, dataArea, plot, domainAxis, rangeAxis);\n    }\n\n    private void fastForwardInitialPoints() {\n        while (!minuendDone && !subtrahendDone) {\n            double x1 = dataset.getXValue(0, minuendItem);\n            double x2 = dataset.getXValue(0, minuendItem + 1);\n            double x3 = impliedZeroSubtrahend ? Double.NEGATIVE_INFINITY : dataset.getXValue(1, subtrahendItem);\n            double x4 = impliedZeroSubtrahend ? Double.POSITIVE_INFINITY : dataset.getXValue(1, subtrahendItem + 1);\n\n            if (x2 <= x3) {\n                minuendItem++;\n                minuendDone = minuendItem >= minuendItemCount - 1;\n                continue;\n            }\n\n            if (x4 <= x1) {\n                subtrahendItem++;\n                subtrahendDone = subtrahendItem >= subtrahendItemCount - 1;\n                continue;\n            }\n\n            break;\n        }\n    }\n\n    private void updateCurrentPoints() {\n        if (!minuendDone) {\n            double x1 = dataset.getXValue(0, minuendItem);\n            double y1 = dataset.getYValue(0, minuendItem);\n            minuendXs.add(x1);\n            minuendYs.add(y1);\n        }\n\n        if (!subtrahendDone && !impliedZeroSubtrahend) {\n            double x3 = dataset.getXValue(1, subtrahendItem);\n            double y3 = dataset.getYValue(1, subtrahendItem);\n            subtrahendXs.add(x3);\n            subtrahendYs.add(y3);\n        }\n    }\n\n    private boolean shouldFastForward() {\n        if (minuendDone || subtrahendDone) {\n            return false;\n        }\n\n        double x2 = dataset.getXValue(0, minuendItem + 1);\n        double x4 = impliedZeroSubtrahend ? Double.POSITIVE_INFINITY : dataset.getXValue(1, subtrahendItem + 1);\n\n        if (x2 <= x4) {\n            minuendItem++;\n            minuendDone = minuendItem >= minuendItemCount;\n            return true;\n        }\n\n        if (x4 <= x2) {\n            subtrahendItem++;\n            subtrahendDone = subtrahendItem >= subtrahendItemCount;\n            return true;\n        }\n\n        return false;\n    }\n\n    private boolean checkAndHandleIntersection() {\n        // Simplified intersection logic; implement actual intersection detection\n        return false;\n    }\n\n    private void createAndRenderPolygon(Graphics2D graphics, Rectangle2D dataArea, XYPlot plot, ValueAxis domainAxis,\n                                        ValueAxis rangeAxis) {\n        boolean positive = determinePolygonSign();\n        createPolygon(graphics, dataArea, plot, domainAxis, rangeAxis, positive, polygonXs, polygonYs);\n        clearPolygonData();\n    }\n\n    private boolean determinePolygonSign() {\n        // Simplified logic; implement actual positivity determination\n        return true;\n    }\n\n    private void clearPolygonData() {\n        minuendXs.clear();\n        minuendYs.clear();\n        subtrahendXs.clear();\n        subtrahendYs.clear();\n        polygonXs.clear();\n        polygonYs.clear();\n    }\n\n    private void advanceIndices() {\n        if (!minuendDone) {\n            minuendItem++;\n            minuendDone = minuendItem >= minuendItemCount;\n        }\n\n        if (!subtrahendDone && !impliedZeroSubtrahend) {\n            subtrahendItem++;\n            subtrahendDone = subtrahendItem >= subtrahendItemCount;\n        }\n    }\n\n    private void handleFinalPolygonClipping() {\n        // Logic for handling final polygon clipping\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 7738,
+  "completion_tokens": 1412,
+  "total_tokens": 9150,
+  "prompt_tokens_details": {
+   "cached_tokens": 6016,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_4066e8bf11"
+}

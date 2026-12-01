@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgFryiB9qYJ8zfTLwrgy5HFRMQgrq",
+ "object": "chat.completion",
+ "created": 1793739486,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void execute() {\n    validateBuildPath();\n\n    String[] filenames = buildpath.list();\n    if (filenames.length < 1) {\n        log(\"No sub-builds to iterate on\", Project.MSG_WARN);\n        return;\n    }\n\n    BuildException buildException = null;\n\n    for (int i = 0; i < filenames.length; i++) {\n        File file = new File(filenames[i]);\n        String subdirPath = null;\n\n        try {\n            subdirPath = handleDirectory(file);\n            executeBuild(file, subdirPath);\n        } catch (Throwable thrownException) {\n            buildException = handleBuildException(file, subdirPath, thrownException, buildException);\n        } finally {\n            logLeavingDirectory(subdirPath);\n        }\n    }\n\n    if (buildException != null) {\n        throw buildException;\n    }\n}\n\nprivate void validateBuildPath() {\n    if (buildpath == null) {\n        throw new BuildException(\"No buildpath specified\");\n    }\n}\n\nprivate String handleDirectory(File file) {\n    if (!file.isDirectory()) {\n        return null;\n    }\n\n    String subdirPath = file.getPath();\n    if (verbose) {\n        log(\"Entering directory: \" + subdirPath + \"\\n\", Project.MSG_INFO);\n    }\n\n    if (genericantfile != null) {\n        return subdirPath;\n    }\n\n    File antFile = new File(file, antfile);\n    if (antFile.exists()) {\n        return subdirPath;\n    }\n\n    throw new BuildException(\"Ant file not found in directory: \" + file.getPath());\n}\n\nprivate void executeBuild(File file, String subdirPath) throws BuildException {\n    File directory = file.isDirectory() ? file : null;\n    File buildFile = directory != null && genericantfile != null ? genericantfile : file;\n    execute(buildFile, directory);\n}\n\nprivate BuildException handleBuildException(File file, String subdirPath, Throwable thrownException, BuildException buildException) {\n    if (!getProject().isKeepGoingMode()) {\n        throw wrapThrowable(thrownException);\n    }\n\n    logBuildFailure(file, thrownException);\n\n    if (buildException == null) {\n        buildException = thrownException instanceof BuildException\n                ? (BuildException) thrownException\n                : new BuildException(thrownException);\n    }\n\n    return buildException;\n}\n\nprivate void logBuildFailure(File file, Throwable thrownException) {\n    String message = \"File '\" + file + \"' failed with message '\" + thrownException.getMessage() + \"'.\";\n    log(message, Project.MSG_ERR);\n\n    if (!(thrownException instanceof BuildException)) {\n        thrownException.printStackTrace(System.err);\n    }\n}\n\nprivate void logLeavingDirectory(String subdirPath) {\n    if (verbose && subdirPath != null) {\n        log(\"Leaving directory: \" + subdirPath + \"\\n\", Project.MSG_INFO);\n    }\n}\n\nprivate BuildException wrapThrowable(Throwable thrownException) {\n    if (thrownException instanceof BuildException) {\n        return (BuildException) thrownException;\n    }\n    return new BuildException(thrownException);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2288,
+  "completion_tokens": 648,
+  "total_tokens": 2936,
+  "prompt_tokens_details": {
+   "cached_tokens": 1408,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiuEwwfHxHlfZ5msSxCXNi4DXuJyE",
+ "object": "chat.completion",
+ "created": 1794371326,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "@Override\npublic Set<Message> generate_messages(String AgName, Action act) {\n\tTreeSet<Message> messages = new TreeSet<Message>();\n\n\tif (\"ag1\".equals(agName) && change_message_ag1) {\n\t\tgenerateAg1Messages(messages);\n\t\tchange_message_ag1 = false;\n\t} else if (\"aglead\".equals(agName) && change_message_aglead) {\n\t\tgenerateLeaderMessages(messages);\n\t\tchange_message_aglead = false;\n\t}\n\n\treturn messages;\n}\n\nprivate void generateAg1Messages(Set<Message> messages) {\n\tif (testing_movement) {\n\t\tgeneratePositionMessages(messages);\n\t\tgenerateFormationMessages(messages);\n\t}\n\n\tif (changing_formations) {\n\t\taddRandomMessage(\n\t\t\t\tmessages, 2, \"aglead\", \"ag1\", drop_line,\n\t\t\t\t\"Random ag1 drop_formation(line): \");\n\t\taddRandomMessage(\n\t\t\t\tmessages, 2, \"aglead\", \"ag1\", drop_square,\n\t\t\t\t\"Random ag1 drop_formation(square): \");\n\t}\n}\n\nprivate void generatePositionMessages(Set<Message> messages) {\n\tif (!requesting_positions) {\n\t\treturn;\n\t}\n\n\tif (formation_line) {\n\t\taddRandomMessage(\n\t\t\t\tmessages, 1, \"aglead\", \"ag1\", middle_pos,\n\t\t\t\t\"Random ag1 position(middle): \");\n\n\t\tif (allpositions) {\n\t\t\taddRandomMessage(\n\t\t\t\t\tmessages, 1, \"aglead\", \"ag1\", left_pos,\n\t\t\t\t\t\"Random ag1 position(left): \");\n\t\t\taddRandomMessage(\n\t\t\t\t\tmessages, 1, \"aglead\", \"ag1\", right_pos,\n\t\t\t\t\t\"Random ag1 position(right): \");\n\t\t}\n\t}\n\n\tif (formation_square) {\n\t\taddRandomMessage(messages, 1, \"aglead\", \"ag1\", topleft_pos, null);\n\n\t\tif (allpositions) {\n\t\t\taddRandomMessage(messages, 1, \"aglead\", \"ag1\", topright_pos, null);\n\t\t\taddRandomMessage(messages, 1, \"aglead\", \"ag1\", bottomleft_pos, null);\n\t\t\taddRandomMessage(messages, 1, \"aglead\", \"ag1\", bottomright_pos, null);\n\t\t}\n\t}\n}\n\nprivate void generateFormationMessages(Set<Message> messages) {\n\tif (!requesting_formation) {\n\t\treturn;\n\t}\n\n\tif (formation_line) {\n\t\taddRandomMessage(\n\t\t\t\tmessages, EASSAgent.PERFORM, \"aglead\", \"ag1\",\n\t\t\t\tassuming_formation_line,\n\t\t\t\t\"Random ag1 assume_formation(line): \");\n\t}\n\n\tif (formation_square) {\n\t\taddRandomMessage(\n\t\t\t\tmessages, 2, \"aglead\", \"ag1\",\n\t\t\t\tassuming_formation_square, null);\n\t}\n}\n\nprivate void generateLeaderMessages(Set<Message> messages) {\n\tString[] agents = { \"ag1\", \"ag2\", \"ag3\", \"ag4\" };\n\n\tLiteral[] maintainingMessages = {\n\t\tag1_maintaining, ag2_maintaining, ag3_maintaining, ag4_maintaining\n\t};\n\tLiteral[] brokenMessages = {\n\t\tag1_ab_broken, ag2_ab_broken, ag3_ab_broken, ag4_ab_broken\n\t};\n\tLiteral[] positionMessages = {\n\t\tsend_pos_ag1, send_pos_ag2, send_pos_ag3, send_pos_ag4\n\t};\n\n\tboolean[] maintaining = generateMaintainingDecisions();\n\tboolean[] broken = generateBrokenDecisions();\n\tboolean[] sendPositions = generatePositionDecisions();\n\n\taddSelectedMessages(\n\t\t\tmessages, 1, agents, maintainingMessages, maintaining);\n\taddSelectedMessages(\n\t\t\tmessages, 1, agents, brokenMessages, broken);\n\taddSelectedMessages(\n\t\t\tmessages, 2, agents, positionMessages, sendPositions);\n}\n\nprivate boolean[] generateMaintainingDecisions() {\n\tboolean[] decisions = new boolean[4];\n\n\tfor (int i = 0; i < decisions.length; i++) {\n\t\tdecisions[i] = random_bool_generator.nextBoolean();\n\t\tlogRandomDecision(\n\t\t\t\t\"Random aglead maintaining(ag\" + (i + 1) + \"): \",\n\t\t\t\tdecisions[i]);\n\t}\n\n\treturn decisions;\n}\n\nprivate boolean[] generateBrokenDecisions() {\n\tboolean[] decisions = new boolean[4];\n\n\tif (!testing_thrusters) {\n\t\treturn decisions;\n\t}\n\n\tdecisions[0] = random_bool_generator.nextBoolean();\n\n\tif (all_can_break) {\n\t\tfor (int i = 1; i < decisions.length; i++) {\n\t\t\tdecisions[i] = random_bool_generator.nextBoolean();\n\t\t}\n\t}\n\n\treturn decisions;\n}\n\nprivate boolean[] generatePositionDecisions() {\n\tboolean[] decisions = new boolean[4];\n\n\tif (!requesting_positions) {\n\t\treturn decisions;\n\t}\n\n\tfor (int i = 0; i < decisions.length; i++) {\n\t\tdecisions[i] = random_bool_generator.nextBoolean();\n\t\tlogRandomDecision(\n\t\t\t\t\"Random ag1 send_position(ag\" + (i + 1) + \"): \",\n\t\t\t\tdecisions[i]);\n\t}\n\n\treturn decisions;\n}\n\nprivate void addSelectedMessages(\n\t\tSet<Message> messages,\n\t\tint performative,\n\t\tString[] senders,\n\t\tLiteral[] contents,\n\t\tboolean[] selected) {\n\n\tfor (int i = 0; i < selected.length; i++) {\n\t\tif (selected[i]) {\n\t\t\tmessages.add(new Message(\n\t\t\t\t\tperformative, senders[i], \"aglead\", contents[i]));\n\t\t}\n\t}\n}\n\nprivate void addRandomMessage(\n\t\tSet<Message> messages,\n\t\tint performative,\n\t\tString sender,\n\t\tString receiver,\n\t\tLiteral content,\n\t\tString logMessage) {\n\n\tboolean selected = random_bool_generator.nextBoolean();\n\n\tif (logMessage != null) {\n\t\tlogRandomDecision(logMessage, selected);\n\t}\n\n\tif (selected) {\n\t\tmessages.add(new Message(performative, sender, receiver, content));\n\t}\n}\n\nprivate void logRandomDecision(String message, boolean decision) {\n\tAJPFLogger.info(\n\t\t\t\"eass.verification.leo.LEOVerificationEnvironment\",\n\t\t\tmessage + decision);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3149,
+  "completion_tokens": 2371,
+  "total_tokens": 5520,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 3146,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1058,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

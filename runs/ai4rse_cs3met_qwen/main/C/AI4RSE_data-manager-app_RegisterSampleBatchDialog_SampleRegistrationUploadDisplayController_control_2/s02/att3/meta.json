@@ -1,0 +1,29 @@
+{
+ "att": 3,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 1800,
+ "completion_tokens": 873,
+ "seconds": 10.0,
+ "timestamp_utc": "2026-11-22T07:48:01.210781+00:00",
+ "request_sha": "1e2464bae3e3a7c5",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 13.922304859556661,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 3.0,
+  "loc": 4.0,
+  "cc": 19,
+  "SR": 7.08,
+  "SQ_pre": 62.49404289118348,
+  "dsq_as_run": 35.37891943768909,
+  "dsq_per_system": 13.922304859556661
+ },
+ "gate": "FAIL",
+ "gate_reasons": [
+  "C4 does not parse: JavaSyntaxError: "
+ ],
+ "stage_failed": "completeness",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=19, CBO=3.0). Please improve further.\nPrevious attempt:\n```java\nRegistration control(SampleUploadDisplay sampleUploadDisplay,\n    ContentUploadComponent contentUploadComponent) {\n\n  Objects.requireNonNull(sampleUploadDisplay);\n  Objects.requireNonNull(contentUploadComponent);\n  \n  var changeRegistration = contentUploadComponent.addChangeListener(this::handleChange);\n  var removedRegistration = contentUploadComponent.addFileRemovedListener(\n      event -> sampleUploadDisplay.removeDisplay(List.of(event.getFileName())));\n\n  return () -> {\n    changeRegistration.remove();\n    removedRegistration.remove();\n  };\n}\n\nprivate void handleChange(ContentChangeEvent event) {\n  switch (event.changeType()) {\n    case FILE_ADDED -> handleFilesAdded(event);\n    case FILE_REMOVED -> handleFilesRemoved(event);\n  }\n}\n\nprivate void handleFilesAdded(ContentChangeEvent event) {\n  event.changedFiles().forEach(fileEntry -> {\n    String fileName = fileEntry.fileName();\n    sampleUploadDisplay.setDisplay(fileName, new InProgressDisplay(fileName));\n    processFileContent(fileName);\n  });\n}\n\nprivate void handleFilesRemoved(ContentChangeEvent event) {\n  event.changedFiles().forEach(it -> validatedSampleMetadata.remove(it.fileName()));\n  sampleUploadDisplay.removeDisplay(\n      event.changedFiles().stream().map(FileEntry::fileName).toList());\n}\n\nprivate void processFileContent(String fileName) {\n  contentUploadComponent.getContent(fileName).ifPresentOrElse(\n      fileContent -> validateFileContent(fileName, fileContent),\n      () -> handleMissingContent(fileName));\n}\n\nprivate void validateFileContent(String fileName, String fileContent) {\n  try {\n    List<SampleInformationForNewSample> sampleInfos = \n        extractSampleInformationForNewSamples(fileContent);\n    \n    if (sampleInfos.isEmpty()) {\n      handleEmptySampleInfo(fileName);\n      return;\n    }\n    \n    List<SampleRegistrationInformation> registrations = sampleInfos.stream()\n        .distinct()\n        .map(RegisterSampleBatchDialog::convertToRegistration)\n        .filter(Objects::nonNull)\n        .toList();\n        \n    if (!registrations.isEmpty()) {\n      performValidation(fileName, registrations);\n    }\n  } catch (ParsingException e) {\n    handleParsingError(fileName, e);\n  }\n}\n\nprivate void performValidation(String fileName, \n    List<SampleRegistrationInformation> registrations) {\n  \n  executeValidation(registrations, projectId, experimentId)\n      .doOnError(cause -> handleValidationError(fileName, cause))\n      .toStream()\n      .map(ResponseResult::result)\n      .collect(Collectors.partitioningBy(result -> !result.containsFailures()))\n      .forEach((hasFailures, results) -> {\n        if (hasFailures) {\n          handleValidationFailures(fileName, results);\n        } else {\n          handleValidationSuccesses(fileName, results);\n        }\n      });\n}\n\nprivate void handleValidationFailures(String fileName, List<ValidationResult> failures) {\n  List<String> errorMessages = failures.stream()\n      .flatMap(result -> result.failures().stream())\n      .toList();\n      \n  updateDisplay(fileName, new InvalidUploadDisplay(fileName, errorMessages));\n  validatedSampleMetadata.put(fileName, List.of());\n}\n\nprivate void handleValidationSuccesses(String fileName, List<ValidationResult> successes) {\n  updateDisplay(fileName, new ValidUploadDisplay(fileName, successes.size()));\n  validatedSampleMetadata.put(fileName, \n      successes.stream()\n          .map(ValidationResult::originalData)\n          .filter(Objects::nonNull)\n          .toList());\n}\n\nprivate void handleParsingError(String fileName, ParsingException e) {\n  log.warn(\"Could not parse sample file content: {}\", e.getMessage());\n  updateDisplay(fileName, new InvalidUploadDisplay(fileName, \n      \"Could not complete validation. \" + e.getMessage()));\n}\n\nprivate void handleValidationError(String fileName, Throwable cause) {\n  log.error(\"Validation failed\", cause);\n  updateDisplay(fileName, new InvalidUploadDisplay(fileName, \n      \"Apologies, the validation failed. Please try again.\"));\n}\n\nprivate void handleEmptySampleInfo(String fileName) {\n  updateDisplay(fileName, new InvalidUploadDisplay(fileName, \n      \"No valid metadata provided.\"));\n}\n\nprivate void handleMissingContent(String fileName) {\n  updateDisplay(fileName, new InvalidUploadDisplay(fileName, \n      \"No valid sample metadata provided.\"));\n}\n\nprivate void updateDisplay(String fileName, UploadDisplay display) {\n  contentUploadComponent.getUI()\n      .ifPresent(ui -> ui.access(() -> sampleUploadDisplay.setDisplay(fileName, display)));\n}\n```"
+}

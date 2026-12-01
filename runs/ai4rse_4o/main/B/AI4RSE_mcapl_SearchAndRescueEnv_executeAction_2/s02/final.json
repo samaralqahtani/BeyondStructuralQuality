@@ -1,0 +1,99 @@
+{
+ "case": "AI4RSE_mcapl_SearchAndRescueEnv_executeAction_2",
+ "cond": "B",
+ "sample": 2,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 1417,
+   "completion_tokens": 1163,
+   "seconds": 5.51,
+   "timestamp_utc": "2026-11-06T01:33:26.256883+00:00",
+   "request_sha": "4f6aa8a94d0e8f0f",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": -1.9597173667097962,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 2.0,
+    "loc": 6.0,
+    "cc": 36,
+    "SR": 8.12,
+    "SQ_pre": 84.33023656396196,
+    "dsq_as_run": 11.890368471171882,
+    "dsq_per_system": -1.9597173667097962
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=36, CBO=2.0). Please improve further.\nPrevious attempt:\n```java\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    Unifier u = new Unifier();\n\n    switch (act.getFunctor()) {\n        case \"move_to\":\n            handleMoveTo(agName, act);\n            break;\n        case \"lift_rubble\":\n            handleLiftRubble(agName);\n            break;\n        case \"drop\":\n            handleDrop(agName);\n            break;\n        default:\n            super.executeAction(agName, act);\n            break;\n    }\n\n    logWarnings();\n    return u;\n}\n\nprivate void handleMoveTo(String agName, Action act) throws AILexception {\n    double x = ((NumberTerm) act.getTerm(0)).solve();\n    double y = ((NumberTerm) act.getTerm(1)).solve();\n\n    updateRobotPosition(agName, x, y);\n    checkRubblePercepts(agName, x, y);\n    checkWarningPercepts(agName, x, y);\n}\n\nprivate void updateRobotPosition(String agName, double x, double y) throws AILexception {\n    Predicate oldPos = createAtPredicate(robot_x, robot_y);\n    Predicate newPos = createAtPredicate(x, y);\n\n    removePercept(agName, oldPos);\n    addPercept(agName, newPos);\n\n    robot_x = x;\n    robot_y = y;\n}\n\nprivate void checkRubblePercepts(String agName, double x, double y) throws AILexception {\n    checkAndAddRubblePercept(agName, x, y, rubble1_x, rubble1_y, robot_rubble1);\n    checkAndAddRubblePercept(agName, x, y, rubble2_x, rubble2_y, robot_rubble2);\n    checkAndAddRubblePercept(agName, x, y, rubble3_x, rubble3_y, robot_rubble3);\n}\n\nprivate void checkAndAddRubblePercept(String agName, double x, double y, double rubbleX, double rubbleY, boolean robotRubble) throws AILexception {\n    if (x == rubbleX && y == rubbleY && !robotRubble) {\n        Predicate rubble = createRubblePredicate(rubbleX, rubbleY);\n        addPercept(agName, rubble);\n    }\n}\n\nprivate void checkWarningPercepts(String agName, double x, double y) throws AILexception {\n    if (x == siren_x && y == siren_y) {\n        warning_message = true;\n        addPercept(agName, new Predicate(\"warning\"));\n    }\n\n    if (x == allclear_x && y == allclear_y) {\n        nowarning_message = true;\n        removePercept(agName, new Predicate(\"warning\"));\n    }\n}\n\nprivate void handleLiftRubble(String agName) throws AILexception {\n    if (robot_x == rubble1_x && robot_y == rubble1_y && !robot_rubble1) {\n        liftRubble(agName, rubble1_x, rubble1_y);\n        robot_rubble1 = true;\n    } else if (robot_x == rubble2_x && robot_y == rubble2_y && !robot_rubble2) {\n        liftRubble(agName, rubble2_x, rubble2_y);\n        robot_rubble2 = true;\n    }\n}\n\nprivate void liftRubble(String agName, double rubbleX, double rubbleY) throws AILexception {\n    Predicate rubble = createRubblePredicate(rubbleX, rubbleY);\n    removePercept(agName, rubble);\n\n    Predicate holding = new Predicate(\"holding\");\n    holding.addTerm(new Predicate(\"rubble\"));\n    addPercept(agName, holding);\n}\n\nprivate void handleDrop(String agName) throws AILexception {\n    if (robot_rubble1) {\n        dropRubble(agName, 1);\n    } else if (robot_rubble2) {\n        dropRubble(agName, 2);\n    }\n}\n\nprivate void dropRubble(String agName, int rubbleIndex) throws AILexception {\n    boolean isRubble1 = rubbleIndex == 1;\n    if (isRubble1) {\n        robot_rubble1 = false;\n        rubble1_x = robot_x;\n        rubble1_y = robot_y;\n    } else {\n        robot_rubble2 = false;\n        rubble2_x = robot_x;\n        rubble2_y = robot_y;\n    }\n\n    Predicate holding = new Predicate(\"holding\");\n    holding.addTerm(new Predicate(\"rubble\"));\n    removePercept(agName, holding);\n\n    Predicate rubble = createRubblePredicate(\n        isRubble1 ? rubble1_x : rubble2_x,\n        isRubble1 ? rubble1_y : rubble2_y\n    );\n    addPercept(agName, rubble);\n}\n\nprivate void logWarnings() {\n    if (warning_message) {\n        AJPFLogger.info(logname, \"Warning is Sounding\");\n        warning_message = false;\n    }\n\n    if (nowarning_message) {\n        AJPFLogger.info(logname, \"Warning Ceases\");\n        nowarning_message = false;\n    }\n}\n\nprivate Predicate createAtPredicate(double x, double y) {\n    Predicate at = new Predicate(\"at\");\n    at.addTerm(new NumberTermImpl(x));\n    at.addTerm(new NumberTermImpl(y));\n    return at;\n}\n\nprivate Predicate createRubblePredicate(double x, double y) {\n    Predicate rubble = new Predicate(\"rubble\");\n    rubble.addTerm(new NumberTermImpl(x));\n    rubble.addTerm(new NumberTermImpl(y));\n    return rubble;\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 2608,
+   "completion_tokens": 1185,
+   "seconds": 4.62,
+   "timestamp_utc": "2026-11-06T01:33:33.740001+00:00",
+   "request_sha": "5e5e3164666e5b41",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": -4.243601765311411,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 1.0,
+    "loc": 7.0,
+    "cc": 41,
+    "SR": 6.14,
+    "SQ_pre": 84.33023656396196,
+    "dsq_as_run": 11.700007494690936,
+    "dsq_per_system": -4.243601765311411
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=41, CBO=1.0). Please improve further.\nPrevious attempt:\n```java\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    Unifier u = new Unifier();\n\n    switch (act.getFunctor()) {\n        case \"move_to\":\n            handleMoveTo(agName, act);\n            break;\n        case \"lift_rubble\":\n            handleLiftRubble(agName);\n            break;\n        case \"drop\":\n            handleDrop(agName);\n            break;\n        default:\n            super.executeAction(agName, act);\n            break;\n    }\n\n    logWarnings();\n    return u;\n}\n\nprivate void handleMoveTo(String agName, Action act) throws AILexception {\n    double x = ((NumberTerm) act.getTerm(0)).solve();\n    double y = ((NumberTerm) act.getTerm(1)).solve();\n\n    updateRobotPosition(agName, x, y);\n    checkRubblePercepts(agName, x, y);\n    checkWarningPercepts(agName, x, y);\n}\n\nprivate void updateRobotPosition(String agName, double x, double y) throws AILexception {\n    updatePercept(agName, createAtPredicate(robot_x, robot_y), createAtPredicate(x, y));\n    robot_x = x;\n    robot_y = y;\n}\n\nprivate void checkRubblePercepts(String agName, double x, double y) throws AILexception {\n    checkAndAddRubblePercept(agName, x, y, rubble1_x, rubble1_y, robot_rubble1);\n    checkAndAddRubblePercept(agName, x, y, rubble2_x, rubble2_y, robot_rubble2);\n    checkAndAddRubblePercept(agName, x, y, rubble3_x, rubble3_y, robot_rubble3);\n}\n\nprivate void checkAndAddRubblePercept(String agName, double x, double y, double rubbleX, double rubbleY, boolean robotRubble) throws AILexception {\n    if (x == rubbleX && y == rubbleY && !robotRubble) {\n        addPercept(agName, createRubblePredicate(rubbleX, rubbleY));\n    }\n}\n\nprivate void checkWarningPercepts(String agName, double x, double y) throws AILexception {\n    if (x == siren_x && y == siren_y) {\n        warning_message = true;\n        addPercept(agName, new Predicate(\"warning\"));\n    }\n\n    if (x == allclear_x && y == allclear_y) {\n        nowarning_message = true;\n        removePercept(agName, new Predicate(\"warning\"));\n    }\n}\n\nprivate void handleLiftRubble(String agName) throws AILexception {\n    if (robot_x == rubble1_x && robot_y == rubble1_y && !robot_rubble1) {\n        liftRubble(agName, 1);\n    } else if (robot_x == rubble2_x && robot_y == rubble2_y && !robot_rubble2) {\n        liftRubble(agName, 2);\n    }\n}\n\nprivate void liftRubble(String agName, int rubbleIndex) throws AILexception {\n    double rubbleX = rubbleIndex == 1 ? rubble1_x : rubble2_x;\n    double rubbleY = rubbleIndex == 1 ? rubble1_y : rubble2_y;\n\n    updatePercept(agName, createRubblePredicate(rubbleX, rubbleY), createHoldingPredicate());\n    if (rubbleIndex == 1) robot_rubble1 = true;\n    else robot_rubble2 = true;\n}\n\nprivate void handleDrop(String agName) throws AILexception {\n    if (robot_rubble1) {\n        dropRubble(agName, 1);\n    } else if (robot_rubble2) {\n        dropRubble(agName, 2);\n    }\n}\n\nprivate void dropRubble(String agName, int rubbleIndex) throws AILexception {\n    boolean isRubble1 = rubbleIndex == 1;\n    if (isRubble1) {\n        robot_rubble1 = false;\n        rubble1_x = robot_x;\n        rubble1_y = robot_y;\n    } else {\n        robot_rubble2 = false;\n        rubble2_x = robot_x;\n        rubble2_y = robot_y;\n    }\n\n    updatePercept(agName, createHoldingPredicate(), createRubblePredicate(\n        isRubble1 ? rubble1_x : rubble2_x,\n        isRubble1 ? rubble1_y : rubble2_y\n    ));\n}\n\nprivate void logWarnings() {\n    if (warning_message) {\n        AJPFLogger.info(logname, \"Warning is Sounding\");\n        warning_message = false;\n    }\n\n    if (nowarning_message) {\n        AJPFLogger.info(logname, \"Warning Ceases\");\n        nowarning_message = false;\n    }\n}\n\nprivate void updatePercept(String agName, Predicate oldPercept, Predicate newPercept) throws AILexception {\n    removePercept(agName, oldPercept);\n    addPercept(agName, newPercept);\n}\n\nprivate Predicate createAtPredicate(double x, double y) {\n    Predicate at = new Predicate(\"at\");\n    at.addTerm(new NumberTermImpl(x));\n    at.addTerm(new NumberTermImpl(y));\n    return at;\n}\n\nprivate Predicate createRubblePredicate(double x, double y) {\n    Predicate rubble = new Predicate(\"rubble\");\n    rubble.addTerm(new NumberTermImpl(x));\n    rubble.addTerm(new NumberTermImpl(y));\n    return rubble;\n}\n\nprivate Predicate createHoldingPredicate() {\n    Predicate holding = new Predicate(\"holding\");\n    holding.addTerm(new Predicate(\"rubble\"));\n    return holding;\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 2630,
+   "completion_tokens": 1262,
+   "seconds": 5.65,
+   "timestamp_utc": "2026-11-06T01:33:41.815995+00:00",
+   "request_sha": "db2fcc9c13b50272",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": -5.790071142458174,
+   "metrics": {
+    "wmc": 5.0,
+    "cbo": 1.0,
+    "loc": 10.0,
+    "cc": 44,
+    "SR": 7.2,
+    "SQ_pre": 84.33023656396196,
+    "dsq_as_run": 11.295063659589118,
+    "dsq_per_system": -5.790071142458174
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=44, CBO=1.0). Please improve further.\nPrevious attempt:\n```java\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    Unifier u = new Unifier();\n\n    switch (act.getFunctor()) {\n        case \"move_to\":\n            handleMoveTo(agName, act);\n            break;\n        case \"lift_rubble\":\n            handleLiftRubble(agName);\n            break;\n        case \"drop\":\n            handleDrop(agName);\n            break;\n        default:\n            super.executeAction(agName, act);\n            break;\n    }\n\n    logWarnings();\n    return u;\n}\n\nprivate void handleMoveTo(String agName, Action act) throws AILexception {\n    double x = ((NumberTerm) act.getTerm(0)).solve();\n    double y = ((NumberTerm) act.getTerm(1)).solve();\n\n    updateRobotPosition(agName, x, y);\n    processRubblePercepts(agName, x, y);\n    processWarningPercepts(agName, x, y);\n}\n\nprivate void updateRobotPosition(String agName, double x, double y) throws AILexception {\n    updatePercept(agName, createAtPredicate(robot_x, robot_y), createAtPredicate(x, y));\n    robot_x = x;\n    robot_y = y;\n}\n\nprivate void processRubblePercepts(String agName, double x, double y) throws AILexception {\n    checkAndAddRubblePercept(agName, x, y, rubble1_x, rubble1_y, robot_rubble1);\n    checkAndAddRubblePercept(agName, x, y, rubble2_x, rubble2_y, robot_rubble2);\n    checkAndAddRubblePercept(agName, x, y, rubble3_x, rubble3_y, robot_rubble3);\n}\n\nprivate void checkAndAddRubblePercept(String agName, double x, double y, double rubbleX, double rubbleY, boolean robotRubble) throws AILexception {\n    if (x == rubbleX && y == rubbleY && !robotRubble) {\n        addPercept(agName, createRubblePredicate(rubbleX, rubbleY));\n    }\n}\n\nprivate void processWarningPercepts(String agName, double x, double y) throws AILexception {\n    if (x == siren_x && y == siren_y) {\n        warning_message = true;\n        addPercept(agName, new Predicate(\"warning\"));\n    }\n\n    if (x == allclear_x && y == allclear_y) {\n        nowarning_message = true;\n        removePercept(agName, new Predicate(\"warning\"));\n    }\n}\n\nprivate void handleLiftRubble(String agName) throws AILexception {\n    if (robot_x == rubble1_x && robot_y == rubble1_y && !robot_rubble1) {\n        liftRubble(agName, 1);\n    } else if (robot_x == rubble2_x && robot_y == rubble2_y && !robot_rubble2) {\n        liftRubble(agName, 2);\n    }\n}\n\nprivate void liftRubble(String agName, int rubbleIndex) throws AILexception {\n    double rubbleX = getRubbleX(rubbleIndex);\n    double rubbleY = getRubbleY(rubbleIndex);\n\n    updatePercept(agName, createRubblePredicate(rubbleX, rubbleY), createHoldingPredicate());\n    setRobotRubble(rubbleIndex, true);\n}\n\nprivate void handleDrop(String agName) throws AILexception {\n    if (robot_rubble1) {\n        dropRubble(agName, 1);\n    } else if (robot_rubble2) {\n        dropRubble(agName, 2);\n    }\n}\n\nprivate void dropRubble(String agName, int rubbleIndex) throws AILexception {\n    boolean isRubble1 = rubbleIndex == 1;\n    if (isRubble1) {\n        robot_rubble1 = false;\n        rubble1_x = robot_x;\n        rubble1_y = robot_y;\n    } else {\n        robot_rubble2 = false;\n        rubble2_x = robot_x;\n        rubble2_y = robot_y;\n    }\n\n    updatePercept(agName, createHoldingPredicate(), createRubblePredicate(\n        isRubble1 ? rubble1_x : rubble2_x,\n        isRubble1 ? rubble1_y : rubble2_y\n    ));\n}\n\nprivate void logWarnings() {\n    if (warning_message) {\n        AJPFLogger.info(logname, \"Warning is Sounding\");\n        warning_message = false;\n    }\n\n    if (nowarning_message) {\n        AJPFLogger.info(logname, \"Warning Ceases\");\n        nowarning_message = false;\n    }\n}\n\nprivate void updatePercept(String agName, Predicate oldPercept, Predicate newPercept) throws AILexception {\n    removePercept(agName, oldPercept);\n    addPercept(agName, newPercept);\n}\n\nprivate Predicate createAtPredicate(double x, double y) {\n    Predicate at = new Predicate(\"at\");\n    at.addTerm(new NumberTermImpl(x));\n    at.addTerm(new NumberTermImpl(y));\n    return at;\n}\n\nprivate Predicate createRubblePredicate(double x, double y) {\n    Predicate rubble = new Predicate(\"rubble\");\n    rubble.addTerm(new NumberTermImpl(x));\n    rubble.addTerm(new NumberTermImpl(y));\n    return rubble;\n}\n\nprivate Predicate createHoldingPredicate() {\n    Predicate holding = new Predicate(\"holding\");\n    holding.addTerm(new Predicate(\"rubble\"));\n    return holding;\n}\n\nprivate double getRubbleX(int rubbleIndex) {\n    return rubbleIndex == 1 ? rubble1_x : rubble2_x;\n}\n\nprivate double getRubbleY(int rubbleIndex) {\n    return rubbleIndex == 1 ? rubble1_y : rubble2_y;\n}\n\nprivate void setRobotRubble(int rubbleIndex, boolean value) {\n    if (rubbleIndex == 1) {\n        robot_rubble1 = value;\n    } else {\n        robot_rubble2 = value;\n    }\n}\n```"
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 255,
+  "evaluation": "module-tests",
+  "probe": "compile-only",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 11.295063659589118,
+  "dsq_per_system": -5.790071142458174,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": true
+ }
+}

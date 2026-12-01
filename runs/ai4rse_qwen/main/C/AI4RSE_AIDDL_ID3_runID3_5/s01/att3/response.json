@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794937135-F4n0bur4YPtSZpDZdqjQ",
+ "object": "chat.completion",
+ "created": 1794937135,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate Term runID3( ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values ) {\n    Map<Term, ListTerm> partitions = this.partition(examples, labelIdx, values.get(labelIdx));\n    \n    PartitionAnalysis analysis = analyzePartitions(partitions);\n    \n    // Base case: no attributes left or all examples have same label\n    if ( attributes.isEmpty() || analysis.maxCount == examples.size() ) {\n        return createLeafNode(analysis);\n    }\n\n    // Find the attribute with maximum information gain\n    AttributeGain bestAttribute = findBestAttribute(attributes, examples, labelIdx, values);\n\n    // Build the decision tree for the selected attribute\n    return buildDecisionTree(bestAttribute.argMax, examples, labelIdx, attributes, attNames, values, analysis.mostCommon, analysis.leftovers);\n}\n\nprivate static class PartitionAnalysis {\n    final int maxCount;\n    final Term mostCommon;\n    final Set<Term> leftovers;\n    \n    PartitionAnalysis(int maxCount, Term mostCommon, Set<Term> leftovers) {\n        this.maxCount = maxCount;\n        this.mostCommon = mostCommon;\n        this.leftovers = leftovers;\n    }\n}\n\nprivate static class AttributeGain {\n    final double maxGain;\n    final int argMax;\n    \n    AttributeGain(double maxGain, int argMax) {\n        this.maxGain = maxGain;\n        this.argMax = argMax;\n    }\n}\n\nprivate PartitionAnalysis analyzePartitions(Map<Term, ListTerm> partitions) {\n    int max = 0;\n    Term mostCommon = null;\n    Set<Term> leftovers = new LinkedHashSet<>();\n    \n    for (Map.Entry<Term, ListTerm> entry : partitions.entrySet()) {\n        int size = entry.getValue().size();\n        if (size > max) {\n            max = size;\n            mostCommon = entry.getKey();\n        }\n        if (size > 0) {\n            leftovers.add(entry.getKey());\n        }\n    }\n    \n    return new PartitionAnalysis(max, mostCommon, leftovers);\n}\n\nprivate Term createLeafNode(PartitionAnalysis analysis) {\n    if (includeAllLeafes && analysis.leftovers.size() > 1) {\n        return Term.set(analysis.leftovers);\n    }\n    return analysis.mostCommon;\n}\n\nprivate AttributeGain findBestAttribute(List<Integer> attributes, ListTerm examples, int labelIdx, List<List<Term>> values) {\n    double max_gain = -1.0;\n    int argMax = -1;\n    \n    for (Integer attIdx : attributes) {\n        double gain = information_gain(examples, attIdx, labelIdx, values.get(attIdx));\n        if (gain > max_gain) {\n            max_gain = gain;\n            argMax = attIdx;\n        }\n    }\n    \n    return new AttributeGain(max_gain, argMax);\n}\n\nprivate Term buildDecisionTree(int argMax, ListTerm examples, int labelIdx, List<Integer> attributes, \n                              List<Term> attNames, List<List<Term>> values, Term mostCommon, Set<Term> leftovers) {\n    List<TupleTerm> children = new ArrayList<>();\n    Map<Term, ListTerm> attPartitions = partition(examples, argMax, values.get(argMax));\n    \n    for (Term v : values.get(argMax)) {\n        Term condition = Term.tuple(Term.sym(\"=\"), attNames.get(argMax), v);\n        \n        if (attPartitions.get(v).size() == 0) {\n            // Empty partition - use most common value or all leftovers\n            Term leafValue = (includeAllLeafes && leftovers.size() > 1) ? \n                            Term.set(leftovers) : mostCommon;\n            children.add(Term.tuple(condition, leafValue));\n        } else {\n            // Recursive call with remaining attributes\n            List<Integer> newAtts = new ArrayList<>();\n            for (Integer idx : attributes) {\n                if (idx != argMax) {\n                    newAtts.add(idx);\n                }\n            }\n            Term subTree = runID3(attPartitions.get(v), labelIdx, newAtts, attNames, values);\n            children.add(Term.tuple(condition, subTree));\n        }\n    }\n    \n    return Term.list(children);\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1601,
+  "completion_tokens": 886,
+  "total_tokens": 2487,
+  "cost": 0.00188935,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00188935,
+   "upstream_inference_prompt_cost": 0.00056035,
+   "upstream_inference_completions_cost": 0.001329
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

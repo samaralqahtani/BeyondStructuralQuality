@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795275968-ivL4nwS9VkyB8wMcLNqs",
+ "object": "chat.completion",
+ "created": 1795275968,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate Term runID3( ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values ) {\n    Map<Term, ListTerm> partitions = this.partition(examples, labelIdx, values.get(labelIdx));\n    \n    PartitionStats stats = calculatePartitionStats(partitions);\n    \n    if ( shouldReturnLeaf(attributes, max, examples.size()) ) {\n        return createLeafNode(stats.leftovers, mostCommon);\n    }\n\n    int bestAttributeIndex = findBestAttribute(examples, attributes, labelIdx, values);\n    \n    return buildDecisionTree(examples, labelIdx, attributes, attNames, values, bestAttributeIndex, stats);\n}\n\nprivate PartitionStats calculatePartitionStats(Map<Term, ListTerm> partitions) {\n    PartitionStats stats = new PartitionStats();\n    \n    for ( Term k : partitions.keySet() ) {\n        int size = partitions.get(k).size();\n        if ( size > stats.maxSize ) {\n            stats.maxSize = size;\n            stats.mostCommon = k;\n        } \n        if ( size > 0 ) {\n            stats.leftovers.add(k);\n        } \n    }\n    \n    return stats;\n}\n\nprivate boolean shouldReturnLeaf(List<Integer> attributes, int maxSize, int examplesSize) {\n    return attributes.isEmpty() || maxSize == examplesSize;\n}\n\nprivate Term createLeafNode(Set<Term> leftovers, Term mostCommon) {\n    if ( includeAllLeafes && leftovers.size() > 1 ) {\n        return Term.set(leftovers);\n    }\n    return mostCommon;\n}\n\nprivate int findBestAttribute(ListTerm examples, List<Integer> attributes, int labelIdx, List<List<Term>> values) {\n    double maxGain = -1.0;\n    int bestIndex = -1;\n    \n    for ( Integer attIdx : attributes ) {\n        double gain = information_gain(examples, attIdx, labelIdx, values.get(attIdx));\n        if ( gain > maxGain ) {\n            maxGain = gain;\n            bestIndex = attIdx;\n        }\n    }\n    \n    return bestIndex;\n}\n\nprivate Term buildDecisionTree(ListTerm examples, int labelIdx, List<Integer> attributes, \n                              List<Term> attNames, List<List<Term>> values, \n                              int bestAttributeIndex, PartitionStats stats) {\n    List<TupleTerm> children = new ArrayList<>();\n    Map<Term, ListTerm> attPartitions = partition(examples, bestAttributeIndex, values.get(bestAttributeIndex));\n    \n    for ( Term v : values.get(bestAttributeIndex) ) {\n        Term condition = Term.tuple(Term.sym(\"=\"), attNames.get(bestAttributeIndex), v);\n        \n        if ( attPartitions.get(v).size() == 0 ) {\n            children.add(createLeafCondition(condition, stats));\n        } else {\n            Term subTree = createSubtree(attPartitions.get(v), labelIdx, attributes, attNames, values, bestAttributeIndex);\n            children.add(Term.tuple(condition, subTree));\n        }\n    }\n    \n    return Term.list(children);\n}\n\nprivate Term createLeafCondition(Term condition, PartitionStats stats) {\n    if ( includeAllLeafes && stats.leftovers.size() > 1 ) {\n        return Term.tuple(condition, Term.set(stats.leftovers));\n    } else {\n        return Term.tuple(condition, stats.mostCommon);\n    }\n}\n\nprivate Term createSubtree(ListTerm partition, int labelIdx, List<Integer> attributes, \n                          List<Term> attNames, List<List<Term>> values, int excludeIndex) {\n    List<Integer> newAttributes = new ArrayList<>();\n    for ( Integer idx : attributes ) {\n        if ( idx != excludeIndex ) {\n            newAttributes.add(idx);\n        }\n    }\n    return runID3(partition, labelIdx, newAttributes, attNames, values);\n}\n\nprivate static class PartitionStats {\n    Set<Term> leftovers = new LinkedHashSet<>();\n    int maxSize = 0;\n    Term mostCommon = null;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1529,
+  "completion_tokens": 830,
+  "total_tokens": 2359,
+  "cost": 0.00177023,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 32,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00177023,
+   "upstream_inference_prompt_cost": 0.00052523,
+   "upstream_inference_completions_cost": 0.001245
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

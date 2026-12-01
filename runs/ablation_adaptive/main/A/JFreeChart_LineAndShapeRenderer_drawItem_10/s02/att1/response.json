@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbS7xE0VpBybLRiZxSKYdMTbawJ4J",
+ "object": "chat.completion",
+ "created": 1792594965,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored code:\n\n```java\npublic void drawItem(Graphics2D g2, CategoryItemRendererState state,\n            Rectangle2D dataArea, CategoryPlot plot, CategoryAxis domainAxis,\n            ValueAxis rangeAxis, CategoryDataset dataset, int row, int column,\n            int pass) {\n\n        if (!isItemVisible(row, column)) {\n            return;\n        }\n\n        Number v = dataset.getValue(row, column);\n        if (v == null) {\n            return;\n        }\n\n        int visibleRow = state.getVisibleSeriesIndex(row);\n        if (visibleRow < 0) {\n            return;\n        }\n\n        double x1 = calculateX1(domainAxis, dataArea, plot, dataset, column, visibleRow, state.getVisibleSeriesCount());\n        double y1 = calculateY1(rangeAxis, dataArea, plot, v.doubleValue());\n\n        if (pass == 0 && getItemLineVisible(row, column)) {\n            drawLine(g2, plot, domainAxis, rangeAxis, dataArea, dataset, row, column, visibleRow, state.getVisibleSeriesCount(), x1, y1);\n        }\n\n        if (pass == 1) {\n            drawShape(g2, plot, dataset, row, column, x1, y1, state);\n        }\n    }\n\n    private double calculateX1(CategoryAxis domainAxis, Rectangle2D dataArea, CategoryPlot plot, CategoryDataset dataset, int column, int visibleRow, int visibleRowCount) {\n        return this.useSeriesOffset ? domainAxis.getCategorySeriesMiddle(column, dataset.getColumnCount(), visibleRow, visibleRowCount, this.itemMargin, dataArea, plot.getDomainAxisEdge()) : domainAxis.getCategoryMiddle(column, getColumnCount(), dataArea, plot.getDomainAxisEdge());\n    }\n\n    private double calculateY1(ValueAxis rangeAxis, Rectangle2D dataArea, CategoryPlot plot, double value) {\n        return rangeAxis.valueToJava2D(value, dataArea, plot.getRangeAxisEdge());\n    }\n\n    private void drawLine(Graphics2D g2, CategoryPlot plot, CategoryAxis domainAxis, ValueAxis rangeAxis, Rectangle2D dataArea, CategoryDataset dataset, int row, int column, int visibleRow, int visibleRowCount, double x1, double y1) {\n        if (column != 0) {\n            Number previousValue = dataset.getValue(row, column - 1);\n            if (previousValue != null) {\n                double x0 = calculateX0(domainAxis, dataArea, plot, dataset, column, visibleRow, visibleRowCount);\n                double y0 = calculateY0(rangeAxis, dataArea, plot, previousValue.doubleValue());\n                drawLineBasedOnOrientation(g2, plot, row, column, x0, y0, x1, y1);\n            }\n        }\n    }\n\n    private double calculateX0(CategoryAxis domainAxis, Rectangle2D dataArea, CategoryPlot plot, CategoryDataset dataset, int column, int visibleRow, int visibleRowCount) {\n        return this.useSeriesOffset ? domainAxis.getCategorySeriesMiddle(column - 1, dataset.getColumnCount(), visibleRow, visibleRowCount, this.itemMargin, dataArea, plot.getDomainAxisEdge()) : domainAxis.getCategoryMiddle(column - 1, getColumnCount(), dataArea, plot.getDomainAxisEdge());\n    }\n\n    private double calculateY0(ValueAxis rangeAxis, Rectangle2D dataArea, CategoryPlot plot, double previous) {\n        return rangeAxis.valueToJava2D(previous, dataArea, plot.getRangeAxisEdge());\n    }\n\n    private void drawLineBasedOnOrientation(Graphics2D g2, CategoryPlot plot, int row, int column, double x0, double y0, double x1, double y1) {\n        Line2D line = null;\n        if (plot.getOrientation() == PlotOrientation.HORIZONTAL) {\n            line = new Line2D.Double(y0, x0, y1, x1);\n        } else if (plot.getOrientation() == PlotOrientation.VERTICAL) {\n            line = new Line2D.Double(x0, y0, x1, y1);\n        }\n        g2.setPaint(getItemPaint(row, column));\n        g2.setStroke(getItemStroke(row, column));\n        g2.draw(line);\n    }\n\n    private void drawShape(Graphics2D g2, CategoryPlot plot, CategoryDataset dataset, int row, int column, double x1, double y1, CategoryItemRendererState state) {\n        Shape shape = getShapeBasedOnOrientation(plot, row, column, x1, y1);\n        drawShapeBasedOnVisibility(g2, row, column, shape);\n        drawItemLabel(g2, plot, dataset, row, column, x1, y1);\n        updateCrosshairValues(state.getCrosshairState(), dataset.getRowKey(row), dataset.getColumnKey(column), v.doubleValue(), plot.indexOf(dataset), x1, y1, plot.getOrientation());\n        addItemEntity(state.getEntityCollection(), dataset, row, column, shape);\n    }\n\n    private Shape getShapeBasedOnOrientation(CategoryPlot plot, int row, int column, double x1, double y1) {\n        Shape shape = getItemShape(row, column);\n        if (plot.getOrientation() == PlotOrientation.HORIZONTAL) {\n            shape = ShapeUtilities.createTranslatedShape(shape, y1, x1);\n        } else if (plot.getOrientation() == PlotOrientation.VERTICAL) {\n            shape = ShapeUtilities.createTranslatedShape(shape, x1, y1);\n        }\n        return shape;\n    }\n\n    private void drawShapeBasedOnVisibility(Graphics2D g2, int row, int column, Shape shape) {\n        if (getItemShapeVisible(row, column)) {\n            if (getItemShapeFilled(row, column)) {\n                g2.setPaint(this.useFillPaint ? getItemFillPaint(row, column) : getItemPaint(row, column));\n                g2.fill(shape);\n            }\n            if (this.drawOutlines) {\n                g2.setPaint(this.useOutlinePaint ? getItemOutlinePaint(row, column) : getItemPaint(row, column));\n                g2.setStroke(getItemOutlineStroke(row, column));\n                g2.draw(shape);\n            }\n        }\n    }\n\n    private void drawItemLabel(Graphics2D g2, CategoryPlot plot, CategoryDataset dataset, int row, int column, double x1, double y1) {\n        if (isItemLabelVisible(row, column)) {\n            if (plot.getOrientation() == PlotOrientation.HORIZONTAL) {\n                drawItemLabel(g2, plot.getOrientation(), dataset, row, column, y1, x1, (v.doubleValue() < 0.0));\n            } else if (plot.getOrientation() == PlotOrientation.VERTICAL) {\n                drawItemLabel(g2, plot.getOrientation(), dataset, row, column, x1, y1, (v.doubleValue() < 0.0));\n            }\n        }\n    }\n\n    private void addItemEntity(EntityCollection entities, CategoryDataset dataset, int row, int column, Shape shape) {\n        if (entities != null) {\n            addItemEntity(entities, dataset, row, column, shape);\n        }\n    }\n```\n\nIn this refactoring, I have broken down the large `drawItem` method into smaller, more manageable methods. Each of these methods performs a single, well-defined task, which makes the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1117,
+  "completion_tokens": 1521,
+  "total_tokens": 2638,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

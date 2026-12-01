@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh3alDRxjXjs7tisbbsPukp0Dpf1j",
+ "object": "chat.completion",
+ "created": 1793930619,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic String extract(Term G) {\n    StringBuilder graphBuilder = new StringBuilder(\"graph {\\n\");\n    Map<Term, Integer> nodeMap = new HashMap<>();\n    int nextFreeNodeId = 0;\n\n    SetTerm weights = getOptionalSetTerm(G, GraphTerm.Weights);\n    SetTerm labels = getOptionalSetTerm(G, GraphTerm.Labels);\n    Term attributes = G.get(GraphTerm.Attributes);\n\n    nextFreeNodeId = processNodes(G, graphBuilder, nodeMap, attributes, nextFreeNodeId);\n    processEdges(G, graphBuilder, nodeMap, weights, labels);\n\n    graphBuilder.append(\"}\");\n    return graphBuilder.toString();\n}\n\nprivate SetTerm getOptionalSetTerm(Term G, Term key) {\n    return G.asTuple().containsKey(key) ? G.get(key).asSet() : null;\n}\n\nprivate int processNodes(Term G, StringBuilder graphBuilder, Map<Term, Integer> nodeMap, Term attributes, int nextFreeNodeId) {\n    for (Term node : G.get(GraphTerm.Nodes).asCollection()) {\n        int nodeId = ++nextFreeNodeId;\n        nodeMap.put(node, nodeId);\n\n        Term nodeAttributes = attributes != null ? attributes.get(node) : null;\n        String label = getNodeLabel(node, nodeAttributes);\n        String additionalAttributes = getNodeAdditionalAttributes(nodeAttributes);\n\n        graphBuilder.append(String.format(\"  n%d [label=\\\"%s\\\"%s];\\n\", nodeId, label, additionalAttributes));\n    }\n    return nextFreeNodeId;\n}\n\nprivate String getNodeLabel(Term node, Term nodeAttributes) {\n    if (nodeAttributes != null && nodeAttributes.asCollection().containsKey(Term.sym(\"label\"))) {\n        Term labelTerm = nodeAttributes.get(Term.sym(\"label\"));\n        return labelTerm.equals(CommonTerm.NIL) ? \"\" : labelTerm.toString();\n    }\n    return node.toString();\n}\n\nprivate String getNodeAdditionalAttributes(Term nodeAttributes) {\n    if (nodeAttributes == null) return \"\";\n\n    StringBuilder additionalAttributes = new StringBuilder();\n\n    appendNodeAttribute(nodeAttributes, additionalAttributes, \"pos\", pos -> {\n        Term position = nodeAttributes.get(Term.sym(\"pos\"));\n        return String.format(\", pos=\\\"%d,%d!\\\"\", position.get(0).getIntValue(), position.get(1).getIntValue());\n    });\n\n    appendNodeAttribute(nodeAttributes, additionalAttributes, \"shape\", shape -> {\n        return String.format(\", shape=\\\"%s\\\"\", nodeAttributes.get(Term.sym(\"shape\")).toString());\n    });\n\n    return additionalAttributes.toString();\n}\n\nprivate void appendNodeAttribute(Term nodeAttributes, StringBuilder additionalAttributes, String key, Function<Term, String> formatter) {\n    if (nodeAttributes.asCollection().containsKey(Term.sym(key))) {\n        additionalAttributes.append(formatter.apply(nodeAttributes));\n    }\n}\n\nprivate void processEdges(Term G, StringBuilder graphBuilder, Map<Term, Integer> nodeMap, SetTerm weights, SetTerm labels) {\n    for (Term edge : G.get(GraphTerm.Edges).asCollection()) {\n        ListTerm edgeNodes = Term.list(edge.getSetCopy());\n        Term source = edgeNodes.get(0);\n        Term dest = edgeNodes.get(1);\n\n        String edgeConfig = getEdgeConfig(edge, weights, labels);\n        graphBuilder.append(String.format(\"  n%d -- n%d%s;\\n\", nodeMap.get(source), nodeMap.get(dest), edgeConfig));\n    }\n}\n\nprivate String getEdgeConfig(Term edge, SetTerm weights, SetTerm labels) {\n    List<String> configParts = new ArrayList<>();\n\n    String weightLabel = getEdgeWeightLabel(edge, weights);\n    if (!weightLabel.isEmpty()) {\n        configParts.add(weightLabel);\n    }\n\n    String additionalLabel = getEdgeAdditionalLabel(edge, labels);\n    if (!additionalLabel.isEmpty()) {\n        configParts.add(additionalLabel);\n    }\n\n    return configParts.isEmpty() ? \"\" : String.format(\"[label=\\\"%s\\\"]\", String.join(\", \", configParts));\n}\n\nprivate String getEdgeWeightLabel(Term edge, SetTerm weights) {\n    if (weights != null) {\n        Term weight = weights.get(edge);\n        return weight != null ? weight.toString() : \"\";\n    }\n    return \"\";\n}\n\nprivate String getEdgeAdditionalLabel(Term edge, SetTerm labels) {\n    if (labels != null) {\n        Term label = labels.get(edge);\n        return label != null ? label.toString() : \"\";\n    }\n    return \"\";\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1727,
+  "completion_tokens": 949,
+  "total_tokens": 2676,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

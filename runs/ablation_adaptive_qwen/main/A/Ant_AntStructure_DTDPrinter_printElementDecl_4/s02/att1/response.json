@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794626569-uvdRBC8kJRISAgtvCWAq",
+ "object": "chat.completion",
+ "created": 1794626569,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Print the definition for a given element.\n */\npublic void printElementDecl(PrintWriter out, Project p,\n                             String name, Class element) {\n\n    if (visited.containsKey(name)) {\n        return;\n    }\n    visited.put(name, \"\");\n\n    IntrospectionHelper ih = getIntrospectionHelper(p, element);\n    if (ih == null) {\n        return;\n    }\n\n    if (isReferenceClass(element)) {\n        printReferenceElement(out, name);\n        return;\n    }\n\n    List<String> nestedElements = getNestedElementsList(ih, element);\n    printElementDefinition(out, name, nestedElements);\n    printAttributeList(out, name, ih);\n    \n    // Process nested elements recursively\n    for (String nestedName : nestedElements) {\n        if (shouldProcessNestedElement(nestedName)) {\n            printElementDecl(out, p, nestedName, ih.getElementType(nestedName));\n        }\n    }\n}\n\nprivate IntrospectionHelper getIntrospectionHelper(Project p, Class element) {\n    try {\n        return IntrospectionHelper.getHelper(p, element);\n    } catch (Throwable t) {\n        return null;\n    }\n}\n\nprivate boolean isReferenceClass(Class element) {\n    return org.apache.tools.ant.types.Reference.class.equals(element);\n}\n\nprivate void printReferenceElement(PrintWriter out, String name) {\n    StringBuilder sb = new StringBuilder(\"<!ELEMENT \");\n    sb.append(name).append(\" EMPTY>\").append(LINE_SEP);\n    sb.append(\"<!ATTLIST \").append(name);\n    sb.append(LINE_SEP).append(\"          id ID #IMPLIED\");\n    sb.append(LINE_SEP).append(\"          refid IDREF #IMPLIED\");\n    sb.append(\">\").append(LINE_SEP);\n    out.println(sb);\n}\n\nprivate List<String> getNestedElementsList(IntrospectionHelper ih, Class element) {\n    List<String> elements = new ArrayList<>();\n    \n    if (ih.supportsCharacters()) {\n        elements.add(\"#PCDATA\");\n    }\n\n    if (TaskContainer.class.isAssignableFrom(element)) {\n        elements.add(TASKS);\n    }\n\n    Enumeration e = ih.getNestedElements();\n    while (e.hasMoreElements()) {\n        elements.add((String) e.nextElement());\n    }\n    \n    return elements;\n}\n\nprivate void printElementDefinition(PrintWriter out, String name, List<String> elements) {\n    StringBuilder sb = new StringBuilder(\"<!ELEMENT \");\n    sb.append(name).append(\" \");\n\n    if (elements.isEmpty()) {\n        sb.append(\"EMPTY\");\n    } else {\n        sb.append(\"(\");\n        for (int i = 0; i < elements.size(); i++) {\n            if (i != 0) {\n                sb.append(\" | \");\n            }\n            sb.append(elements.get(i));\n        }\n        sb.append(\")\");\n        if (elements.size() > 1 || !elements.get(0).equals(\"#PCDATA\")) {\n            sb.append(\"*\");\n        }\n    }\n    sb.append(\">\");\n    out.println(sb);\n}\n\nprivate void printAttributeList(PrintWriter out, String name, IntrospectionHelper ih) {\n    StringBuilder sb = new StringBuilder(\"<!ATTLIST \");\n    sb.append(name);\n    sb.append(LINE_SEP).append(\"          id ID #IMPLIED\");\n\n    Enumeration e = ih.getAttributes();\n    while (e.hasMoreElements()) {\n        String attrName = (String) e.nextElement();\n        if (\"id\".equals(attrName)) {\n            continue;\n        }\n\n        sb.append(LINE_SEP).append(\"          \")\n            .append(attrName).append(\" \");\n            \n        Class type = ih.getAttributeType(attrName);\n        String attributeType = getAttributeType(type);\n        sb.append(attributeType).append(\" #IMPLIED\");\n    }\n    sb.append(\">\").append(LINE_SEP);\n    out.println(sb);\n}\n\nprivate String getAttributeType(Class type) {\n    if (type.equals(java.lang.Boolean.class) || type.equals(java.lang.Boolean.TYPE)) {\n        return BOOLEAN;\n    } else if (Reference.class.isAssignableFrom(type)) {\n        return \"IDREF\";\n    } else if (EnumeratedAttribute.class.isAssignableFrom(type)) {\n        return getEnumeratedAttributeType(type);\n    } else if (isEnumClass(type)) {\n        return getEnumValueType(type);\n    } else {\n        return \"CDATA\";\n    }\n}\n\nprivate String getEnumeratedAttributeType(Class type) {\n    try {\n        EnumeratedAttribute ea = (EnumeratedAttribute) type.newInstance();\n        String[] values = ea.getValues();\n        if (values == null || values.length == 0 || !areNmtokens(values)) {\n            return \"CDATA\";\n        } else {\n            return \"(\" + String.join(\" | \", values) + \")\";\n        }\n    } catch (InstantiationException | IllegalAccessException e) {\n        return \"CDATA\";\n    }\n}\n\nprivate boolean isEnumClass(Class type) {\n    return type.getSuperclass() != null && \n           type.getSuperclass().getName().equals(\"java.lang.Enum\");\n}\n\nprivate String getEnumValueType(Class type) {\n    try {\n        Object[] values = (Object[]) type.getMethod(\"values\", (Class[]) null)\n            .invoke(null, (Object[]) null);\n        if (values.length == 0) {\n            return \"CDATA\";\n        } else {\n            List<String> valueNames = new ArrayList<>();\n            for (Object value : values) {\n                valueNames.add((String) type.getMethod(\"name\", (Class[]) null)\n                    .invoke(value, (Object[]) null));\n            }\n            return \"(\" + String.join(\" | \", valueNames) + \")\";\n        }\n    } catch (Exception e) {\n        return \"CDATA\";\n    }\n}\n\nprivate boolean shouldProcessNestedElement(String nestedName) {\n    return !\"#PCDATA\".equals(nestedName) && \n           !TASKS.equals(nestedName) && \n           !TYPES.equals(nestedName);\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1098,
+  "completion_tokens": 1195,
+  "total_tokens": 2293,
+  "cost": 0.00184448,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1072,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00184448,
+   "upstream_inference_prompt_cost": 5.198e-05,
+   "upstream_inference_completions_cost": 0.0017925
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

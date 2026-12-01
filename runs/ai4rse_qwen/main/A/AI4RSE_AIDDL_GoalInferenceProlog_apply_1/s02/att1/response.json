@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794930792-DJQ3SsaP6G9ewyBfpeRQ",
+ "object": "chat.completion",
+ "created": 1794930792,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n\tpublic Term apply( Term args ) {\n\t\tSetTerm g = args.get(PlanningTerm.Goal).asSet();\n\t\tSetTerm Q = args.get(Term.sym(\"query\")).asSet();\n\t\tTerm KB = args.get(Term.sym(\"kb\"));\n\t\t\n\t\tQueryResult queryResult = processQueries(Q, KB);\n\t\t\n\t\tSetTerm newGoals = updateGoals(g, queryResult.inferredGoals);\n\t\t\n\t\tif (verbose >= 1) {\n\t\t\tLogger.msg(name, \"New set of goals: \" + newGoals);\n\t\t}\n\t\t\n\t\treturn createResult(queryResult.satisfiable, newGoals);\n\t}\n\t\n\tprivate QueryResult processQueries(SetTerm queries, Term kb) {\n\t\tboolean satisfiable = true;\n\t\tSet<Term> inferredGoals = new HashSet<>();\n\t\t\n\t\tfor (Term query : queries) {\n\t\t\tQueryProcessingResult result = processSingleQuery(query, kb);\n\t\t\tif (!result.reachable) {\n\t\t\t\tsatisfiable = false;\n\t\t\t}\n\t\t\tif (result.result != null) {\n\t\t\t\tinferredGoals.add(result.result);\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn new QueryResult(satisfiable, inferredGoals);\n\t}\n\t\n\tprivate QueryProcessingResult processSingleQuery(Term query, Term kb) {\n\t\tif (verbose >= 1) {\n\t\t\tLogger.msg(name, \"Query: \" + query);\n\t\t\tLogger.incDepth();\n\t\t}\n\t\t\n\t\tTerm goal = query.get(0);\n\t\tTerm sig = query.get(1);\n\t\t\n\t\tboolean isKeyValuePair = (goal instanceof KeyValueTerm);\n\t\tTupleTerm tGoal = extractTuple(goal, isKeyValuePair);\n\t\tTupleTerm tSig = extractTuple(sig, isKeyValuePair);\n\t\t\n\t\tList<Term> tupleResult = new ArrayList<>();\n\t\tboolean goalReachable = processTupleElements(tGoal, tSig, kb, tupleResult);\n\t\t\n\t\tTerm result = null;\n\t\tif (goalReachable) {\n\t\t\tif (isKeyValuePair) {\n\t\t\t\tresult = processKeyValueGoal(goal, sig, kb, tupleResult);\n\t\t\t\tgoalReachable = (result != null);\n\t\t\t} else {\n\t\t\t\tresult = Term.tuple(tupleResult);\n\t\t\t}\n\t\t}\n\t\t\n\t\tif (verbose >= 1) {\n\t\t\tLogger.decDepth();\n\t\t\tLogger.msg(name, \"Usable goal: \" + result);\n\t\t}\n\t\t\n\t\treturn new QueryProcessingResult(goalReachable, result);\n\t}\n\t\n\tprivate TupleTerm extractTuple(Term term, boolean isKeyValuePair) {\n\t\tif (isKeyValuePair) {\n\t\t\treturn term.getKey().asTuple();\n\t\t} else {\n\t\t\treturn term.asTuple();\n\t\t}\n\t}\n\t\n\tprivate boolean processTupleElements(TupleTerm goal, TupleTerm sig, Term kb, List<Term> results) {\n\t\tfor (int i = 0; i < goal.size(); i++) {\n\t\t\tTerm inferred = infer(goal.get(i), sig.get(i), kb);\n\t\t\tif (inferred != null) {\n\t\t\t\tresults.add(inferred);\n\t\t\t} else {\n\t\t\t\tif (verbose >= 1) Logger.msg(name, \"Goal unreachable: \" + goal);\n\t\t\t\treturn false;\n\t\t\t}\n\t\t}\n\t\treturn true;\n\t}\n\t\n\tprivate Term processKeyValueGoal(Term goal, Term sig, Term kb, List<Term> tupleResult) {\n\t\tTerm valueResult = infer(goal.getValue(), sig.getValue(), kb);\n\t\tif (valueResult != null) {\n\t\t\ttupleResult.add(valueResult);\n\t\t\treturn Term.keyVal(Term.tuple(tupleResult.subList(0, tupleResult.size()-1)), valueResult);\n\t\t} else {\n\t\t\tif (verbose >= 1) Logger.msg(name, \"Goal unreachable: \" + goal);\n\t\t\treturn null;\n\t\t}\n\t}\n\t\n\tprivate SetTerm updateGoals(SetTerm originalGoals, Set<Term> inferredGoals) {\n\t\tSetTerm newGoals = originalGoals;\n\t\tfor (Term inferredGoal : inferredGoals) {\n\t\t\tnewGoals = (SetTerm) newGoals.remove(inferredGoal).add(inferredGoal);\n\t\t}\n\t\treturn newGoals;\n\t}\n\t\n\tprivate Term createResult(boolean satisfiable, SetTerm goals) {\n\t\tLockableList rList = new LockableList();\n\t\trList.add(Term.keyVal(LogicTerm.SAT, Term.bool(satisfiable)));\n\t\trList.add(Term.keyVal(PlanningTerm.Goal, goals));\n\t\treturn Term.list(rList);\n\t}\n\t\n\tprivate static class QueryResult {\n\t\tfinal boolean satisfiable;\n\t\tfinal Set<Term> inferredGoals;\n\t\t\n\t\tQueryResult(boolean satisfiable, Set<Term> inferredGoals) {\n\t\t\tthis.satisfiable = satisfiable;\n\t\t\tthis.inferredGoals = inferredGoals;\n\t\t}\n\t}\n\t\n\tprivate static class QueryProcessingResult {\n\t\tfinal boolean reachable;\n\t\tfinal Term result;\n\t\t\n\t\tQueryProcessingResult(boolean reachable, Term result) {\n\t\t\tthis.reachable = reachable;\n\t\t\tthis.result = result;\n\t\t}\n\t}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 718,
+  "completion_tokens": 1023,
+  "total_tokens": 1741,
+  "cost": 0.00177588,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 32,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00177588,
+   "upstream_inference_prompt_cost": 0.00024138,
+   "upstream_inference_completions_cost": 0.0015345
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

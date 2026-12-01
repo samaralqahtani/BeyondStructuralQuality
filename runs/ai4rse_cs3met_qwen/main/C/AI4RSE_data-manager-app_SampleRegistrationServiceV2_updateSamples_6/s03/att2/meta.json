@@ -1,0 +1,28 @@
+{
+ "att": 2,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 1542,
+ "completion_tokens": 401,
+ "seconds": 3.76,
+ "timestamp_utc": "2026-11-22T06:28:10.663183+00:00",
+ "request_sha": "9d9dd541b4e248fd",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 17.081377716802656,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 10.0,
+  "loc": 13.0,
+  "cc": 3,
+  "SR": 21.26,
+  "SQ_pre": 56.986063975738325,
+  "dsq_as_run": 40.481611955262615,
+  "dsq_per_system": 17.081377716802656
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=3, CBO=10.0). Please improve further.\nPrevious attempt:\n```java\npublic CompletableFuture<Void> updateSamples(\n      Collection<SampleMetadata> sampleMetadata,\n      ProjectId projectId,\n      BatchId batchId,\n      String batchLabel,\n      boolean isPilot,\n      ExperimentReference experiment)\n      throws RegistrationException {\n\n    Batch batch = batchRepository.find(batchId)\n        .orElseThrow(() -> new RegistrationException(\"Batch not found.\"));\n    batch.setLabel(batchLabel);\n    batch.setPilot(isPilot);\n\n    Map<String, Sample> sampleBySampleCode = findExistingSamples(sampleMetadata);\n    Map<Sample, SampleMetadata> updatedSamples = updateSamples(sampleBySampleCode, sampleMetadata);\n    \n    sampleRepository.updateAll(projectId, updatedSamples.keySet());\n    updateConfoundingVariables(projectId, experiment, updatedSamples);\n    \n    List<SampleId> sampleIds = sampleMetadata.stream()\n        .map(SampleMetadata::sampleId)\n        .toList();\n    batchRegistrationService.addSamplesToBatch(sampleIds, batchId, projectId);\n    batchRepository.update(batch);\n    \n    return CompletableFuture.completedFuture(null);\n  }\n\n  private Map<String, Sample> findExistingSamples(Collection<SampleMetadata> sampleMetadata) {\n    List<SampleId> sampleIds = sampleMetadata.stream()\n        .map(SampleMetadata::sampleId)\n        .toList();\n    Collection<Sample> samples = sampleRepository.findSamplesBySampleId(sampleIds);\n    return samples.stream()\n        .collect(Collectors.toMap(sample -> sample.sampleCode().code(), Function.identity()));\n  }\n\n  private void updateConfoundingVariables(ProjectId projectId, \n                                         ExperimentReference experiment, \n                                         Map<Sample, SampleMetadata> updatedSamples) {\n    updatedSamples.forEach((sample, metadata) -> {\n      Map<VariableReference, String> levels = metadata.confoundingVariables();\n      SampleReference sampleReference = new SampleReference(sample.sampleId().value());\n      confoundingVariableService.setVariableLevelsForSample(\n          projectId.value(), experiment, sampleReference, levels);\n    });\n  }\n```"
+}

@@ -1,0 +1,28 @@
+{
+ "att": 3,
+ "model_returned": "gpt-5.6-sol",
+ "finish_reason": "stop",
+ "prompt_tokens": 1464,
+ "completion_tokens": 1479,
+ "seconds": 22.12,
+ "timestamp_utc": "2026-11-11T21:15:08.828342+00:00",
+ "request_sha": "d62db565f627895e",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 4.867937920949501,
+ "metrics": {
+  "wmc": 2.0,
+  "cbo": 1.0,
+  "loc": 7.0,
+  "cc": 20,
+  "SR": 4.14,
+  "SQ_pre": 90.28944784228337,
+  "dsq_as_run": 7.87445035268027,
+  "dsq_per_system": 4.867937920949501
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=20, CBO=1.0). Please improve further.\nPrevious attempt:\n```java\nprivate Term runID3(ListTerm examples, int labelIdx, List<Integer> attributes,\n                    List<Term> attNames, List<List<Term>> values) {\n    Map<Term, ListTerm> labelPartitions =\n            partition(examples, labelIdx, values.get(labelIdx));\n    Term defaultLeaf = createDefaultLeaf(labelPartitions);\n\n    if (shouldCreateLeaf(examples, attributes, labelPartitions)) {\n        return defaultLeaf;\n    }\n\n    int bestAttribute =\n            selectBestAttribute(examples, labelIdx, attributes, values);\n    List<Integer> remainingAttributes =\n            withoutAttribute(attributes, bestAttribute);\n\n    return createChildren(\n            examples,\n            labelIdx,\n            bestAttribute,\n            remainingAttributes,\n            attNames,\n            values,\n            defaultLeaf);\n}\n\nprivate Term createDefaultLeaf(Map<Term, ListTerm> labelPartitions) {\n    Set<Term> labels = new LinkedHashSet<Term>();\n    Term mostCommonLabel = null;\n    int largestPartitionSize = 0;\n\n    for (Term label : labelPartitions.keySet()) {\n        int size = labelPartitions.get(label).size();\n\n        if (size > largestPartitionSize) {\n            largestPartitionSize = size;\n            mostCommonLabel = label;\n        }\n        if (size > 0) {\n            labels.add(label);\n        }\n    }\n\n    return includeAllLeafes && labels.size() > 1\n            ? Term.set(labels)\n            : mostCommonLabel;\n}\n\nprivate boolean shouldCreateLeaf(ListTerm examples,\n                                 List<Integer> attributes,\n                                 Map<Term, ListTerm> labelPartitions) {\n    return attributes.isEmpty()\n            || largestPartitionSize(labelPartitions) == examples.size();\n}\n\nprivate int largestPartitionSize(Map<Term, ListTerm> partitions) {\n    int largest = 0;\n\n    for (ListTerm partition : partitions.values()) {\n        largest = Math.max(largest, partition.size());\n    }\n\n    return largest;\n}\n\nprivate int selectBestAttribute(ListTerm examples, int labelIdx,\n                                List<Integer> attributes,\n                                List<List<Term>> values) {\n    double highestGain = -1.0;\n    int bestAttribute = -1;\n\n    for (Integer attribute : attributes) {\n        double gain = information_gain(\n                examples, attribute, labelIdx, values.get(attribute));\n\n        if (gain > highestGain) {\n            highestGain = gain;\n            bestAttribute = attribute;\n        }\n    }\n\n    return bestAttribute;\n}\n\nprivate List<Integer> withoutAttribute(List<Integer> attributes,\n                                       int excludedAttribute) {\n    List<Integer> remaining = new ArrayList<Integer>(attributes.size() - 1);\n\n    for (Integer attribute : attributes) {\n        if (attribute != excludedAttribute) {\n            remaining.add(attribute);\n        }\n    }\n\n    return remaining;\n}\n\nprivate Term createChildren(ListTerm examples, int labelIdx, int attribute,\n                            List<Integer> remainingAttributes,\n                            List<Term> attNames,\n                            List<List<Term>> values,\n                            Term defaultLeaf) {\n    List<Term> attributeValues = values.get(attribute);\n    Map<Term, ListTerm> partitions =\n            partition(examples, attribute, attributeValues);\n    List<TupleTerm> children = new ArrayList<TupleTerm>();\n\n    for (Term value : attributeValues) {\n        ListTerm matchingExamples = partitions.get(value);\n        Term child = matchingExamples.isEmpty()\n                ? defaultLeaf\n                : runID3(matchingExamples, labelIdx, remainingAttributes,\n                         attNames, values);\n\n        children.add(Term.tuple(\n                Term.tuple(Term.sym(\"=\"), attNames.get(attribute), value),\n                child));\n    }\n\n    return Term.list(children);\n}\n```"
+}

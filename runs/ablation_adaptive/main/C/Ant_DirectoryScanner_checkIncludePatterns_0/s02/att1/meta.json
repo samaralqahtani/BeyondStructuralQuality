@@ -1,0 +1,28 @@
+{
+ "att": 1,
+ "model_returned": "gpt-4-0613",
+ "finish_reason": "stop",
+ "prompt_tokens": 2143,
+ "completion_tokens": 894,
+ "seconds": 18.54,
+ "timestamp_utc": "2026-10-20T11:19:05.740060+00:00",
+ "request_sha": "7abe03e30c8718d6",
+ "metric": "as_run",
+ "prompt_text": "corrected",
+ "dsq": 46.22708733651521,
+ "metrics": {
+  "wmc": 9.0,
+  "cbo": 3.0,
+  "loc": 20.0,
+  "cc": 43,
+  "SR": 15.4,
+  "SQ_pre": 42.266063348416296,
+  "dsq_as_run": 46.22708733651521,
+  "dsq_per_system": 21.966515837104055
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nDirectoryScanner.java:932: error: generics are not supported in -source 1.4\n    Map<TokenizedPath, String> newRoots = prepareNewRoots();\n       ^\n  (use -source 5 or higher to enable generics)\nDirectoryScanner.java:942: error: diamond operator is not supported in -source 1.4\n    Map<TokenizedPath, String> newRoots = new HashMap<>();\n                                                      ^\n  (use -source 7 or higher to enable diamond operator)\nDirectoryScanner.java:944: error: enhanced for loops are not supported in -source 1.4\n    for (TokenizedPattern includePattern : includePatterns) {\n                                         ^\n  (use -source 5 or higher to enable for-each loops)\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate void checkIncludePatterns() {\n    ensureNonPatternSetsReady();\n    Map<TokenizedPath, String> newRoots = prepareNewRoots();\n\n    if (newRoots.containsKey(TokenizedPath.EMPTY_PATH) && basedir != null) {\n        scandir(basedir, \"\", true);\n    } else {\n        scanDirectories(newRoots);\n    }\n}\n\nprivate Map<TokenizedPath, String> prepareNewRoots() {\n    Map<TokenizedPath, String> newRoots = new HashMap<>();\n\n    for (TokenizedPattern includePattern : includePatterns) {\n        String pattern = includePattern.toString();\n        if (!shouldSkipPattern(pattern)) {\n            newRoots.put(includePattern.rtrimWildcardTokens(), pattern);\n        }\n    }\n\n    for (Map.Entry<String, TokenizedPath> entry : includeNonPatterns.entrySet()) {\n        String pattern = entry.getKey();\n        if (!shouldSkipPattern(pattern)) {\n            newRoots.put(entry.getValue(), pattern);\n        }\n    }\n\n    return newRoots;\n}\n\nprivate void scanDirectories(Map<TokenizedPath, String> newRoots) {\n    File canonBase = null;\n    if (basedir != null) {\n        try {\n            canonBase = basedir.getCanonicalFile();\n        } catch (IOException ex) {\n            throw new BuildException(ex);\n        }\n    }\n\n    for (Map.Entry<TokenizedPath, String> entry : newRoots.entrySet()) {\n        TokenizedPath currentPath = entry.getKey();\n        String currentElement = currentPath.toString();\n        if (basedir == null && !FileUtils.isAbsolutePath(currentElement)) {\n            continue;\n        }\n\n        File myFile = new File(basedir, currentElement);\n        myFile = checkFileExistence(canonBase, currentPath, myFile);\n        myFile = checkCaseSensitivity(currentPath, myFile);\n\n        if (myFile != null && myFile.exists()) {\n            processFile(currentPath, entry, myFile);\n        }\n    }\n}\n\nprivate File checkFileExistence(File canonBase, TokenizedPath currentPath, File myFile) {\n    if (myFile.exists()) {\n        try {\n            String path = (basedir == null)\n                    ? myFile.getCanonicalPath()\n                    : FILE_UTILS.removeLeadingPath(canonBase, myFile.getCanonicalFile());\n            if (!path.equals(currentPath.toString()) || ON_VMS) {\n                myFile = currentPath.findFile(basedir, true);\n                if (myFile != null && basedir != null) {\n                    String currentElement = FILE_UTILS.removeLeadingPath(basedir, myFile);\n                    if (!currentPath.toString().equals(currentElement)) {\n                        currentPath = new TokenizedPath(currentElement);\n                    }\n                }\n            }\n        } catch (IOException ex) {\n            throw new BuildException(ex);\n        }\n    }\n    return myFile;\n}\n\nprivate File checkCaseSensitivity(TokenizedPath currentPath, File myFile) {\n    if ((myFile == null || !myFile.exists()) && !isCaseSensitive()) {\n        File f = currentPath.findFile(basedir, false);\n        if (f != null && f.exists()) {\n            String currentElement = (basedir == null)\n                    ? f.getAbsolutePath()\n                    : FILE_UTILS.removeLeadingPath(basedir, f);\n            myFile = f;\n            currentPath = new TokenizedPath(currentElement);\n        }\n    }\n    return myFile;\n}\n\nprivate void processFile(TokenizedPath currentPath, Map.Entry<TokenizedPath, String> entry, File myFile) {\n    if (!followSymlinks && currentPath.isSymlink(basedir)) {\n        if (!isExcluded(currentPath)) {\n            notFollowedSymlinks.add(myFile.getAbsolutePath());\n        }\n    } else if (myFile.isDirectory()) {\n        if (isIncluded(currentPath) && !currentPath.toString().isEmpty()) {\n            accountForIncludedDir(currentPath, myFile, true);\n        } else {\n            scandir(myFile, currentPath, true);\n        }\n    } else {\n        String originalPattern = entry.getValue();\n        boolean included = isCaseSensitive()\n                ? originalPattern.equals(currentPath.toString())\n                : originalPattern.equalsIgnoreCase(currentPath.toString());\n        if (included) {\n            accountForIncludedFile(currentPath, myFile);\n        }\n    }\n}\n```"
+}

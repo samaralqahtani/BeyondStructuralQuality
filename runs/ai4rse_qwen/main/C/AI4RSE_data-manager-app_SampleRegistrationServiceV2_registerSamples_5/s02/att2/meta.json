@@ -1,0 +1,28 @@
+{
+ "att": 2,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 1906,
+ "completion_tokens": 490,
+ "seconds": 25.89,
+ "timestamp_utc": "2026-11-17T18:54:13.485676+00:00",
+ "request_sha": "bb61b558e416a0e3",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 26.29576142681782,
+ "metrics": {
+  "wmc": 2.0,
+  "cbo": 5.0,
+  "loc": 7.0,
+  "cc": 9,
+  "SR": 12.14,
+  "SQ_pre": 53.1829012925121,
+  "dsq_as_run": 44.92852321435147,
+  "dsq_per_system": 26.29576142681782
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nSampleRegistrationServiceV2.java:[117,19] cannot find symbol\n  symbol:   method isValid()\n  location: variable batchResult of type life.qbic.application.commons.Result<life.qbic.projectmanagement.domain.model.batch.BatchId,life.qbic.projectmanagement.application.batch.BatchRegistrationService.ResponseCode>\nSampleRegistrationServiceV2.java:[121,32] cannot find symbol\n  symbol:   method payload()\n  location: variable batchResult of type life.qbic.application.commons.Result<life.qbic.projectmanagement.domain.model.batch.BatchId,life.qbic.projectmanagement.application.batch.BatchRegistrationService.ResponseCode>\nSampleRegistrationServiceV2.java:[117,19] cannot find symbol\nSampleRegistrationServiceV2.java:[121,32] cannot find symbol\nPlease fix these problems.\nPrevious attempt:\n```java\npublic CompletableFuture<Void> registerSamples(Collection<SampleMetadata> sampleMetadata,\n    ProjectId projectId, String batchLabel, boolean batchIsPilot, ExperimentReference experiment)\n    throws RegistrationException {\n  \n  var batchResult = batchRegistrationService.registerBatch(\n      batchLabel, batchIsPilot, projectId, ExperimentId.parse(experiment.id()));\n  \n  if (!batchResult.isValid()) {\n    throw new RegistrationException(\"Batch registration failed\");\n  }\n  \n  BatchId batchId = batchResult.payload();\n  \n  try {\n    processSampleRegistration(sampleMetadata, projectId, experiment, batchId);\n  } catch (RuntimeException e) {\n    handleRegistrationFailure(sampleMetadata, projectId, batchId, e);\n    throw e;\n  }\n  \n  return CompletableFuture.completedFuture(null);\n}\n\nprivate void processSampleRegistration(Collection<SampleMetadata> sampleMetadata,\n    ProjectId projectId, ExperimentReference experiment, BatchId batchId) {\n  \n  Map<Sample, SampleMetadata> registeredSamples = registerSamples(sampleMetadata, batchId, projectId);\n  \n  updateConfoundingVariables(registeredSamples, projectId, experiment);\n  \n  Set<SampleId> sampleIds = registeredSamples.keySet().stream()\n      .map(Sample::sampleId)\n      .collect(Collectors.toSet());\n  \n  batchRegistrationService.addSamplesToBatch(sampleIds, batchId, projectId);\n}\n\nprivate void updateConfoundingVariables(Map<Sample, SampleMetadata> registeredSamples,\n    ProjectId projectId, ExperimentReference experiment) {\n  \n  for (Entry<Sample, SampleMetadata> registeredSample : registeredSamples.entrySet()) {\n    Map<VariableReference, String> levels = registeredSample.getValue().confoundingVariables()\n        .entrySet().stream()\n        .collect(Collectors.toMap(entry -> entry.getKey().id(), Entry::getValue));\n    \n    SampleReference sampleReference = new SampleReference(\n        registeredSample.getKey().sampleId().value());\n    \n    confoundingVariableService.setVariableLevelsForSample(projectId.value(), experiment,\n        sampleReference, levels);\n  }\n}\n\nprivate void handleRegistrationFailure(Collection<SampleMetadata> sampleMetadata,\n    ProjectId projectId, BatchId batchId, RuntimeException e) {\n  \n  log.error(e.getMessage(), e);\n  rollbackSampleRegistration(batchId);\n  \n  deletionService.deleteSamples(projectId, batchId,\n      sampleMetadata.stream().map(SampleMetadata::sampleId).toList());\n  deletionService.deleteBatch(projectId, batchId);\n}\n```"
+}

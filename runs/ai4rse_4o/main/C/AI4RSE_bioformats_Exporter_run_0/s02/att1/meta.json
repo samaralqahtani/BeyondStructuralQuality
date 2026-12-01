@@ -1,0 +1,29 @@
+{
+ "att": 1,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 7181,
+ "completion_tokens": 745,
+ "seconds": 4.05,
+ "timestamp_utc": "2026-11-06T03:29:43.437564+00:00",
+ "request_sha": "9321e25e8befac3b",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 47.46912421133954,
+ "metrics": {
+  "wmc": 4.0,
+  "cbo": 1.0,
+  "loc": 8.0,
+  "cc": 28,
+  "SR": 6.16,
+  "SQ_pre": 49.458330523075794,
+  "dsq_as_run": 47.730041279928294,
+  "dsq_per_system": 47.46912421133954
+ },
+ "gate": "FAIL",
+ "gate_reasons": [
+  "C3 unresolved calls: createTemporaryOutputFile"
+ ],
+ "stage_failed": "completeness",
+ "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C3 unresolved calls: createTemporaryOutputFile\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void run() {\n    ExporterConfig config = parseArguments();\n    if (config == null) return;\n\n    String outfile = determineOutputFile(config);\n    if (outfile == null) return;\n\n    File outputFile = prepareOutputFile(outfile, config.windowless);\n    if (outputFile == null) return;\n\n    ExportSettings exportSettings = determineExportSettings(config, outputFile);\n    if (exportSettings == null) return;\n\n    try (IFormatWriter writer = initializeWriter(outfile)) {\n        IMetadata metadata = prepareMetadata(writer, exportSettings);\n        if (metadata == null) return;\n\n        configureWriter(writer, metadata, exportSettings);\n        writeImage(writer, metadata, exportSettings);\n    } catch (Exception e) {\n        WindowTools.reportException(e);\n    }\n}\n\nprivate ExporterConfig parseArguments() {\n    ExporterConfig config = new ExporterConfig();\n    if (plugin.arg != null) {\n        config.parseMacroArguments(plugin.arg);\n        plugin.arg = null;\n    }\n    return config;\n}\n\nprivate String determineOutputFile(ExporterConfig config) {\n    if (config.outfile == null) {\n        config.outfile = Macro.getValue(Macro.getOptions(), \"save\", null);\n    }\n    if (config.windowless && (config.outfile == null || config.outfile.isEmpty())) {\n        return createTemporaryOutputFile();\n    }\n    return config.outfile;\n}\n\nprivate File prepareOutputFile(String outfile, boolean windowless) {\n    File outputFile = new File(outfile);\n    if (!windowless && outputFile.exists()) {\n        int ret = JOptionPane.showConfirmDialog(null,\n                \"The file \" + outputFile.getName() + \" already exists. \\n\" +\n                        \"Would you like to replace it?\", \"Replace?\",\n                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);\n        if (ret != JOptionPane.OK_OPTION) return null;\n    }\n    return outputFile;\n}\n\nprivate ExportSettings determineExportSettings(ExporterConfig config, File outputFile) {\n    ExportSettings settings = new ExportSettings();\n    settings.initialize(config, outputFile, imp);\n    if (!settings.validate()) return null;\n    return settings;\n}\n\nprivate IFormatWriter initializeWriter(String outfile) throws FormatException {\n    IFormatWriter writer = new ImageWriter().getWriter(outfile);\n    writer.setWriteSequentially(true);\n    return writer;\n}\n\nprivate IMetadata prepareMetadata(IFormatWriter writer, ExportSettings settings) throws FormatException {\n    OMEXMLService service = createOMEXMLService();\n    if (service == null) return null;\n\n    IMetadata metadata = service.createOMEXMLMetadata(settings.xml);\n    if (metadata == null) {\n        IJ.error(\"OME-XML Java library not found.\");\n        return null;\n    }\n\n    MetadataPreparer preparer = new MetadataPreparer(metadata, settings);\n    preparer.prepare();\n    return metadata;\n}\n\nprivate OMEXMLService createOMEXMLService() {\n    try {\n        ServiceFactory factory = new ServiceFactory();\n        return factory.getInstance(OMEXMLService.class);\n    } catch (DependencyException | ServiceException e) {\n        return null;\n    }\n}\n\nprivate void configureWriter(IFormatWriter writer, IMetadata metadata, ExportSettings settings) throws FormatException {\n    writer.setMetadataRetrieve(metadata);\n    writer.setCompression(settings.compression);\n    writer.setFramesPerSecond(settings.frameRate);\n}\n\nprivate void writeImage(IFormatWriter writer, IMetadata metadata, ExportSettings settings) throws FormatException, IOException {\n    ImageWriterHelper helper = new ImageWriterHelper(writer, metadata, settings);\n    helper.writeImage(imp);\n}\n```"
+}

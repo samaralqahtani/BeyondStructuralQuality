@@ -1,0 +1,80 @@
+{
+ "case": "Ant_Copy_execute_0",
+ "cond": "C",
+ "sample": 4,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 2674,
+   "completion_tokens": 1653,
+   "seconds": 10.8,
+   "timestamp_utc": "2026-11-12T22:56:59.417615+00:00",
+   "request_sha": "d08490541065193c",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 69.6054298642534,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 1.0,
+    "loc": 15.0,
+    "cc": 1,
+    "SR": 6.3,
+    "SQ_pre": 30.394570135746605,
+    "dsq_as_run": 69.6054298642534,
+    "dsq_per_system": 65.54389140271495
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\npublic void execute() throws BuildException {\n    File savedFile = file; // may be altered in validateAttributes\n    File savedDestFile = destFile;\n    File savedDestDir = destDir;\n    ResourceCollection savedRc = getResourceToSave();\n    \n    try {\n        validateAndCopySingleFile();\n        processResourceCollections();\n    } finally {\n        cleanup(savedFile, savedDestFile, savedDestDir, savedRc);\n    }\n}\n\nprivate ResourceCollection getResourceToSave() {\n    if (file == null && destFile != null && rcs.size() == 1) {\n        return (ResourceCollection) rcs.elementAt(0);\n    }\n    return null;\n}\n\nprivate void validateAndCopySingleFile() throws BuildException {\n    try {\n        validateAttributes();\n    } catch (BuildException e) {\n        if (shouldFailOnError(e)) {\n            throw e;\n        } else {\n            log(\"Warning: \" + getMessage(e), Project.MSG_ERR);\n            return;\n        }\n    }\n    copySingleFile();\n}\n\nprivate boolean shouldFailOnError(BuildException e) {\n    return failonerror || !getMessage(e).equals(MSG_WHEN_COPYING_EMPTY_RC_TO_FILE);\n}\n\nprivate void processResourceCollections() throws BuildException {\n    ResourceProcessingContext context = new ResourceProcessingContext();\n    collectResources(context);\n    iterateOverBaseDirs(context.baseDirs, context.dirsByBasedir, context.filesByBasedir);\n    \n    doFileOperationsSafely();\n    \n    if (context.nonFileResources.size() > 0 || singleResource != null) {\n        processNonFileResources(context);\n    }\n}\n\nprivate void collectResources(ResourceProcessingContext context) throws BuildException {\n    final int size = rcs.size();\n    for (int i = 0; i < size; i++) {\n        ResourceCollection rc = (ResourceCollection) rcs.elementAt(i);\n        if (isFileSetToProcess(rc)) {\n            processFileSet((FileSet) rc, context);\n        } else {\n            processNonFileSetResources(rc, context);\n        }\n    }\n}\n\nprivate boolean isFileSetToProcess(ResourceCollection rc) {\n    return rc instanceof FileSet && rc.isFilesystemOnly();\n}\n\nprivate void processFileSet(FileSet fs, ResourceProcessingContext context) throws BuildException {\n    DirectoryScanner ds = null;\n    try {\n        ds = getFileSetDirectoryScanner(fs);\n    } catch (BuildException e) {\n        handleFileSetError(e);\n        return;\n    }\n    \n    File fromDir = fs.getDir(getProject());\n    String[] srcFiles = ds.getIncludedFiles();\n    String[] srcDirs = ds.getIncludedDirectories();\n    \n    if (shouldMapCompleteDirectory(ds, fs)) {\n        completeDirMap.put(fromDir, destDir);\n    }\n    \n    add(fromDir, srcFiles, context.filesByBasedir);\n    add(fromDir, srcDirs, context.dirsByBasedir);\n    context.baseDirs.add(fromDir);\n}\n\nprivate DirectoryScanner getFileSetDirectoryScanner(FileSet fs) throws BuildException {\n    try {\n        return fs.getDirectoryScanner(getProject());\n    } catch (BuildException e) {\n        if (failonerror || !getMessage(e).endsWith(DirectoryScanner.DOES_NOT_EXIST_POSTFIX)) {\n            throw e;\n        } else {\n            if (!quiet) {\n                log(\"Warning: \" + getMessage(e), Project.MSG_ERR);\n            }\n            throw e;\n        }\n    }\n}\n\nprivate void handleFileSetError(BuildException e) throws BuildException {\n    if (failonerror || !getMessage(e).endsWith(DirectoryScanner.DOES_NOT_EXIST_POSTFIX)) {\n        throw e;\n    } else {\n        if (!quiet) {\n            log(\"Warning: \" + getMessage(e), Project.MSG_ERR);\n        }\n    }\n}\n\nprivate boolean shouldMapCompleteDirectory(DirectoryScanner ds, FileSet fs) {\n    return !flatten && mapperElement == null \n        && ds.isEverythingIncluded() && !fs.hasPatterns();\n}\n\nprivate void processNonFileSetResources(ResourceCollection rc, ResourceProcessingContext context) \n        throws BuildException {\n    if (!rc.isFilesystemOnly() && !supportsNonFileResources()) {\n        throw new BuildException(\"Only FileSystem resources are supported.\");\n    }\n    \n    Iterator resources = rc.iterator();\n    while (resources.hasNext()) {\n        processResource((Resource) resources.next(), context);\n    }\n}\n\nprivate void processResource(Resource r, ResourceProcessingContext context) throws BuildException {\n    if (!r.isExists()) {\n        handleMissingResource(r);\n        return;\n    }\n    \n    FileResourceInfo info = getFileResourceInfo(r);\n    \n    if (r.isDirectory() || info.fileProvider != null) {\n        add(info.baseDir, info.name, \n            r.isDirectory() ? context.dirsByBasedir : context.filesByBasedir);\n        context.baseDirs.add(info.baseDir);\n    } else {\n        context.nonFileResources.add(r);\n    }\n}\n\nprivate void handleMissingResource(Resource r) throws BuildException {\n    String message = \"Warning: Could not find resource \" \n        + r.toLongString() + \" to copy.\";\n    if (!failonerror) {\n        if (!quiet) {\n            log(message, Project.MSG_ERR);\n        }\n    } else {\n        throw new BuildException(message);\n    }\n}\n\nprivate FileResourceInfo getFileResourceInfo(Resource r) {\n    File baseDir = NULL_FILE_PLACEHOLDER;\n    String name = r.getName();\n    FileProvider fp = (FileProvider) r.as(FileProvider.class);\n    \n    if (fp != null) {\n        FileResource fr = ResourceUtils.asFileResource(fp);\n        baseDir = getKeyFile(fr.getBaseDir());\n        if (fr.getBaseDir() == null) {\n            name = fr.getFile().getAbsolutePath();\n        }\n    }\n    \n    return new FileResourceInfo(baseDir, name, fp);\n}\n\nprivate static class FileResourceInfo {\n    final File baseDir;\n    final String name;\n    final FileProvider fileProvider;\n    \n    FileResourceInfo(File baseDir, String name, FileProvider fileProvider) {\n        this.baseDir = baseDir;\n        this.name = name;\n        this.fileProvider = fileProvider;\n    }\n}\n\nprivate void doFileOperationsSafely() throws BuildException {\n    try {\n        doFileOperations();\n    } catch (BuildException e) {\n        if (!failonerror) {\n            if (!quiet) {\n                log(\"Warning: \" + getMessage(e), Project.MSG_ERR);\n            }\n        } else {\n            throw e;\n        }\n    }\n}\n\nprivate void processNonFileResources(ResourceProcessingContext context) throws BuildException {\n    Resource[] nonFiles = (Resource[]) context.nonFileResources.toArray(\n        new Resource[context.nonFileResources.size()]);\n    Map map = scan(nonFiles, destDir);\n    \n    if (singleResource != null) {\n        map.put(singleResource, new String[] { destFile.getAbsolutePath() });\n    }\n    \n    try {\n        doResourceOperations(map);\n    } catch (BuildException e) {\n        if (!failonerror) {\n            if (!quiet) {\n                log(\"Warning: \" + getMessage(e), Project.MSG_ERR);\n            }\n        } else {\n            throw e;\n        }\n    }\n}\n\nprivate void cleanup(File savedFile, File savedDestFile, File savedDestDir, \n                     ResourceCollection savedRc) {\n    singleResource = null;\n    file = savedFile;\n    destFile = savedDestFile;\n    destDir = savedDestDir;\n    \n    if (savedRc != null) {\n        rcs.insertElementAt(savedRc, 0);\n    }\n    \n    fileCopyMap.clear();\n    dirCopyMap.clear();\n    completeDirMap.clear();\n}\n\nprivate static class ResourceProcessingContext {\n    final HashMap filesByBasedir = new HashMap();\n    final HashMap dirsByBasedir = new HashMap();\n    final HashSet baseDirs = new HashSet();\n    final ArrayList nonFileResources = new ArrayList();\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 4338,
+   "completion_tokens": 1348,
+   "seconds": 11.54,
+   "timestamp_utc": "2026-11-12T22:57:13.853635+00:00",
+   "request_sha": "a912770409dc3e68",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 46.49982702961769,
+   "metrics": {
+    "wmc": 39.0,
+    "cbo": 13.0,
+    "loc": 143.0,
+    "cc": 45,
+    "SR": 67.86,
+    "SQ_pre": 30.394570135746605,
+    "dsq_as_run": 46.49982702961769,
+    "dsq_per_system": -7.692307692307708
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 1637,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 46.49982702961769,
+  "dsq_per_system": -7.692307692307708,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": true,
+  "cached": true
+ }
+}

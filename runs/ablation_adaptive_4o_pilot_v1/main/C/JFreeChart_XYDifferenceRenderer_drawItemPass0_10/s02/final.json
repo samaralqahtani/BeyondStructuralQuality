@@ -1,0 +1,78 @@
+{
+ "case": "JFreeChart_XYDifferenceRenderer_drawItemPass0_10",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 6472,
+   "completion_tokens": 732,
+   "seconds": 4.38,
+   "timestamp_utc": "2026-11-01T11:31:49.970210+00:00",
+   "request_sha": "6ee1e42bf5582d0b",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 48.57439631412235,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 5.0,
+    "loc": 4.0,
+    "cc": 17,
+    "SR": 11.08,
+    "SQ_pre": 47.04204204204204,
+    "dsq_as_run": 48.57439631412235,
+    "dsq_per_system": 33.55355355355363
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nXYDifferenceRenderer.java:459: error: cannot find symbol\nprivate PolygonData initializePolygonData(XYDataset dataset, boolean impliedZeroSubtrahend) {\n        ^\n  symbol:   class PolygonData\nXYDifferenceRenderer.java:467: error: cannot find symbol\nprivate void processLeadingTails(XYDataset dataset, PolygonData polygonData, boolean impliedZeroSubtrahend) {\n                                                    ^\n  symbol:   class PolygonData\nXYDifferenceRenderer.java:474: error: cannot find symbol\nprivate void updatePolygonData(XYDataset dataset, PolygonData polygonData, boolean impliedZeroSubtrahend) {\n                                                  ^\n  symbol:   class PolygonData\nXYDifferenceRenderer.java:480: error: cannot find symbol\n                                           ValueAxis domainAxis, ValueAxis rangeAxis, PolygonData polygonData) {\n                                                                                      ^\n  symbol:   class PolygonData\nXYDifferenceRenderer.java:488: error: cannot find symbol\n                             ValueAxis rangeAxis, PolygonData polygonData) {\n                                                  ^\n  symbol:   class PolygonData\nXYDifferenceRenderer.java:428: error: cannot find symbol\n    PolygonData polygonData = initializePolygonData(dataset, impliedZeroSubtrahend);\n    ^\n  symbol:   class PolygonData\nXYDifferenceRenderer.java:460: error: cannot find symbol\n    PolygonData polygonData = new PolygonData(dataset, impliedZeroSubtrahend);\n    ^\n  symbol:   class PolygonData\nXYDifferenceRenderer.java:460: error: cannot find symbol\n    PolygonData polygonData = new PolygonData(dataset, impliedZeroSubtrahend);\n                                  ^\n  symbol:   class PolygonData\nPlease fix these problems.\nPrevious attempt:\n```java\nprotected void drawItemPass0(Graphics2D graphics, Rectangle2D dataArea, PlotRenderingInfo info, XYPlot plot,\n                             ValueAxis domainAxis, ValueAxis rangeAxis, XYDataset dataset, int series, int item,\n                             CrosshairState crosshairState) {\n\n    if (!isFirstSeriesAndItem(series, item)) {\n        return;\n    }\n\n    boolean impliedZeroSubtrahend = isImpliedZeroSubtrahend(dataset);\n    if (isDegenerateOrDisjoint(dataset, impliedZeroSubtrahend)) {\n        return;\n    }\n\n    PolygonData polygonData = initializePolygonData(dataset, impliedZeroSubtrahend);\n    if (polygonData == null) {\n        return;\n    }\n\n    processLeadingTails(dataset, polygonData, impliedZeroSubtrahend);\n\n    while (!polygonData.isMinuendDone() && !polygonData.isSubtrahendDone()) {\n        updatePolygonData(dataset, polygonData, impliedZeroSubtrahend);\n        if (polygonData.isIntersect()) {\n            createPolygonFromIntersection(graphics, dataArea, plot, domainAxis, rangeAxis, polygonData);\n        }\n        polygonData.advanceIndices();\n    }\n\n    finalizePolygon(graphics, dataArea, plot, domainAxis, rangeAxis, polygonData);\n}\n\nprivate boolean isFirstSeriesAndItem(int series, int item) {\n    return series == 0 && item == 0;\n}\n\nprivate boolean isImpliedZeroSubtrahend(XYDataset dataset) {\n    return dataset.getSeriesCount() == 1;\n}\n\nprivate boolean isDegenerateOrDisjoint(XYDataset dataset, boolean impliedZeroSubtrahend) {\n    return isEitherSeriesDegenerate(dataset, impliedZeroSubtrahend) || \n           (!impliedZeroSubtrahend && areSeriesDisjoint(dataset));\n}\n\nprivate PolygonData initializePolygonData(XYDataset dataset, boolean impliedZeroSubtrahend) {\n    PolygonData polygonData = new PolygonData(dataset, impliedZeroSubtrahend);\n    if (impliedZeroSubtrahend) {\n        polygonData.initializeZeroSubtrahend();\n    }\n    return polygonData;\n}\n\nprivate void processLeadingTails(XYDataset dataset, PolygonData polygonData, boolean impliedZeroSubtrahend) {\n    while (!polygonData.isFastForwardDone()) {\n        polygonData.updateCurrentAndNextPoints(dataset, impliedZeroSubtrahend);\n        polygonData.fastForwardIfNeeded();\n    }\n}\n\nprivate void updatePolygonData(XYDataset dataset, PolygonData polygonData, boolean impliedZeroSubtrahend) {\n    polygonData.updateCurrentAndNextPoints(dataset, impliedZeroSubtrahend);\n    polygonData.checkForIntersection();\n}\n\nprivate void createPolygonFromIntersection(Graphics2D graphics, Rectangle2D dataArea, XYPlot plot,\n                                           ValueAxis domainAxis, ValueAxis rangeAxis, PolygonData polygonData) {\n    polygonData.addPointsToPolygon();\n    createPolygon(graphics, dataArea, plot, domainAxis, rangeAxis, polygonData.isPositive(),\n                  polygonData.getPolygonXs(), polygonData.getPolygonYs());\n    polygonData.resetPolygonData();\n}\n\nprivate void finalizePolygon(Graphics2D graphics, Rectangle2D dataArea, XYPlot plot, ValueAxis domainAxis,\n                             ValueAxis rangeAxis, PolygonData polygonData) {\n    polygonData.finalizePolygon();\n    createPolygon(graphics, dataArea, plot, domainAxis, rangeAxis, polygonData.isPositive(),\n                  polygonData.getPolygonXs(), polygonData.getPolygonYs());\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 7559,
+   "completion_tokens": 2033,
+   "seconds": 8.2,
+   "timestamp_utc": "2026-11-01T11:32:06.052823+00:00",
+   "request_sha": "fd596ccefa0c5a43",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 44.46480727302645,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 2.0,
+    "loc": 10.0,
+    "cc": 32,
+    "SR": 6.2,
+    "SQ_pre": 47.04204204204204,
+    "dsq_as_run": 44.46480727302645,
+    "dsq_per_system": 26.106106106106182
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 44.46480727302645,
+  "dsq_per_system": 26.106106106106182,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

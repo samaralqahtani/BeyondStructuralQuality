@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiH635iCDrKYdQU3yv02rPQYirjmw",
+ "object": "chat.completion",
+ "created": 1794220859,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "protected List refreshTicksHorizontal(Graphics2D g2,\n                                      Rectangle2D dataArea,\n                                      RectangleEdge edge) {\n    List ticks = new java.util.ArrayList();\n    Range range = getRange();\n\n    double lowerBound = range.getLowerBound();\n    if (this.smallLogFlag && lowerBound < SMALL_LOG_VALUE) {\n        lowerBound = SMALL_LOG_VALUE;\n    }\n\n    double upperBound = range.getUpperBound();\n    int startExponent = (int) Math.rint(switchedLog10(lowerBound));\n    int endExponent = (int) Math.rint(switchedLog10(upperBound));\n\n    if (startExponent == endExponent\n            && startExponent > 0\n            && Math.pow(10, startExponent) > lowerBound) {\n        startExponent--;\n    }\n\n    if (this.smallLogFlag) {\n        return createSmallLogTicks(ticks, lowerBound, upperBound,\n                startExponent, endExponent, edge);\n    }\n\n    return createStandardLogTicks(ticks, lowerBound, upperBound,\n            startExponent, endExponent, edge);\n}\n\nprivate List createSmallLogTicks(List ticks,\n                                 double lowerBound,\n                                 double upperBound,\n                                 int startExponent,\n                                 int endExponent,\n                                 RectangleEdge edge) {\n    for (int exponent = startExponent;\n         exponent <= endExponent;\n         exponent++) {\n        double power = Math.pow(10, exponent);\n\n        for (int index = 0; index < 10; index++) {\n            double tickValue = power + power * index;\n            String tickLabel = createSmallLogTickLabel(\n                    tickValue, exponent, index, upperBound);\n\n            if (tickValue > upperBound) {\n                return ticks;\n            }\n\n            addHorizontalTick(ticks, tickValue, tickLabel,\n                    lowerBound, edge);\n        }\n    }\n    return ticks;\n}\n\nprivate String createSmallLogTickLabel(double tickValue,\n                                       int exponent,\n                                       int index,\n                                       double upperBound) {\n    boolean fractionalTick = exponent < 0\n            && tickValue > 0.0\n            && tickValue < 1.0;\n\n    if (this.expTickLabelsFlag || fractionalTick) {\n        boolean visible = index == 0\n                || (exponent > -4 && index < 2)\n                || tickValue >= upperBound;\n\n        if (!visible) {\n            return \"\";\n        }\n\n        this.numberFormatterObj.setMaximumFractionDigits(-exponent);\n        return makeTickLabel(tickValue, true);\n    }\n\n    boolean visible = index < 1\n            || (exponent < 1 && index < 5)\n            || index < 4 - exponent\n            || tickValue >= upperBound;\n\n    return visible ? makeTickLabel(tickValue) : \"\";\n}\n\nprivate List createStandardLogTicks(List ticks,\n                                    double lowerBound,\n                                    double upperBound,\n                                    int startExponent,\n                                    int endExponent,\n                                    RectangleEdge edge) {\n    boolean zeroTick = false;\n\n    for (int exponent = startExponent;\n         exponent <= endExponent;\n         exponent++) {\n        for (int index = 0; index < 10; index++) {\n            if (zeroTick) {\n                index--;\n            }\n\n            double tickValue = calculateStandardLogTickValue(\n                    exponent, index);\n\n            if (!zeroTick && isZeroTickRequired(\n                    tickValue, lowerBound, upperBound)) {\n                tickValue = 0.0;\n                zeroTick = true;\n            }\n            else if (zeroTick) {\n                zeroTick = false;\n            }\n\n            String tickLabel = createStandardLogTickLabel(\n                    tickValue, exponent, index, upperBound);\n\n            if (tickValue > upperBound) {\n                return ticks;\n            }\n\n            addHorizontalTick(ticks, tickValue, tickLabel,\n                    lowerBound, edge);\n        }\n    }\n    return ticks;\n}\n\nprivate double calculateStandardLogTickValue(int exponent, int index) {\n    if (exponent >= 0) {\n        double power = Math.pow(10, exponent);\n        return power + power * index;\n    }\n\n    double power = Math.pow(10, -exponent);\n    double step = Math.pow(10, -exponent - 1);\n    return -(power - step * index);\n}\n\nprivate boolean isZeroTickRequired(double tickValue,\n                                   double lowerBound,\n                                   double upperBound) {\n    return Math.abs(tickValue - 1.0) < 0.0001\n            && lowerBound <= 0.0\n            && upperBound >= 0.0;\n}\n\nprivate String createStandardLogTickLabel(double tickValue,\n                                          int exponent,\n                                          int index,\n                                          double upperBound) {\n    boolean visible = (this.expTickLabelsFlag && index < 2)\n            || index < 1\n            || (exponent < 1 && index < 5)\n            || index < 4 - exponent\n            || tickValue >= upperBound;\n\n    return visible ? makeTickLabel(tickValue) : \"\";\n}\n\nprivate void addHorizontalTick(List ticks,\n                               double tickValue,\n                               String tickLabel,\n                               double lowerBound,\n                               RectangleEdge edge) {\n    if (tickValue < lowerBound - SMALL_LOG_VALUE) {\n        return;\n    }\n\n    TextAnchor anchor;\n    TextAnchor rotationAnchor;\n    double angle = 0.0;\n\n    if (isVerticalTickLabels()) {\n        anchor = TextAnchor.CENTER_RIGHT;\n        rotationAnchor = TextAnchor.CENTER_RIGHT;\n        angle = edge == RectangleEdge.TOP\n                ? Math.PI / 2.0\n                : -Math.PI / 2.0;\n    }\n    else if (edge == RectangleEdge.TOP) {\n        anchor = TextAnchor.BOTTOM_CENTER;\n        rotationAnchor = TextAnchor.BOTTOM_CENTER;\n    }\n    else {\n        anchor = TextAnchor.TOP_CENTER;\n        rotationAnchor = TextAnchor.TOP_CENTER;\n    }\n\n    ticks.add(new NumberTick(new Double(tickValue), tickLabel,\n            anchor, rotationAnchor, angle));\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3300,
+  "completion_tokens": 2043,
+  "total_tokens": 5343,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 3297,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 790,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

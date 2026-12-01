@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbHnnVLE35CkLDUHY3rflJ4awa9vD",
+ "object": "chat.completion",
+ "created": 1792555275,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored Java method:\n\n```java\nprivate void checkIncludePatterns() {\n    Map<String, String> newRoots = initializeNewRoots();\n    initializeRemoteDir();\n    AntFTPFile baseFTPFile = new AntFTPRootFile(ftp, remotedir);\n    rootPath = baseFTPFile.getAbsolutePath();\n\n    if (newRoots.containsKey(\"\")) {\n        scandir(rootPath, \"\", true);\n    } else {\n        scanDirectories(newRoots, baseFTPFile);\n    }\n}\n\nprivate Map<String, String> initializeNewRoots() {\n    Map<String, String> newRoots = new HashMap<>();\n    for (String include : includes) {\n        String newPattern = SelectorUtils.rtrimWildcardTokens(include);\n        newRoots.put(newPattern, include);\n    }\n    return newRoots;\n}\n\nprivate void initializeRemoteDir() {\n    if (remotedir == null) {\n        try {\n            remotedir = ftp.printWorkingDirectory();\n        } catch (IOException e) {\n            throw new BuildException(\"could not read current ftp directory\", getLocation());\n        }\n    }\n}\n\nprivate void scanDirectories(Map<String, String> newRoots, AntFTPFile baseFTPFile) {\n    for (Map.Entry<String, String> entry : newRoots.entrySet()) {\n        String currentElement = entry.getKey();\n        String originalPattern = entry.getValue();\n        AntFTPFile myFile = new AntFTPFile(baseFTPFile, currentElement);\n        String path = processFile(myFile);\n\n        if (path != null) {\n            currentElement = path.replace(remoteFileSep.charAt(0), File.separatorChar);\n            processDirectory(myFile, currentElement, originalPattern);\n        }\n    }\n}\n\nprivate String processFile(AntFTPFile myFile) {\n    if (myFile.exists()) {\n        forceRemoteSensitivityCheck();\n        if (remoteSensitivityChecked && remoteSystemCaseSensitive && isFollowSymlinks()) {\n            return myFile.getFastRelativePath();\n        } else {\n            return getRelativePath(myFile);\n        }\n    }\n    return null;\n}\n\nprivate String getRelativePath(AntFTPFile myFile) {\n    try {\n        return myFile.getRelativePath();\n    } catch (IOException | BuildException e) {\n        throw new BuildException(e, getLocation());\n    }\n}\n\nprivate void processDirectory(AntFTPFile myFile, String currentElement, String originalPattern) {\n    if (!isFollowSymlinks() && myFile.isTraverseSymlinks()) {\n        return;\n    }\n\n    if (myFile.isDirectory()) {\n        processIncludedDirectory(myFile, currentElement);\n    } else {\n        processIncludedFile(currentElement, originalPattern);\n    }\n}\n\nprivate void processIncludedDirectory(AntFTPFile myFile, String currentElement) {\n    if (isIncluded(currentElement) && currentElement.length() > 0) {\n        accountForIncludedDir(currentElement, myFile, true);\n    } else {\n        if (currentElement.length() > 0 && currentElement.charAt(currentElement.length() - 1) != File.separatorChar) {\n            currentElement += File.separatorChar;\n        }\n        scandir(myFile.getAbsolutePath(), currentElement, true);\n    }\n}\n\nprivate void processIncludedFile(String currentElement, String originalPattern) {\n    if ((isCaseSensitive && originalPattern.equals(currentElement)) || (!isCaseSensitive && originalPattern.equalsIgnoreCase(currentElement))) {\n        accountForIncludedFile(currentElement);\n    }\n}\n```\n\nThis refactoring breaks down the original method into smaller, more manageable methods, each with a single responsibility. This makes the code easier to understand, maintain, and test.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 810,
+  "completion_tokens": 748,
+  "total_tokens": 1558,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

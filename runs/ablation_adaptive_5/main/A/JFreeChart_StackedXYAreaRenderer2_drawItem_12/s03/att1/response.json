@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiIrz3nTZM30XgfPy3PFvoe24gc5w",
+ "object": "chat.completion",
+ "created": 1794227675,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    EntityCollection entities = getEntityCollection(info);\n    TableXYDataset tableDataset = (TableXYDataset) dataset;\n    PlotOrientation orientation = plot.getOrientation();\n\n    int previousItem = Math.max(item - 1, 0);\n    int nextItem = Math.min(item + 1, dataset.getItemCount(series) - 1);\n\n    double x0 = dataset.getXValue(series, previousItem);\n    double x1 = dataset.getXValue(series, item);\n    double x2 = dataset.getXValue(series, nextItem);\n\n    double y0 = normalizedY(dataset, series, previousItem);\n    double y1 = normalizedY(dataset, series, item);\n    double y2 = normalizedY(dataset, series, nextItem);\n\n    double[] stack0 = getStackValues(tableDataset, series, previousItem);\n    double[] stack1 = getStackValues(tableDataset, series, item);\n    double[] stack2 = getStackValues(tableDataset, series, nextItem);\n\n    double[] stackLeft = averageStackValues(stack0, stack1);\n    double[] stackRight = averageStackValues(stack1, stack2);\n    double[] adjustedStackLeft = adjustedStackValues(stack0, stack1);\n    double[] adjustedStackRight = adjustedStackValues(stack1, stack2);\n\n    RectangleEdge domainEdge = plot.getDomainAxisEdge();\n    float transX1 = transform(domainAxis, x1, dataArea, domainEdge);\n    float transXLeft = transform(domainAxis, (x0 + x1) / 2.0,\n            dataArea, domainEdge);\n    float transXRight = transform(domainAxis, (x1 + x2) / 2.0,\n            dataArea, domainEdge);\n\n    if (this.roundXCoordinates) {\n        transX1 = Math.round(transX1);\n        transXLeft = Math.round(transXLeft);\n        transXRight = Math.round(transXRight);\n    }\n\n    int stackIndex = y1 >= 0.0 ? 1 : 0;\n    RectangleEdge rangeEdge = plot.getRangeAxisEdge();\n\n    float transY1 = transform(rangeAxis, y1 + stack1[stackIndex],\n            dataArea, rangeEdge);\n    float transStack1 = transform(rangeAxis, stack1[stackIndex],\n            dataArea, rangeEdge);\n\n    GeneralPath left = createHalfArea(\n            orientation,\n            transX1,\n            transXLeft,\n            transY1,\n            transStack1,\n            transform(rangeAxis, adjustedStackLeft[stackIndex],\n                    dataArea, rangeEdge),\n            sameSign(y1, y0),\n            transform(rangeAxis,\n                    (y0 + y1) / 2.0 + stackLeft[stackIndex],\n                    dataArea, rangeEdge),\n            true);\n\n    GeneralPath right = createHalfArea(\n            orientation,\n            transX1,\n            transXRight,\n            transY1,\n            transStack1,\n            transform(rangeAxis, adjustedStackRight[stackIndex],\n                    dataArea, rangeEdge),\n            sameSign(y1, y2),\n            transform(rangeAxis,\n                    (y1 + y2) / 2.0 + stackRight[stackIndex],\n                    dataArea, rangeEdge),\n            false);\n\n    if (pass == 0) {\n        g2.setPaint(getItemPaint(series, item));\n        g2.fill(left);\n        g2.fill(right);\n    }\n\n    if (entities != null) {\n        GeneralPath entityArea = new GeneralPath(left);\n        entityArea.append(right, false);\n        addEntity(entities, entityArea, dataset, series, item,\n                transX1, transY1);\n    }\n}\n\nprivate EntityCollection getEntityCollection(PlotRenderingInfo info) {\n    return info == null ? null : info.getOwner().getEntityCollection();\n}\n\nprivate double normalizedY(XYDataset dataset, int series, int item) {\n    double value = dataset.getYValue(series, item);\n    return Double.isNaN(value) ? 0.0 : value;\n}\n\nprivate float transform(ValueAxis axis,\n                        double value,\n                        Rectangle2D dataArea,\n                        RectangleEdge edge) {\n    return (float) axis.valueToJava2D(value, dataArea, edge);\n}\n\nprivate boolean sameSign(double first, double second) {\n    return (first >= 0.0) == (second >= 0.0);\n}\n\nprivate GeneralPath createHalfArea(PlotOrientation orientation,\n                                   float currentX,\n                                   float edgeX,\n                                   float currentY,\n                                   float currentStack,\n                                   float edgeStack,\n                                   boolean sameSign,\n                                   float edgeY,\n                                   boolean leftHalf) {\n\n    float[] domainCoordinates;\n    float[] rangeCoordinates;\n\n    if (!sameSign) {\n        domainCoordinates = new float[] {\n            currentX, currentX, edgeX\n        };\n        rangeCoordinates = new float[] {\n            currentStack, currentY, edgeStack\n        };\n    } else if (leftHalf) {\n        domainCoordinates = new float[] {\n            currentX, currentX, edgeX, edgeX\n        };\n        rangeCoordinates = new float[] {\n            currentY, currentStack, edgeStack, edgeY\n        };\n    } else {\n        domainCoordinates = new float[] {\n            currentX, currentX, edgeX, edgeX\n        };\n        rangeCoordinates = new float[] {\n            currentStack, currentY, edgeY, edgeStack\n        };\n    }\n\n    return createPath(orientation, domainCoordinates, rangeCoordinates);\n}\n\nprivate GeneralPath createPath(PlotOrientation orientation,\n                               float[] domainCoordinates,\n                               float[] rangeCoordinates) {\n    GeneralPath path = new GeneralPath();\n\n    for (int i = 0; i < domainCoordinates.length; i++) {\n        float x = orientation == PlotOrientation.VERTICAL\n                ? domainCoordinates[i] : rangeCoordinates[i];\n        float y = orientation == PlotOrientation.VERTICAL\n                ? rangeCoordinates[i] : domainCoordinates[i];\n\n        if (i == 0) {\n            path.moveTo(x, y);\n        } else {\n            path.lineTo(x, y);\n        }\n    }\n\n    path.closePath();\n    return path;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2319,
+  "completion_tokens": 2432,
+  "total_tokens": 4751,
+  "prompt_tokens_details": {
+   "cached_tokens": 2316,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1064,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

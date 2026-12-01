@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794530150-pZzynJdKaN6T8NpjbpXW",
+ "object": "chat.completion",
+ "created": 1794530150,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @exception org.apache.tools.ant.BuildException Something is stopping the build...\n */\npublic void execute() throws org.apache.tools.ant.BuildException {\n    validateRequiredParameters();\n    \n    File tmpFile = null;\n    File tmpFile2 = null;\n    \n    try {\n        // Execute PCLI listversionedfiles command\n        tmpFile = executeListVersionedFiles();\n        \n        // Process the output and create folders\n        processListVersionedFilesOutput(tmpFile, tmpFile2 = createTempFile());\n        \n        // Execute GET command\n        executeGetCommand(tmpFile2);\n        \n    } catch (Exception e) {\n        handleExecutionException(e, \"execute\");\n    } finally {\n        cleanupTemporaryFiles(tmpFile, tmpFile2);\n    }\n}\n\nprivate void validateRequiredParameters() throws BuildException {\n    if (repository == null || repository.trim().equals(\"\")) {\n        throw new BuildException(\"Required argument repository not specified\");\n    }\n}\n\nprivate File executeListVersionedFiles() throws IOException {\n    Commandline commandLine = buildListVersionedFilesCommandLine();\n    File tmpFile = createTempFile();\n    \n    log(commandLine.describeCommand(), Project.MSG_VERBOSE);\n    \n    try (FileOutputStream fos = new FileOutputStream(tmpFile)) {\n        int result = runCmd(commandLine, new PumpStreamHandler(fos, \n            new LogOutputStream(this, Project.MSG_WARN)));\n            \n        if (Execute.isFailure(result) && !ignorerc) {\n            throw new BuildException(\"Failed executing: \" + commandLine.toString(), \n                getLocation());\n        }\n        \n        if (!tmpFile.exists()) {\n            throw new BuildException(\"Communication between ant and pvcs failed. \" +\n                \"No output generated from executing PVCS commandline interface\");\n        }\n    }\n    \n    return tmpFile;\n}\n\nprivate Commandline buildListVersionedFilesCommandLine() {\n    Commandline commandLine = new Commandline();\n    commandLine.setExecutable(getExecutable(PCLI_EXE));\n    \n    commandLine.createArgument().setValue(\"lvf\");\n    commandLine.createArgument().setValue(\"-z\");\n    commandLine.createArgument().setValue(\"-aw\");\n    \n    if (getWorkspace() != null) {\n        commandLine.createArgument().setValue(\"-sp\" + getWorkspace());\n    }\n    \n    commandLine.createArgument().setValue(\"-pr\" + getRepository());\n    \n    String uid = getUserId();\n    if (uid != null) {\n        commandLine.createArgument().setValue(\"-id\" + uid);\n    }\n    \n    // Set default pvcs project if needed\n    if (getPvcsproject() == null && getPvcsprojects().isEmpty()) {\n        pvcsProject = \"/\";\n    }\n    \n    addProjectArguments(commandLine);\n    \n    return commandLine;\n}\n\nprivate void addProjectArguments(Commandline commandLine) {\n    if (getPvcsproject() != null) {\n        commandLine.createArgument().setValue(getPvcsproject());\n    }\n    \n    if (!getPvcsprojects().isEmpty()) {\n        Enumeration e = getPvcsprojects().elements();\n        while (e.hasMoreElements()) {\n            PvcsProject project = (PvcsProject) e.nextElement();\n            String projectName = project.getName();\n            \n            if (projectName == null || projectName.trim().equals(\"\")) {\n                throw new BuildException(\"name is a required attribute of pvcsproject\");\n            }\n            \n            commandLine.createArgument().setValue(projectName);\n        }\n    }\n}\n\nprivate void processListVersionedFilesOutput(File inputFile, File outputFile) \n        throws IOException, ParseException {\n    log(\"Creating folders\", Project.MSG_INFO);\n    createFolders(inputFile);\n    \n    log(\"Massaging PCLI output\", Project.MSG_INFO);\n    massagePCLI(inputFile, outputFile);\n}\n\nprivate void executeGetCommand(File fileList) throws IOException {\n    Commandline commandLine = buildGetCommandLine(fileList);\n    \n    log(\"Getting files\", Project.MSG_INFO);\n    log(\"Executing \" + commandLine.toString(), Project.MSG_VERBOSE);\n    \n    int result = runCmd(commandLine, new LogStreamHandler(this, \n        Project.MSG_INFO, Project.MSG_WARN));\n        \n    if (result != 0 && !ignorerc) {\n        throw new BuildException(\"Failed executing: \" + commandLine.toString() + \n            \". Return code was \" + result, getLocation());\n    }\n}\n\nprivate Commandline buildGetCommandLine(File fileList) {\n    Commandline commandLine = new Commandline();\n    commandLine.setExecutable(getExecutable(GET_EXE));\n    \n    addConfigArgument(commandLine);\n    addForceArgument(commandLine);\n    addVersionControlArguments(commandLine);\n    \n    if (updateOnly) {\n        commandLine.createArgument().setValue(\"-U\");\n    }\n    \n    commandLine.createArgument().setValue(\"@\" + fileList.getAbsolutePath());\n    \n    return commandLine;\n}\n\nprivate void addConfigArgument(Commandline commandLine) {\n    if (getConfig() != null && getConfig().length() > 0) {\n        commandLine.createArgument().setValue(\"-c\" + getConfig());\n    }\n}\n\nprivate void addForceArgument(Commandline commandLine) {\n    if (getForce() != null && getForce().equals(\"yes\")) {\n        commandLine.createArgument().setValue(\"-Y\");\n    } else {\n        commandLine.createArgument().setValue(\"-N\");\n    }\n}\n\nprivate void addVersionControlArguments(Commandline commandLine) {\n    if (getPromotiongroup() != null) {\n        commandLine.createArgument().setValue(\"-G\" + getPromotiongroup());\n    } else if (getLabel() != null) {\n        commandLine.createArgument().setValue(\"-v\" + getLabel());\n    } else if (getRevision() != null) {\n        commandLine.createArgument().setValue(\"-r\" + getRevision());\n    }\n}\n\nprivate File createTempFile() {\n    Random rand = new Random(System.currentTimeMillis());\n    return new File(\"pvcs_ant_\" + rand.nextLong() + \".log\");\n}\n\nprivate void handleExecutionException(Exception e, String operation) throws BuildException {\n    String msg = \"Failed executing \" + operation + \". Exception: \" + e.getMessage();\n    throw new BuildException(msg, getLocation());\n}\n\nprivate void cleanupTemporaryFiles(File... files) {\n    for (File file : files) {\n        if (file != null) {\n            file.delete();\n        }\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1222,
+  "completion_tokens": 1287,
+  "total_tokens": 2509,
+  "cost": 0.0019862,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1200,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0019862,
+   "upstream_inference_prompt_cost": 5.57e-05,
+   "upstream_inference_completions_cost": 0.0019305
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

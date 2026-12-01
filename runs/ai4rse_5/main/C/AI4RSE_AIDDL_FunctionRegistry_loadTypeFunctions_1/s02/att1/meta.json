@@ -1,0 +1,28 @@
+{
+ "att": 1,
+ "model_returned": "gpt-5.6-sol",
+ "finish_reason": "stop",
+ "prompt_tokens": 1083,
+ "completion_tokens": 1189,
+ "seconds": 12.39,
+ "timestamp_utc": "2026-11-11T20:56:45.801478+00:00",
+ "request_sha": "43e8d5e19d683213",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 4.482051938902899,
+ "metrics": {
+  "wmc": 2.0,
+  "cbo": 4.0,
+  "loc": 7.0,
+  "cc": 21,
+  "SR": 10.14,
+  "SQ_pre": 88.9644240929905,
+  "dsq_as_run": 8.334225978755228,
+  "dsq_per_system": 4.482051938902899
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=21, CBO=4.0). Please improve further.\nPrevious attempt:\n```java\npublic void loadTypeFunctions(Container container) {\n\tEvaluator evaluator = (Evaluator) getFunction(Uri.EVAL);\n\tList<Term> moduleNames = container.getModuleNames();\n\n\tfor (int i = moduleNames.size() - 1; i >= 0; i--) {\n\t\tloadTypeFunctionsFromModule(container, moduleNames.get(i), evaluator);\n\t}\n}\n\nprivate void loadTypeFunctionsFromModule(\n\t\tContainer container,\n\t\tTerm module,\n\t\tEvaluator evaluator) {\n\n\tbeginTypeModuleLogging(module);\n\ttry {\n\t\tCollection<Entry> entries = container.getMatchingEntries(\n\t\t\t\tmodule,\n\t\t\t\tTerm.sym(\"#type\"),\n\t\t\t\tTerm.anonymousVar());\n\n\t\tfor (Entry entry : entries) {\n\t\t\tregisterTypeFunction(module, entry, evaluator);\n\t\t}\n\t} finally {\n\t\tendTypeModuleLogging();\n\t}\n}\n\nprivate void registerTypeFunction(Term module, Entry entry, Evaluator evaluator) {\n\tTerm name = entry.getName();\n\n\tif (!(name instanceof SymbolicTerm) && !(name instanceof TupleTerm)) {\n\t\tthrow new IllegalArgumentException(\n\t\t\t\t\"#type entry name not symbolic or tuple: \" + name);\n\t}\n\n\tTerm typeDefinition = evaluateTypeDefinition(entry.getValue(), evaluator);\n\n\tif (name instanceof SymbolicTerm) {\n\t\tregisterSimpleType(module, name, typeDefinition, evaluator);\n\t\treturn;\n\t}\n\n\tregisterGenericType(module, name, typeDefinition, evaluator);\n}\n\nprivate Term evaluateTypeDefinition(Term definition, Evaluator evaluator) {\n\tevaluator.setEvalAllReferences(true);\n\ttry {\n\t\treturn evaluator.apply(definition);\n\t} finally {\n\t\tevaluator.setEvalAllReferences(false);\n\t}\n}\n\nprivate void registerSimpleType(\n\t\tTerm module,\n\t\tTerm name,\n\t\tTerm typeDefinition,\n\t\tEvaluator evaluator) {\n\n\tTerm typeUri = module.asSym().concat(name.asSym());\n\taddFunction(typeUri, new TypeChecker(typeDefinition, evaluator));\n\tlogRegisteredType(\"Registered type: \", typeUri);\n}\n\nprivate void registerGenericType(\n\t\tTerm module,\n\t\tTerm name,\n\t\tTerm typeDefinition,\n\t\tEvaluator evaluator) {\n\n\tSymbolicTerm baseUri = module.asSym().concat(name.get(0).asSym());\n\tTerm genericArguments = getGenericArguments(name);\n\n\tFunction typeChecker = new GenericTypeChecker(\n\t\t\tbaseUri,\n\t\t\tgenericArguments,\n\t\t\ttypeDefinition,\n\t\t\tevaluator,\n\t\t\tthis);\n\n\taddFunction(baseUri, typeChecker);\n\tlogRegisteredType(\"Registered generic type: \", baseUri);\n}\n\nprivate Term getGenericArguments(Term name) {\n\tLockableList arguments = new LockableList();\n\n\tfor (int i = 1; i < name.size(); i++) {\n\t\targuments.add(name.get(i));\n\t}\n\n\treturn arguments.size() == 1\n\t\t\t? arguments.get(0)\n\t\t\t: Term.tuple(arguments);\n}\n\nprivate void beginTypeModuleLogging(Term module) {\n\tif (verbose) {\n\t\tLogger.msg(\"FunReg\", \"Looking for types in module: \" + module);\n\t\tLogger.incDepth();\n\t}\n}\n\nprivate void endTypeModuleLogging() {\n\tif (verbose) {\n\t\tLogger.decDepth();\n\t}\n}\n\nprivate void logRegisteredType(String message, Term typeUri) {\n\tif (verbose) {\n\t\tLogger.msg(\"FunReg\", message + typeUri);\n\t}\n}\n```"
+}

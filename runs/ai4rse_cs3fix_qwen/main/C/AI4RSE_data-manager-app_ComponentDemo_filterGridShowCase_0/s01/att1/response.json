@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795284947-WXUN1gRKusQoMilqkkLE",
+ "object": "chat.completion",
+ "created": 1795284947,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate Div filterGridShowCase() {\n    var personDataBackend = createPersonDataBackend();\n    \n    var gridConfigurations = createGridConfigurations(personDataBackend);\n    \n    var personGrid = createConfiguredGrid(Person.class, gridConfigurations.lazy());\n    var contactGrid = createConfiguredGrid(Person.class, gridConfigurations.lazy());\n    var inMemoryPersonGrid = createConfiguredGrid(Person.class, gridConfigurations.inMemory());\n    \n    var tabs = createFilterTabs(personGrid, contactGrid, inMemoryPersonGrid);\n    \n    return new Div(createTabSheet(tabs));\n}\n\nprivate PseudoDataBackend<Person, SimplePersonFilter> createPersonDataBackend() {\n    FilterTester<Person, SimplePersonFilter> nameContainsFilterTerm = (person, filter) -> filter.test(person);\n    return new PseudoDataBackend<>(examples, personFilter -> (personFilter::test));\n}\n\nprivate GridConfigurations createGridConfigurations(PseudoDataBackend<Person, SimplePersonFilter> personDataBackend) {\n    FetchCallback<Person, SimplePersonFilter> contactFetchCallback = query -> {\n        var filter = query.getFilter().orElse(new SimplePersonFilter(\"\"));\n        var offset = query.getOffset();\n        var limit = query.getLimit();\n        return personDataBackend.fetch(offset, limit, filter);\n    };\n\n    CountCallback<Person, SimplePersonFilter> contactCountCallback = query -> {\n        var filter = query.getFilter().orElse(new SimplePersonFilter(\"\"));\n        return personDataBackend.count(filter);\n    };\n\n    FilterTester<Person, SimplePersonFilter> nameContainsFilterTerm = (person, filter) -> filter.test(person);\n\n    return new GridConfigurations(\n        FilterGridConfigurations.lazy(contactFetchCallback, contactCountCallback),\n        FilterGridConfigurations.inMemory(examples, nameContainsFilterTerm)\n    );\n}\n\nprivate <T> FilterGrid<T, SimplePersonFilter> createConfiguredGrid(\n        Class<T> clazz, \n        FilterGridConfiguration<T, SimplePersonFilter> configuration) {\n    var grid = new Grid<T>();\n    grid.addColumn(Person::firstName).setHeader(\"First Name\").setKey(\"firstName\");\n    grid.addColumn(Person::lastName).setHeader(\"Last Name\").setKey(\"lastName\");\n    grid.addColumn(Person::age).setHeader(\"Age\").setKey(\"age\");\n\n    var filterGrid = FilterGrid.create(\n        clazz,\n        SimplePersonFilter.class,\n        configuration.applyConfiguration(grid),\n        () -> new SimplePersonFilter(\"\"),\n        (searchTerm, filter) -> new SimplePersonFilter(searchTerm)\n    );\n\n    filterGrid.addFilterUpdateListener(\n        event -> log.info(\"Changed filter to \" + event.getUpdatedFilter()));\n    \n    filterGrid.setSecondaryActionGroup(new Button(\"Edit\"), new Button(\"Delete\"));\n    filterGrid.itemDisplayLabel(\"person\");\n    \n    return filterGrid;\n}\n\nprivate FilterTabs createFilterTabs(\n        FilterGrid<Person, SimplePersonFilter> personGrid,\n        FilterGrid<Person, SimplePersonFilter> contactGrid,\n        FilterGrid<Person, SimplePersonFilter> inMemoryPersonGrid) {\n    \n    var filterTab = new FilterGridTab<>(\"Persons\", personGrid);\n    var filterTabContacts = new FilterGridTab<>(\"Contacts\", contactGrid);\n    var filterTabInMemoryPerson = new FilterGridTab<>(\"In Memory Persons\", inMemoryPersonGrid);\n    \n    return new FilterTabs(filterTab, filterTabContacts, filterTabInMemoryPerson);\n}\n\nprivate FilterGridTabSheet createTabSheet(FilterTabs tabs) {\n    var tabSheet = new FilterGridTabSheet();\n    tabSheet.addTab(tabs.persons());\n    tabSheet.addTab(tabs.contacts());\n    tabSheet.addTab(tabs.inMemoryPersons());\n    \n    TabAction<FilterGridTab<Person>, Person> featureAction = tab -> \n        log.info(\"feature for tab: \" + tab);\n    TabAction<FilterGridTab<Person>, Person> primaryAction = tab -> \n        log.info(\"primary action for tab: \" + tab);\n\n    tabSheet.addFeatureAction(tabs.persons(), featureAction);\n    tabSheet.addFeatureAction(tabs.inMemoryPersons(), featureAction);\n    tabSheet.addFeatureAction(tabs.persons(), featureAction);\n\n    tabSheet.addPrimaryAction(tabs.persons(), primaryAction);\n    tabSheet.addPrimaryAction(tabs.inMemoryPersons(), primaryAction);\n    tabSheet.addPrimaryAction(tabs.persons(), primaryAction);\n    \n    return tabSheet;\n}\n\nprivate record GridConfigurations(\n    FilterGridConfiguration<Person, SimplePersonFilter> lazy,\n    FilterGridConfiguration<Person, SimplePersonFilter> inMemory\n) {}\n\nprivate record FilterTabs(\n    FilterGridTab<Person> persons,\n    FilterGridTab<Person> contacts,\n    FilterGridTab<Person> inMemoryPersons\n) {}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 963,
+  "completion_tokens": 968,
+  "total_tokens": 1931,
+  "cost": 0.00177913,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 32,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00177913,
+   "upstream_inference_prompt_cost": 0.00032713,
+   "upstream_inference_completions_cost": 0.001452
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

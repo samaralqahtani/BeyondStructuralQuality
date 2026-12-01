@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ei1soSFXRN20hdxWk17U2NFdlP2zv",
+ "object": "chat.completion",
+ "created": 1794162378,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "protected void runCommand(Commandline toExecute) throws BuildException {\n    Environment environment = createEnvironment();\n    Execute executable = createExecutable(toExecute, environment);\n\n    try {\n        executeCommand(executable);\n    } catch (Exception exception) {\n        handleCommandFailure(exception);\n    }\n}\n\nprivate Environment createEnvironment() {\n    Environment environment = new Environment();\n\n    addPortVariables(environment);\n    addPassFileVariable(environment);\n    addEnvironmentVariable(environment, \"CVS_RSH\", cvsRsh);\n\n    return environment;\n}\n\nprivate void addPortVariables(Environment environment) {\n    if (port <= 0) {\n        return;\n    }\n\n    String portValue = String.valueOf(port);\n    addEnvironmentVariable(environment, \"CVS_CLIENT_PORT\", portValue);\n    addEnvironmentVariable(environment, \"CVS_PSERVER_PORT\", portValue);\n}\n\nprivate void addPassFileVariable(Environment environment) {\n    resolveDefaultPassFile();\n\n    if (passFile == null) {\n        return;\n    }\n\n    if (!passFile.canRead()) {\n        logIgnoredPassFile(\"it is not readable\");\n        return;\n    }\n\n    if (!passFile.isFile()) {\n        logIgnoredPassFile(\"it is not a file\");\n        return;\n    }\n\n    addEnvironmentVariable(environment, \"CVS_PASSFILE\", passFile);\n    log(\"Using cvs passfile: \" + passFile, Project.MSG_VERBOSE);\n}\n\nprivate void resolveDefaultPassFile() {\n    if (passFile != null) {\n        return;\n    }\n\n    String userHome = System.getProperty(\n        \"cygwin.user.home\",\n        System.getProperty(\"user.home\"));\n\n    File defaultPassFile = new File(userHome, \".cvspass\");\n    if (defaultPassFile.exists()) {\n        setPassfile(defaultPassFile);\n    }\n}\n\nprivate void logIgnoredPassFile(String reason) {\n    log(\"cvs passfile: \" + passFile + \" ignored as \" + reason,\n        Project.MSG_WARN);\n}\n\nprivate void addEnvironmentVariable(\n        Environment environment, String key, Object value) {\n    if (value == null) {\n        return;\n    }\n\n    Environment.Variable variable = new Environment.Variable();\n    variable.setKey(key);\n    variable.setValue(String.valueOf(value));\n    environment.addVariable(variable);\n}\n\nprivate Execute createExecutable(\n        Commandline commandline, Environment environment) {\n    Execute executable = new Execute(getExecuteStreamHandler(), null);\n    executable.setAntRun(getProject());\n    executable.setWorkingDirectory(resolveDestination());\n    executable.setCommandline(commandline.getCommandline());\n    executable.setEnvironment(environment.getVariables());\n    return executable;\n}\n\nprivate File resolveDestination() {\n    if (dest == null) {\n        dest = getProject().getBaseDir();\n    }\n\n    if (!dest.exists()) {\n        dest.mkdirs();\n    }\n\n    return dest;\n}\n\nprivate void executeCommand(Execute executable) throws Exception {\n    String actualCommandLine = executeToString(executable);\n    log(actualCommandLine, Project.MSG_VERBOSE);\n\n    int returnCode = executable.execute();\n    log(\"retCode=\" + returnCode, Project.MSG_DEBUG);\n\n    if (failOnError && Execute.isFailure(returnCode)) {\n        throw new BuildException(\n            \"cvs exited with error code \" + returnCode\n                + StringUtils.LINE_SEP\n                + \"Command line was [\" + actualCommandLine + \"]\",\n            getLocation());\n    }\n}\n\nprivate void handleCommandFailure(Exception exception) {\n    if (failOnError) {\n        if (exception instanceof BuildException) {\n            throw (BuildException) exception;\n        }\n        throw new BuildException(exception, getLocation());\n    }\n\n    Throwable cause = exception;\n    if (exception instanceof BuildException && exception.getCause() != null) {\n        cause = exception.getCause();\n    }\n\n    log(\"Caught exception: \" + cause.getMessage(), Project.MSG_WARN);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 987,
+  "completion_tokens": 1188,
+  "total_tokens": 2175,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 391,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

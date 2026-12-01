@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9c1ZDph40ZpJB8xCJQkYNghndge",
+ "object": "chat.completion",
+ "created": 1794430417,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void loadTypeFunctions(Container container) {\n\tEvaluator evaluator = (Evaluator) getFunction(Uri.EVAL);\n\tList<Term> modules = new ArrayList<Term>(container.getModuleNames());\n\tCollections.reverse(modules);\n\n\tmodules.forEach(module -> {\n\t\tif (verbose) {\n\t\t\tLogger.msg(\"FunReg\", \"Looking for types in module: \" + module);\n\t\t\tLogger.incDepth();\n\t\t}\n\n\t\ttry {\n\t\t\tcontainer.getMatchingEntries(\n\t\t\t\t\tmodule,\n\t\t\t\t\tTerm.sym(\"#type\"),\n\t\t\t\t\tTerm.anonymousVar())\n\t\t\t\t.forEach(entry -> registerTypeFunction(module, entry, evaluator));\n\t\t} finally {\n\t\t\tif (verbose) {\n\t\t\t\tLogger.decDepth();\n\t\t\t}\n\t\t}\n\t});\n}\n\nprivate void registerTypeFunction(Term module, Entry entry, Evaluator evaluator) {\n\tTerm typeDefinition;\n\tevaluator.setEvalAllReferences(true);\n\ttry {\n\t\ttypeDefinition = evaluator.apply(entry.getValue());\n\t} finally {\n\t\tevaluator.setEvalAllReferences(false);\n\t}\n\n\tTerm name = entry.getName();\n\tif (name instanceof SymbolicTerm) {\n\t\tSymbolicTerm typeUri = module.asSym().concat(name.asSym());\n\t\taddFunction(typeUri, new TypeChecker(typeDefinition, evaluator));\n\n\t\tif (verbose) {\n\t\t\tLogger.msg(\"FunReg\", \"Registered type: \" + typeUri);\n\t\t}\n\t\treturn;\n\t}\n\n\tif (!(name instanceof TupleTerm)) {\n\t\tthrow new IllegalArgumentException(\n\t\t\t\t\"#type entry name not symbolic or tuple: \" + name);\n\t}\n\n\tSymbolicTerm baseUri = module.asSym().concat(name.get(0).asSym());\n\tLockableList arguments = new LockableList();\n\tfor (int i = 1; i < name.size(); i++) {\n\t\targuments.add(name.get(i));\n\t}\n\n\tTerm genericArguments = arguments.size() == 1\n\t\t\t? arguments.get(0)\n\t\t\t: Term.tuple(arguments);\n\n\taddFunction(\n\t\t\tbaseUri,\n\t\t\tnew GenericTypeChecker(\n\t\t\t\t\tbaseUri,\n\t\t\t\t\tgenericArguments,\n\t\t\t\t\ttypeDefinition,\n\t\t\t\t\tevaluator,\n\t\t\t\t\tthis));\n\n\tif (verbose) {\n\t\tLogger.msg(\"FunReg\", \"Registered generic type: \" + baseUri);\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1792,
+  "completion_tokens": 2643,
+  "total_tokens": 4435,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1789,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2151,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

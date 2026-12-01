@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh3x2c6AI8MT0Btz6ZshbUXnJyvD6",
+ "object": "chat.completion",
+ "created": 1793932000,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void toggleNamespaces(boolean flag) {\n    Map<Term, Substitution> subMap = prepareNamespaceSubstitutions(flag);\n\n    for (int i = moduleList.size() - 1; i >= 0; i--) {\n        Module module = moduleList.get(i);\n        Substitution combinedSubstitution = processNamespaces(module, subMap);\n        module.substitute(combinedSubstitution);\n    }\n}\n\nprivate Map<Term, Substitution> prepareNamespaceSubstitutions(boolean flag) {\n    Map<Term, Substitution> subMap = new HashMap<>();\n    for (int i = moduleList.size() - 1; i >= 0; i--) {\n        Module module = moduleList.get(i);\n        Substitution nsSub = module.getNamespaceSubstitution();\n        subMap.put(module.getName(), flag ? nsSub : nsSub.inverse());\n    }\n    return subMap;\n}\n\nprivate Substitution processNamespaces(Module module, Map<Term, Substitution> subMap) {\n    Collection<Entry> namespaces = collectNamespaceEntries(module);\n    Substitution combinedSubstitution = new Substitution(true);\n\n    for (Entry ns : namespaces) {\n        Term nsTerm = ns.getValue();\n        if (nsTerm instanceof TupleTerm) {\n            processTupleNamespace(nsTerm, combinedSubstitution);\n        } else if (nsTerm instanceof SymbolicTerm) {\n            processSymbolicNamespace(module, ns, subMap, combinedSubstitution);\n        } else {\n            processGenericNamespace(ns, combinedSubstitution);\n        }\n    }\n\n    return combinedSubstitution;\n}\n\nprivate Collection<Entry> collectNamespaceEntries(Module module) {\n    Collection<Entry> namespaces = new ArrayList<>();\n    namespaces.addAll(this.getMatchingEntries(module.getName(), Term.sym(\"#namespace\"), null));\n    namespaces.addAll(this.getMatchingEntries(module.getName(), Term.sym(\"#nms\"), null));\n    return namespaces;\n}\n\nprivate void processTupleNamespace(Term nsTerm, Substitution combinedSubstitution) {\n    Term nsName = nsTerm.get(0);\n    Term nsTable = this.resolveReference(nsTerm.get(1).asRef());\n    Substitution nsSub = new Substitution();\n\n    for (Term entry : nsTable.asCollection()) {\n        nsSub.add(entry.get(nsName), entry.get(0));\n    }\n\n    if (!combinedSubstitution.add(nsSub)) {\n        throwNamespaceConflictException(nsTerm, combinedSubstitution, nsSub);\n    }\n}\n\nprivate void processSymbolicNamespace(Module module, Entry ns, Map<Term, Substitution> subMap, Substitution combinedSubstitution) {\n    System.out.println(\"[Warning] Deprecated #nms/#namespace usage: \" + ns + \". Use (reference to) set of key-values instead.\");\n    Term nsModName = this.resolveModuleAlias(module.getName(), ns.getName());\n    Substitution nsSub = subMap.get(nsModName);\n\n    if (!combinedSubstitution.add(nsSub)) {\n        throwNamespaceConflictException(ns, combinedSubstitution, nsSub);\n    }\n}\n\nprivate void processGenericNamespace(Entry ns, Substitution combinedSubstitution) {\n    Term nsTerm = ns.getValue().resolve(this);\n    Substitution nsSub = new Substitution(nsTerm);\n\n    if (!combinedSubstitution.add(nsSub)) {\n        throwNamespaceConflictException(ns, combinedSubstitution, nsSub);\n    }\n}\n\nprivate void throwNamespaceConflictException(Object ns, Substitution combinedSubstitution, Substitution nsSub) {\n    System.err.println(\"Namespace term: \" + ns);\n    System.err.println(\"Substitution before: \" + combinedSubstitution);\n    System.err.println(\"Substitution failed: \" + nsSub);\n    throw new IllegalStateException(\"Namespace conflict detected. Consider using #req instead of #namespace and use references.\");\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1301,
+  "completion_tokens": 772,
+  "total_tokens": 2073,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_7cd4f1b2c2"
+}

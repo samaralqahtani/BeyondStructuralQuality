@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbN0TLD4cnPB9epcmdKloW5FFzsR8",
+ "object": "chat.completion",
+ "created": 1792575281,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored code:\n\n```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset, int series, int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    IntervalXYDataset intervalDataset = (IntervalXYDataset) dataset;\n\n    double[] yValues = getYValues(intervalDataset, series, item);\n    if (Double.isNaN(yValues[0]) || Double.isNaN(yValues[1])) {\n        return;\n    }\n\n    double[] yyValues = getYYValues(rangeAxis, dataArea, plot, yValues);\n\n    RectangleEdge xAxisLocation = plot.getDomainAxisEdge();\n    double[] xValues = getXValues(intervalDataset, series, item);\n    double[] xxValues = getXXValues(domainAxis, dataArea, xAxisLocation, xValues);\n\n    double[] intervalAndBase = getIntervalAndBase(xxValues);\n\n    double intervalH = Math.abs(yyValues[0] - yyValues[1]);\n\n    PlotOrientation orientation = plot.getOrientation();\n\n    int numSeries = dataset.getSeriesCount();\n    double seriesBarWidth = intervalAndBase[0] / numSeries;\n\n    Rectangle2D bar = getBar(orientation, intervalH, seriesBarWidth, series, intervalAndBase[1], yyValues);\n\n    RectangleEdge barBase = getBarBase(orientation, yValues[1], rangeAxis);\n\n    if (pass == 0 && getShadowsVisible()) {\n        getBarPainter().paintBarShadow(g2, this, series, item, bar, barBase,\n                !getUseYInterval());\n    }\n\n    if (pass == 1) {\n        drawBarAndLabel(g2, series, item, bar, barBase, plot, dataset, info);\n    }\n}\n\nprivate double[] getYValues(IntervalXYDataset intervalDataset, int series, int item) {\n    double y0;\n    double y1;\n    if (getUseYInterval()) {\n        y0 = intervalDataset.getStartYValue(series, item);\n        y1 = intervalDataset.getEndYValue(series, item);\n    } else {\n        y0 = getBase();\n        y1 = intervalDataset.getYValue(series, item);\n    }\n    return new double[]{y0, y1};\n}\n\nprivate double[] getYYValues(ValueAxis rangeAxis, Rectangle2D dataArea, XYPlot plot, double[] yValues) {\n    return new double[]{\n            rangeAxis.valueToJava2D(yValues[0], dataArea, plot.getRangeAxisEdge()),\n            rangeAxis.valueToJava2D(yValues[1], dataArea, plot.getRangeAxisEdge())\n    };\n}\n\nprivate double[] getXValues(IntervalXYDataset intervalDataset, int series, int item) {\n    return new double[]{\n            intervalDataset.getStartXValue(series, item),\n            intervalDataset.getEndXValue(series, item)\n    };\n}\n\nprivate double[] getXXValues(ValueAxis domainAxis, Rectangle2D dataArea, RectangleEdge xAxisLocation, double[] xValues) {\n    return new double[]{\n            domainAxis.valueToJava2D(xValues[0], dataArea, xAxisLocation),\n            domainAxis.valueToJava2D(xValues[1], dataArea, xAxisLocation)\n    };\n}\n\nprivate double[] getIntervalAndBase(double[] xxValues) {\n    double intervalW = xxValues[1] - xxValues[0];\n    double baseX = xxValues[0];\n    if (this.centerBarAtStartValue) {\n        baseX = baseX - intervalW / 2.0;\n    }\n    double m = getMargin();\n    if (m > 0.0) {\n        double cut = intervalW * getMargin();\n        intervalW = intervalW - cut;\n        baseX = baseX + (cut / 2);\n    }\n    return new double[]{intervalW, baseX};\n}\n\nprivate Rectangle2D getBar(PlotOrientation orientation, double intervalH, double seriesBarWidth, int series, double baseX, double[] yyValues) {\n    Rectangle2D bar = null;\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        bar = getHorizontalBar(intervalH, seriesBarWidth, series, baseX, yyValues);\n    } else if (orientation == PlotOrientation.VERTICAL) {\n        bar = getVerticalBar(intervalH, seriesBarWidth, series, baseX, yyValues);\n    }\n    return bar;\n}\n\nprivate Rectangle2D getHorizontalBar(double intervalH, double seriesBarWidth, int series, double baseX, double[] yyValues) {\n    double barY0 = baseX + (seriesBarWidth * series);\n    double barY1 = barY0 + seriesBarWidth;\n    double rx = Math.min(yyValues[0], yyValues[1]);\n    double rw = intervalH;\n    double ry = Math.min(barY0, barY1);\n    double rh = Math.abs(barY1 - barY0);\n    return new Rectangle2D.Double(rx, ry, rw, rh);\n}\n\nprivate Rectangle2D getVerticalBar(double intervalH, double seriesBarWidth, int series, double baseX, double[] yyValues) {\n    double barX0 = baseX + (seriesBarWidth * series);\n    double barX1 = barX0 + seriesBarWidth;\n    double rx = Math.min(barX0, barX1);\n    double rw = Math.abs(barX1 - barX0);\n    double ry = Math.min(yyValues[0], yyValues[1]);\n    double rh = intervalH;\n    return new Rectangle2D.Double(rx, ry, rw, rh);\n}\n\nprivate RectangleEdge getBarBase(PlotOrientation orientation, double y1, ValueAxis rangeAxis) {\n    boolean positive = (y1 > 0.0);\n    boolean inverted = rangeAxis.isInverted();\n    RectangleEdge barBase;\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        barBase = positive && inverted || !positive && !inverted ? RectangleEdge.RIGHT : RectangleEdge.LEFT;\n    } else {\n        barBase = positive && !inverted || !positive && inverted ? RectangleEdge.BOTTOM : RectangleEdge.TOP;\n    }\n    return barBase;\n}\n\nprivate void drawBarAndLabel(Graphics2D g2, int series, int item, Rectangle2D bar, RectangleEdge barBase, XYPlot plot, XYDataset dataset, PlotRenderingInfo info) {\n    getBarPainter().paintBar(g2, this, series, item, bar, barBase);\n\n    if (isItemLabelVisible(series, item)) {\n        XYItemLabelGenerator generator = getItemLabelGenerator(series, item);\n        drawItemLabel(g2, dataset, series, item, plot, generator, bar, dataset.getYValue(series, item) < 0.0);\n    }\n\n    if (info != null) {\n        EntityCollection entities = info.getOwner().getEntityCollection();\n        if (entities != null) {\n            addEntity(entities, bar, dataset, series, item, bar.getCenterX(), bar.getCenterY());\n        }\n    }\n}\n```\n\nThis refactoring breaks down the original method into smaller, more manageable methods, each with a single responsibility. This makes the code easier to understand, test, and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1098,
+  "completion_tokens": 1531,
+  "total_tokens": 2629,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjA8t8BnNmIot6c9HPZDPHzQdxiIV",
+ "object": "chat.completion",
+ "created": 1794432455,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Term apply(Term args) {\n\tint lightCount = requirePositiveLightCount(args);\n\tRandom random = new Random();\n\n\tSet<Term> actions = new LinkedHashSet<>();\n\tList<Term> transitions = new ArrayList<>();\n\n\tfor (List<Term> combination : new ComboIterator<Term>(createChoices(lightCount))) {\n\t\tSetTerm state = createState(combination);\n\t\tlogState(state);\n\n\t\tgenerateTransitions(state, lightCount, random, actions, transitions);\n\n\t\tfinishStateLogging();\n\t}\n\n\tlogSummary(transitions.size(), actions.size());\n\treturn createResult(actions, transitions);\n}\n\nprivate int requirePositiveLightCount(Term args) {\n\tint lightCount = args.getIntValue();\n\tif (lightCount <= 0) {\n\t\tthrow new IllegalArgumentException(\"Light count must be positive\");\n\t}\n\treturn lightCount;\n}\n\nprivate List<List<Term>> createChoices(int lightCount) {\n\tList<List<Term>> choices = new ArrayList<>();\n\tfor (int i = 0; i < lightCount; i++) {\n\t\tList<Term> values = new ArrayList<>();\n\t\tvalues.add(Term.sym(\"true\"));\n\t\tvalues.add(Term.sym(\"false\"));\n\t\tchoices.add(values);\n\t}\n\treturn choices;\n}\n\nprivate SetTerm createState(List<Term> combination) {\n\tSet<Term> values = new LinkedHashSet<>();\n\tTerm trueValue = Term.sym(\"true\");\n\n\tfor (int index = 0; index < combination.size(); index++) {\n\t\tTerm variable = createLightVariable(index + 1);\n\t\tboolean enabled = trueValue.equals(combination.get(index));\n\t\tvalues.add(Term.keyVal(variable, Term.bool(enabled)));\n\t}\n\n\treturn Term.set(values);\n}\n\nprivate void generateTransitions(\n\t\tSetTerm state,\n\t\tint lightCount,\n\t\tRandom random,\n\t\tSet<Term> actions,\n\t\tList<Term> transitions) {\n\n\tint transitionCount = random.nextInt(3) + 1;\n\tfor (int i = 0; i < transitionCount; i++) {\n\t\tboolean[] changedLights = selectChangedLights(lightCount, random);\n\t\tSet<Term> nextState = createNextState(state, changedLights);\n\n\t\tTerm action = createAction(lightCount, random);\n\t\tactions.add(action);\n\t\ttransitions.add(createTransition(action, state, nextState));\n\n\t\tlogTransition(action, nextState);\n\t}\n}\n\nprivate boolean[] selectChangedLights(int lightCount, Random random) {\n\tboolean[] changed = new boolean[lightCount + 1];\n\tint requiredChanges = random.nextInt(Math.min(2, lightCount)) + 1;\n\tint selectedChanges = 0;\n\n\twhile (selectedChanges < requiredChanges) {\n\t\tint index = random.nextInt(lightCount) + 1;\n\t\tif (!changed[index]) {\n\t\t\tchanged[index] = true;\n\t\t\tselectedChanges++;\n\t\t}\n\t}\n\n\treturn changed;\n}\n\nprivate Set<Term> createNextState(SetTerm state, boolean[] changedLights) {\n\tSet<Term> nextState = new LinkedHashSet<>();\n\n\tfor (int index = 1; index < changedLights.length; index++) {\n\t\tTerm variable = createLightVariable(index);\n\t\tboolean currentValue = state.get(variable).getBooleanValue();\n\t\tboolean nextValue = changedLights[index] ? !currentValue : currentValue;\n\t\tnextState.add(Term.keyVal(variable, Term.bool(nextValue)));\n\t}\n\n\treturn nextState;\n}\n\nprivate Term createLightVariable(int index) {\n\treturn Term.tuple(Term.sym(\"light\"), Term.integer(index));\n}\n\nprivate Term createAction(int lightCount, Random random) {\n\tint light = random.nextInt(lightCount) + 1;\n\treturn Term.tuple(Term.sym(\"push\"), Term.integer(light));\n}\n\nprivate Term createTransition(Term action, SetTerm state, Set<Term> nextState) {\n\treturn Term.keyVal(\n\t\t\tTerm.tuple(action, state),\n\t\t\tTerm.set(nextState));\n}\n\nprivate void logState(SetTerm state) {\n\tif (verbose) {\n\t\tLogger.msg(name, \"State: \" + state);\n\t\tLogger.incDepth();\n\t}\n}\n\nprivate void logTransition(Term action, Set<Term> nextState) {\n\tif (verbose) {\n\t\tLogger.msg(name, \"Action: \" + action);\n\t\tLogger.msg(name, \"Next state: \" + nextState);\n\t}\n}\n\nprivate void finishStateLogging() {\n\tif (verbose) {\n\t\tLogger.decDepth();\n\t}\n}\n\nprivate void logSummary(int transitionCount, int actionCount) {\n\tif (verbose) {\n\t\tLogger.msg(name, \"Transitions: \" + transitionCount);\n\t\tLogger.msg(name, \"Actions: \" + actionCount);\n\t}\n}\n\nprivate Term createResult(Set<Term> actions, List<Term> transitions) {\n\tLockableList result = new LockableList();\n\tresult.add(Term.keyVal(TransKey, Term.list(transitions)));\n\tresult.add(Term.keyVal(ActionsKey, Term.set(actions)));\n\treturn Term.list(result);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1672,
+  "completion_tokens": 2053,
+  "total_tokens": 3725,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1669,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1024,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

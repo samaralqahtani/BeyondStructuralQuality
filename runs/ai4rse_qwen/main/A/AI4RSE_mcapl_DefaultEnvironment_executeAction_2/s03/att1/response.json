@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794900767-93pvlsKqB79gyOBg1I3p",
+ "object": "chat.completion",
+ "created": 1794900767,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    decidetostop(agName, act);\n    \n    if (!act.getFunctor().equals(\"print\")) {\n        lastAgent = agName;\n        lastAction = act;\n    }\n    \n    Unifier u = new Unifier();\n\n    // Handle specific action types\n    handleSendAction(act, agName);\n    u = handleArithmeticActions(act, u);\n    u = handleStringActions(act, u);\n    handlePrintActions(act, agName);\n    handleLoggingActions(act, agName);\n    handleMonitoringActions(act, agName);\n\n    return u;\n}\n\nprivate void handleSendAction(Action act, String agName) {\n    if (act instanceof SendAction) {\n        executeSendAction(agName, (SendAction) act);\n    }\n}\n\nprivate Unifier handleArithmeticActions(Action act, Unifier u) {\n    String functor = act.getFunctor();\n    Unifier result = u;\n    \n    switch (functor) {\n        case \"sum\":\n            result = performArithmeticOperation(act, (x, y) -> x + y, result);\n            break;\n        case \"minus\":\n            result = performArithmeticOperation(act, (x, y) -> x - y, result);\n            break;\n        case \"div\":\n            result = performArithmeticOperation(act, (x, y) -> x / y, result);\n            break;\n        case \"times\":\n            result = performArithmeticOperation(act, (x, y) -> x * y, result);\n            break;\n    }\n    \n    return result;\n}\n\nprivate Unifier performArithmeticOperation(Action act, ArithmeticOperation operation, Unifier u) {\n    NumberTerm x = (NumberTerm) act.getTerm(0);\n    NumberTerm y = (NumberTerm) act.getTerm(1);\n    VarTerm resultVar = (VarTerm) act.getTerm(2);\n    \n    double result = operation.apply(x.solve(), y.solve());\n    NumberTermImpl resultTerm = new NumberTermImpl(result);\n    \n    u.unifies(resultVar, resultTerm);\n    return u;\n}\n\nprivate Unifier handleStringActions(Action act, Unifier u) {\n    Unifier result = u;\n    \n    if (act.getFunctor().equals(\"append\")) {\n        StringTerm x = (StringTerm) act.getTerm(0);\n        StringTerm y = (StringTerm) act.getTerm(1);\n        String append = x.getString() + y.getString();\n        VarTerm resultVar = (VarTerm) act.getTerm(2);\n        StringTermImpl resultTerm = new StringTermImpl(append);\n        result.unifies(resultVar, resultTerm);\n    }\n    \n    if (act.getFunctor().equals(\"toString\")) {\n        Term x = act.getTerm(0);\n        String s = x.toString();\n        VarTerm resultVar = (VarTerm) act.getTerm(1);\n        result.unifies(resultVar, new StringTermImpl(s));\n    }\n    \n    return result;\n}\n\nprivate void handlePrintActions(Action act, String agName) {\n    if (act.getFunctor().equals(\"print\")) {\n        String s = buildPrintString(act);\n        System.out.println(s);\n        act.setLogLevel(AJPFLogger.FINER);\n    }\n    \n    if (act.getFunctor().equals(\"printstate\") || act.getFunctor().equals(\"printagentstate\")) {\n        System.out.println(agentmap.get(agName).toString());\n        act.setLogLevel(AJPFLogger.FINER);\n    }\n}\n\nprivate String buildPrintString(Action act) {\n    StringBuilder sb = new StringBuilder();\n    \n    for (Term t: act.getTerms()) {\n        if (t instanceof VarTerm) {\n            if (t.isGround()) {\n                Term tg = ((VarTerm) t).getValue();\n                if (tg instanceof StringTerm) {\n                    sb.append(((StringTerm) tg).getString());\n                } else {\n                    sb.append(tg.toString());\n                }\n            } else {\n                sb.append(t.toString());\n            }\n        } else if (t instanceof StringTerm) {\n            sb.append(((StringTerm) t).getString());\n        } else {\n            sb.append(t.toString());\n        }\n    }\n    \n    return sb.toString();\n}\n\nprivate void handleLoggingActions(Action act, String agName) {\n    if (AJPFLogger.ltInfo(logname)) {\n        String message = agName + \" done \" + printAction(act);\n        \n        switch (act.getLogLevel()) {\n            case AJPFLogger.INFO:\n                AJPFLogger.info(logname, message);\n                break;\n            case AJPFLogger.FINE:\n                AJPFLogger.fine(logname, message);\n                break;\n            case AJPFLogger.FINER:\n                AJPFLogger.finer(logname, message);\n                break;\n            case AJPFLogger.FINEST:\n                AJPFLogger.finest(logname, message);\n                break;\n        }\n    }\n    \n    String message = agName + \" done \" + printAction(act);\n    \n    if (act.getLogLevel() == AJPFLogger.SEVERE) {\n        AJPFLogger.severe(logname, message);\n    } else if (act.getLogLevel() == AJPFLogger.WARNING) {\n        AJPFLogger.warning(logname, message);\n    }\n}\n\nprivate void handleMonitoringActions(Action act, String agName) {\n    if (!(this instanceof Monitorable && consistent)) {\n        return;\n    }\n    \n    Monitorable monMe = (Monitorable) this;\n    \n    if (act instanceof SendAction) {\n        handleSendActionMonitoring((SendAction) act, agName, monMe);\n    } else {\n        handleEventMonitoring(act, agName, monMe);\n    }\n}\n\nprivate void handleSendActionMonitoring(SendAction sendAction, String agName, Monitorable monMe) {\n    Message m = sendAction.getMessage(agName);\n    if (!monitor.check(\"msg(\" + m.getIlForce() + \", \" + agName + \", \" + m.getReceiver() + \", \" + m.getPropCont() + \")\")) {\n        monMe.manageProtocolViolation();\n    }\n}\n\nprivate void handleEventMonitoring(Action act, String agName, Monitorable monMe) {\n    String currentEvent = \"event(\" + agName + \", \" + act.toString() + \")\";\n    if (!currentEvent.equals(lastEvent)) {\n        lastEvent = currentEvent;\n        if (!monitor.check(currentEvent)) {\n            consistent = false;\n            monMe.manageProtocolViolation();\n        }\n    }\n}\n\n@FunctionalInterface\nprivate interface ArithmeticOperation {\n    double apply(double x, double y);\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1465,
+  "completion_tokens": 1371,
+  "total_tokens": 2836,
+  "cost": 0.00256925,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00256925,
+   "upstream_inference_prompt_cost": 0.00051275,
+   "upstream_inference_completions_cost": 0.0020565
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgezXMX7vEa8F4fBeT3oMIJCkVeNZ",
+ "object": "chat.completion",
+ "created": 1793836055,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the corrected and refactored version of the method that addresses the compilation issues and improves maintainability:\n\n```java\nprivate ImmunopeptidomicsMeasurement toDomainUpdate(MeasurementUpdateInformationIP measurement,\n      List<SampleIdCodeEntry> sampleCodeEntries) {\n    Objects.requireNonNull(measurement);\n\n    validateMeasurement(measurement);\n\n    var measurementDomain = fetchMeasurementDomain(measurement);\n    updateSpecificMetadata(measurement, sampleCodeEntries, measurementDomain);\n\n    var organisation = fetchOrganisation(measurement);\n    measurementDomain.setOrganisation(organisation);\n\n    var msDevice = fetchMsDevice(measurement);\n\n    var method = createMethodMetadata(measurement, msDevice);\n    measurementDomain.updateMethod(method);\n\n    updateMeasurementDomain(measurement, measurementDomain);\n\n    return measurementDomain;\n}\n\nprivate void validateMeasurement(MeasurementUpdateInformationIP measurement) {\n    if (measurementIdMissing(measurement)) {\n        throw new MeasurementUpdateException(ErrorCode.MISSING_MEASUREMENT_ID);\n    }\n    if (measurementUnknown(measurement)) {\n        throw new MeasurementUpdateException(ErrorCode.UNKNOWN_MEASUREMENT);\n    }\n    if (measurement.specificMetadata() == null || measurement.specificMetadata().isEmpty()) {\n        throw new MeasurementUpdateException(ErrorCode.FAILED);\n    }\n}\n\nprivate ImmunopeptidomicsMeasurement fetchMeasurementDomain(MeasurementUpdateInformationIP measurement) {\n    return measurementRepository.findIPMeasurement(measurement.measurementId())\n        .orElseThrow(() -> new MeasurementUpdateException(ErrorCode.UNKNOWN_MEASUREMENT));\n}\n\nprivate void updateSpecificMetadata(MeasurementUpdateInformationIP measurement, \n                                    List<SampleIdCodeEntry> sampleCodeEntries, \n                                    ImmunopeptidomicsMeasurement measurementDomain) {\n    measurementDomain.setSpecificMetadata(\n        convertSpecificMetadataIP(measurement.specificMetadata(), sampleCodeEntries));\n}\n\nprivate Organisation fetchOrganisation(MeasurementUpdateInformationIP measurement) {\n    return organisationLookupService.organisation(measurement.organisationId())\n        .orElseThrow(() -> new MeasurementUpdateException(ErrorCode.UNKNOWN_ORGANISATION_ROR_ID));\n}\n\nprivate OntologyTerm fetchMsDevice(MeasurementUpdateInformationIP measurement) {\n    return resolveOntologyCURI(measurement.instrumentCURIE())\n        .orElseThrow(() -> new MeasurementUpdateException(ErrorCode.UNKNOWN_ONTOLOGY_TERM));\n}\n\nprivate IPMethodMetadata createMethodMetadata(MeasurementUpdateInformationIP measurement, OntologyTerm msDevice) {\n    var firstSpecific = measurement.specificMetadata().values().iterator().next();\n    return new IPMethodMetadata(\n        msDevice,\n        measurement.instrumentName(),\n        measurement.facility(),\n        parseDoubleOrNull(firstSpecific.sampleMass()),\n        parseDoubleOrNull(firstSpecific.sampleVolume()),\n        firstSpecific.cycleFractionName(),\n        firstSpecific.mhcAntibody(),\n        firstSpecific.mhcTypingMethod(),\n        firstSpecific.enrichmentMethod(),\n        parseLocalDateOrNull(firstSpecific.prepDate()),\n        parseLocalDateOrNull(firstSpecific.msRunDate()),\n        firstSpecific.lcmsMethod(),\n        firstSpecific.lcColumn(),\n        firstSpecific.dataAcquisition(),\n        firstSpecific.massRange(),\n        parseIntegerOrNull(firstSpecific.retentionTimeRange()),\n        firstSpecific.chargeRange(),\n        firstSpecific.ionMobilityRange(),\n        firstSpecific.comment()\n    );\n}\n\nprivate void updateMeasurementDomain(MeasurementUpdateInformationIP measurement, ImmunopeptidomicsMeasurement measurementDomain) {\n    measurementDomain.setMeasurementName(measurement.measurementName());\n    measurementDomain.setSamplePoolGroup(measurement.samplePoolGroup());\n}\n```\n\n### Key Fixes:\n1. **Compilation Issue Fixes**:\n   - Ensured that `fetchOrganisation` and `fetchMsDevice` methods properly throw exceptions with the correct error codes when the `Optional` is empty.\n   - Added `orElseThrow` to `fetchMeasurementDomain` to handle the case where the measurement is not found.\n\n2. **Improved Maintainability**:\n   - Extracted validation logic into `validateMeasurement`.\n   - Extracted specific responsibilities into smaller methods (`fetchMeasurementDomain`, `updateSpecificMetadata`, `fetchOrganisation`, `fetchMsDevice`, `createMethodMetadata`, `updateMeasurementDomain`).\n   - Reduced the cognitive complexity of the main method by delegating responsibilities to helper methods.\n\n3. **Error Handling**:\n   - Used `orElseThrow` with appropriate exception messages to ensure clarity and correctness.\n\nThis refactored version is modular, easier to read, and adheres to the single-responsibility principle.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1353,
+  "completion_tokens": 919,
+  "total_tokens": 2272,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_7cd4f1b2c2"
+}

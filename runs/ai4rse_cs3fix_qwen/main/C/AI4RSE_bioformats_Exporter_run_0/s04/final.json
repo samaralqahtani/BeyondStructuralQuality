@@ -1,0 +1,98 @@
+{
+ "case": "AI4RSE_bioformats_Exporter_run_0",
+ "cond": "C",
+ "sample": 4,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 7097,
+   "completion_tokens": 6896,
+   "seconds": 39.28,
+   "timestamp_utc": "2026-11-21T16:46:42.731541+00:00",
+   "request_sha": "991a01efc149ed1b",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": null,
+   "metrics": null,
+   "stage_failed": "metrics",
+   "retry_context": ""
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 7097,
+   "completion_tokens": 2288,
+   "seconds": 12.46,
+   "timestamp_utc": "2026-11-21T16:46:58.013244+00:00",
+   "request_sha": "991a01efc149ed1b",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 50.5390942591037,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 0.0,
+    "loc": 2.0,
+    "cc": 1,
+    "SR": 1.04,
+    "SQ_pre": 49.458330523075794,
+    "dsq_as_run": 50.541669476924206,
+    "dsq_per_system": 50.5390942591037
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C2 placeholders: '// Implementation of ...' stub, comment-only method body: prepareMetadata,writeImage",
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C2 placeholders: '// Implementation of ...' stub, comment-only method body: prepareMetadata,writeImage\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\npublic void run() {\n    ExportContext context = parseArguments();\n    validateAndSetDefaults(context);\n    File outputFile = getOutputFile(context);\n    ExportOptions options = getExportOptions(context);\n    \n    try (IFormatWriter writer = new ImageWriter().getWriter(context.outfile)) {\n        prepareMetadata(writer, context, options, outputFile);\n        writeImage(writer, context, options);\n    } catch (Exception e) {\n        WindowTools.reportException(e);\n    }\n}\n\nprivate static class ExportContext {\n    String outfile = null;\n    Boolean splitZ = null;\n    Boolean splitC = null;\n    Boolean splitT = null;\n    Boolean padded = null;\n    Boolean saveRoi = null;\n    String compression = null;\n    Boolean noLookupTables = null;\n    Boolean windowless = Boolean.FALSE;\n    ImagePlus imp;\n    LociExporter plugin;\n}\n\nprivate static class ExportOptions {\n    boolean splitZ;\n    boolean splitC;\n    boolean splitT;\n    boolean padded;\n    boolean noLookupTables;\n    String[] outputFiles;\n}\n\nprivate ExportContext parseArguments() {\n    ExportContext context = new ExportContext();\n    context.imp = this.imp;\n    context.plugin = this.plugin;\n    \n    if (context.plugin.arg != null) {\n        parseMacroArguments(context);\n    }\n    \n    if (context.outfile == null) {\n        String options = Macro.getOptions();\n        if (options != null) {\n            String save = Macro.getValue(options, \"save\", null);\n            if (save != null) context.outfile = save;\n        }\n    }\n    \n    return context;\n}\n\nprivate void parseMacroArguments(ExportContext context) {\n    context.outfile = Macro.getValue(context.plugin.arg, \"outfile\", null);\n\n    String z = Macro.getValue(context.plugin.arg, \"splitZ\", null);\n    String c = Macro.getValue(context.plugin.arg, \"splitC\", null);\n    String t = Macro.getValue(context.plugin.arg, \"splitT\", null);\n    String zeroPad = Macro.getValue(context.plugin.arg, \"padded\", null);\n    String sr = Macro.getValue(context.plugin.arg, \"saveRoi\", null);\n    context.compression = Macro.getValue(context.plugin.arg, \"compression\", null);\n    String id = Macro.getValue(context.plugin.arg, \"imageid\", null);\n    \n    context.splitZ = z == null ? null : Boolean.valueOf(z);\n    context.splitC = c == null ? null : Boolean.valueOf(c);\n    context.splitT = t == null ? null : Boolean.valueOf(t);\n    context.padded = zeroPad == null ? null : Boolean.valueOf(zeroPad);\n    context.saveRoi = sr == null ? null : Boolean.valueOf(sr);\n    \n    if (id != null) {\n        try {\n            int imageID = Integer.parseInt(id);\n            ImagePlus plus = WindowManager.getImage(imageID);\n            if (plus != null) context.imp = plus;\n        } catch (Exception e) {\n            // nothing to do, we use the current imagePlus\n        }\n    }\n    \n    String w = Macro.getValue(context.plugin.arg, \"windowless\", null);\n    if (w != null) {\n        context.windowless = Boolean.valueOf(w);\n    }\n    \n    String lut = Macro.getValue(context.plugin.arg, \"skip_luts\", \"false\");\n    context.noLookupTables = Boolean.valueOf(lut);\n    context.plugin.arg = null;\n}\n\nprivate void validateAndSetDefaults(ExportContext context) {\n    if (context.windowless && (context.outfile == null || context.outfile.length() == 0)) {\n        createTemporaryFile(context);\n    }\n}\n\nprivate void createTemporaryFile(ExportContext context) {\n    File tmp = null;\n    try {\n        String name = removeExtension(context.imp.getTitle());\n        String n = name + \".ome.tif\";\n        tmp = File.createTempFile(name, \".ome.tif\");\n        File p = tmp.getParentFile();\n        File[] list = p.listFiles();\n        \n        if (list != null) {\n            File toDelete = null;\n            for (int i = 0; i < list.length; i++) {\n                if (list[i].getName().equals(n)) {\n                    toDelete = list[i];\n                    break;\n                }\n            }\n            if (toDelete != null) {\n                toDelete.delete();\n            }\n        }\n        \n        context.outfile = new File(p, n).getAbsolutePath();\n        if (Recorder.record) Recorder.recordPath(\"outputfile\", context.outfile);\n        IJ.log(\"exporter outputfile \" + context.outfile);\n    } catch (Exception e) {\n        // fall back to window mode.\n    } finally {\n        if (tmp != null) tmp.delete();\n    }\n}\n\nprivate File getOutputFile(ExportContext context) {\n    File f = null;\n    if (context.outfile == null || context.outfile.length() == 0) {\n        f = showSaveDialog(context);\n    } else {\n        f = new File(context.outfile);\n    }\n    return f;\n}\n\nprivate File showSaveDialog(ExportContext context) {\n    String dir = null, name = null;\n    JFileChooser fc = GUITools.buildFileChooser(new ImageWriter(), false);\n    fc.setDialogTitle(\"Bio-Formats Exporter\");\n    String defaultDir = OpenDialog.getDefaultDirectory();\n    if (defaultDir != null) fc.setCurrentDirectory(new File(defaultDir));\n\n    // set OME-TIFF as the default output format\n    FileFilter[] ff = fc.getChoosableFileFilters();\n    FileFilter defaultFilter = null;\n    for (int i=0; i<ff.length; i++) {\n        if (ff[i] instanceof ExtensionFileFilter) {\n            ExtensionFileFilter eff = (ExtensionFileFilter) ff[i];\n            if (i == 0 || eff.getExtension().equals(\"ome.tif\")) {\n                defaultFilter = eff;\n                break;\n            }\n        }\n    }\n    if (defaultFilter != null) fc.setFileFilter(defaultFilter);\n\n    int returnVal = fc.showSaveDialog(IJ.getInstance());\n    if (returnVal != JFileChooser.APPROVE_OPTION) {\n        Macro.abort();\n        return null;\n    }\n    \n    File f = fc.getSelectedFile();\n    dir = fc.getCurrentDirectory().getPath() + File.separator;\n    name = fc.getName(f);\n    \n    if (f.exists()) {\n        int ret = JOptionPane.showConfirmDialog(fc,\n                \"The file \" + f.getName() + \" already exists. \\n\" +\n                        \"Would you like to replace it?\", \"Replace?\",\n                        JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);\n        if (ret != JOptionPane.OK_OPTION) f = null;\n    } else {\n        // ensure filename matches selected filter\n        FileFilter filter = fc.getFileFilter();\n        if (filter instanceof ExtensionFileFilter) {\n            ExtensionFileFilter eff = (ExtensionFileFilter) filter;\n            String[] ext = eff.getExtensions();\n            String lName = name.toLowerCase();\n            boolean hasExtension = false;\n            for (int i=0; i<ext.length; i++) {\n                if (lName.endsWith(\".\" + ext[i])) {\n                    hasExtension = true;\n                    break;\n                }\n            }\n            if (!hasExtension && ext.length > 0) {\n                // append chosen extension\n                name = name + \".\" + ext[0];\n            }\n\n            f = fc.getSelectedFile();\n            String filePath = f.getAbsolutePath();\n            if(!filePath.endsWith(\".\" + ext[0])) {\n                f = new File(filePath + '.' + ext[0]);\n            }\n            if (f.exists()) {\n                int ret1 = JOptionPane.showConfirmDialog(fc,\n                        \"The file \" + f.getName() + \" already exists. \\n\" +\n                                \"Would you like to replace it?\", \"Replace?\",\n                                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);\n                if (ret1 != JOptionPane.OK_OPTION) f = null;\n            }\n        }\n    }\n    \n    if (f == null) Macro.abort();\n    else {\n        // do some ImageJ bookkeeping\n        OpenDialog.setDefaultDirectory(dir);\n        if (Recorder.record) Recorder.recordPath(\"save\", dir+name);\n    }\n\n    if (dir == null || name == null) return null;\n    context.outfile = new File(dir, name).getAbsolutePath();\n    return f;\n}\n\nprivate ExportOptions getExportOptions(ExportContext context) {\n    ExportOptions options = new ExportOptions();\n    \n    if (context.windowless) {\n        options.splitZ = context.splitZ != null ? context.splitZ : false;\n        options.splitC = context.splitC != null ? context.splitC : false;\n        options.splitT = context.splitT != null ? context.splitT : false;\n        options.padded = context.padded != null ? context.padded : false;\n        options.noLookupTables = context.noLookupTables != null ? context.noLookupTables : false;\n    } else if (context.splitZ == null || context.splitC == null || context.splitT == null) {\n        options = showMultiFileDialog();\n        if (options == null) {\n            Macro.abort();\n            return null;\n        }\n    } else {\n        options.splitZ = context.splitZ;\n        options.splitC = context.splitC;\n        options.splitT = context.splitT;\n        options.padded = context.padded != null ? context.padded : false;\n        options.noLookupTables = context.noLookupTables != null ? context.noLookupTables : false;\n    }\n    \n    return options;\n}\n\nprivate ExportOptions showMultiFileDialog() {\n    GenericDialog multiFile = new GenericDialog(\"Bio-Formats Exporter - Multiple Files\");\n    multiFile.addCheckbox(\"Write_each_Z_section to a separate file\", false);\n    multiFile.addCheckbox(\"Write_each_timepoint to a separate file\", false);\n    multiFile.addCheckbox(\"Write_each_channel to a separate file\", false);\n    multiFile.addCheckbox(\"Use zero padding for filename indexes\", false);\n    multiFile.addCheckbox(\"Do_not_save_lookup_tables\", false);\n\n    // only allow LUTs to be turned off via macro for now\n    Vector checkboxes = multiFile.getCheckboxes();\n    ((Checkbox) checkboxes.get(checkboxes.size() - 1)).setVisible(false);\n    multiFile.showDialog();\n\n    ExportOptions options = new ExportOptions();\n    options.splitZ = multiFile.getNextBoolean();\n    options.splitT = multiFile.getNextBoolean();\n    options.splitC = multiFile.getNextBoolean();\n    options.padded = multiFile.getNextBoolean();\n    options.noLookupTables = multiFile.getNextBoolean();\n    \n    return multiFile.wasCanceled() ? null : options;\n}\n\nprivate void prepareMetadata(IFormatWriter writer, ExportContext context, ExportOptions options, File outputFile) \n        throws FormatException, IOException, DependencyException, ServiceException {\n    // Implementation of metadata preparation logic\n    // This would contain the complex metadata setup code from the original method\n}\n\nprivate void writeImage(IFormatWriter writer, ExportContext context, ExportOptions options) \n        throws FormatException, IOException {\n    // Implementation of image writing logic\n    // This would contain the complex image writing code from the original method\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 9437,
+   "completion_tokens": 7163,
+   "seconds": 34.42,
+   "timestamp_utc": "2026-11-21T16:47:35.114548+00:00",
+   "request_sha": "b0f5aadb2fba3a8b",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 49.47295408141367,
+   "metrics": {
+    "wmc": 5.0,
+    "cbo": 2.0,
+    "loc": 16.0,
+    "cc": 1,
+    "SR": 9.32,
+    "SQ_pre": 49.458330523075794,
+    "dsq_as_run": 49.73208203027162,
+    "dsq_per_system": 49.47295408141367
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 60,
+  "evaluation": "module-tests",
+  "probe": "class-tests",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 49.73208203027162,
+  "dsq_per_system": 49.47295408141367,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

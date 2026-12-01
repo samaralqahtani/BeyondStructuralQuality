@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbZhfqwM501b1Bki0KTGb1XSYxdu1",
+ "object": "chat.completion",
+ "created": 1792624087,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored code:\n\n```java\nprotected void doFileOperations() {\n    int fileCount = fileCopyMap.size();\n    if (fileCount > 0) {\n        log(getFileCopyMessage(fileCount, destDir.getAbsolutePath()));\n        Enumeration<String> e = fileCopyMap.keys();\n        while (e.hasMoreElements()) {\n            String fromFile = e.nextElement();\n            String[] toFiles = fileCopyMap.get(fromFile);\n            copyFiles(fromFile, toFiles);\n        }\n    }\n    if (includeEmpty) {\n        copyEmptyDirectories();\n    }\n}\n\nprivate void copyFiles(String fromFile, String[] toFiles) {\n    for (String toFile : toFiles) {\n        if (fromFile.equals(toFile)) {\n            log(\"Skipping self-copy of \" + fromFile, verbosity);\n            continue;\n        }\n        try {\n            log(\"Copying \" + fromFile + \" to \" + toFile, verbosity);\n            FilterSetCollection executionFilters = createExecutionFilters();\n            fileUtils.copyFile(new File(fromFile), new File(toFile),\n                    executionFilters, filterChains, forceOverwrite,\n                    preserveLastModified, false, inputEncoding,\n                    outputEncoding, getProject(), getForce());\n        } catch (IOException ioe) {\n            handleCopyException(fromFile, toFile, ioe);\n        }\n    }\n}\n\nprivate FilterSetCollection createExecutionFilters() {\n    FilterSetCollection executionFilters = new FilterSetCollection();\n    if (filtering) {\n        executionFilters.addFilterSet(getProject().getGlobalFilterSet());\n    }\n    for (Enumeration<FilterSet> filterEnum = filterSets.elements(); filterEnum.hasMoreElements();) {\n        executionFilters.addFilterSet(filterEnum.nextElement());\n    }\n    return executionFilters;\n}\n\nprivate void handleCopyException(String fromFile, String toFile, IOException ioe) {\n    String msg = \"Failed to copy \" + fromFile + \" to \" + toFile + \" due to \" + getDueTo(ioe);\n    File targetFile = new File(toFile);\n    if (targetFile.exists() && !targetFile.delete()) {\n        msg += \" and I couldn't delete the corrupt \" + toFile;\n    }\n    if (failonerror) {\n        throw new BuildException(msg, ioe, getLocation());\n    }\n    log(msg, Project.MSG_ERR);\n}\n\nprivate void copyEmptyDirectories() {\n    Enumeration<String[]> e = dirCopyMap.elements();\n    int createCount = 0;\n    while (e.hasMoreElements()) {\n        String[] dirs = e.nextElement();\n        for (String dir : dirs) {\n            File d = new File(dir);\n            if (!d.exists() && d.mkdirs()) {\n                createCount++;\n            } else {\n                log(\"Unable to create directory \" + d.getAbsolutePath(), Project.MSG_ERR);\n            }\n        }\n    }\n    if (createCount > 0) {\n        log(getDirectoryCopyMessage(dirCopyMap.size(), createCount, destDir.getAbsolutePath()));\n    }\n}\n\nprivate String getFileCopyMessage(int fileCount, String destDir) {\n    return \"Copying \" + fileCount + \" file\" + (fileCount == 1 ? \"\" : \"s\") + \" to \" + destDir;\n}\n\nprivate String getDirectoryCopyMessage(int dirCount, int createCount, String destDir) {\n    return \"Copied \" + dirCount + \" empty director\" + (dirCount == 1 ? \"y\" : \"ies\") + \" to \" + createCount\n            + \" empty director\" + (createCount == 1 ? \"y\" : \"ies\") + \" under \" + destDir;\n}\n```\n\nIn this refactoring, I have broken down the `doFileOperations` method into smaller, more manageable methods. This makes the code easier to read and maintain. Each new method has a single responsibility, which follows the Single Responsibility Principle (SRP) of SOLID principles.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1997,
+  "completion_tokens": 807,
+  "total_tokens": 2804,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

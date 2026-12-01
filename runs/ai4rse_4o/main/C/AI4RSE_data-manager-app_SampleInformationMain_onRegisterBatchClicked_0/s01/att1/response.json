@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh5kGZJkKuZsU6BmzQ07IiJYpguvQ",
+ "object": "chat.completion",
+ "created": 1793938896,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate void onRegisterBatchClicked() {\n    try {\n        ProjectId projectId = getProjectIdFromContext();\n        ExperimentId experimentId = getExperimentIdFromContext();\n        Experiment experiment = getExperiment(projectId, experimentId);\n\n        if (experiment.getExperimentalGroups().isEmpty()) {\n            return;\n        }\n\n        ProjectOverview projectOverview = getProjectOverview(projectId);\n        RegisterSampleBatchDialog registerSampleBatchDialog = createRegisterSampleBatchDialog(projectId, experimentId, projectOverview);\n\n        setupDialogListeners(registerSampleBatchDialog, projectId, experimentId);\n        registerSampleBatchDialog.open();\n    } catch (HandledException e) {\n        log.error(e.getMessage(), e);\n    }\n}\n\nprivate ProjectId getProjectIdFromContext() {\n    return context.projectId().orElseThrow();\n}\n\nprivate ExperimentId getExperimentIdFromContext() {\n    return context.experimentId().orElseThrow();\n}\n\nprivate Experiment getExperiment(ProjectId projectId, ExperimentId experimentId) {\n    return experimentInformationService.find(projectId.value(), experimentId)\n        .orElseThrow();\n}\n\nprivate ProjectOverview getProjectOverview(ProjectId projectId) {\n    return projectInformationService.findOverview(projectId)\n        .orElseThrow();\n}\n\nprivate RegisterSampleBatchDialog createRegisterSampleBatchDialog(ProjectId projectId, ExperimentId experimentId, ProjectOverview projectOverview) {\n    return new RegisterSampleBatchDialog(\n        asyncProjectService, messageFactory, experimentId.value(),\n        projectId.value(), projectOverview.projectCode(),\n        uploadConfiguration);\n}\n\nprivate void setupDialogListeners(RegisterSampleBatchDialog dialog, ProjectId projectId, ExperimentId experimentId) {\n    UI ui = UI.getCurrent();\n\n    dialog.addConfirmListener(event -> handleConfirmEvent(event, projectId, experimentId, ui));\n    dialog.addCancelListener(event -> showCancelConfirmationDialog(event.getSource()));\n    dialog.setEscAction(() -> showCancelConfirmationDialog(dialog));\n}\n\nprivate void handleConfirmEvent(RegisterSampleBatchDialog.ConfirmEvent event, ProjectId projectId, ExperimentId experimentId, UI ui) {\n    var sampleMetadata = new ArrayList<>(event.validatedSampleMetadata());\n    event.getSource().close();\n\n    var pendingToast = notificationFactory.pendingTaskToast(\"task.in-progress\",\n        new Object[]{\"Sample registration for batch %s\".formatted(event.batchName())},\n        getLocale());\n    ui.access(pendingToast::open);\n\n    CompletableFuture<Void> registrationTask = sampleRegistrationServiceV2\n        .registerSamples(sampleMetadata, projectId, event.batchName(),\n            new ExperimentReference(experimentId.value()))\n        .orTimeout(5, TimeUnit.MINUTES);\n\n    handleRegistrationTask(registrationTask, event.batchName(), pendingToast, ui);\n}\n\nprivate void handleRegistrationTask(CompletableFuture<Void> registrationTask, String batchName, Component pendingToast, UI ui) {\n    registrationTask\n        .exceptionally(e -> handleRegistrationFailure(e, batchName, pendingToast, ui))\n        .thenRun(() -> ui.access(this::setBatchAndSampleInformation))\n        .thenRun(() -> ui.access(() -> handleRegistrationSuccess(batchName, pendingToast)))\n        .exceptionally(e -> {\n            throw new HandledException(e);\n        });\n}\n\nprivate Void handleRegistrationFailure(Throwable e, String batchName, Component pendingToast, UI ui) {\n    ui.access(() -> {\n        pendingToast.close();\n        notificationFactory.toast(\"task.failed\",\n            new Object[]{\"Registration of batch '%s'\".formatted(batchName)},\n            getLocale()).open();\n    });\n    throw new HandledException(e);\n}\n\nprivate void handleRegistrationSuccess(String batchName, Component pendingToast) {\n    pendingToast.close();\n    displayRegistrationSuccess(batchName);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1713,
+  "completion_tokens": 756,
+  "total_tokens": 2469,
+  "prompt_tokens_details": {
+   "cached_tokens": 1536,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

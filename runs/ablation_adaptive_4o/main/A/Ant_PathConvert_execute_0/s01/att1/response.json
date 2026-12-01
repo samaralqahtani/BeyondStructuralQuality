@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgM1gq2ECvmkLgLzMoeE7xxO64kgJ",
+ "object": "chat.completion",
+ "created": 1793763152,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Executes the task.\n * @throws BuildException if something is invalid.\n */\npublic void execute() throws BuildException {\n    Resources savedPath = path;\n    String savedPathSep = pathSep;\n    String savedDirSep = dirSep;\n\n    try {\n        handleReference();\n        validateSetup();\n\n        String fromDirSep = determineFromDirSep();\n        ResourceCollection resources = getResourceCollection();\n        List<String> mappedElements = mapResources(resources);\n\n        String result = buildResultString(mappedElements, fromDirSep);\n        setProperty(result);\n    } finally {\n        restoreOriginalState(savedPath, savedPathSep, savedDirSep);\n    }\n}\n\nprivate void handleReference() throws BuildException {\n    if (isReference()) {\n        Object refObject = refid.getReferencedObject(getProject());\n        if (!(refObject instanceof ResourceCollection)) {\n            throw new BuildException(\"refid '\" + refid.getRefId() + \"' does not refer to a resource collection.\");\n        }\n        getPath().add((ResourceCollection) refObject);\n    }\n}\n\nprivate String determineFromDirSep() {\n    return onWindows ? \"\\\\\" : \"/\";\n}\n\nprivate ResourceCollection getResourceCollection() {\n    return isPreserveDuplicates() ? path : new Union(path);\n}\n\nprivate List<String> mapResources(ResourceCollection resources) {\n    FileNameMapper mapperImpl = (mapper == null) ? new IdentityMapper() : mapper.getImplementation();\n    List<String> mappedElements = new ArrayList<>();\n\n    for (Iterator<?> iter = resources.iterator(); iter.hasNext(); ) {\n        String[] mapped = mapperImpl.mapFileName(String.valueOf(iter.next()));\n        if (mapped != null) {\n            mappedElements.addAll(Arrays.asList(mapped));\n        }\n    }\n\n    return mappedElements;\n}\n\nprivate String buildResultString(List<String> mappedElements, String fromDirSep) {\n    StringBuilder result = new StringBuilder();\n    boolean first = true;\n\n    for (String element : mappedElements) {\n        String mappedElement = mapElement(element);\n\n        if (!first) {\n            result.append(pathSep);\n        }\n        first = false;\n\n        result.append(convertSeparators(mappedElement, fromDirSep));\n    }\n\n    return result.toString();\n}\n\nprivate String convertSeparators(String element, String fromDirSep) {\n    StringBuilder converted = new StringBuilder();\n    StringTokenizer tokenizer = new StringTokenizer(element, fromDirSep, true);\n\n    while (tokenizer.hasMoreTokens()) {\n        String token = tokenizer.nextToken();\n        converted.append(fromDirSep.equals(token) ? dirSep : token);\n    }\n\n    return converted.toString();\n}\n\nprivate void setProperty(String result) {\n    if (setonempty || result.length() > 0) {\n        if (property == null) {\n            log(result);\n        } else {\n            log(\"Set property \" + property + \" = \" + result, Project.MSG_VERBOSE);\n            getProject().setNewProperty(property, result);\n        }\n    }\n}\n\nprivate void restoreOriginalState(Resources savedPath, String savedPathSep, String savedDirSep) {\n    path = savedPath;\n    pathSep = savedPathSep;\n    dirSep = savedDirSep;\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 741,
+  "completion_tokens": 653,
+  "total_tokens": 1394,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_7cd4f1b2c2"
+}

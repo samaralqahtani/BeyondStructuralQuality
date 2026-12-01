@@ -1,0 +1,107 @@
+{
+ "case": "Ant_Pvcs_execute_0",
+ "cond": "C",
+ "sample": 1,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 1840,
+   "completion_tokens": 1096,
+   "seconds": 23.12,
+   "timestamp_utc": "2026-10-20T10:52:11.005779+00:00",
+   "request_sha": "4cddc5fa68f36769",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 46.90105993925494,
+   "metrics": {
+    "wmc": 9.0,
+    "cbo": 2.0,
+    "loc": 32.0,
+    "cc": 42,
+    "SR": 13.64,
+    "SQ_pre": 41.8660633484163,
+    "dsq_as_run": 46.90105993925494,
+    "dsq_per_system": 24.308597285067854
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nPvcs.java:169: error: multi-catch statement is not supported in -source 1.4\n    } catch (FileNotFoundException | IOException | ParseException e) {\n                                   ^\n  (use -source 7 or higher to enable multi-catch statement)\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void execute() throws org.apache.tools.ant.BuildException {\n    validateRepository();\n\n    Commandline commandLine = setupCommandLine();\n\n    File tmp = null;\n    File tmp2 = null;\n    try {\n        tmp = createTempFile();\n        tmp2 = createTempFile();\n\n        log(commandLine.describeCommand(), Project.MSG_VERBOSE);\n        executeCommand(commandLine, tmp);\n\n        validateTempFile(tmp);\n\n        createFolders(tmp);\n        massagePCLI(tmp, tmp2);\n\n        setupGetCommand(commandLine, tmp2);\n        executeGetCommand(commandLine);\n\n    } catch (FileNotFoundException | IOException | ParseException e) {\n        throw new BuildException(\"Failed executing: \" + commandLine.toString()\n                + \". Exception: \" + e.getMessage(), getLocation());\n    } finally {\n        deleteTempFiles(tmp, tmp2);\n    }\n}\n\nprivate void validateRepository() {\n    if (repository == null || repository.trim().isEmpty()) {\n        throw new BuildException(\"Required argument repository not specified\");\n    }\n}\n\nprivate Commandline setupCommandLine() {\n    Commandline commandLine = new Commandline();\n    commandLine.setExecutable(getExecutable(PCLI_EXE));\n\n    commandLine.createArgument().setValue(\"lvf\");\n    commandLine.createArgument().setValue(\"-z\");\n    commandLine.createArgument().setValue(\"-aw\");\n    if (getWorkspace() != null) {\n        commandLine.createArgument().setValue(\"-sp\" + getWorkspace());\n    }\n    commandLine.createArgument().setValue(\"-pr\" + getRepository());\n\n    String uid = getUserId();\n\n    if (uid != null) {\n        commandLine.createArgument().setValue(\"-id\" + uid);\n    }\n\n    // default pvcs project is \"/\"\n    if (getPvcsproject() == null && getPvcsprojects().isEmpty()) {\n        pvcsProject = \"/\";\n    }\n\n    if (getPvcsproject() != null) {\n        commandLine.createArgument().setValue(getPvcsproject());\n    }\n    if (!getPvcsprojects().isEmpty()) {\n        Enumeration e = getPvcsprojects().elements();\n        while (e.hasMoreElements()) {\n            String projectName = ((PvcsProject) e.nextElement()).getName();\n            if (projectName == null || (projectName.trim()).equals(\"\")) {\n                throw new BuildException(\"name is a required attribute \"\n                        + \"of pvcsproject\");\n            }\n            commandLine.createArgument().setValue(projectName);\n        }\n    }\n    return commandLine;\n}\n\nprivate File createTempFile() throws FileNotFoundException {\n    Random rand = new Random(System.currentTimeMillis());\n    return new File(\"pvcs_ant_\" + rand.nextLong() + \".log\");\n}\n\nprivate void executeCommand(Commandline commandLine, File tmp) throws FileNotFoundException, IOException {\n    int result;\n    FileOutputStream fos = new FileOutputStream(tmp);\n    try {\n        result = runCmd(commandLine,\n                new PumpStreamHandler(fos,\n                        new LogOutputStream(this,\n                                Project.MSG_WARN)));\n    } finally {\n        FileUtils.close(fos);\n    }\n\n    if (Execute.isFailure(result) && !ignorerc) {\n        String msg = \"Failed executing: \" + commandLine.toString();\n        throw new BuildException(msg, getLocation());\n    }\n}\n\nprivate void validateTempFile(File tmp) {\n    if (!tmp.exists()) {\n        throw new BuildException(\"Communication between ant and pvcs \"\n                + \"failed. No output generated from executing PVCS \"\n                + \"commandline interface \\\"pcli\\\" and \\\"get\\\"\");\n    }\n}\n\nprivate void setupGetCommand(Commandline commandLine, File tmp2) {\n    commandLine.clearArgs();\n    commandLine.setExecutable(getExecutable(GET_EXE));\n\n    if (getConfig() != null && getConfig().length() > 0) {\n        commandLine.createArgument().setValue(\"-c\" + getConfig());\n    }\n\n    if (getForce() != null && getForce().equals(\"yes\")) {\n        commandLine.createArgument().setValue(\"-Y\");\n    } else {\n        commandLine.createArgument().setValue(\"-N\");\n    }\n\n    if (getPromotiongroup() != null) {\n        commandLine.createArgument().setValue(\"-G\"\n                + getPromotiongroup());\n    } else {\n        if (getLabel() != null) {\n            commandLine.createArgument().setValue(\"-v\" + getLabel());\n        } else {\n            if (getRevision() != null) {\n                commandLine.createArgument().setValue(\"-r\"\n                        + getRevision());\n            }\n        }\n    }\n\n    if (updateOnly) {\n        commandLine.createArgument().setValue(\"-U\");\n    }\n\n    commandLine.createArgument().setValue(\"@\" + tmp2.getAbsolutePath());\n    log(\"Getting files\", Project.MSG_INFO);\n    log(\"Executing \" + commandLine.toString(), Project.MSG_VERBOSE);\n}\n\nprivate void executeGetCommand(Commandline commandLine) {\n    int result = runCmd(commandLine,\n            new LogStreamHandler(this, Project.MSG_INFO, Project.MSG_WARN));\n    if (result != 0 && !ignorerc) {\n        String msg = \"Failed executing: \" + commandLine.toString()\n                + \". Return code was \" + result;\n        throw new BuildException(msg, getLocation());\n    }\n}\n\nprivate void deleteTempFiles(File tmp, File tmp2) {\n    if (tmp != null) {\n        tmp.delete();\n    }\n    if (tmp2 != null) {\n        tmp2.delete();\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 3008,
+   "completion_tokens": 335,
+   "seconds": 10.98,
+   "timestamp_utc": "2026-10-20T10:52:26.966147+00:00",
+   "request_sha": "5e8fd9fe1f06217e",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 56.49010103514535,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 3.0,
+    "loc": 29.0,
+    "cc": 7,
+    "SR": 10.58,
+    "SQ_pre": 41.8660633484163,
+    "dsq_as_run": 56.49010103514535,
+    "dsq_per_system": 47.25067873303167
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C2 placeholders: 'remains the same', comment '// ...', comment standing in for helper methods",
+    "C3 unresolved calls: createTempFile, deleteTempFiles, executeCommand, executeGetCommand, setupCommandLine, setupGetCommand, validateRepository, validateTempFile"
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C2 placeholders: 'remains the same', comment '// ...', comment standing in for helper methods\n- C3 unresolved calls: createTempFile, deleteTempFiles, executeCommand, executeGetCommand, setupCommandLine, setupGetCommand, validateRepository, validateTempFile\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void execute() throws org.apache.tools.ant.BuildException {\n    validateRepository();\n\n    Commandline commandLine = setupCommandLine();\n\n    File tmp = null;\n    File tmp2 = null;\n    try {\n        tmp = createTempFile();\n        tmp2 = createTempFile();\n\n        log(commandLine.describeCommand(), Project.MSG_VERBOSE);\n        executeCommand(commandLine, tmp);\n\n        validateTempFile(tmp);\n\n        createFolders(tmp);\n        massagePCLI(tmp, tmp2);\n\n        setupGetCommand(commandLine, tmp2);\n        executeGetCommand(commandLine);\n\n    } catch (FileNotFoundException e) {\n        throw new BuildException(\"Failed executing: \" + commandLine.toString()\n                + \". Exception: \" + e.getMessage(), getLocation());\n    } catch (IOException e) {\n        throw new BuildException(\"Failed executing: \" + commandLine.toString()\n                + \". Exception: \" + e.getMessage(), getLocation());\n    } catch (ParseException e) {\n        throw new BuildException(\"Failed executing: \" + commandLine.toString()\n                + \". Exception: \" + e.getMessage(), getLocation());\n    } finally {\n        deleteTempFiles(tmp, tmp2);\n    }\n}\n\n// ... rest of the methods remain the same as in the previous attempt ...\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 2167,
+   "completion_tokens": 1116,
+   "seconds": 28.31,
+   "timestamp_utc": "2026-10-20T10:52:57.635973+00:00",
+   "request_sha": "968e43e91a3a3f51",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 46.07914213103576,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 2.0,
+    "loc": 5.0,
+    "cc": 45,
+    "SR": 6.1,
+    "SQ_pre": 41.8660633484163,
+    "dsq_as_run": 46.07914213103576,
+    "dsq_per_system": 28.343891402714924
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nPvcs.java:298: error: variable-arity methods are not supported in -source 1.4\nprivate void deleteTempFiles(File... files) {\n                                 ^\n  (use -source 5 or higher to enable variable-arity methods)\nPvcs.java:299: error: enhanced for loops are not supported in -source 1.4\n    for (File file : files) {\n                   ^\n  (use -source 5 or higher to enable for-each loops)\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void execute() throws org.apache.tools.ant.BuildException {\n    validateRepository();\n\n    Commandline commandLine = setupCommandLine();\n\n    File tmp = null;\n    File tmp2 = null;\n    try {\n        tmp = createTempFile();\n        tmp2 = createTempFile();\n\n        log(commandLine.describeCommand(), Project.MSG_VERBOSE);\n        executeCommand(commandLine, tmp);\n\n        validateTempFile(tmp);\n\n        createFolders(tmp);\n        massagePCLI(tmp, tmp2);\n\n        setupGetCommand(commandLine, tmp2);\n        executeGetCommand(commandLine);\n\n    } catch (FileNotFoundException e) {\n        handleException(commandLine, e);\n    } catch (IOException e) {\n        handleException(commandLine, e);\n    } catch (ParseException e) {\n        handleException(commandLine, e);\n    } finally {\n        deleteTempFiles(tmp, tmp2);\n    }\n}\n\nprivate void validateRepository() {\n    if (repository == null || repository.trim().equals(\"\")) {\n        throw new BuildException(\"Required argument repository not specified\");\n    }\n}\n\nprivate Commandline setupCommandLine() {\n    Commandline commandLine = new Commandline();\n    commandLine.setExecutable(getExecutable(PCLI_EXE));\n\n    commandLine.createArgument().setValue(\"lvf\");\n    commandLine.createArgument().setValue(\"-z\");\n    commandLine.createArgument().setValue(\"-aw\");\n    if (getWorkspace() != null) {\n        commandLine.createArgument().setValue(\"-sp\" + getWorkspace());\n    }\n    commandLine.createArgument().setValue(\"-pr\" + getRepository());\n\n    String uid = getUserId();\n    if (uid != null) {\n        commandLine.createArgument().setValue(\"-id\" + uid);\n    }\n\n    if (getPvcsproject() == null && getPvcsprojects().isEmpty()) {\n        pvcsProject = \"/\";\n    }\n\n    if (getPvcsproject() != null) {\n        commandLine.createArgument().setValue(getPvcsproject());\n    }\n    if (!getPvcsprojects().isEmpty()) {\n        Enumeration e = getPvcsprojects().elements();\n        while (e.hasMoreElements()) {\n            String projectName = ((PvcsProject) e.nextElement()).getName();\n            if (projectName == null || (projectName.trim()).equals(\"\")) {\n                throw new BuildException(\"name is a required attribute of pvcsproject\");\n            }\n            commandLine.createArgument().setValue(projectName);\n        }\n    }\n\n    return commandLine;\n}\n\nprivate File createTempFile() throws FileNotFoundException {\n    Random rand = new Random(System.currentTimeMillis());\n    return new File(\"pvcs_ant_\" + rand.nextLong() + \".log\");\n}\n\nprivate void executeCommand(Commandline commandLine, File tmp) throws FileNotFoundException, IOException {\n    FileOutputStream fos = new FileOutputStream(tmp);\n    int result;\n    try {\n        result = runCmd(commandLine, new PumpStreamHandler(fos, new LogOutputStream(this, Project.MSG_WARN)));\n    } finally {\n        FileUtils.close(fos);\n    }\n\n    if (Execute.isFailure(result) && !ignorerc) {\n        String msg = \"Failed executing: \" + commandLine.toString();\n        throw new BuildException(msg, getLocation());\n    }\n}\n\nprivate void validateTempFile(File tmp) {\n    if (!tmp.exists()) {\n        throw new BuildException(\"Communication between ant and pvcs failed. No output generated from executing PVCS commandline interface \\\"pcli\\\" and \\\"get\\\"\");\n    }\n}\n\nprivate void setupGetCommand(Commandline commandLine, File tmp2) {\n    commandLine.clearArgs();\n    commandLine.setExecutable(getExecutable(GET_EXE));\n\n    if (getConfig() != null && getConfig().length() > 0) {\n        commandLine.createArgument().setValue(\"-c\" + getConfig());\n    }\n\n    if (getForce() != null && getForce().equals(\"yes\")) {\n        commandLine.createArgument().setValue(\"-Y\");\n    } else {\n        commandLine.createArgument().setValue(\"-N\");\n    }\n\n    if (getPromotiongroup() != null) {\n        commandLine.createArgument().setValue(\"-G\" + getPromotiongroup());\n    } else {\n        if (getLabel() != null) {\n            commandLine.createArgument().setValue(\"-v\" + getLabel());\n        } else {\n            if (getRevision() != null) {\n                commandLine.createArgument().setValue(\"-r\" + getRevision());\n            }\n        }\n    }\n\n    if (updateOnly) {\n        commandLine.createArgument().setValue(\"-U\");\n    }\n\n    commandLine.createArgument().setValue(\"@\" + tmp2.getAbsolutePath());\n    log(\"Getting files\", Project.MSG_INFO);\n    log(\"Executing \" + commandLine.toString(), Project.MSG_VERBOSE);\n}\n\nprivate void executeGetCommand(Commandline commandLine) {\n    int result = runCmd(commandLine, new LogStreamHandler(this, Project.MSG_INFO, Project.MSG_WARN));\n    if (result != 0 && !ignorerc) {\n        String msg = \"Failed executing: \" + commandLine.toString() + \". Return code was \" + result;\n        throw new BuildException(msg, getLocation());\n    }\n}\n\nprivate void handleException(Commandline commandLine, Exception e) {\n    String msg = \"Failed executing: \" + commandLine.toString() + \". Exception: \" + e.getMessage();\n    throw new BuildException(msg, getLocation());\n}\n\nprivate void deleteTempFiles(File... files) {\n    for (File file : files) {\n        if (file != null) {\n            file.delete();\n        }\n    }\n}\n```"
+  }
+ ],
+ "eval": {
+  "behavioral": "COMPILE_ERROR",
+  "language_level": true,
+  "errors": "Pvcs.java:298: error: variable-arity methods are not supported in -source 1.4\nprivate void deleteTempFiles(File... files) {\n                                 ^\n  (use -source 5 or higher to enable variable-arity methods)\nPvcs.java:299: error: enhanced for loops are not supported in -source 1.4\n    for (File file : files) {\n                   ^\n  (use -source 5 or higher to enable for-each loops)",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 46.07914213103576,
+  "dsq_per_system": 28.343891402714924,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": false
+ }
+}

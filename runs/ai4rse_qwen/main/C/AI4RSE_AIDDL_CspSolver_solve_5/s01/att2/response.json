@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794938780-g822g4ailIEi7HpECn5O",
+ "object": "chat.completion",
+ "created": 1794938780,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate Substitution solve(List<Term> X, Map<Term, List<Term>> D, Map<Term, List<Function>> C_map, \n                          Map<Term, List<Term>> C_scope, Substitution a) {\n    if (X.isEmpty()) {\n        return handleEmptyVariables(a);\n    }\n    \n    VariableContext context = new VariableContext(X, a);\n    logVariableProcessing(context);\n    \n    return processVariableValues(context, D, C_map, C_scope);\n}\n\nprivate Substitution handleEmptyVariables(Substitution a) {\n    if (verbose >= 1) {\n        Logger.msg(this.loggerName, \"solution=\" + a);\n    }\n    return a;\n}\n\nprivate Substitution processVariableValues(VariableContext context, Map<Term, List<Term>> D, \n                                         Map<Term, List<Function>> C_map, Map<Term, List<Term>> C_scope) {\n    for (Term value : D.get(context.variable)) {\n        if (processValue(context, value, C_map, C_scope)) {\n            Substitution solution = solve(context.remainingVariables, D, C_map, C_scope, context.nextAssignment);\n            if (solution != null) {\n                if (verbose >= 1) Logger.decDepth();\n                return solution;\n            }\n        }\n    }\n    \n    context.restoreVariable();\n    if (verbose >= 1) Logger.decDepth();\n    return null;\n}\n\nprivate boolean processValue(VariableContext context, Term value, Map<Term, List<Function>> C_map, \n                           Map<Term, List<Term>> C_scope) {\n    if (verbose >= 1) Logger.msg(this.loggerName, \"v=\" + value);\n    \n    context.createNextAssignment(value);\n    return checkConstraints(context.variable, C_map, C_scope, context.nextAssignment);\n}\n\nprivate void logVariableProcessing(VariableContext context) {\n    if (verbose >= 1) {\n        Logger.msg(this.loggerName, \"a=\" + context.assignment);\n        Logger.msg(this.loggerName, \"x=\" + context.variable);\n        Logger.incDepth();\n    }\n}\n\nprivate boolean checkConstraints(Term variable, Map<Term, List<Function>> C_map, \n                               Map<Term, List<Term>> C_scope, Substitution assignment) {\n    ConstraintChecker checker = new ConstraintChecker(C_map, C_scope, variable, assignment, verbose, loggerName);\n    return checker.checkAllConstraints();\n}\n\nprivate static class VariableContext {\n    final List<Term> remainingVariables;\n    final Substitution assignment;\n    final Term variable;\n    Substitution nextAssignment;\n    \n    VariableContext(List<Term> variables, Substitution currentAssignment) {\n        this.remainingVariables = new ArrayList<>(variables);\n        this.assignment = currentAssignment;\n        this.variable = remainingVariables.remove(0);\n    }\n    \n    void createNextAssignment(Term value) {\n        nextAssignment = assignment.copy();\n        nextAssignment.add(variable, value);\n        \n        if (verbose >= 1) Logger.incDepth();\n    }\n    \n    void restoreVariable() {\n        remainingVariables.add(0, variable);\n    }\n}\n\nprivate static class ConstraintChecker {\n    private final List<Function> constraints;\n    private final List<Term> constraintScopes;\n    private final Substitution assignment;\n    private final int verbose;\n    private final String loggerName;\n    \n    ConstraintChecker(Map<Term, List<Function>> C_map, Map<Term, List<Term>> C_scope, \n                     Term variable, Substitution assignment, int verbose, String loggerName) {\n        this.constraints = C_map.getOrDefault(variable, EmptyList);\n        this.constraintScopes = C_scope.getOrDefault(variable, EmptyTermList);\n        this.assignment = assignment;\n        this.verbose = verbose;\n        this.loggerName = loggerName;\n    }\n    \n    boolean checkAllConstraints() {\n        for (int i = 0; i < constraints.size(); i++) {\n            if (!checkSingleConstraint(constraints.get(i), constraintScopes.get(i))) {\n                if (verbose >= 1) Logger.decDepth();\n                return false;\n            }\n        }\n        \n        if (verbose >= 1) Logger.decDepth();\n        return true;\n    }\n    \n    private boolean checkSingleConstraint(Function constraintFunction, Term scope) {\n        Term args = scope.substitute(assignment);\n        Term result = constraintFunction.apply(args);\n        \n        if (verbose >= 1) {\n            Logger.msg(loggerName, \"Constraint: \" + constraintFunction);\n            Logger.msg(loggerName, \"Result: \" + result);\n        }\n        \n        return result.getBooleanValue();\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1532,
+  "completion_tokens": 944,
+  "total_tokens": 2476,
+  "cost": 0.00168436,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 864,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00168436,
+   "upstream_inference_prompt_cost": 0.00026836,
+   "upstream_inference_completions_cost": 0.001416
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

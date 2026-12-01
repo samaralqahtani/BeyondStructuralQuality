@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbJz7LrTjcaZtRic6LSVFNxgXIlI3",
+ "object": "chat.completion",
+ "created": 1792563665,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void scandir(String dir, String vpath, boolean fast) {\n    if (fast && hasBeenScanned(vpath)) {\n        return;\n    }\n    if (!changeWorkingDirectory(dir)) {\n        return;\n    }\n    String completePath = constructCompletePath(vpath);\n    FTPFile[] newfiles = listFiles(completePath, false);\n\n    if (newfiles == null) {\n        changeToParentDirectory();\n        return;\n    }\n    processFiles(newfiles, vpath, completePath, fast);\n    changeToParentDirectory();\n}\n\nprivate boolean changeWorkingDirectory(String dir) {\n    try {\n        return ftp.changeWorkingDirectory(dir);\n    } catch (IOException e) {\n        throw new BuildException(\"Error while communicating with FTP server: \", e);\n    }\n}\n\nprivate String constructCompletePath(String vpath) {\n    if (!vpath.equals(\"\")) {\n        return rootPath + remoteFileSep + vpath.replace(File.separatorChar, remoteFileSep.charAt(0));\n    } else {\n        return rootPath;\n    }\n}\n\nprivate void processFiles(FTPFile[] files, String vpath, String completePath, boolean fast) {\n    for (FTPFile file : files) {\n        if (file != null && !file.getName().equals(\".\") && !file.getName().equals(\"..\")) {\n            processFile(file, vpath, completePath, fast);\n        }\n    }\n}\n\nprivate void processFile(FTPFile file, String vpath, String completePath, boolean fast) {\n    String name = vpath + file.getName();\n    scannedDirs.put(name, new FTPFileProxy(file));\n    if (isFunctioningAsDirectory(ftp, dir, file)) {\n        processDirectory(file, name, completePath, fast);\n    } else {\n        processRegularFile(file, name);\n    }\n}\n\nprivate void processDirectory(FTPFile file, String name, String completePath, boolean fast) {\n    boolean slowScanAllowed = true;\n    if (!isFollowSymlinks() && file.isSymbolicLink()) {\n        dirsExcluded.addElement(name);\n        slowScanAllowed = false;\n    } else if (isIncluded(name)) {\n        accountForIncludedDir(name, new AntFTPFile(ftp, file, completePath), fast);\n    } else {\n        dirsNotIncluded.addElement(name);\n        if (fast && couldHoldIncluded(name)) {\n            scandir(file.getName(), name + File.separator, fast);\n        }\n    }\n    if (!fast && slowScanAllowed) {\n        scandir(file.getName(), name + File.separator, fast);\n    }\n}\n\nprivate void processRegularFile(FTPFile file, String name) {\n    if (!isFollowSymlinks() && file.isSymbolicLink()) {\n        filesExcluded.addElement(name);\n    } else if (isFunctioningAsFile(ftp, dir, file)) {\n        accountForIncludedFile(name);\n    }\n}\n\nprivate void changeToParentDirectory() {\n    try {\n        ftp.changeToParentDirectory();\n    } catch (IOException e) {\n        throw new BuildException(\"Error while communicating with FTP server: \", e);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2048,
+  "completion_tokens": 640,
+  "total_tokens": 2688,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

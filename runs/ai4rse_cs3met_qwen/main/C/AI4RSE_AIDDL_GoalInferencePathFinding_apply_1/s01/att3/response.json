@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795325708-iRYDdDNzuytkZytdFVL7",
+ "object": "chat.completion",
+ "created": 1795325708,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Term apply(Term args) {\n    SetTerm g = args.get(PlanningTerm.Goal).asSet();\n    SetTerm Q = args.get(Term.sym(\"query\")).asSet();\n    TupleTerm O = args.get(Term.sym(\"ontology\")).asTuple();\n    \n    SetTerm new_goals = g;\n    boolean sat = true;\n    Set<Term> inferredGoals = new HashSet<>();\n    \n    for (Term q : Q) {\n        QueryResult result = processQuery(q, O);\n        \n        if (!result.isSuccess()) {\n            sat = false;\n            break;\n        }\n        \n        logProcessedGoal(result.getProcessedGoal());\n        \n        if (result.getProcessedGoal() != null) {\n            inferredGoals.add(result.getProcessedGoal());\n            new_goals = (SetTerm) new_goals.remove(result.getOriginalGoal()).add(result.getProcessedGoal());\n        }\n    }\n    \n    logFinalGoals(new_goals);\n    return createResponse(sat, new_goals);\n}\n\nprivate QueryResult processQuery(Term query, TupleTerm ontology) {\n    logQueryStart(query);\n    \n    Term goal = query.get(0);\n    Term sig = query.get(1);\n    \n    boolean isKeyValuePair = (goal instanceof KeyValueTerm);\n    TupleTerm tGoal = isKeyValuePair ? goal.getKey().asTuple() : goal.asTuple();\n    TupleTerm tSig = isKeyValuePair ? sig.getKey().asTuple() : sig.asTuple();\n    \n    List<Term> tupleResult = new ArrayList<>();\n    \n    // Process each element in the tuple\n    for (int i = 0; i < tGoal.size(); i++) {\n        Term inferred = infer(tGoal.get(i), tSig.get(i), ontology);\n        if (inferred == null) {\n            logUnreachableGoal(goal);\n            return QueryResult.failure(goal);\n        }\n        tupleResult.add(inferred);\n    }\n    \n    // Handle key-value pair if applicable\n    if (isKeyValuePair) {\n        Term inferred = infer(goal.getValue(), sig.getValue(), ontology);\n        if (inferred == null) {\n            logUnreachableGoal(goal);\n            return QueryResult.failure(goal);\n        }\n        tupleResult.add(inferred);\n        return QueryResult.success(goal, Term.keyVal(Term.tuple(tupleResult)));\n    } else {\n        return QueryResult.success(goal, Term.tuple(tupleResult));\n    }\n}\n\nprivate void logQueryStart(Term query) {\n    if (verbose >= 1) {\n        Logger.msg(name, \"Query: \" + query);\n        Logger.incDepth();\n    }\n}\n\nprivate void logUnreachableGoal(Term goal) {\n    if (verbose >= 1) {\n        Logger.msg(name, \"Goal unreachable: \" + goal);\n    }\n}\n\nprivate void logProcessedGoal(Term processedGoal) {\n    if (verbose >= 1) {\n        Logger.decDepth();\n        Logger.msg(name, \"Usable goal: \" + processedGoal);\n    }\n}\n\nprivate void logFinalGoals(SetTerm newGoals) {\n    if (verbose >= 1) {\n        Logger.msg(name, \"New set of goals: \" + newGoals);\n    }\n}\n\nprivate Term createResponse(boolean sat, SetTerm newGoals) {\n    LockableList rList = new LockableList();\n    rList.add(Term.keyVal(LogicTerm.SAT, Term.bool(sat)));\n    rList.add(Term.keyVal(PlanningTerm.Goal, newGoals));\n    return Term.list(rList);\n}\n\nprivate static class QueryResult {\n    private final Term originalGoal;\n    private final Term processedGoal;\n    private final boolean success;\n    \n    private QueryResult(Term originalGoal, Term processedGoal, boolean success) {\n        this.originalGoal = originalGoal;\n        this.processedGoal = processedGoal;\n        this.success = success;\n    }\n    \n    static QueryResult success(Term originalGoal, Term processedGoal) {\n        return new QueryResult(originalGoal, processedGoal, true);\n    }\n    \n    static QueryResult failure(Term originalGoal) {\n        return new QueryResult(originalGoal, null, false);\n    }\n    \n    Term getOriginalGoal() { return originalGoal; }\n    Term getProcessedGoal() { return processedGoal; }\n    boolean isSuccess() { return success; }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2041,
+  "completion_tokens": 871,
+  "total_tokens": 2912,
+  "cost": 0.00170837,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1008,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00170837,
+   "upstream_inference_prompt_cost": 0.00040187,
+   "upstream_inference_completions_cost": 0.0013065
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

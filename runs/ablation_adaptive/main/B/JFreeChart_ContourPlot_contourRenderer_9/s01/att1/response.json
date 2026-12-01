@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbgCOR7HrHjIEgtFMIYPLxiWUqnvY",
+ "object": "chat.completion",
+ "created": 1792649056,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void contourRenderer(Graphics2D g2,\n                            Rectangle2D dataArea,\n                            PlotRenderingInfo info,\n                            ContourPlot plot,\n                            ValueAxis horizontalAxis,\n                            ValueAxis verticalAxis,\n                            ColorBar colorBar,\n                            ContourDataset data,\n                            CrosshairState crosshairState) {\n\n    EntityCollection entities = getEntityCollection(info);\n    Rectangle2D.Double rect = new Rectangle2D.Double();\n\n    disableAntiAliasing(g2);\n\n    double[] x = getXValues(data);\n    double[] y = getYValues(data);\n    Number[] zNumber = data.getZValues();\n\n    int[] xIndex = data.indexX();\n    int[] indexX = data.getXIndices();\n    boolean vertInverted = ((NumberAxis) verticalAxis).isInverted();\n    boolean horizInverted = isHorizInverted(horizontalAxis);\n\n    double transX, transXm1, transXp1, transDXm1, transDXp1, transDX;\n    double transY, transYm1, transYp1, transDYm1, transDYp1, transDY;\n    int iMax = xIndex[xIndex.length - 1];\n    for (int k = 0; k < x.length; k++) {\n        int i = xIndex[k];\n        if (indexX[i] == k) { // this is a new column\n            transX = calculateTransX(i, iMax, x, k, dataArea, horizontalAxis, horizInverted);\n            transDX = calculateTransDX(transX, transXm1, transXp1);\n\n            transY = calculateTransY(y, k, dataArea, verticalAxis, vertInverted);\n            transDY = calculateTransDY(transY, transYm1, transYp1);\n        } else {\n            transY = calculateTransYEndOfColumn(i, indexX, y, k, x, dataArea, verticalAxis, vertInverted);\n            transDY = calculateTransDY(transY, transYm1, transYp1);\n        }\n\n        rect.setRect(transX, transY, transDX, transDY);\n        fillRectangle(g2, zNumber, k, rect);\n\n        addEntity(entities, data, k, rect);\n        updateCrosshairState(crosshairState, plot, x, y, k, transX, transY);\n    }\n\n    restoreAntiAliasing(g2);\n}\n\nprivate EntityCollection getEntityCollection(PlotRenderingInfo info) {\n    return info != null ? info.getOwner().getEntityCollection() : null;\n}\n\nprivate void disableAntiAliasing(Graphics2D g2) {\n    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);\n}\n\nprivate double[] getXValues(ContourDataset data) {\n    return Arrays.stream(data.getXValues()).mapToDouble(Number::doubleValue).toArray();\n}\n\nprivate double[] getYValues(ContourDataset data) {\n    return Arrays.stream(data.getYValues()).mapToDouble(Number::doubleValue).toArray();\n}\n\nprivate boolean isHorizInverted(ValueAxis horizontalAxis) {\n    return horizontalAxis instanceof NumberAxis && ((NumberAxis) horizontalAxis).isInverted();\n}\n\nprivate double calculateTransX(int i, int iMax, double[] x, int k, Rectangle2D dataArea, ValueAxis horizontalAxis, boolean horizInverted) {\n    double transX = horizontalAxis.valueToJava2D(x[k], dataArea, RectangleEdge.BOTTOM);\n    double transXm1 = i == 0 ? transX : horizontalAxis.valueToJava2D(x[indexX[i - 1]], dataArea, RectangleEdge.BOTTOM);\n    double transXp1 = i == iMax ? transX : horizontalAxis.valueToJava2D(x[indexX[i + 1]], dataArea, RectangleEdge.BOTTOM);\n    double transDXm1 = Math.abs(0.5 * (transX - transXm1));\n    double transDXp1 = Math.abs(0.5 * (transX - transXp1));\n    return horizInverted ? transX - transDXp1 : transX - transDXm1;\n}\n\nprivate double calculateTransDX(double transX, double transXm1, double transXp1) {\n    double transDXm1 = Math.abs(0.5 * (transX - transXm1));\n    double transDXp1 = Math.abs(0.5 * (transX - transXp1));\n    return transDXm1 + transDXp1;\n}\n\nprivate double calculateTransY(double[] y, int k, Rectangle2D dataArea, ValueAxis verticalAxis, boolean vertInverted) {\n    double transY = verticalAxis.valueToJava2D(y[k], dataArea, RectangleEdge.LEFT);\n    double transYm1 = transY;\n    double transYp1 = k + 1 == y.length ? transY : verticalAxis.valueToJava2D(y[k + 1], dataArea, RectangleEdge.LEFT);\n    double transDYm1 = Math.abs(0.5 * (transY - transYm1));\n    double transDYp1 = Math.abs(0.5 * (transY - transYp1));\n    return vertInverted ? transY - transDYm1 : transY - transDYp1;\n}\n\nprivate double calculateTransDY(double transY, double transYm1, double transYp1) {\n    double transDYm1 = Math.abs(0.5 * (transY - transYm1));\n    double transDYp1 = Math.abs(0.5 * (transY - transYp1));\n    return transDYm1 + transDYp1;\n}\n\nprivate void fillRectangle(Graphics2D g2, Number[] zNumber, int k, Rectangle2D.Double rect) {\n    if (zNumber[k] != null) {\n        g2.setPaint(colorBar.getPaint(zNumber[k].doubleValue()));\n        g2.fill(rect);\n    } else if (this.missingPaint != null) {\n        g2.setPaint(this.missingPaint);\n        g2.fill(rect);\n    }\n}\n\nprivate void addEntity(EntityCollection entities, ContourDataset data, int k, Rectangle2D.Double rect) {\n    if (entities != null) {\n        String tip = getToolTipGenerator() != null ? this.toolTipGenerator.generateToolTip(data, k) : \"\";\n        ContourEntity entity = new ContourEntity((Rectangle2D.Double) rect.clone(), tip, null);\n        entity.setIndex(k);\n        entities.add(entity);\n    }\n}\n\nprivate void updateCrosshairState(CrosshairState crosshairState, ContourPlot plot, double[] x, double[] y, int k, double transX, double transY) {\n    if (plot.isDomainCrosshairLockedOnData()) {\n        if (plot.isRangeCrosshairLockedOnData()) {\n            crosshairState.updateCrosshairPoint(x[k], y[k], transX, transY, PlotOrientation.VERTICAL);\n        } else {\n            crosshairState.updateCrosshairX(transX);\n        }\n    } else if (plot.isRangeCrosshairLockedOnData()) {\n        crosshairState.updateCrosshairY(transY);\n    }\n}\n\nprivate void restoreAntiAliasing(Graphics2D g2) {\n    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3659,
+  "completion_tokens": 1556,
+  "total_tokens": 5215,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

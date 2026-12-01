@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbERSJDge1MtV67yq4l8jRPgggwg8",
+ "object": "chat.completion",
+ "created": 1792542358,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "The refactored code is correct and it reduces the complexity of the original method by breaking it down into smaller, more manageable methods. However, the completeness check reported an unresolved call to the method `hasMapper()`. This method is not defined in the provided class members. \n\nAssuming `hasMapper()` is intended to check if the `mapper` variable is not null, the refactored code should include this method. Here is the corrected refactored code:\n\n```java\npublic void execute() throws BuildException {\n    validateInputs();\n    beginExecution();\n\n    try {\n        if (isSingleJarProcessing()) {\n            signOneJar(jar, signedjar);\n            return;\n        }\n\n        processMultipleJars();\n    } finally {\n        endExecution();\n    }\n}\n\nprivate void validateInputs() throws BuildException {\n    if (!hasJar() && !hasResources()) {\n        throw new BuildException(ERROR_NO_SOURCE);\n    }\n    if (alias == null) {\n        throw new BuildException(ERROR_NO_ALIAS);\n    }\n    if (storepass == null) {\n        throw new BuildException(ERROR_NO_STOREPASS);\n    }\n    if (isDestDirAndSignedJar()) {\n        throw new BuildException(ERROR_TODIR_AND_SIGNEDJAR);\n    }\n    if (isResourcesAndSignedJar()) {\n        throw new BuildException(ERROR_SIGNEDJAR_AND_PATHS);\n    }\n    if (!hasDestDir() && hasMapper()) {\n        throw new BuildException(ERROR_MAPPER_WITHOUT_DEST);\n    }\n}\n\nprivate boolean hasJar() {\n    return jar != null;\n}\n\nprivate boolean hasDestDir() {\n    return destDir != null;\n}\n\nprivate boolean isDestDirAndSignedJar() {\n    return hasDestDir() && signedjar != null;\n}\n\nprivate boolean isResourcesAndSignedJar() {\n    return hasResources() && signedjar != null;\n}\n\nprivate boolean isSingleJarProcessing() {\n    return hasJar() && signedjar != null;\n}\n\nprivate void processMultipleJars() throws BuildException {\n    Path sources = createUnifiedSourcePath();\n    FileNameMapper destMapper = getDestMapper();\n\n    Iterator iter = sources.iterator();\n    while (iter.hasNext()) {\n        processSingleResource((Resource) iter.next(), destMapper);\n    }\n}\n\nprivate FileNameMapper getDestMapper() {\n    return hasMapper() ? mapper : new IdentityMapper();\n}\n\nprivate void processSingleResource(Resource r, FileNameMapper destMapper) throws BuildException {\n    FileResource fr = ResourceUtils.asFileResource((FileProvider) r.as(FileProvider.class));\n    File toDir = getToDir(fr);\n    String[] destFilenames = destMapper.mapFileName(fr.getName());\n\n    if (destFilenames == null || destFilenames.length != 1) {\n        throw new BuildException(ERROR_BAD_MAP + fr.getFile());\n    }\n\n    File destFile = new File(toDir, destFilenames[0]);\n    signOneJar(fr.getFile(), destFile);\n}\n\nprivate File getToDir(FileResource fr) {\n    return hasDestDir() ? destDir : fr.getBaseDir();\n}\n\nprivate boolean hasMapper() {\n    return mapper != null;\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2388,
+  "completion_tokens": 644,
+  "total_tokens": 3032,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

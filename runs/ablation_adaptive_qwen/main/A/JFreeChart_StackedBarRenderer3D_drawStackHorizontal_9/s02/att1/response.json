@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794783491-5ZQH6g1EDCt5MvznVo3l",
+ "object": "chat.completion",
+ "created": 1794783491,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawStackHorizontal(List values, Comparable category,\n        Graphics2D g2, CategoryItemRendererState state,\n        Rectangle2D dataArea, CategoryPlot plot,\n        CategoryAxis domainAxis, ValueAxis rangeAxis,\n        CategoryDataset dataset) {\n\n    StackHorizontalContext context = new StackHorizontalContext(\n        values, category, g2, state, dataArea, plot, \n        domainAxis, rangeAxis, dataset\n    );\n    \n    List itemLabelList = new ArrayList();\n    boolean inverted = rangeAxis.isInverted();\n    int blockCount = values.size() - 1;\n\n    for (int k = 0; k < blockCount; k++) {\n        processBlock(context, itemLabelList, inverted, k, blockCount);\n    }\n\n    drawItemLabels(g2, dataset, plot, itemLabelList);\n}\n\nprivate void processBlock(StackHorizontalContext context, List itemLabelList, \n        boolean inverted, int k, int blockCount) {\n    \n    int index = getIndex(inverted, k, blockCount);\n    BlockData blockData = createBlockData(context.values, index);\n    \n    double[] convertedValues = convertValuesToJava2D(\n        context.rangeAxis, context.dataArea, context.plot, \n        blockData.v0, blockData.v1\n    );\n    \n    Shape[] faces = createHorizontalBlock(\n        context.barX0, context.barW, \n        convertedValues[0], convertedValues[1], \n        context.inverted\n    );\n    \n    SeriesPaintInfo paintInfo = createSeriesPaintInfo(\n        context.state, blockData.series, context.column\n    );\n    \n    drawBlockFaces(context.g2, faces, paintInfo);\n    \n    Rectangle2D barBounds = faces[5].getBounds2D();\n    itemLabelList.add(new Object[] {\n        new Integer(blockData.series), \n        barBounds,\n        BooleanUtilities.valueOf(blockData.v0 < getBase())\n    });\n    \n    // Add item entity if collecting\n    EntityCollection entities = context.state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, context.dataset, blockData.series, \n                     context.column, faces[5]);\n    }\n}\n\nprivate int getIndex(boolean inverted, int k, int blockCount) {\n    return inverted ? blockCount - k - 1 : k;\n}\n\nprivate BlockData createBlockData(List values, int index) {\n    Object[] prev = (Object[]) values.get(index);\n    Object[] curr = (Object[]) values.get(index + 1);\n    \n    int series = extractSeries(prev, curr);\n    double v0 = ((Double) prev[1]).doubleValue();\n    double v1 = ((Double) curr[1]).doubleValue();\n    \n    return new BlockData(series, v0, v1);\n}\n\nprivate int extractSeries(Object[] prev, Object[] curr) {\n    if (curr[0] == null) {\n        return -((Integer) prev[0]).intValue() - 1;\n    }\n    \n    int series = ((Integer) curr[0]).intValue();\n    if (series < 0) {\n        series = -((Integer) prev[0]).intValue() - 1;\n    }\n    return series;\n}\n\nprivate double[] convertValuesToJava2D(ValueAxis rangeAxis, \n        Rectangle2D dataArea, CategoryPlot plot, double v0, double v1) {\n    \n    double vv0 = rangeAxis.valueToJava2D(v0, dataArea, plot.getRangeAxisEdge());\n    double vv1 = rangeAxis.valueToJava2D(v1, dataArea, plot.getRangeAxisEdge());\n    return new double[]{vv0, vv1};\n}\n\nprivate SeriesPaintInfo createSeriesPaintInfo(CategoryItemRendererState state, \n        int series, int column) {\n    \n    Paint fillPaint = getItemPaint(series, column);\n    Paint fillPaintDark = fillPaint;\n    if (fillPaintDark instanceof Color) {\n        fillPaintDark = ((Color) fillPaint).darker();\n    }\n    \n    boolean drawOutlines = isDrawBarOutline();\n    Paint outlinePaint = fillPaint;\n    if (drawOutlines) {\n        outlinePaint = getItemOutlinePaint(series, column);\n    }\n    \n    return new SeriesPaintInfo(fillPaint, fillPaintDark, \n                              outlinePaint, drawOutlines);\n}\n\nprivate void drawBlockFaces(Graphics2D g2, Shape[] faces, SeriesPaintInfo paintInfo) {\n    Stroke originalStroke = g2.getStroke();\n    \n    if (paintInfo.drawOutlines) {\n        g2.setStroke(getItemOutlineStroke(0, 0)); // series and column needed\n    }\n    \n    for (int f = 0; f < 6; f++) {\n        Paint paint = (f == 5) ? paintInfo.fillPaint : paintInfo.fillPaintDark;\n        g2.setPaint(paint);\n        g2.fill(faces[f]);\n        \n        if (paintInfo.drawOutlines) {\n            g2.setPaint(paintInfo.outlinePaint);\n            g2.draw(faces[f]);\n        }\n    }\n    \n    g2.setStroke(originalStroke);\n}\n\nprivate void drawItemLabels(Graphics2D g2, CategoryDataset dataset, \n        CategoryPlot plot, List itemLabelList) {\n    \n    for (int i = 0; i < itemLabelList.size(); i++) {\n        Object[] record = (Object[]) itemLabelList.get(i);\n        int series = ((Integer) record[0]).intValue();\n        Rectangle2D bar = (Rectangle2D) record[1];\n        boolean neg = ((Boolean) record[2]).booleanValue();\n        \n        CategoryItemLabelGenerator generator = \n            getItemLabelGenerator(series, 0); // column needed\n        \n        if (generator != null && isItemLabelVisible(series, 0)) { // column needed\n            drawItemLabel(g2, dataset, series, 0, plot, generator, bar, neg);\n        }\n    }\n}\n\n// Helper classes to encapsulate data\nprivate static class StackHorizontalContext {\n    final List values;\n    final Graphics2D g2;\n    final CategoryItemRendererState state;\n    final Rectangle2D dataArea;\n    final CategoryPlot plot;\n    final CategoryAxis domainAxis;\n    final ValueAxis rangeAxis;\n    final CategoryDataset dataset;\n    final double barX0;\n    final double barW;\n    final int column;\n    final boolean inverted;\n    \n    StackHorizontalContext(List values, Comparable category, Graphics2D g2,\n            CategoryItemRendererState state, Rectangle2D dataArea,\n            CategoryPlot plot, CategoryAxis domainAxis, \n            ValueAxis rangeAxis, CategoryDataset dataset) {\n        \n        this.values = values;\n        this.g2 = g2;\n        this.state = state;\n        this.dataArea = dataArea;\n        this.plot = plot;\n        this.domainAxis = domainAxis;\n        this.rangeAxis = rangeAxis;\n        this.dataset = dataset;\n        this.column = dataset.getColumnIndex(category);\n        \n        this.barX0 = domainAxis.getCategoryMiddle(this.column,\n                dataset.getColumnCount(), dataArea, plot.getDomainAxisEdge())\n                - state.getBarWidth() / 2.0;\n        this.barW = state.getBarWidth();\n        this.inverted = rangeAxis.isInverted();\n    }\n}\n\nprivate static class BlockData {\n    final int series;\n    final double v0;\n    final double v1;\n    \n    BlockData(int series, double v0, double v1) {\n        this.series = series;\n        this.v0 = v0;\n        this.v1 = v1;\n    }\n}\n\nprivate static class SeriesPaintInfo {\n    final Paint fillPaint;\n    final Paint fillPaintDark;\n    final Paint outlinePaint;\n    final boolean drawOutlines;\n    \n    SeriesPaintInfo(Paint fillPaint, Paint fillPaintDark, \n                   Paint outlinePaint, boolean drawOutlines) {\n        this.fillPaint = fillPaint;\n        this.fillPaintDark = fillPaintDark;\n        this.outlinePaint = outlinePaint;\n        this.drawOutlines = drawOutlines;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 907,
+  "completion_tokens": 1676,
+  "total_tokens": 2583,
+  "cost": 0.00255865,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 880,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00255865,
+   "upstream_inference_prompt_cost": 4.465e-05,
+   "upstream_inference_completions_cost": 0.002514
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

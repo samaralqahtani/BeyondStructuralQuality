@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794752278-iliBT12kuqSolni3hC7y",
+ "object": "chat.completion",
+ "created": 1794752278,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawVerticalItem(Graphics2D g2,\n                                CategoryItemRendererState state,\n                                Rectangle2D dataArea,\n                                CategoryPlot plot,\n                                CategoryAxis domainAxis,\n                                ValueAxis rangeAxis,\n                                StatisticalCategoryDataset dataset,\n                                int visibleRow,\n                                int row,\n                                int column) {\n\n    RectangleEdge xAxisLocation = plot.getDomainAxisEdge();\n    double rectX = calculateBarX(domainAxis, column, dataArea, xAxisLocation, \n                               state.getVisibleSeriesCount(), state.getBarWidth(), visibleRow);\n    \n    Number meanValue = dataset.getMeanValue(row, column);\n    if (meanValue == null) {\n        return;\n    }\n\n    double value = meanValue.doubleValue();\n    double base = 0.0;\n    double lclip = getLowerClip();\n    double uclip = getUpperClip();\n\n    // Handle clipping based on value ranges\n    ValueBounds bounds = calculateValueBounds(value, base, lclip, uclip);\n    if (!bounds.visible) {\n        return;\n    }\n    value = bounds.adjustedValue;\n    base = bounds.adjustedBase;\n\n    RectangleEdge yAxisLocation = plot.getRangeAxisEdge();\n    double transY1 = rangeAxis.valueToJava2D(base, dataArea, yAxisLocation);\n    double transY2 = rangeAxis.valueToJava2D(value, dataArea, yAxisLocation);\n    double rectY = Math.min(transY2, transY1);\n\n    double rectWidth = state.getBarWidth();\n    double rectHeight = Math.abs(transY2 - transY1);\n\n    Rectangle2D bar = new Rectangle2D.Double(rectX, rectY, rectWidth, rectHeight);\n    drawBar(g2, bar, row, column, state);\n    \n    // Draw standard deviation lines\n    drawErrorIndicators(g2, dataset, row, column, rangeAxis, dataArea, \n                       yAxisLocation, rectX, rectWidth, meanValue.doubleValue());\n    \n    // Draw labels\n    drawLabelsAndEntities(g2, dataset, row, column, plot, bar, value, state);\n}\n\nprivate double calculateBarX(CategoryAxis domainAxis, int column, \n                            Rectangle2D dataArea, RectangleEdge xAxisLocation,\n                            int visibleSeriesCount, double barWidth, int visibleRow) {\n    double rectX = domainAxis.getCategoryStart(column, getColumnCount(), dataArea, xAxisLocation);\n    \n    int seriesCount = visibleSeriesCount >= 0 ? visibleSeriesCount : getRowCount();\n    int categoryCount = getColumnCount();\n    \n    if (seriesCount > 1) {\n        double seriesGap = dataArea.getWidth() * getItemMargin() / (categoryCount * (seriesCount - 1));\n        rectX = rectX + visibleRow * (barWidth + seriesGap);\n    } else {\n        rectX = rectX + visibleRow * barWidth;\n    }\n    \n    return rectX;\n}\n\nprivate static class ValueBounds {\n    final boolean visible;\n    final double adjustedValue;\n    final double adjustedBase;\n    \n    ValueBounds(boolean visible, double adjustedValue, double adjustedBase) {\n        this.visible = visible;\n        this.adjustedValue = adjustedValue;\n        this.adjustedBase = adjustedBase;\n    }\n}\n\nprivate ValueBounds calculateValueBounds(double value, double base, \n                                        double lclip, double uclip) {\n    if (uclip <= 0.0) {\n        if (value >= uclip) {\n            return new ValueBounds(false, 0.0, 0.0);\n        }\n        base = uclip;\n        if (value <= lclip) {\n            value = lclip;\n        }\n    } else if (lclip <= 0.0) {\n        if (value >= uclip) {\n            value = uclip;\n        } else if (value <= lclip) {\n            value = lclip;\n        }\n    } else {\n        if (value <= lclip) {\n            return new ValueBounds(false, 0.0, 0.0);\n        }\n        base = lclip;\n        if (value >= uclip) {\n            value = uclip;\n        }\n    }\n    \n    return new ValueBounds(true, value, base);\n}\n\nprivate void drawBar(Graphics2D g2, Rectangle2D bar, int row, int column, \n                    CategoryItemRendererState state) {\n    Paint itemPaint = getItemPaint(row, column);\n    GradientPaintTransformer t = getGradientPaintTransformer();\n    if (t != null && itemPaint instanceof GradientPaint) {\n        itemPaint = t.transform((GradientPaint) itemPaint, bar);\n    }\n    g2.setPaint(itemPaint);\n    g2.fill(bar);\n    \n    // Draw outline if needed\n    if (isDrawBarOutline() && state.getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {\n        Stroke stroke = getItemOutlineStroke(row, column);\n        Paint paint = getItemOutlinePaint(row, column);\n        if (stroke != null && paint != null) {\n            g2.setStroke(stroke);\n            g2.setPaint(paint);\n            g2.draw(bar);\n        }\n    }\n}\n\nprivate void drawErrorIndicators(Graphics2D g2, StatisticalCategoryDataset dataset,\n                                int row, int column, ValueAxis rangeAxis,\n                                Rectangle2D dataArea, RectangleEdge yAxisLocation,\n                                double rectX, double rectWidth, \n                                double meanValue) {\n    Number n = dataset.getStdDevValue(row, column);\n    if (n == null) {\n        return;\n    }\n    \n    double valueDelta = n.doubleValue();\n    double highVal = rangeAxis.valueToJava2D(meanValue + valueDelta, dataArea, yAxisLocation);\n    double lowVal = rangeAxis.valueToJava2D(meanValue - valueDelta, dataArea, yAxisLocation);\n\n    // Set paint and stroke for error indicators\n    if (this.errorIndicatorPaint != null) {\n        g2.setPaint(this.errorIndicatorPaint);\n    } else {\n        g2.setPaint(getItemOutlinePaint(row, column));\n    }\n    \n    if (this.errorIndicatorStroke != null) {\n        g2.setStroke(this.errorIndicatorStroke);\n    } else {\n        g2.setStroke(getItemOutlineStroke(row, column));\n    }\n\n    // Draw the three lines: center line and two end caps\n    double centerX = rectX + rectWidth / 2.0d;\n    double capWidth = 5.0d;\n    \n    Line2D centerLine = new Line2D.Double(centerX, lowVal, centerX, highVal);\n    g2.draw(centerLine);\n    \n    Line2D upperCap = new Line2D.Double(centerX - capWidth, highVal, \n                                       centerX + capWidth, highVal);\n    g2.draw(upperCap);\n    \n    Line2D lowerCap = new Line2D.Double(centerX - capWidth, lowVal, \n                                       centerX + capWidth, lowVal);\n    g2.draw(lowerCap);\n}\n\nprivate void drawLabelsAndEntities(Graphics2D g2, CategoryDataset dataset,\n                                  int row, int column, CategoryPlot plot,\n                                  Rectangle2D bar, double value,\n                                  CategoryItemRendererState state) {\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar, (value < 0.0));\n    }\n\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4754,
+  "completion_tokens": 1581,
+  "total_tokens": 6335,
+  "cost": 0.00256724,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 4736,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00256724,
+   "upstream_inference_prompt_cost": 0.00019574,
+   "upstream_inference_completions_cost": 0.0023715
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

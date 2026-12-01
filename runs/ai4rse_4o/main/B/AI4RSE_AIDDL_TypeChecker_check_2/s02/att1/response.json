@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh3OAiLwNCFoBXLNqbArBhNvGJw2R",
+ "object": "chat.completion",
+ "created": 1793929838,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate boolean check(Term type, Term t) {\n    if (type instanceof TupleTerm) {\n        return checkTupleType(type, t);\n    } else if (type instanceof SymbolicTerm) {\n        return checkSymbolicType(type, t);\n    } else if (type instanceof FunctionReferenceTerm) {\n        return checkFunctionReferenceType(type, t);\n    } else {\n        throw new IllegalArgumentException(\"#type definition must be tuple, symbolic, or function reference. Found \" + type.getClass().getSimpleName() + \": \" + type);\n    }\n}\n\nprivate boolean checkTupleType(Term type, Term t) {\n    Term typeClass = type.get(0);\n\n    switch (typeClass.toString()) {\n        case \"basic-type\":\n            return checkBasicType(type, t);\n        case \"org.aiddl.type.set-of\":\n            return checkCollectionType(type, t, SetTerm.class);\n        case \"org.aiddl.type.list-of\":\n            return checkCollectionType(type, t, ListTerm.class);\n        case \"org.aiddl.type.collection-of\":\n            return checkCollectionType(type, t, CollectionTerm.class);\n        case \"org.aiddl.type.tuple.signed\":\n            return checkSignedTuple(type, t);\n        case \"org.aiddl.type.dictionary\":\n            return checkDictionary(type, t);\n        case \"org.aiddl.type.matrix\":\n            return checkMatrix(type, t);\n        case \"org.aiddl.type.enum\":\n            return checkEnum(type, t);\n        case \"org.aiddl.type.range\":\n            return checkRange(type, t);\n        case \"org.aiddl.type.typed-key-value\":\n            return checkTypedKeyValue(type, t);\n        case \"org.aiddl.type.union\":\n            return checkUnion(type, t);\n        case \"org.aiddl.type.intersection\":\n            return checkIntersection(type, t);\n        default:\n            throw new IllegalArgumentException(\"#type expression not supported: \" + type);\n    }\n}\n\nprivate boolean checkBasicType(Term type, Term t) {\n    Term e = Term.tuple(Term.tuple(type.get(1), t));\n    return this.eval.apply(e).getBooleanValue();\n}\n\nprivate boolean checkCollectionType(Term type, Term t, Class<?> collectionClass) {\n    if (!collectionClass.isInstance(t)) return false;\n\n    Term subType = type.get(1);\n    Logger.incDepth();\n    for (Term e : t.asCollection()) {\n        if (!this.check(subType, e)) {\n            Logger.decDepth();\n            return false;\n        }\n    }\n    Logger.decDepth();\n    return true;\n}\n\nprivate boolean checkSignedTuple(Term type, Term t) {\n    if (!(t instanceof TupleTerm)) return false;\n\n    Term signature = type.get(1);\n    NumericalTerm min = type.getOrDefault(Term.sym(\"min\"), Term.integer(signature.size())).asNum();\n    NumericalTerm max = type.getOrDefault(Term.sym(\"max\"), Term.integer(signature.size())).asNum();\n    NumericalTerm repeat = type.getOrDefault(Term.sym(\"repeat\"), Term.integer(1)).asNum();\n\n    int repeatStartIdx = signature.size() - repeat.getIntValue();\n    int tSize = t.size();\n\n    if (tSize < min.getIntValue() || tSize > max.getIntValue()) return false;\n\n    Logger.incDepth();\n    for (int i = 0; i < tSize; i++) {\n        int sigIdx = i >= signature.size() ? repeatStartIdx + (i - signature.size()) % repeat.getIntValue() : i;\n        if (!this.check(signature.get(sigIdx), t.get(i))) {\n            Logger.decDepth();\n            return false;\n        }\n    }\n    Logger.decDepth();\n    return true;\n}\n\nprivate boolean checkDictionary(Term type, Term t) {\n    CollectionTerm keyTypeCol = type.get(1).asCollection();\n    Logger.incDepth();\n\n    for (Term kvp : keyTypeCol) {\n        Term e = t.get(kvp.getKey());\n        if (e == null || !this.check(kvp.getValue(), e)) {\n            Logger.decDepth();\n            return false;\n        }\n    }\n\n    CollectionTerm optional = type.getOrDefault(Term.sym(\"optional\"), Term.set()).asCollection();\n    for (Term kvp : optional) {\n        Term e = t.get(kvp.getKey());\n        if (e != null && !this.check(kvp.getValue(), e)) {\n            Logger.decDepth();\n            return false;\n        }\n    }\n\n    Logger.decDepth();\n    return true;\n}\n\nprivate boolean checkMatrix(Term type, Term t) {\n    if (!(t instanceof TupleTerm || t instanceof ListTerm)) return false;\n\n    Term colTypes = type.get(Term.sym(\"col-types\"));\n    Term rowTypes = type.get(Term.sym(\"row-types\"));\n    Term cellType = type.get(Term.sym(\"cell-type\"));\n\n    int m = type.getOrDefault(Term.sym(\"m\"), Term.integer(t.size())).asInt().getIntValue();\n    int n = m == 0 ? 0 : type.getOrDefault(Term.sym(\"n\"), Term.integer(t.get(0).size())).asInt().getIntValue();\n\n    if (t.size() != m) return false;\n\n    for (int i = 0; i < m; i++) {\n        if (t.get(i).size() != n) return false;\n\n        for (int j = 0; j < n; j++) {\n            boolean cellOkay = (cellType == null) || check(cellType, t.get(i).get(j));\n            boolean rowOkay = (rowTypes == null) || check(rowTypes.get(i), t.get(i).get(j));\n            boolean colOkay = (colTypes == null) || check(colTypes.get(j), t.get(i).get(j));\n            if (!(cellOkay && rowOkay && colOkay)) return false;\n        }\n    }\n    return true;\n}\n\nprivate boolean checkEnum(Term type, Term t) {\n    return type.get(1).asCollection().contains(t);\n}\n\nprivate boolean checkRange(Term type, Term t) {\n    if (!(t instanceof NumericalTerm)) return false;\n\n    NumericalTerm min = type.getOrDefault(Term.sym(\"min\"), Term.infNeg()).asNum();\n    NumericalTerm max = type.getOrDefault(Term.sym(\"max\"), Term.infPos()).asNum();\n    return t.asNum().greaterThanEq(min) && t.asNum().lessThanEq(max);\n}\n\nprivate boolean checkTypedKeyValue(Term type, Term t) {\n    if (!(t instanceof KeyValueTerm)) return false;\n\n    return this.check(type.get(1).getKey(), t.getKey()) && this.check(type.get(1).getValue(), t.getValue());\n}\n\nprivate boolean checkUnion(Term type, Term t) {\n    for (Term choice : type.get(1).asCollection()) {\n        if (this.check(choice, t)) return true;\n    }\n    return false;\n}\n\nprivate boolean checkIntersection(Term type, Term t) {\n    for (Term choice : type.get(1).asCollection()) {\n        if (!this.check(choice, t)) return false;\n    }\n    return true;\n}\n\nprivate boolean checkSymbolicType(Term type, Term t) {\n    Term e = Term.tuple(type, t);\n    return this.eval.apply(e).getBooleanValue();\n}\n\nprivate boolean checkFunctionReferenceType(Term type, Term t) {\n    return type.asFunRef().getFunctionOrPanic().apply(t).getBooleanValue();\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2299,
+  "completion_tokens": 1582,
+  "total_tokens": 3881,
+  "prompt_tokens_details": {
+   "cached_tokens": 2176,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_4066e8bf11"
+}

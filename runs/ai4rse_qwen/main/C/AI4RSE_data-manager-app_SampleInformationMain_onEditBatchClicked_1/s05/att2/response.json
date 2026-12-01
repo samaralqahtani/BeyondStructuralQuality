@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794942969-rcolx99Yig414hWEcsM6",
+ "object": "chat.completion",
+ "created": 1794942969,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate void onEditBatchClicked(EditBatchEvent editBatchEvent) {\n    ProjectId projectId = context.projectId().orElseThrow();\n    ExperimentId experimentId = context.experimentId().orElseThrow();\n\n    Experiment experiment = experimentInformationService.find(projectId.value(), experimentId)\n        .orElseThrow();\n\n    if (experiment.getExperimentalGroups().isEmpty()) {\n        return;\n    }\n    \n    ProjectOverview projectOverview = projectInformationService.findOverview(projectId)\n        .orElseThrow();\n        \n    BatchId batchId = editBatchEvent.batchPreview().batchId();\n    String batchLabel = editBatchEvent.batchPreview().batchLabel();\n    \n    var editSampleBatchDialog = createEditSampleBatchDialog(\n        batchId, batchLabel, experimentId, projectId, projectOverview);\n    \n    setupEditDialogListeners(editSampleBatchDialog, batchId, projectId, \n                           new ExperimentReference(experimentId.value()));\n    editSampleBatchDialog.open();\n}\n\nprivate EditSampleBatchDialog createEditSampleBatchDialog(\n        BatchId batchId, String batchLabel, ExperimentId experimentId, \n        ProjectId projectId, ProjectOverview projectOverview) {\n    return new EditSampleBatchDialog(\n        asyncProjectService, \n        messageFactory, \n        batchId, \n        batchLabel,\n        experimentId.value(),\n        projectId.value(),\n        projectOverview.projectCode(),\n        sampleValidationService,\n        uploadConfiguration);\n}\n\nprivate void setupEditDialogListeners(EditSampleBatchDialog dialog, BatchId batchId, \n                                     ProjectId projectId, ExperimentReference experimentRef) {\n    dialog.addConfirmListener(event -> handleEditConfirmation(event, dialog, batchId, projectId, experimentRef));\n    dialog.addCancelListener(event -> showCancelConfirmationDialog(event.getSource()));\n    dialog.setEscAction(() -> showCancelConfirmationDialog(dialog));\n}\n\nprivate void handleEditConfirmation(EditSampleBatchDialog.EditEvent event, \n                                  EditSampleBatchDialog dialog, \n                                  BatchId batchId, ProjectId projectId, \n                                  ExperimentReference experimentRef) {\n    var sampleMetadata = new ArrayList<>(event.validatedSampleMetadata());\n    dialog.close();\n    \n    UI ui = UI.getCurrent();\n    var pendingToast = notificationFactory.pendingTaskToast(\"task.in-progress\",\n        new Object[]{\"Update for batch %s\".formatted(event.batchName())}, getLocale());\n    ui.access(pendingToast::open);\n\n    CompletableFuture<Void> editTask = sampleRegistrationServiceV2.updateSamples(\n            sampleMetadata, projectId, batchId, event.batchName(), false, experimentRef)\n        .orTimeout(5, TimeUnit.MINUTES);\n        \n    processEditTask(editTask, ui, pendingToast, event.batchName());\n}\n\nprivate void processEditTask(CompletableFuture<Void> editTask, UI ui, \n                            AlertDialog pendingToast, String batchName) {\n    try {\n        editTask\n            .exceptionally(e -> handleEditException(ui, pendingToast, batchName, e))\n            .thenRun(() -> ui.access(this::setBatchAndSampleInformation))\n            .thenRun(() -> ui.access(() -> {\n                pendingToast.close();\n                displayUpdateSuccess(batchName);\n            }))\n            .exceptionally(e -> rethrowException(e));\n    } catch (HandledException e) {\n        log.error(e.getMessage(), e);\n    }\n}\n\nprivate Void handleEditException(UI ui, AlertDialog pendingToast, String batchName, Throwable e) {\n    ui.access(() -> {\n        pendingToast.close();\n        notificationFactory.toast(\"task.failed\",\n                new String[]{\"Update of batch '%s'\".formatted(batchName)}, getLocale())\n            .open();\n    });\n    throw new HandledException(e);\n}\n\nprivate Void rethrowException(Throwable e) {\n    throw new HandledException(e);\n}\n\nprivate static class HandledException extends RuntimeException {\n    public HandledException(Throwable cause) {\n        super(cause);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2549,
+  "completion_tokens": 776,
+  "total_tokens": 3325,
+  "cost": 0.00152047,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1728,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00152047,
+   "upstream_inference_prompt_cost": 0.00035647,
+   "upstream_inference_completions_cost": 0.001164
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

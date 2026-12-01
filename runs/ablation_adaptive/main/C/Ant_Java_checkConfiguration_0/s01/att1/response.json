@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbX34iZJlbGIaxtquVBdXyLL1mkqb",
+ "object": "chat.completion",
+ "created": 1792613882,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored version of the `checkConfiguration()` method. I have extracted some of the logic into separate methods to improve readability and maintainability.\n\n```java\nprotected void checkConfiguration() throws BuildException {\n    String classname = getCommandLine().getClassname();\n    if (classname == null && getCommandLine().getJar() == null) {\n        throw new BuildException(\"Classname must not be null.\");\n    }\n    validateForkAndSpawn();\n    warnIfClasspathIgnored();\n    validateSpawnCompatibility();\n    warnIfAssertionsIgnored();\n    handleForkMode();\n    setupRedirector();\n}\n\nprivate void validateForkAndSpawn() throws BuildException {\n    if (!fork && getCommandLine().getJar() != null) {\n        throw new BuildException(\"Cannot execute a jar in non-forked mode. Please set fork='true'. \");\n    }\n    if (spawn && !fork) {\n        throw new BuildException(\"Cannot spawn a java process in non-forked mode. Please set fork='true'. \");\n    }\n}\n\nprivate void warnIfClasspathIgnored() {\n    if (getCommandLine().getClasspath() != null && getCommandLine().getJar() != null) {\n        log(\"When using 'jar' attribute classpath-settings are ignored. See the manual for more information.\", Project.MSG_VERBOSE);\n    }\n}\n\nprivate void validateSpawnCompatibility() throws BuildException {\n    if (spawn && incompatibleWithSpawn) {\n        getProject().log(\"spawn does not allow attributes related to input, output, error, result\", Project.MSG_ERR);\n        getProject().log(\"spawn also does not allow timeout\", Project.MSG_ERR);\n        getProject().log(\"finally, spawn is not compatible with a nested I/O <redirector>\", Project.MSG_ERR);\n        throw new BuildException(\"You have used an attribute or nested element which is not compatible with spawn\");\n    }\n}\n\nprivate void warnIfAssertionsIgnored() {\n    if (getCommandLine().getAssertions() != null && !fork) {\n        log(\"Assertion statements are currently ignored in non-forked mode\");\n    }\n}\n\nprivate void handleForkMode() {\n    if (fork) {\n        handleForkedMode();\n    } else {\n        handleNonForkedMode();\n    }\n}\n\nprivate void handleForkedMode() {\n    if (perm != null) {\n        log(\"Permissions can not be set this way in forked mode.\", Project.MSG_WARN);\n    }\n    log(getCommandLine().describeCommand(), Project.MSG_VERBOSE);\n}\n\nprivate void handleNonForkedMode() {\n    warnIfJvmArgsIgnored();\n    warnIfWorkingDirIgnored();\n    warnIfEnvVarsIgnored();\n    warnIfBootClasspathIgnored();\n    handlePermissions();\n    log(\"Running in same VM \" + getCommandLine().describeJavaCommand(), Project.MSG_VERBOSE);\n}\n\nprivate void warnIfJvmArgsIgnored() {\n    if (getCommandLine().getVmCommand().size() > 1) {\n        log(\"JVM args ignored when same JVM is used.\", Project.MSG_WARN);\n    }\n}\n\nprivate void warnIfWorkingDirIgnored() {\n    if (dir != null) {\n        log(\"Working directory ignored when same JVM is used.\", Project.MSG_WARN);\n    }\n}\n\nprivate void warnIfEnvVarsIgnored() {\n    if (newEnvironment || null != env.getVariables()) {\n        log(\"Changes to environment variables are ignored when same JVM is used.\", Project.MSG_WARN);\n    }\n}\n\nprivate void warnIfBootClasspathIgnored() {\n    if (getCommandLine().getBootclasspath() != null) {\n        log(\"bootclasspath ignored when same JVM is used.\", Project.MSG_WARN);\n    }\n}\n\nprivate void handlePermissions() {\n    if (perm == null) {\n        perm = new Permissions(true);\n        log(\"running \" + this.getCommandLine().getClassname() + \" with default permissions (exit forbidden)\", Project.MSG_VERBOSE);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1897,
+  "completion_tokens": 809,
+  "total_tokens": 2706,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

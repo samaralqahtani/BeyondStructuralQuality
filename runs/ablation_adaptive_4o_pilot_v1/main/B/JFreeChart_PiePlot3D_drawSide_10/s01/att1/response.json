@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EfPGi6mPE4gxEObHWpMMp2ubm4X6q",
+ "object": "chat.completion",
+ "created": 1793537288,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawSide(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back, Paint paint, Paint outlinePaint, Stroke outlineStroke, boolean drawFront, boolean drawBack) {\n    paint = adjustPaintForDarkerSides(paint);\n\n    double start = arc.getAngleStart();\n    double extent = arc.getAngleExtent();\n    double end = start + extent;\n\n    g2.setStroke(outlineStroke);\n\n    if (extent < 0.0) {\n        handleClockwiseDrawing(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, start, end, extent);\n    } else if (extent > 0.0) {\n        handleAntiClockwiseDrawing(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, start, end, extent);\n    }\n}\n\nprivate Paint adjustPaintForDarkerSides(Paint paint) {\n    if (getDarkerSides() && paint instanceof Color) {\n        return ((Color) paint).darker();\n    }\n    return paint;\n}\n\nprivate void handleClockwiseDrawing(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back, Paint paint, Paint outlinePaint, boolean drawFront, boolean drawBack, double start, double end, double extent) {\n    if (isAngleAtFront(start)) {\n        if (!isAngleAtBack(end)) {\n            if (extent > -180.0) {\n                drawSideSegment(g2, plotArea, arc, front, paint, outlinePaint, drawFront, true);\n            } else {\n                drawWrappingSegment(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, true);\n            }\n        } else {\n            drawFrontToBackSegment(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, true);\n        }\n    } else {\n        if (!isAngleAtFront(end)) {\n            if (extent > -180.0) {\n                drawSideSegment(g2, plotArea, arc, back, paint, outlinePaint, drawBack, false);\n            } else {\n                drawWrappingSegment(g2, plotArea, arc, back, front, paint, outlinePaint, drawBack, drawFront, false);\n            }\n        } else {\n            drawBackToFrontSegment(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, false);\n        }\n    }\n}\n\nprivate void handleAntiClockwiseDrawing(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back, Paint paint, Paint outlinePaint, boolean drawFront, boolean drawBack, double start, double end, double extent) {\n    if (isAngleAtFront(start)) {\n        if (!isAngleAtBack(end)) {\n            if (extent < 180.0) {\n                drawSideSegment(g2, plotArea, arc, front, paint, outlinePaint, drawFront, true);\n            } else {\n                drawWrappingSegment(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, true);\n            }\n        } else {\n            drawFrontToBackSegment(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, true);\n        }\n    } else {\n        if (!isAngleAtFront(end)) {\n            if (extent < 180.0) {\n                drawSideSegment(g2, plotArea, arc, back, paint, outlinePaint, drawBack, false);\n            } else {\n                drawWrappingSegment(g2, plotArea, arc, back, front, paint, outlinePaint, drawBack, drawFront, false);\n            }\n        } else {\n            drawBackToFrontSegment(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, false);\n        }\n    }\n}\n\nprivate void drawSideSegment(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area sideArea, Paint paint, Paint outlinePaint, boolean draw, boolean isFront) {\n    if (draw) {\n        Area side = createSideArea(plotArea, arc, isFront);\n        side.intersect(sideArea);\n        g2.setPaint(paint);\n        g2.fill(side);\n        g2.setPaint(outlinePaint);\n        g2.draw(side);\n    }\n}\n\nprivate void drawWrappingSegment(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area primaryArea, Area secondaryArea, Paint paint, Paint outlinePaint, boolean drawPrimary, boolean drawSecondary, boolean isFront) {\n    Area side1 = createSideArea(plotArea, arc, isFront);\n    side1.intersect(primaryArea);\n\n    Area side2 = createSideArea(plotArea, arc, !isFront);\n    side2.intersect(primaryArea);\n\n    g2.setPaint(paint);\n    if (drawPrimary) {\n        g2.fill(side1);\n        g2.fill(side2);\n    }\n    if (drawSecondary) {\n        g2.fill(secondaryArea);\n    }\n\n    g2.setPaint(outlinePaint);\n    if (drawPrimary) {\n        g2.draw(side1);\n        g2.draw(side2);\n    }\n    if (drawSecondary) {\n        g2.draw(secondaryArea);\n    }\n}\n\nprivate void drawFrontToBackSegment(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back, Paint paint, Paint outlinePaint, boolean drawFront, boolean drawBack, boolean isFront) {\n    if (drawBack) {\n        Area sideBack = createSideArea(plotArea, arc, !isFront);\n        sideBack.intersect(back);\n        g2.setPaint(paint);\n        g2.fill(sideBack);\n        g2.setPaint(outlinePaint);\n        g2.draw(sideBack);\n    }\n    if (drawFront) {\n        Area sideFront = createSideArea(plotArea, arc, isFront);\n        sideFront.intersect(front);\n        g2.setPaint(paint);\n        g2.fill(sideFront);\n        g2.setPaint(outlinePaint);\n        g2.draw(sideFront);\n    }\n}\n\nprivate void drawBackToFrontSegment(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back, Paint paint, Paint outlinePaint, boolean drawFront, boolean drawBack, boolean isFront) {\n    if (drawBack) {\n        Area sideBack = createSideArea(plotArea, arc, isFront);\n        sideBack.intersect(back);\n        g2.setPaint(paint);\n        g2.fill(sideBack);\n        g2.setPaint(outlinePaint);\n        g2.draw(sideBack);\n    }\n    if (drawFront) {\n        Area sideFront = createSideArea(plotArea, arc, !isFront);\n        sideFront.intersect(front);\n        g2.setPaint(paint);\n        g2.fill(sideFront);\n        g2.setPaint(outlinePaint);\n        g2.draw(sideFront);\n    }\n}\n\nprivate Area createSideArea(Rectangle2D plotArea, Arc2D arc, boolean isFront) {\n    if (isFront) {\n        return new Area(new Rectangle2D.Double(arc.getEndPoint().getX(), plotArea.getY(), arc.getStartPoint().getX() - arc.getEndPoint().getX(), plotArea.getHeight()));\n    } else {\n        return new Area(new Rectangle2D.Double(arc.getStartPoint().getX(), plotArea.getY(), arc.getEndPoint().getX() - arc.getStartPoint().getX(), plotArea.getHeight()));\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4426,
+  "completion_tokens": 1628,
+  "total_tokens": 6054,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_4066e8bf11"
+}

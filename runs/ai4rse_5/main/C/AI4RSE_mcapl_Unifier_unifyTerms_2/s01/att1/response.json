@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EioNiH3Vgux5kjgt3uC8kQuj44KNp",
+ "object": "chat.completion",
+ "created": 1794348806,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public boolean unifyTerms(Term t1g, Term t2g) {\n    Term t1 = evaluateArithmeticTerm(t1g);\n    Term t2 = evaluateArithmeticTerm(t2g);\n\n    if (t1.isVar() && t2.isVar()) {\n        return unifyVariables((VarTerm) t1, (VarTerm) t2);\n    }\n    if (t1.isVar()) {\n        return unifyVariableWithTerm((VarTerm) t1, t2);\n    }\n    if (t2.isVar()) {\n        return unifyVariableWithTerm((VarTerm) t2, t1);\n    }\n    if (!t1.isPredicate() || !t2.isPredicate()) {\n        return unifyNonPredicateTerms(t1, t2);\n    }\n\n    return unifyPredicates(t1, t2);\n}\n\nprivate Term evaluateArithmeticTerm(Term term) {\n    if (!term.isArithExpr()) {\n        return term;\n    }\n\n    Term evaluated = (Term) term.clone();\n    evaluated.apply(this);\n    return evaluated;\n}\n\nprivate boolean unifyVariables(VarTerm first, VarTerm second) {\n    Term firstValue = getBoundValue(first);\n    Term secondValue = getBoundValue(second);\n\n    if (firstValue != null && secondValue != null) {\n        return unifies(firstValue, secondValue);\n    }\n    if (firstValue != null) {\n        return unifies(second, firstValue);\n    }\n    if (secondValue != null) {\n        return unifies(first, secondValue);\n    }\n\n    linkUnboundVariables(first, second);\n    return true;\n}\n\nprivate Term getBoundValue(VarTerm variable) {\n    Term value = function.get(variable);\n    return value instanceof VarsCluster ? null : value;\n}\n\nprivate void linkUnboundVariables(VarTerm first, VarTerm second) {\n    if (first.isUnnamedVar() || second.isUnnamedVar()) {\n        return;\n    }\n\n    VarTerm firstCopy = (VarTerm) first.clone();\n    VarTerm secondCopy = (VarTerm) second.clone();\n\n    if (vars_not_varclusters) {\n        setVarValue(firstCopy, secondCopy);\n    } else {\n        updateWithVarsCluster(new VarsCluster(firstCopy, secondCopy, this));\n    }\n}\n\nprivate boolean unifyVariableWithTerm(VarTerm variable, Term term) {\n    Term value = function.get(variable);\n\n    if (value != null && !(value instanceof VarsCluster)) {\n        return unifies(value, term);\n    }\n    if (term.hasVar(variable)) {\n        return false;\n    }\n\n    return setVarValue(variable, term);\n}\n\nprivate boolean unifyNonPredicateTerms(Term first, Term second) {\n    VarsCluster cluster = getVariableCluster(first);\n    if (cluster == null) {\n        return first.equals(second);\n    }\n\n    if (second instanceof VarsCluster) {\n        AJPFLogger.warning(logname, \"Warning unifying two vars clusters\");\n        return first.equals(second);\n    }\n    if (cluster.hasValue()) {\n        return cluster.equals(second);\n    }\n\n    cluster.setValue(second);\n    compose(cluster.getVarUnifier());\n    return true;\n}\n\nprivate VarsCluster getVariableCluster(Term term) {\n    if (!(term instanceof VarTerm)) {\n        return null;\n    }\n\n    Term value = ((VarTerm) term).getValue();\n    return value instanceof VarsCluster ? (VarsCluster) value : null;\n}\n\nprivate boolean unifyPredicates(Term first, Term second) {\n    if (!haveCompatibleNegation(first, second)) {\n        return false;\n    }\n    if (!haveCompatibleAnnotations(first, second)) {\n        return false;\n    }\n\n    Predicate firstPredicate = (Predicate) first;\n    Predicate secondPredicate = (Predicate) second;\n\n    if (!haveCompatibleSignatures(firstPredicate, secondPredicate)) {\n        return false;\n    }\n\n    return unifyPredicateTerms(firstPredicate, secondPredicate);\n}\n\nprivate boolean haveCompatibleNegation(Term first, Term second) {\n    boolean firstLiteral = first.isLiteral();\n    boolean secondLiteral = second.isLiteral();\n\n    if (firstLiteral && secondLiteral) {\n        return ((Literal) first).negated() == ((Literal) second).negated();\n    }\n    if (firstLiteral) {\n        return !((Literal) first).negated();\n    }\n    if (secondLiteral) {\n        return !((Literal) second).negated();\n    }\n\n    return true;\n}\n\nprivate boolean haveCompatibleAnnotations(Term first, Term second) {\n    if (first.hasAnnotation() && !second.hasAnnotation()) {\n        return !((PredicatewAnnotation) first).hasAnnot();\n    }\n    if (!first.hasAnnotation() || !second.hasAnnotation()) {\n        return true;\n    }\n\n    PredicatewAnnotation firstAnnotated = (PredicatewAnnotation) first;\n    PredicatewAnnotation secondAnnotated = (PredicatewAnnotation) second;\n\n    if (!firstAnnotated.hasAnnot() || !secondAnnotated.hasAnnot()) {\n        return true;\n    }\n\n    return firstAnnotated.getAnnot()\n            .compatibleAnnotations(secondAnnotated.getAnnot(), this);\n}\n\nprivate boolean haveCompatibleSignatures(Predicate first, Predicate second) {\n    if ((first.getTerms() == null) != (second.getTerms() == null)) {\n        return false;\n    }\n    if (first.getTermsSize() != second.getTermsSize()) {\n        return false;\n    }\n\n    return first.getFunctor() == null\n            || first.getFunctor().equals(second.getFunctor());\n}\n\nprivate boolean unifyPredicateTerms(Predicate first, Predicate second) {\n    int termCount = first.getTermsSize();\n\n    // Do not use iterators; ListTermImpl requires indexed access.\n    for (int i = 0; i < termCount; i++) {\n        if (!unifies(first.getTerm(i), second.getTerm(i))) {\n            return false;\n        }\n    }\n\n    return true;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2017,
+  "completion_tokens": 1340,
+  "total_tokens": 3357,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2014,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 125,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

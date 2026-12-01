@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgDV1dNOcDru12enBhB0z6j8rYqvK",
+ "object": "chat.completion",
+ "created": 1793730375,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    EntityCollection entities = getEntityCollection(info);\n    TableXYDataset tdataset = (TableXYDataset) dataset;\n    PlotOrientation orientation = plot.getOrientation();\n\n    // Retrieve data points and stack values\n    DataPoint currentPoint = getDataPoint(dataset, tdataset, series, item);\n    DataPoint previousPoint = getDataPoint(dataset, tdataset, series, Math.max(item - 1, 0));\n    DataPoint nextPoint = getDataPoint(dataset, tdataset, series, Math.min(item + 1, dataset.getItemCount(series) - 1));\n\n    // Calculate intermediate values\n    IntermediateValues intermediateValues = calculateIntermediateValues(currentPoint, previousPoint, nextPoint);\n\n    // Transform coordinates\n    TransformedCoordinates transformedCoordinates = transformCoordinates(domainAxis, rangeAxis, dataArea, plot, intermediateValues);\n\n    // Draw polygons\n    GeneralPath left = createPolygon(transformedCoordinates, intermediateValues, orientation, true);\n    GeneralPath right = createPolygon(transformedCoordinates, intermediateValues, orientation, false);\n\n    // Fill polygons\n    if (pass == 0) {\n        g2.setPaint(getItemPaint(series, item));\n        g2.fill(left);\n        g2.fill(right);\n    }\n\n    // Add entity\n    if (entities != null) {\n        addEntity(entities, createEntityArea(left, right), dataset, series, item, transformedCoordinates.transX1, transformedCoordinates.transY1);\n    }\n}\n\nprivate EntityCollection getEntityCollection(PlotRenderingInfo info) {\n    return (info != null) ? info.getOwner().getEntityCollection() : null;\n}\n\nprivate DataPoint getDataPoint(XYDataset dataset, TableXYDataset tdataset, int series, int item) {\n    double x = dataset.getXValue(series, item);\n    double y = dataset.getYValue(series, item);\n    if (Double.isNaN(y)) {\n        y = 0.0;\n    }\n    double[] stack = getStackValues(tdataset, series, item);\n    return new DataPoint(x, y, stack);\n}\n\nprivate IntermediateValues calculateIntermediateValues(DataPoint current, DataPoint previous, DataPoint next) {\n    double xLeft = (previous.x + current.x) / 2.0;\n    double xRight = (current.x + next.x) / 2.0;\n    double[] stackLeft = averageStackValues(previous.stack, current.stack);\n    double[] stackRight = averageStackValues(current.stack, next.stack);\n    double[] adjStackLeft = adjustedStackValues(previous.stack, current.stack);\n    double[] adjStackRight = adjustedStackValues(current.stack, next.stack);\n    return new IntermediateValues(xLeft, xRight, stackLeft, stackRight, adjStackLeft, adjStackRight);\n}\n\nprivate TransformedCoordinates transformCoordinates(ValueAxis domainAxis, ValueAxis rangeAxis, Rectangle2D dataArea, XYPlot plot, IntermediateValues values) {\n    RectangleEdge domainEdge = plot.getDomainAxisEdge();\n    RectangleEdge rangeEdge = plot.getRangeAxisEdge();\n\n    float transX1 = (float) domainAxis.valueToJava2D(values.x1, dataArea, domainEdge);\n    float transXLeft = (float) domainAxis.valueToJava2D(values.xLeft, dataArea, domainEdge);\n    float transXRight = (float) domainAxis.valueToJava2D(values.xRight, dataArea, domainEdge);\n\n    if (this.roundXCoordinates) {\n        transX1 = Math.round(transX1);\n        transXLeft = Math.round(transXLeft);\n        transXRight = Math.round(transXRight);\n    }\n\n    return new TransformedCoordinates(transX1, transXLeft, transXRight, rangeEdge);\n}\n\nprivate GeneralPath createPolygon(TransformedCoordinates coords, IntermediateValues values, PlotOrientation orientation, boolean isLeft) {\n    GeneralPath polygon = new GeneralPath();\n    double[] stack = isLeft ? values.stackLeft : values.stackRight;\n    double[] adjStack = isLeft ? values.adjStackLeft : values.adjStackRight;\n\n    float transStack = (float) rangeAxis.valueToJava2D(stack[1], dataArea, coords.rangeEdge);\n    float transAdjStack = (float) rangeAxis.valueToJava2D(adjStack[1], dataArea, coords.rangeEdge);\n\n    if (orientation == PlotOrientation.VERTICAL) {\n        polygon.moveTo(coords.transX1, transStack);\n        polygon.lineTo(coords.transX1, coords.transY1);\n        polygon.lineTo(isLeft ? coords.transXLeft : coords.transXRight, transAdjStack);\n    } else {\n        polygon.moveTo(transStack, coords.transX1);\n        polygon.lineTo(coords.transY1, coords.transX1);\n        polygon.lineTo(transAdjStack, isLeft ? coords.transXLeft : coords.transXRight);\n    }\n    polygon.closePath();\n    return polygon;\n}\n\nprivate Shape createEntityArea(GeneralPath left, GeneralPath right) {\n    GeneralPath entityArea = new GeneralPath(left);\n    entityArea.append(right, false);\n    return entityArea;\n}\n\n// Helper classes for better readability and encapsulation\nprivate static class DataPoint {\n    final double x, y;\n    final double[] stack;\n\n    DataPoint(double x, double y, double[] stack) {\n        this.x = x;\n        this.y = y;\n        this.stack = stack;\n    }\n}\n\nprivate static class IntermediateValues {\n    final double xLeft, xRight;\n    final double[] stackLeft, stackRight, adjStackLeft, adjStackRight;\n\n    IntermediateValues(double xLeft, double xRight, double[] stackLeft, double[] stackRight, double[] adjStackLeft, double[] adjStackRight) {\n        this.xLeft = xLeft;\n        this.xRight = xRight;\n        this.stackLeft = stackLeft;\n        this.stackRight = stackRight;\n        this.adjStackLeft = adjStackLeft;\n        this.adjStackRight = adjStackRight;\n    }\n}\n\nprivate static class TransformedCoordinates {\n    final float transX1, transXLeft, transXRight;\n    final RectangleEdge rangeEdge;\n\n    TransformedCoordinates(float transX1, float transXLeft, float transXRight, RectangleEdge rangeEdge) {\n        this.transX1 = transX1;\n        this.transXLeft = transXLeft;\n        this.transXRight = transXRight;\n        this.rangeEdge = rangeEdge;\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3885,
+  "completion_tokens": 1412,
+  "total_tokens": 5297,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_7cd4f1b2c2"
+}

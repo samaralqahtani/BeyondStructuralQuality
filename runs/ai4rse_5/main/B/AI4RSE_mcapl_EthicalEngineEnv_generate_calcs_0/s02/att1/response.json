@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EirEf9YJK7iI8Gyax0iGlI6SZnvRP",
+ "object": "chat.completion",
+ "created": 1794359777,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Set<PythonCalculation> generate_calcs() {\n\tTreeSet<PythonCalculation> calcs = new TreeSet<>();\n\tArrayList<String> plans = createPlanNames();\n\tEthicsOrder order = new EthicsOrder(plans);\n\n\tforEachPlanPair(plans, (plan1, plan2) ->\n\t\t\taddLessThanCalculation(\n\t\t\t\tcalcs,\n\t\t\t\t\"plan1.wait_timeLTplan2.wait_time\",\n\t\t\t\tplan1,\n\t\t\t\tplan2,\n\t\t\t\torder.check_constraints_wait_time(plan1, plan2),\n\t\t\t\t(first, second) -> order.addWaitTime(first, second),\n\t\t\t\t\".wait time less than \",\n\t\t\t\t\".wait time\"));\n\n\tforEachPlanPair(plans, (plan1, plan2) ->\n\t\t\taddLessThanCalculation(\n\t\t\t\tcalcs,\n\t\t\t\t\"plan1.robot_walking_distLTplan2.robot_walking_dist\",\n\t\t\t\tplan1,\n\t\t\t\tplan2,\n\t\t\t\torder.check_constraints_walking_time(plan1, plan2),\n\t\t\t\t(first, second) -> order.addWalkingTime(first, second),\n\t\t\t\t\".robot_walking_dist less than \",\n\t\t\t\t\".walking_dist\"));\n\n\tforEachPlanPair(plans, (plan1, plan2) ->\n\t\t\taddMuchWorseCalculation(\n\t\t\t\tcalcs,\n\t\t\t\tplan1,\n\t\t\t\tplan2,\n\t\t\t\torder.check_constraints_human_danger(plan1, plan2),\n\t\t\t\t\"much_worse_plan1_plan2_human_danger_dist_\",\n\t\t\t\t\"much_worse_plan2_plan1_human_danger_dist_\",\n\t\t\t\t\"human_danger_dist\",\n\t\t\t\t(first, second) -> order.addHumanDanger(first, second)));\n\n\tforEachPlanPair(plans, (plan1, plan2) ->\n\t\t\taddMuchWorseCalculation(\n\t\t\t\tcalcs,\n\t\t\t\tplan1,\n\t\t\t\tplan2,\n\t\t\t\torder.check_constraints_robot_obj(plan1, plan2),\n\t\t\t\t\"much_worse_plan1_plan2_robot_obj_dist_\",\n\t\t\t\t\"much_worse_plan2_plan1_robot_obj_dist_\",\n\t\t\t\t\"robot_obj_dist\",\n\t\t\t\t(first, second) -> order.addRobotObj(first, second)));\n\n\tforEachPlanPair(plans, (plan1, plan2) ->\n\t\t\taddMuchWorseCalculation(\n\t\t\t\tcalcs,\n\t\t\t\tplan1,\n\t\t\t\tplan2,\n\t\t\t\torder.check_constraints_robot_danger(plan1, plan2),\n\t\t\t\t\"much_worse_plan1_plan2_robot_danger_dist_\",\n\t\t\t\t\"much_worse_plan2_plan1_robot_danger_dist_\",\n\t\t\t\t\"robot_danger_dist\",\n\t\t\t\t(first, second) -> order.addRobotDanger(first, second)));\n\n\treturn calcs;\n}\n\nprivate ArrayList<String> createPlanNames() {\n\tArrayList<String> plans = new ArrayList<>();\n\tfor (int i = 1; i <= num_plans; i++) {\n\t\tplans.add(\"plan\" + i);\n\t}\n\treturn plans;\n}\n\nprivate void forEachPlanPair(ArrayList<String> plans, PlanPairAction action) {\n\tfor (int i = 0; i < plans.size(); i++) {\n\t\tfor (int j = i + 1; j < plans.size(); j++) {\n\t\t\taction.accept(plans.get(i), plans.get(j));\n\t\t}\n\t}\n}\n\nprivate void addLessThanCalculation(\n\t\tSet<PythonCalculation> calcs,\n\t\tString calculationName,\n\t\tString plan1,\n\t\tString plan2,\n\t\tint constraint,\n\t\tOrderUpdater orderUpdater,\n\t\tString comparisonText,\n\t\tString rightSuffix) {\n\n\tboolean firstIsLess = selectLessPlan(constraint);\n\tString lesser = firstIsLess ? plan1 : plan2;\n\tString greater = firstIsLess ? plan2 : plan1;\n\n\tPythonCalculation calculation =\n\t\tnew PythonCalculation(new Literal(calculationName));\n\tcalculation.addTerm(new Literal(lesser));\n\tcalculation.addTerm(new Literal(greater));\n\n\torderUpdater.add(lesser, greater);\n\tAJPFLogger.info(\n\t\tlogname,\n\t\tlesser + comparisonText + greater + rightSuffix);\n\tcalcs.add(calculation);\n}\n\nprivate boolean selectLessPlan(int constraint) {\n\tif (constraint == 1 || constraint == 4) {\n\t\treturn true;\n\t}\n\tif (constraint == 2 || constraint == 3) {\n\t\treturn false;\n\t}\n\treturn random_bool_generator.nextBoolean();\n}\n\nprivate void addMuchWorseCalculation(\n\t\tSet<PythonCalculation> calcs,\n\t\tString plan1,\n\t\tString plan2,\n\t\tint constraint,\n\t\tString calculationName,\n\t\tString flippedCalculationName,\n\t\tString distanceName,\n\t\tOrderUpdater orderUpdater) {\n\n\tint direction = selectMuchWorseDirection(constraint);\n\tif (direction == 0) {\n\t\tAJPFLogger.info(\n\t\t\tlogname,\n\t\t\tplan1 + \" and \" + plan2 + \" have close \" + distanceName);\n\t\treturn;\n\t}\n\n\tString worsePlan = direction > 0 ? plan1 : plan2;\n\tString betterPlan = direction > 0 ? plan2 : plan1;\n\n\tPythonCalculation calculation =\n\t\tnew PythonCalculation(new Literal(calculationName));\n\tcalculation.addTerm(new Literal(worsePlan));\n\tcalculation.addTerm(new Literal(betterPlan));\n\n\tPythonCalculation flippedCalculation =\n\t\tnew PythonCalculation(new Literal(flippedCalculationName));\n\tflippedCalculation.addTerm(new Literal(betterPlan));\n\tflippedCalculation.addTerm(new Literal(worsePlan));\n\n\torderUpdater.add(worsePlan, betterPlan);\n\tAJPFLogger.info(\n\t\tlogname,\n\t\t\"much_worse(\" + worsePlan + \", \" + betterPlan\n\t\t\t+ \", '\" + distanceName + \"')\");\n\tcalcs.add(calculation);\n\tcalcs.add(flippedCalculation);\n}\n\nprivate int selectMuchWorseDirection(int constraint) {\n\tswitch (constraint) {\n\tcase 1:\n\t\treturn 1;\n\tcase 2:\n\t\treturn -1;\n\tcase 3:\n\t\treturn random_bool_generator.nextBoolean() ? -1 : 0;\n\tcase 4:\n\t\treturn random_bool_generator.nextBoolean() ? 1 : 0;\n\tcase 5:\n\t\tint choice = random_int_generator.nextInt(3);\n\t\treturn choice == 0 ? 1 : choice == 1 ? -1 : 0;\n\tdefault:\n\t\treturn 0;\n\t}\n}\n\n@FunctionalInterface\nprivate interface PlanPairAction {\n\tvoid accept(String plan1, String plan2);\n}\n\n@FunctionalInterface\nprivate interface OrderUpdater {\n\tvoid add(String first, String second);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 5086,
+  "completion_tokens": 2301,
+  "total_tokens": 7387,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 5083,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 965,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

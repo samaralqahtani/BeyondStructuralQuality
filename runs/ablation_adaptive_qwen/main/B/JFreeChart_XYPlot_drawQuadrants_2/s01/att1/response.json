@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794693997-QfvLq7uJJgIQJ9qx6Vk1",
+ "object": "chat.completion",
+ "created": 1794693997,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @see #setQuadrantOrigin(Point2D)\n * @see #setQuadrantPaint(int, Paint)\n */\nprotected void drawQuadrants(Graphics2D g2, Rectangle2D area)\n{\n    ValueAxis xAxis = getDomainAxis();\n    if (xAxis == null) {\n        return;\n    }\n    \n    ValueAxis yAxis = getRangeAxis();\n    if (yAxis == null) {\n        return;\n    }\n\n    QuadrantDrawer drawer = new QuadrantDrawer(this, xAxis, yAxis, area);\n    Rectangle2D[] rectangles = drawer.createQuadrantRectangles();\n\n    if (drawer.hasSomethingToDraw()) {\n        Composite originalComposite = g2.getComposite();\n        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, getBackgroundAlpha()));\n        \n        for (int i = 0; i < 4; i++) {\n            if (this.quadrantPaint[i] != null && rectangles[i] != null) {\n                g2.setPaint(this.quadrantPaint[i]);\n                g2.fill(rectangles[i]);\n            }\n        }\n        \n        g2.setComposite(originalComposite);\n    }\n}\n\nprivate class QuadrantDrawer {\n    private XYPlot plot;\n    private ValueAxis xAxis;\n    private ValueAxis yAxis;\n    private Rectangle2D area;\n    private boolean somethingToDraw;\n    private double x, y, xx, yy;\n    private double xmin, xxmin, xmax, xxmax;\n    private double ymin, yymin, ymax, yymax;\n\n    public QuadrantDrawer(XYPlot plot, ValueAxis xAxis, ValueAxis yAxis, Rectangle2D area) {\n        this.plot = plot;\n        this.xAxis = xAxis;\n        this.yAxis = yAxis;\n        this.area = area;\n        initializeValues();\n    }\n\n    private void initializeValues() {\n        x = xAxis.getRange().constrain(plot.quadrantOrigin.getX());\n        xx = xAxis.valueToJava2D(x, area, plot.getDomainAxisEdge());\n\n        y = yAxis.getRange().constrain(plot.quadrantOrigin.getY());\n        yy = yAxis.valueToJava2D(y, area, plot.getRangeAxisEdge());\n\n        xmin = xAxis.getLowerBound();\n        xxmin = xAxis.valueToJava2D(xmin, area, plot.getDomainAxisEdge());\n\n        xmax = xAxis.getUpperBound();\n        xxmax = xAxis.valueToJava2D(xmax, area, plot.getDomainAxisEdge());\n\n        ymin = yAxis.getLowerBound();\n        yymin = yAxis.valueToJava2D(ymin, area, plot.getRangeAxisEdge());\n\n        ymax = yAxis.getUpperBound();\n        yymax = yAxis.valueToJava2D(ymax, area, plot.getRangeAxisEdge());\n    }\n\n    public Rectangle2D[] createQuadrantRectangles() {\n        Rectangle2D[] rectangles = new Rectangle2D[4];\n        \n        rectangles[0] = createQuadrant0Rectangle();\n        rectangles[1] = createQuadrant1Rectangle();\n        rectangles[2] = createQuadrant2Rectangle();\n        rectangles[3] = createQuadrant3Rectangle();\n        \n        return rectangles;\n    }\n\n    private Rectangle2D createQuadrant0Rectangle() {\n        if (plot.quadrantPaint[0] != null && x > xmin && y < ymax) {\n            somethingToDraw = true;\n            if (plot.orientation == PlotOrientation.HORIZONTAL) {\n                return new Rectangle2D.Double(\n                    Math.min(yymax, yy), Math.min(xxmin, xx),\n                    Math.abs(yy - yymax), Math.abs(xx - xxmin)\n                );\n            } else {\n                return new Rectangle2D.Double(\n                    Math.min(xxmin, xx), Math.min(yymax, yy),\n                    Math.abs(xx - xxmin), Math.abs(yy - yymax)\n                );\n            }\n        }\n        return null;\n    }\n\n    private Rectangle2D createQuadrant1Rectangle() {\n        if (plot.quadrantPaint[1] != null && x < xmax && y < ymax) {\n            somethingToDraw = true;\n            if (plot.orientation == PlotOrientation.HORIZONTAL) {\n                return new Rectangle2D.Double(\n                    Math.min(yymax, yy), Math.min(xxmax, xx),\n                    Math.abs(yy - yymax), Math.abs(xx - xxmax)\n                );\n            } else {\n                return new Rectangle2D.Double(\n                    Math.min(xx, xxmax), Math.min(yymax, yy),\n                    Math.abs(xx - xxmax), Math.abs(yy - yymax)\n                );\n            }\n        }\n        return null;\n    }\n\n    private Rectangle2D createQuadrant2Rectangle() {\n        if (plot.quadrantPaint[2] != null && x > xmin && y > ymin) {\n            somethingToDraw = true;\n            if (plot.orientation == PlotOrientation.HORIZONTAL) {\n                return new Rectangle2D.Double(\n                    Math.min(yymin, yy), Math.min(xxmin, xx),\n                    Math.abs(yy - yymin), Math.abs(xx - xxmin)\n                );\n            } else {\n                return new Rectangle2D.Double(\n                    Math.min(xxmin, xx), Math.min(yymin, yy),\n                    Math.abs(xx - xxmin), Math.abs(yy - yymin)\n                );\n            }\n        }\n        return null;\n    }\n\n    private Rectangle2D createQuadrant3Rectangle() {\n        if (plot.quadrantPaint[3] != null && x < xmax && y > ymin) {\n            somethingToDraw = true;\n            if (plot.orientation == PlotOrientation.HORIZONTAL) {\n                return new Rectangle2D.Double(\n                    Math.min(yymin, yy), Math.min(xxmax, xx),\n                    Math.abs(yy - yymin), Math.abs(xx - xxmax)\n                );\n            } else {\n                return new Rectangle2D.Double(\n                    Math.min(xx, xxmax), Math.min(yymin, yy),\n                    Math.abs(xx - xxmax), Math.abs(yy - yymin)\n                );\n            }\n        }\n        return null;\n    }\n\n    public boolean hasSomethingToDraw() {\n        return somethingToDraw;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2963,
+  "completion_tokens": 1269,
+  "total_tokens": 4232,
+  "cost": 0.00294055,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00294055,
+   "upstream_inference_prompt_cost": 0.00103705,
+   "upstream_inference_completions_cost": 0.0019035
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

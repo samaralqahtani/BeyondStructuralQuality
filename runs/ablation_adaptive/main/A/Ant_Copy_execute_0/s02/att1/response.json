@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eb0hsydi7rceuolqkimOLgQrUcWwD",
+ "object": "chat.completion",
+ "created": 1792489560,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "The provided code is quite complex and involves a lot of nested conditions and loops. Here is a refactored version of the code, where I have extracted several parts of the code into separate methods to improve readability and maintainability.\n\n```java\npublic void execute() throws BuildException {\n    File savedFile = file;\n    File savedDestFile = destFile;\n    File savedDestDir = destDir;\n    ResourceCollection savedRc = null;\n\n    if (isSingleFileCopy()) {\n        savedRc = (ResourceCollection) rcs.elementAt(0);\n    }\n\n    try {\n        validateAttributesOrFail();\n\n        copySingleFile();\n\n        ResourceCollectionData resourceCollectionData = processResourceCollections();\n\n        iterateOverBaseDirs(resourceCollectionData);\n\n        performFileOperations();\n\n        if (resourceCollectionData.hasNonFileResources() || singleResource != null) {\n            performResourceOperations(resourceCollectionData);\n        }\n    } finally {\n        cleanup(savedFile, savedDestFile, savedDestDir, savedRc);\n    }\n}\n\nprivate boolean isSingleFileCopy() {\n    return file == null && destFile != null && rcs.size() == 1;\n}\n\nprivate void validateAttributesOrFail() throws BuildException {\n    try {\n        validateAttributes();\n    } catch (BuildException e) {\n        if (failonerror || !getMessage(e).equals(MSG_WHEN_COPYING_EMPTY_RC_TO_FILE)) {\n            throw e;\n        } else {\n            log(\"Warning: \" + getMessage(e), Project.MSG_ERR);\n        }\n    }\n}\n\nprivate ResourceCollectionData processResourceCollections() throws BuildException {\n    ResourceCollectionData data = new ResourceCollectionData();\n\n    for (int i = 0; i < rcs.size(); i++) {\n        ResourceCollection rc = (ResourceCollection) rcs.elementAt(i);\n\n        if (rc instanceof FileSet && rc.isFilesystemOnly()) {\n            processFileSet(rc, data);\n        } else {\n            processNonFileSet(rc, data);\n        }\n    }\n\n    return data;\n}\n\nprivate void performFileOperations() throws BuildException {\n    try {\n        doFileOperations();\n    } catch (BuildException e) {\n        if (!failonerror) {\n            if (!quiet) {\n                log(\"Warning: \" + getMessage(e), Project.MSG_ERR);\n            }\n        } else {\n            throw e;\n        }\n    }\n}\n\nprivate void performResourceOperations(ResourceCollectionData data) throws BuildException {\n    Resource[] nonFiles = data.getNonFileResources();\n    Map map = scan(nonFiles, destDir);\n\n    if (singleResource != null) {\n        map.put(singleResource, new String[]{destFile.getAbsolutePath()});\n    }\n\n    try {\n        doResourceOperations(map);\n    } catch (BuildException e) {\n        if (!failonerror) {\n            if (!quiet) {\n                log(\"Warning: \" + getMessage(e), Project.MSG_ERR);\n            }\n        } else {\n            throw e;\n        }\n    }\n}\n\nprivate void cleanup(File savedFile, File savedDestFile, File savedDestDir, ResourceCollection savedRc) {\n    singleResource = null;\n    file = savedFile;\n    destFile = savedDestFile;\n    destDir = savedDestDir;\n\n    if (savedRc != null) {\n        rcs.insertElementAt(savedRc, 0);\n    }\n\n    fileCopyMap.clear();\n    dirCopyMap.clear();\n    completeDirMap.clear();\n}\n```\n\nIn this refactoring, I have created new methods like `isSingleFileCopy()`, `validateAttributesOrFail()`, `processResourceCollections()`, `performFileOperations()`, `performResourceOperations()`, and `cleanup()`. Each of these methods encapsulates a part of the original `execute()` method, making the code easier to read and maintain.\n\nPlease note that this refactoring assumes the existence of a `ResourceCollectionData` class, which is used to store and manage the data related to the resource collections. This class would encapsulate the logic related to handling the resource collections, further simplifying the `execute()` method.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1424,
+  "completion_tokens": 829,
+  "total_tokens": 2253,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Efxursve3Rz5w3mKVbizdXwPSYB7G",
+ "object": "chat.completion",
+ "created": 1793670473,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    PlotOrientation orientation = plot.getOrientation();\n    int itemCount = dataset.getItemCount(series);\n\n    setupGraphics(g2, series, item);\n\n    double x1 = dataset.getXValue(series, item);\n    double y1 = dataset.getYValue(series, item);\n    double transX1 = domainAxis.valueToJava2D(x1, dataArea, plot.getDomainAxisEdge());\n    double transY1 = restrictValueToDataArea(rangeAxis.valueToJava2D(getValidYValue(y1), dataArea, plot.getRangeAxisEdge()), plot, dataArea);\n\n    initializeAreaIfNeeded(transX1, transY1, orientation, rangeAxis, dataArea, plot);\n\n    double transX0 = 0, transY0 = restrictValueToDataArea(rangeAxis.valueToJava2D(getRangeBase(), dataArea, plot.getRangeAxisEdge()), plot, dataArea);\n\n    if (item > 0) {\n        transX0 = handlePreviousPoint(dataset, series, item, domainAxis, rangeAxis, dataArea, plot, orientation, transX1, transY1);\n    }\n\n    Shape shape = drawShapeIfNeeded(g2, orientation, series, item, transX1, transY1);\n\n    handleAreaFilling(g2, item, itemCount, transX1, transY1, orientation, rangeAxis, dataArea, plot);\n\n    updateCrosshair(crosshairState, x1, y1, plot, domainAxis, rangeAxis, transX1, transY1, orientation);\n\n    collectEntity(state, shape, dataset, series, item, transX1, transY1);\n}\n\nprivate void setupGraphics(Graphics2D g2, int series, int item) {\n    g2.setPaint(getItemPaint(series, item));\n    g2.setStroke(getItemStroke(series, item));\n}\n\nprivate double getValidYValue(double y) {\n    return Double.isNaN(y) ? getRangeBase() : y;\n}\n\nprivate void initializeAreaIfNeeded(double transX1, double transY1, PlotOrientation orientation, ValueAxis rangeAxis, Rectangle2D dataArea, XYPlot plot) {\n    if (this.pArea == null) {\n        this.pArea = new Polygon();\n        double transYBase = restrictValueToDataArea(rangeAxis.valueToJava2D(getRangeBase(), dataArea, plot.getRangeAxisEdge()), plot, dataArea);\n        addPointToArea(transX1, transYBase, orientation);\n    }\n}\n\nprivate double handlePreviousPoint(XYDataset dataset, int series, int item, ValueAxis domainAxis, ValueAxis rangeAxis, Rectangle2D dataArea, XYPlot plot, PlotOrientation orientation, double transX1, double transY1) {\n    double x0 = dataset.getXValue(series, item - 1);\n    double y0 = dataset.getYValue(series, item - 1);\n    double transX0 = domainAxis.valueToJava2D(x0, dataArea, plot.getDomainAxisEdge());\n    double transY0 = restrictValueToDataArea(rangeAxis.valueToJava2D(getValidYValue(y0), dataArea, plot.getRangeAxisEdge()), plot, dataArea);\n\n    if (Double.isNaN(y0)) {\n        transX1 = transX0;\n        transY0 = transY1;\n    }\n\n    if (transY0 != transY1) {\n        addPointToArea(transX1, transY0, orientation);\n    }\n\n    return transX0;\n}\n\nprivate Shape drawShapeIfNeeded(Graphics2D g2, PlotOrientation orientation, int series, int item, double transX1, double transY1) {\n    Shape shape = null;\n    if (!Double.isNaN(transY1)) {\n        addPointToArea(transX1, transY1, orientation);\n\n        if (getShapesVisible()) {\n            shape = createTranslatedShape(getItemShape(series, item), transX1, transY1, orientation);\n            if (isShapesFilled()) {\n                g2.fill(shape);\n            } else {\n                g2.draw(shape);\n            }\n        }\n    }\n    return shape;\n}\n\nprivate void handleAreaFilling(Graphics2D g2, int item, int itemCount, double transX1, double transY1, PlotOrientation orientation, ValueAxis rangeAxis, Rectangle2D dataArea, XYPlot plot) {\n    if (getPlotArea() && item > 0 && this.pArea != null && (item == (itemCount - 1) || Double.isNaN(transY1))) {\n        double transYBase = restrictValueToDataArea(rangeAxis.valueToJava2D(getRangeBase(), dataArea, plot.getRangeAxisEdge()), plot, dataArea);\n        addPointToArea(transX1, transYBase, orientation);\n\n        g2.fill(this.pArea);\n\n        if (isOutline()) {\n            g2.setStroke(plot.getOutlineStroke());\n            g2.setPaint(plot.getOutlinePaint());\n            g2.draw(this.pArea);\n        }\n\n        this.pArea = null;\n    }\n}\n\nprivate void updateCrosshair(CrosshairState crosshairState, double x1, double y1, XYPlot plot, ValueAxis domainAxis, ValueAxis rangeAxis, double transX1, double transY1, PlotOrientation orientation) {\n    if (!Double.isNaN(y1)) {\n        int domainAxisIndex = plot.getDomainAxisIndex(domainAxis);\n        int rangeAxisIndex = plot.getRangeAxisIndex(rangeAxis);\n        updateCrosshairValues(crosshairState, x1, y1, domainAxisIndex, rangeAxisIndex, transX1, transY1, orientation);\n    }\n}\n\nprivate void collectEntity(XYItemRendererState state, Shape shape, XYDataset dataset, int series, int item, double transX1, double transY1) {\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addEntity(entities, shape, dataset, series, item, transX1, transY1);\n    }\n}\n\nprivate void addPointToArea(double x, double y, PlotOrientation orientation) {\n    if (orientation == PlotOrientation.VERTICAL) {\n        this.pArea.addPoint((int) x, (int) y);\n    } else if (orientation == PlotOrientation.HORIZONTAL) {\n        this.pArea.addPoint((int) y, (int) x);\n    }\n}\n\nprivate Shape createTranslatedShape(Shape shape, double x, double y, PlotOrientation orientation) {\n    if (orientation == PlotOrientation.VERTICAL) {\n        return ShapeUtilities.createTranslatedShape(shape, x, y);\n    } else {\n        return ShapeUtilities.createTranslatedShape(shape, y, x);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3517,
+  "completion_tokens": 1478,
+  "total_tokens": 4995,
+  "prompt_tokens_details": {
+   "cached_tokens": 3328,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

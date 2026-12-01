@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgBAxYI4pnjmBMDId4MTBEipKIB0O",
+ "object": "chat.completion",
+ "created": 1793721443,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected Date previousStandardDate(Date date, DateTickUnit unit) {\n    Calendar calendar = Calendar.getInstance(this.timeZone, this.locale);\n    calendar.setTime(date);\n    int count = unit.getCount();\n    int current = calendar.get(unit.getCalendarField());\n    int value = count * (current / count);\n\n    switch (unit.getUnit()) {\n        case DateTickUnit.MILLISECOND:\n            return adjustDateForMillisecond(calendar, date, value);\n\n        case DateTickUnit.SECOND:\n            return adjustDateForSecond(calendar, date, value);\n\n        case DateTickUnit.MINUTE:\n            return adjustDateForMinute(calendar, date, value);\n\n        case DateTickUnit.HOUR:\n            return adjustDateForHour(calendar, date, value);\n\n        case DateTickUnit.DAY:\n            return adjustDateForDay(calendar, date, value);\n\n        case DateTickUnit.MONTH:\n            return adjustDateForMonth(calendar, date, value);\n\n        case DateTickUnit.YEAR:\n            return adjustDateForYear(calendar, date, value);\n\n        default:\n            return null;\n    }\n}\n\nprivate Date adjustDateForMillisecond(Calendar calendar, Date date, int value) {\n    setCalendarFields(calendar, Calendar.MILLISECOND, value);\n    Date result = calendar.getTime();\n    if (result.getTime() >= date.getTime()) {\n        calendar.set(Calendar.MILLISECOND, value - 1);\n        result = calendar.getTime();\n    }\n    return result;\n}\n\nprivate Date adjustDateForSecond(Calendar calendar, Date date, int value) {\n    int milliseconds = getMillisecondsForTickMarkPosition();\n    calendar.set(Calendar.MILLISECOND, milliseconds);\n    setCalendarFields(calendar, Calendar.SECOND, value);\n    Date result = calendar.getTime();\n    if (result.getTime() >= date.getTime()) {\n        calendar.set(Calendar.SECOND, value - 1);\n        result = calendar.getTime();\n    }\n    return result;\n}\n\nprivate Date adjustDateForMinute(Calendar calendar, Date date, int value) {\n    int seconds = getSecondsForTickMarkPosition();\n    calendar.clear(Calendar.MILLISECOND);\n    setCalendarFields(calendar, Calendar.MINUTE, value, seconds);\n    Date result = calendar.getTime();\n    if (result.getTime() >= date.getTime()) {\n        calendar.set(Calendar.MINUTE, value - 1);\n        result = calendar.getTime();\n    }\n    return result;\n}\n\nprivate Date adjustDateForHour(Calendar calendar, Date date, int value) {\n    int[] time = getTimeForTickMarkPosition();\n    calendar.clear(Calendar.MILLISECOND);\n    setCalendarFields(calendar, Calendar.HOUR_OF_DAY, value, time[0], time[1]);\n    Date result = calendar.getTime();\n    if (result.getTime() >= date.getTime()) {\n        calendar.set(Calendar.HOUR_OF_DAY, value - 1);\n        result = calendar.getTime();\n    }\n    return result;\n}\n\nprivate Date adjustDateForDay(Calendar calendar, Date date, int value) {\n    int[] time = getTimeForTickMarkPosition();\n    calendar.clear(Calendar.MILLISECOND);\n    setCalendarFields(calendar, Calendar.DATE, value, time[0], time[1], time[2]);\n    Date result = calendar.getTime();\n    if (result.getTime() >= date.getTime()) {\n        calendar.set(Calendar.DATE, value - 1);\n        result = calendar.getTime();\n    }\n    return result;\n}\n\nprivate Date adjustDateForMonth(Calendar calendar, Date date, int value) {\n    calendar.clear(Calendar.MILLISECOND);\n    calendar.set(calendar.get(Calendar.YEAR), value, 1, 0, 0, 0);\n    Month month = new Month(calendar.getTime(), this.timeZone, this.locale);\n    Date standardDate = calculateDateForPosition(month, this.tickMarkPosition);\n    if (standardDate.getTime() >= date.getTime()) {\n        month = (Month) month.previous();\n        month.peg(Calendar.getInstance(this.timeZone));\n        standardDate = calculateDateForPosition(month, this.tickMarkPosition);\n    }\n    return standardDate;\n}\n\nprivate Date adjustDateForYear(Calendar calendar, Date date, int value) {\n    int[] yearFields = getYearFieldsForTickMarkPosition();\n    calendar.clear(Calendar.MILLISECOND);\n    calendar.set(value, yearFields[0], yearFields[1], 0, 0, 0);\n    Date result = calendar.getTime();\n    if (result.getTime() >= date.getTime()) {\n        calendar.set(Calendar.YEAR, value - 1);\n        result = calendar.getTime();\n    }\n    return result;\n}\n\nprivate void setCalendarFields(Calendar calendar, int field, int value) {\n    calendar.set(Calendar.YEAR, calendar.get(Calendar.YEAR));\n    calendar.set(Calendar.MONTH, calendar.get(Calendar.MONTH));\n    calendar.set(Calendar.DATE, calendar.get(Calendar.DATE));\n    calendar.set(Calendar.HOUR_OF_DAY, calendar.get(Calendar.HOUR_OF_DAY));\n    calendar.set(Calendar.MINUTE, calendar.get(Calendar.MINUTE));\n    calendar.set(Calendar.SECOND, calendar.get(Calendar.SECOND));\n    calendar.set(field, value);\n}\n\nprivate void setCalendarFields(Calendar calendar, int field, int value, int... additionalFields) {\n    setCalendarFields(calendar, field, value);\n    if (additionalFields.length > 0) calendar.set(Calendar.MINUTE, additionalFields[0]);\n    if (additionalFields.length > 1) calendar.set(Calendar.SECOND, additionalFields[1]);\n    if (additionalFields.length > 2) calendar.set(Calendar.MILLISECOND, additionalFields[2]);\n}\n\nprivate int getMillisecondsForTickMarkPosition() {\n    switch (this.tickMarkPosition) {\n        case START:\n            return 0;\n        case MIDDLE:\n            return 500;\n        default:\n            return 999;\n    }\n}\n\nprivate int getSecondsForTickMarkPosition() {\n    switch (this.tickMarkPosition) {\n        case START:\n            return 0;\n        case MIDDLE:\n            return 30;\n        default:\n            return 59;\n    }\n}\n\nprivate int[] getTimeForTickMarkPosition() {\n    switch (this.tickMarkPosition) {\n        case START:\n            return new int[]{0, 0, 0};\n        case MIDDLE:\n            return new int[]{12, 0, 0};\n        default:\n            return new int[]{23, 59, 59};\n    }\n}\n\nprivate int[] getYearFieldsForTickMarkPosition() {\n    switch (this.tickMarkPosition) {\n        case START:\n            return new int[]{0, 1};\n        case MIDDLE:\n            return new int[]{6, 1};\n        default:\n            return new int[]{11, 31};\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3274,
+  "completion_tokens": 1372,
+  "total_tokens": 4646,
+  "prompt_tokens_details": {
+   "cached_tokens": 3072,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_746283e93b"
+}

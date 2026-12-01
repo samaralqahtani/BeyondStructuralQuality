@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EfxCYbpT7o8n3klzJDhFrpUqEIWua",
+ "object": "chat.completion",
+ "created": 1793667726,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    if (!getItemVisible(series, item)) {\n        return;\n    }\n\n    IntervalXYDataset intervalDataset = (IntervalXYDataset) dataset;\n\n    double value0 = getValue0(intervalDataset, series, item);\n    double value1 = getValue1(intervalDataset, series, item);\n    if (Double.isNaN(value0) || Double.isNaN(value1) || !isValueInRange(value0, value1, rangeAxis)) {\n        return;\n    }\n\n    double startX = intervalDataset.getStartXValue(series, item);\n    double endX = intervalDataset.getEndXValue(series, item);\n    if (Double.isNaN(startX) || Double.isNaN(endX) || !isValueInRange(startX, endX, domainAxis)) {\n        return;\n    }\n\n    adjustBarAlignment(intervalDataset, series, item, startX, endX);\n\n    RectangleEdge location = plot.getDomainAxisEdge();\n    double translatedStartX = domainAxis.valueToJava2D(startX, dataArea, location);\n    double translatedEndX = domainAxis.valueToJava2D(endX, dataArea, location);\n    double translatedWidth = Math.max(1, Math.abs(translatedEndX - translatedStartX));\n    double left = Math.min(translatedStartX, translatedEndX);\n\n    if (getMargin() > 0.0) {\n        double cut = translatedWidth * getMargin();\n        translatedWidth -= cut;\n        left += cut / 2;\n    }\n\n    Rectangle2D bar = createBar(plot.getOrientation(), dataArea, left, translatedWidth, value0, value1, rangeAxis);\n\n    RectangleEdge barBase = calculateBarBase(plot.getOrientation(), value1, rangeAxis.isInverted());\n    drawBar(g2, series, item, bar, barBase);\n\n    if (isItemLabelVisible(series, item)) {\n        drawItemLabel(g2, dataset, series, item, plot, getItemLabelGenerator(series, item), bar, value1 < 0.0);\n    }\n\n    updateCrosshair(crosshairState, domainAxis, rangeAxis, plot, dataArea, startX, endX, dataset, series, item);\n\n    addEntity(state, bar, dataset, series, item);\n}\n\nprivate double getValue0(IntervalXYDataset dataset, int series, int item) {\n    return this.useYInterval ? dataset.getStartYValue(series, item) : this.base;\n}\n\nprivate double getValue1(IntervalXYDataset dataset, int series, int item) {\n    return this.useYInterval ? dataset.getEndYValue(series, item) : dataset.getYValue(series, item);\n}\n\nprivate boolean isValueInRange(double value0, double value1, ValueAxis axis) {\n    return axis.getRange().intersects(Math.min(value0, value1), Math.max(value0, value1));\n}\n\nprivate void adjustBarAlignment(IntervalXYDataset dataset, int series, int item, double startX, double endX) {\n    if (this.barAlignmentFactor >= 0.0 && this.barAlignmentFactor <= 1.0) {\n        double x = dataset.getXValue(series, item);\n        double interval = endX - startX;\n        startX = x - interval * this.barAlignmentFactor;\n        endX = startX + interval;\n    }\n}\n\nprivate Rectangle2D createBar(PlotOrientation orientation, Rectangle2D dataArea, double left, double width, double value0, double value1, ValueAxis rangeAxis) {\n    double translatedValue0 = rangeAxis.valueToJava2D(value0, dataArea, RectangleEdge.LEFT);\n    double translatedValue1 = rangeAxis.valueToJava2D(value1, dataArea, RectangleEdge.LEFT);\n    double bottom = Math.max(Math.min(translatedValue0, translatedValue1), dataArea.getMinY());\n    double top = Math.min(Math.max(translatedValue0, translatedValue1), dataArea.getMaxY());\n\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return new Rectangle2D.Double(bottom, left, top - bottom, width);\n    } else {\n        return new Rectangle2D.Double(left, bottom, width, top - bottom);\n    }\n}\n\nprivate RectangleEdge calculateBarBase(PlotOrientation orientation, double value, boolean inverted) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return (value > 0.0) == inverted ? RectangleEdge.RIGHT : RectangleEdge.LEFT;\n    } else {\n        return (value > 0.0) != inverted ? RectangleEdge.BOTTOM : RectangleEdge.TOP;\n    }\n}\n\nprivate void drawBar(Graphics2D g2, int series, int item, Rectangle2D bar, RectangleEdge barBase) {\n    if (getShadowsVisible()) {\n        this.barPainter.paintBarShadow(g2, this, series, item, bar, barBase, !this.useYInterval);\n    }\n    this.barPainter.paintBar(g2, this, series, item, bar, barBase);\n}\n\nprivate void updateCrosshair(CrosshairState crosshairState, ValueAxis domainAxis, ValueAxis rangeAxis, XYPlot plot, Rectangle2D dataArea, double startX, double endX, XYDataset dataset, int series, int item) {\n    double x1 = (startX + endX) / 2.0;\n    double y1 = dataset.getYValue(series, item);\n    double transX1 = domainAxis.valueToJava2D(x1, dataArea, plot.getDomainAxisEdge());\n    double transY1 = rangeAxis.valueToJava2D(y1, dataArea, plot.getRangeAxisEdge());\n    int domainAxisIndex = plot.getDomainAxisIndex(domainAxis);\n    int rangeAxisIndex = plot.getRangeAxisIndex(rangeAxis);\n    updateCrosshairValues(crosshairState, x1, y1, domainAxisIndex, rangeAxisIndex, transX1, transY1, plot.getOrientation());\n}\n\nprivate void addEntity(XYItemRendererState state, Rectangle2D bar, XYDataset dataset, int series, int item) {\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addEntity(entities, bar, dataset, series, item, 0.0, 0.0);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3174,
+  "completion_tokens": 1386,
+  "total_tokens": 4560,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_7cd4f1b2c2"
+}

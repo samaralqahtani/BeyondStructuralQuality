@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794728861-sVq3j4K2nl6EIeGc84xa",
+ "object": "chat.completion",
+ "created": 1794728861,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected final void addResources(FileSet fileset, Resource[] resources,\n                                  ZipOutputStream zOut)\n    throws IOException\n{\n    ArchiveFileSet zfs = getArchiveFileSet(fileset);\n    String prefix = getPrefix(zfs);\n    String fullpath = getFullpath(zfs);\n    \n    validatePrefixAndFullpath(prefix, fullpath);\n    validateFullpathForResourceCount(fullpath, resources);\n    \n    if (prefix.length() > 0) {\n        prefix = normalizePrefix(prefix);\n        addParentDirs(null, prefix, zOut, \"\", getDirMode(zfs));\n    }\n\n    processResources(fileset, resources, zOut, zfs, prefix, fullpath);\n}\n\nprivate ArchiveFileSet getArchiveFileSet(FileSet fileset) {\n    return fileset instanceof ArchiveFileSet ? (ArchiveFileSet) fileset : null;\n}\n\nprivate String getPrefix(ArchiveFileSet zfs) {\n    return zfs != null ? zfs.getPrefix(getProject()) : \"\";\n}\n\nprivate String getFullpath(ArchiveFileSet zfs) {\n    return zfs != null ? zfs.getFullpath(getProject()) : \"\";\n}\n\nprivate int getDirMode(ArchiveFileSet zfs) {\n    return zfs != null ? zfs.getDirMode(getProject()) : ArchiveFileSet.DEFAULT_DIR_MODE;\n}\n\nprivate int getFileMode(ArchiveFileSet zfs) {\n    return zfs != null ? zfs.getFileMode(getProject()) : ArchiveFileSet.DEFAULT_FILE_MODE;\n}\n\nprivate void validatePrefixAndFullpath(String prefix, String fullpath) {\n    if (prefix.length() > 0 && fullpath.length() > 0) {\n        throw new BuildException(\"Both prefix and fullpath attributes must\"\n                                 + \" not be set on the same fileset.\");\n    }\n}\n\nprivate void validateFullpathForResourceCount(String fullpath, Resource[] resources) {\n    if (resources.length != 1 && fullpath.length() > 0) {\n        throw new BuildException(\"fullpath attribute may only be specified\"\n                                 + \" for filesets that specify a single\"\n                                 + \" file.\");\n    }\n}\n\nprivate String normalizePrefix(String prefix) {\n    if (!prefix.endsWith(\"/\") && !prefix.endsWith(\"\\\\\")) {\n        prefix += \"/\";\n    }\n    return prefix;\n}\n\nprivate void processResources(FileSet fileset, Resource[] resources, \n                              ZipOutputStream zOut, ArchiveFileSet zfs,\n                              String prefix, String fullpath) \n    throws IOException {\n    \n    ZipFile zf = null;\n    try {\n        boolean dealingWithFiles = shouldDealWithFiles(zfs);\n        File base = getBaseFile(fileset, zfs);\n        \n        if (shouldCreateZipFile(zfs)) {\n            zf = new ZipFile(zfs.getSrc(getProject()), encoding);\n        }\n\n        for (int i = 0; i < resources.length; i++) {\n            String name = getResourceName(resources[i], fullpath);\n            name = normalizeResourceName(name);\n\n            if (\"\".equals(name)) {\n                continue;\n            }\n\n            if (resources[i].isDirectory()) {\n                processDirectoryResource(resources[i], name, prefix, base, zOut, zfs, zf);\n            } else {\n                processFileResource(resources[i], name, prefix, base, zOut, zfs, zf, dealingWithFiles);\n            }\n        }\n    } finally {\n        closeZipFile(zf);\n    }\n}\n\nprivate boolean shouldDealWithFiles(ArchiveFileSet zfs) {\n    return zfs == null || zfs.getSrc(getProject()) == null;\n}\n\nprivate File getBaseFile(FileSet fileset, ArchiveFileSet zfs) {\n    return zfs == null || zfs.getSrc(getProject()) == null ? fileset.getDir(getProject()) : null;\n}\n\nprivate boolean shouldCreateZipFile(ArchiveFileSet zfs) {\n    return zfs != null && zfs.getSrc(getProject()) != null && zfs instanceof ZipFileSet;\n}\n\nprivate String getResourceName(Resource resource, String fullpath) {\n    return fullpath.length() > 0 ? fullpath : resource.getName();\n}\n\nprivate String normalizeResourceName(String name) {\n    return name.replace(File.separatorChar, '/');\n}\n\nprivate void processDirectoryResource(Resource resource, String name, String prefix,\n                                     File base, ZipOutputStream zOut, ArchiveFileSet zfs,\n                                     ZipFile zf) throws IOException {\n    if (doFilesonly) {\n        return;\n    }\n    \n    int dirMode = getDirMode(zfs);\n    int thisDirMode = zfs != null && zfs.hasDirModeBeenSet()\n        ? dirMode : getUnixMode(resource, zf, dirMode);\n    \n    addDirectoryResource(resource, name, prefix, base, zOut, dirMode, thisDirMode);\n}\n\nprivate void processFileResource(Resource resource, String name, String prefix,\n                                File base, ZipOutputStream zOut, ArchiveFileSet zfs,\n                                ZipFile zf, boolean dealingWithFiles) throws IOException {\n    \n    addParentDirs(base, name, zOut, prefix, getDirMode(zfs));\n\n    if (dealingWithFiles) {\n        File f = FILE_UTILS.resolveFile(base, resource.getName());\n        zipFile(f, zOut, prefix + name, getFileMode(zfs));\n    } else {\n        int thisFileMode = zfs != null && zfs.hasFileModeBeenSet()\n            ? getFileMode(zfs) : getUnixMode(resource, zf, getFileMode(zfs));\n        \n        File srcFile = zfs == null ? null : zfs.getSrc(getProject());\n        addResource(resource, name, prefix, zOut, thisFileMode, zf, srcFile);\n    }\n}\n\nprivate void closeZipFile(ZipFile zf) throws IOException {\n    if (zf != null) {\n        zf.close();\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2617,
+  "completion_tokens": 1209,
+  "total_tokens": 3826,
+  "cost": 0.00192593,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 2592,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00192593,
+   "upstream_inference_prompt_cost": 0.00011243,
+   "upstream_inference_completions_cost": 0.0018135
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

@@ -1,0 +1,113 @@
+private Substitution solve(
+		List<Term> variables,
+		Map<Term, List<Term>> domains,
+		Map<Term, List<Function>> constraints,
+		Map<Term, List<Term>> constraintScopes,
+		Substitution assignment) {
+
+	if (variables.isEmpty()) {
+		logSolution(assignment);
+		return assignment;
+	}
+
+	Term variable = variables.get(0);
+	List<Term> remainingVariables =
+			new ArrayList<Term>(variables.subList(1, variables.size()));
+
+	logSearchState(assignment, variable);
+	increaseLogDepth();
+
+	try {
+		for (Term value : domains.get(variable)) {
+			Substitution nextAssignment = assignment.copy();
+			nextAssignment.add(variable, value);
+
+			logValue(value);
+
+			if (satisfiesConstraints(
+					variable, nextAssignment, constraints, constraintScopes)) {
+				Substitution solution = solve(
+						remainingVariables,
+						domains,
+						constraints,
+						constraintScopes,
+						nextAssignment);
+
+				if (solution != null) {
+					return solution;
+				}
+			}
+		}
+		return null;
+	} finally {
+		decreaseLogDepth();
+	}
+}
+
+private boolean satisfiesConstraints(
+		Term variable,
+		Substitution assignment,
+		Map<Term, List<Function>> constraints,
+		Map<Term, List<Term>> constraintScopes) {
+
+	List<Function> variableConstraints =
+			constraints.getOrDefault(variable, EmptyList);
+	List<Term> variableScopes =
+			constraintScopes.getOrDefault(variable, EmptyTermList);
+
+	increaseLogDepth();
+	try {
+		for (int i = 0; i < variableConstraints.size(); i++) {
+			Function constraint = variableConstraints.get(i);
+			Term arguments = variableScopes.get(i).substitute(assignment);
+			Term result = constraint.apply(arguments);
+
+			logConstraintResult(constraint, result);
+
+			if (!result.getBooleanValue()) {
+				return false;
+			}
+		}
+		return true;
+	} finally {
+		decreaseLogDepth();
+	}
+}
+
+private void logSolution(Substitution solution) {
+	if (verbose >= 1) {
+		Logger.msg(loggerName, "solution=" + solution);
+	}
+}
+
+private void logSearchState(Substitution assignment, Term variable) {
+	if (verbose >= 1) {
+		Logger.msg(loggerName, "a=" + assignment);
+		Logger.msg(loggerName, "x=" + variable);
+	}
+}
+
+private void logValue(Term value) {
+	if (verbose >= 1) {
+		Logger.msg(loggerName, "v=" + value);
+	}
+}
+
+private void logConstraintResult(Function constraint, Term result) {
+	if (verbose >= 1) {
+		Logger.msg(loggerName, "Constraint: " + constraint);
+		Logger.msg(loggerName, "Result: " + result);
+	}
+}
+
+private void increaseLogDepth() {
+	if (verbose >= 1) {
+		Logger.incDepth();
+	}
+}
+
+private void decreaseLogDepth() {
+	if (verbose >= 1) {
+		Logger.decDepth();
+	}
+}

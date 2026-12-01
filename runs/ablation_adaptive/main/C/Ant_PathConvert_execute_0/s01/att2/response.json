@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbZw7N1xPYipc4iOu2hGBiWFD89Q7",
+ "object": "chat.completion",
+ "created": 1792624983,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Since the project compiles with Java source level 1.4, we can't use generics, enhanced for loops, or the diamond operator. Here's the refactored code:\n\n```java\npublic void execute() throws BuildException {\n    Resources savedPath = path;\n    String savedPathSep = pathSep;\n    String savedDirSep = dirSep;\n\n    try {\n        validateReference();\n        validateSetup();\n\n        String fromDirSep = onWindows ? \"\\\\\" : \"/\";\n        StringBuffer rslt = new StringBuffer();\n\n        ResourceCollection resources = getResourceCollection();\n        List mappedResources = getMappedResources(resources);\n\n        boolean first = true;\n        for (Iterator mappedIter = mappedResources.iterator(); mappedIter.hasNext(); ) {\n            String elem = mapElement((String) mappedIter.next());\n\n            if (!first) {\n                rslt.append(pathSep);\n            }\n            first = false;\n\n            rslt.append(convertPathSeparators(elem, fromDirSep));\n        }\n\n        setPropertyOrLog(rslt);\n    } finally {\n        path = savedPath;\n        dirSep = savedDirSep;\n        pathSep = savedPathSep;\n    }\n}\n\nprivate void validateReference() throws BuildException {\n    if (isReference()) {\n        Object o = refid.getReferencedObject(getProject());\n        if (!(o instanceof ResourceCollection)) {\n            throw new BuildException(\"refid '\" + refid.getRefId() + \"' does not refer to a resource collection.\");\n        }\n        getPath().add((ResourceCollection) o);\n    }\n}\n\nprivate ResourceCollection getResourceCollection() {\n    return isPreserveDuplicates() ? (ResourceCollection) path : new Union(path);\n}\n\nprivate List getMappedResources(ResourceCollection resources) {\n    List ret = new ArrayList();\n    FileNameMapper mapperImpl = mapper == null ? new IdentityMapper() : mapper.getImplementation();\n    for (Iterator iter = resources.iterator(); iter.hasNext(); ) {\n        String[] mapped = mapperImpl.mapFileName(String.valueOf(iter.next()));\n        for (int m = 0; mapped != null && m < mapped.length; ++m) {\n            ret.add(mapped[m]);\n        }\n    }\n    return ret;\n}\n\nprivate String convertPathSeparators(String elem, String fromDirSep) {\n    StringBuffer result = new StringBuffer();\n    StringTokenizer stDirectory = new StringTokenizer(elem, fromDirSep, true);\n    while (stDirectory.hasMoreTokens()) {\n        String token = stDirectory.nextToken();\n        result.append(fromDirSep.equals(token) ? dirSep : token);\n    }\n    return result.toString();\n}\n\nprivate void setPropertyOrLog(StringBuffer rslt) {\n    if (setonempty || rslt.length() > 0) {\n        String value = rslt.toString();\n        if (property == null) {\n            log(value);\n        } else {\n            log(\"Set property \" + property + \" = \" + value, Project.MSG_VERBOSE);\n            getProject().setNewProperty(property, value);\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2233,
+  "completion_tokens": 602,
+  "total_tokens": 2835,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

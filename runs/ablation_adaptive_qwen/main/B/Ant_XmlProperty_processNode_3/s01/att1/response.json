@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794516849-0iV5X4txv0QAKKHsQB34",
+ "object": "chat.completion",
+ "created": 1794516849,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Object processNode(Node node, String prefix, Object container) {\n    Object addedPath = processAttributes(node, prefix, container);\n    String id = extractIdFromNode(node);\n    String nodeText = extractNodeText(node, id, container);\n    \n    if (nodeText != null) {\n        String effectiveId = determineEffectiveId(id, container);\n        if (shouldAddProperty(nodeText)) {\n            addProperty(prefix, nodeText, effectiveId);\n        }\n    }\n    \n    return (addedPath != null ? addedPath : id);\n}\n\nprivate Object processAttributes(Node node, String prefix, Object container) {\n    Object addedPath = null;\n    if (node.hasAttributes()) {\n        NamedNodeMap nodeAttributes = node.getAttributes();\n        for (int i = 0; i < nodeAttributes.getLength(); i++) {\n            Node attributeNode = nodeAttributes.item(i);\n            addedPath = processSingleAttribute(attributeNode, prefix, container, addedPath);\n        }\n    }\n    return addedPath;\n}\n\nprivate Object processSingleAttribute(Node attributeNode, String prefix, Object container, Object addedPath) {\n    if (!semanticAttributes) {\n        String attributeName = getAttributeName(attributeNode);\n        String attributeValue = getAttributeValue(attributeNode);\n        addProperty(prefix + attributeName, attributeValue, null);\n        return addedPath;\n    }\n    \n    return processSemanticAttribute(attributeNode, prefix, container, addedPath);\n}\n\nprivate Object processSemanticAttribute(Node attributeNode, String prefix, Object container, Object addedPath) {\n    String nodeName = attributeNode.getNodeName();\n    String attributeValue = getAttributeValue(attributeNode);\n    Path containingPath = getContainingPath(container);\n\n    if (nodeName.equals(ID)) {\n        return addedPath;\n    }\n    \n    if (containingPath != null && nodeName.equals(PATH)) {\n        containingPath.setPath(attributeValue);\n    } else if (container instanceof Path && nodeName.equals(REF_ID)) {\n        containingPath.setPath(attributeValue);\n    } else if (container instanceof Path && nodeName.equals(LOCATION)) {\n        containingPath.setLocation(resolveFile(attributeValue));\n    } else if (nodeName.equals(PATHID)) {\n        if (container != null) {\n            throw new BuildException(\"XmlProperty does not support nested paths\");\n        }\n        Path newPath = new Path(getProject());\n        getProject().addReference(attributeValue, newPath);\n        return newPath;\n    } else {\n        String attributeName = getAttributeName(attributeNode);\n        String id = extractIdFromNode(attributeNode.getParentNode());\n        addProperty(prefix + attributeName, attributeValue, id);\n    }\n    \n    return addedPath;\n}\n\nprivate Path getContainingPath(Object container) {\n    return ((container != null) && (container instanceof Path)) ? (Path) container : null;\n}\n\nprivate String extractIdFromNode(Node node) {\n    if (!node.hasAttributes() || !semanticAttributes) {\n        return null;\n    }\n    \n    Node idNode = node.getAttributes().getNamedItem(ID);\n    return idNode != null ? idNode.getNodeValue() : null;\n}\n\nprivate String extractNodeText(Node node, String id, Object container) {\n    switch (node.getNodeType()) {\n        case Node.TEXT_NODE:\n            return getAttributeValue(node);\n            \n        case Node.ELEMENT_NODE:\n            return extractElementNodeText(node, id);\n            \n        default:\n            return null;\n    }\n}\n\nprivate String extractElementNodeText(Node node, String id) {\n    NodeList children = node.getChildNodes();\n    boolean semanticEmptyOverride = hasSemanticAttributes(node);\n    \n    if (children.getLength() == 1) {\n        Node firstChild = children.item(0);\n        if (firstChild.getNodeType() == Node.CDATA_SECTION_NODE) {\n            String text = firstChild.getNodeValue();\n            return (\"\".equals(text) && !semanticEmptyOverride) ? \"\" : text;\n        } else if (firstChild.getNodeType() == Node.TEXT_NODE \n                   && \"\".equals(firstChild.getNodeValue()) \n                   && !semanticEmptyOverride) {\n            return \"\";\n        }\n    } else if (children.getLength() == 0 && !semanticEmptyOverride) {\n        return \"\";\n    }\n    \n    return null;\n}\n\nprivate boolean hasSemanticAttributes(Node node) {\n    if (!semanticAttributes || !node.hasAttributes()) {\n        return false;\n    }\n    \n    NamedNodeMap attrs = node.getAttributes();\n    return attrs.getNamedItem(VALUE) != null\n           || attrs.getNamedItem(LOCATION) != null\n           || attrs.getNamedItem(REF_ID) != null\n           || attrs.getNamedItem(PATH) != null\n           || attrs.getNamedItem(PATHID) != null;\n}\n\nprivate String determineEffectiveId(String id, Object container) {\n    if (semanticAttributes && id == null && container instanceof String) {\n        return (String) container;\n    }\n    return id;\n}\n\nprivate boolean shouldAddProperty(String nodeText) {\n    return nodeText.trim().length() != 0 || \"\".equals(nodeText);\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1807,
+  "completion_tokens": 1022,
+  "total_tokens": 2829,
+  "cost": 0.00216545,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00216545,
+   "upstream_inference_prompt_cost": 0.00063245,
+   "upstream_inference_completions_cost": 0.001533
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

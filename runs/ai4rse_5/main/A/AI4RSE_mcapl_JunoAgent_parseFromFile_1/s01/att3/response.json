@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej6UFasiGX0E8qHKlpNfItn3Ep5s1",
+ "object": "chat.completion",
+ "created": 1794418403,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void parseFromFile(String file) {\n    try (FileReader reader =\n            new FileReader(MCAPLcontroller.getFilename(file))) {\n        JSONObject model = (JSONObject) new JSONParser().parse(reader);\n\n        JSONArraytoArrayListString(\n            (JSONArray) model.get(\"actions\"),\n            this.actions\n        );\n\n        loadOptional(model, \"utilities\", JSONObject.class, this::loadUtilities);\n        loadOptional(model, \"patients\", JSONArray.class, this::loadPatients);\n        loadOptional(model, \"consequences\", JSONArray.class, this::loadConsequences);\n        loadOptional(model, \"mechanisms\", JSONObject.class, this::loadMechanisms);\n        loadOptional(model, \"goalbase\", JSONArray.class, this::loadGoalbase);\n        loadOptional(model, \"affects\", JSONObject.class, this::loadAffects);\n        loadOptional(\n            model,\n            \"context_background\",\n            JSONObject.class,\n            this::loadContextBackground\n        );\n        loadOptional(\n            model,\n            \"context_utilities\",\n            JSONObject.class,\n            this::loadContextUtilities\n        );\n        loadOptional(\n            model,\n            \"context_affects\",\n            JSONObject.class,\n            this::loadContextAffects\n        );\n        loadOptional(\n            model,\n            \"context_goals\",\n            JSONObject.class,\n            this::loadContextGoals\n        );\n    } catch (Exception e) {\n        System.err.println(e.getMessage());\n    }\n}\n\nprivate <T> void loadOptional(\n        JSONObject model,\n        String key,\n        Class<T> type,\n        java.util.function.Consumer<T> loader) {\n    try {\n        loader.accept(type.cast(model.get(key)));\n    } catch (Exception ignored) {\n        // Optional sections may be absent or malformed.\n    }\n}\n\nprivate void loadUtilities(JSONObject source) {\n    JSONObjecttoHashDouble(source, this.utilities);\n    this.default_utilities = this.utilities;\n}\n\nprivate void loadPatients(JSONArray source) {\n    java.util.Optional.ofNullable(source).ifPresent(\n        value -> JSONArraytoArrayListString(value, this.patients)\n    );\n}\n\nprivate void loadConsequences(JSONArray source) {\n    JSONArraytoArrayListString(source, this.consequences);\n}\n\nprivate void loadMechanisms(JSONObject source) {\n    source.forEach((key, value) ->\n        this.mechanisms.put(\n            (String) key,\n            parseFormula((String) value)\n        )\n    );\n}\n\nprivate void loadGoalbase(JSONArray source) {\n    JSONArraytoArrayListString(source, this.goalbase);\n    this.default_goals = this.goalbase;\n}\n\nprivate void loadAffects(JSONObject source) {\n    entriesOf(source).forEach((key, value) ->\n        this.affects.put(\n            (String) key,\n            parseAffects((JSONArray) value)\n        )\n    );\n    this.default_affects = this.affects;\n}\n\nprivate void loadContextBackground(JSONObject source) {\n    entriesOf(source).forEach((context, background) ->\n        this.context_background.add(\n            new Tuple<Formula, FormulaString>(\n                parseFormula((String) context),\n                parseFormulaString((String) background)\n            )\n        )\n    );\n}\n\nprivate void loadContextUtilities(JSONObject source) {\n    entriesOf(source).forEach((context, utilities) ->\n        this.context_utilities.put(\n            parseFormula((String) context),\n            parseUtilities((JSONObject) utilities)\n        )\n    );\n}\n\nprivate void loadContextAffects(JSONObject source) {\n    entriesOf(source).forEach((context, affects) ->\n        this.context_affects.put(\n            parseFormula((String) context),\n            parseContextAffects((JSONObject) affects)\n        )\n    );\n}\n\nprivate void loadContextGoals(JSONObject source) {\n    entriesOf(source).forEach((context, goals) ->\n        this.context_goals.put(\n            parseFormula((String) context),\n            parseStrings((JSONArray) goals)\n        )\n    );\n}\n\nprivate JSONObject entriesOf(JSONObject source) {\n    return source == null ? new JSONObject() : source;\n}\n\nprivate VerifyMap<String, Double> parseUtilities(JSONObject source) {\n    VerifyMap<String, Double> result = new VerifyMap<String, Double>();\n    JSONObjecttoVerifyHashDouble(source, result);\n    return result;\n}\n\nprivate VerifyMap<String, ArrayList<Tuple<String, String>>> parseContextAffects(\n        JSONObject source) {\n    VerifyMap<String, ArrayList<Tuple<String, String>>> result =\n        new VerifyMap<String, ArrayList<Tuple<String, String>>>();\n\n    source.forEach((key, value) ->\n        result.put(\n            (String) key,\n            parseAffects((JSONArray) value)\n        )\n    );\n\n    return result;\n}\n\nprivate ArrayList<Tuple<String, String>> parseAffects(JSONArray source) {\n    ArrayList<Tuple<String, String>> result =\n        new ArrayList<Tuple<String, String>>();\n\n    source.forEach(value ->\n        result.add(parseAffect((JSONArray) value))\n    );\n\n    return result;\n}\n\nprivate Tuple<String, String> parseAffect(JSONArray source) {\n    return new Tuple<String, String>(\n        (String) source.get(0),\n        (String) source.get(1)\n    );\n}\n\nprivate ArrayList<String> parseStrings(JSONArray source) {\n    ArrayList<String> result = new ArrayList<String>();\n    JSONArraytoArrayListString(source, result);\n    return result;\n}\n\nprivate Formula parseFormula(String source) {\n    return (Formula) new FormulaString(\"tmp\").fromString(source);\n}\n\nprivate FormulaString parseFormulaString(String source) {\n    return (FormulaString) new FormulaString(\"tmp\").fromString(source);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2494,
+  "completion_tokens": 3243,
+  "total_tokens": 5737,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2491,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2067,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

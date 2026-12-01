@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794938120-1vWvdIqbrteakEefKjkf",
+ "object": "chat.completion",
+ "created": 1794938120,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Term apply(Term args) {\n    RandomGenerator randomGen = new RandomGenerator(new Random(), args.getIntValue());\n    SimulationData simData = randomGen.generateSimulationData();\n    \n    logResults(simData);\n    \n    return createResult(simData);\n}\n\nprivate void logResults(SimulationData simData) {\n    if (verbose) {\n        Logger.msg(name, \"Transitions: \" + simData.stateTransitions.size());\n        Logger.msg(name, \"Actions: \" + simData.actions.size());\n    }\n}\n\nprivate Term createResult(SimulationData simData) {\n    LockableList rList = new LockableList();\n    rList.add(Term.keyVal(TransKey, Term.list(simData.stateTransitions)));\n    rList.add(Term.keyVal(ActionsKey, Term.set(simData.actions)));\n    return Term.list(rList);\n}\n\nprivate static class SimulationData {\n    final Set<Term> actions = new LinkedHashSet<>();\n    final List<Term> stateTransitions = new ArrayList<>();\n}\n\nprivate static class RandomGenerator {\n    private final Random random;\n    private final int n;\n    \n    RandomGenerator(Random random, int n) {\n        this.random = random;\n        this.n = n;\n    }\n    \n    SimulationData generateSimulationData() {\n        SimulationData data = new SimulationData();\n        List<List<Term>> choices = createStateChoices();\n        generateStatesAndTransitions(data, choices);\n        return data;\n    }\n    \n    private List<List<Term>> createStateChoices() {\n        List<List<Term>> choices = new ArrayList<>();\n        for (int i = 0; i < n; i++) {\n            choices.add(createBinaryChoice());\n        }\n        return choices;\n    }\n    \n    private List<Term> createBinaryChoice() {\n        List<Term> choice = new ArrayList<>();\n        choice.add(Term.sym(\"true\"));\n        choice.add(Term.sym(\"false\"));\n        return choice;\n    }\n    \n    private void generateStatesAndTransitions(SimulationData data, List<List<Term>> choices) {\n        ComboIterator<Term> stateCombos = new ComboIterator<>(choices);\n        for (List<Term> combo : stateCombos) {\n            StateTransitionGenerator generator = new StateTransitionGenerator(random, n);\n            SetTerm currentState = generator.createStateFromCombo(combo);\n            \n            if (verbose) {\n                Logger.msg(name, \"State: \" + currentState);\n                Logger.incDepth();\n            }\n            \n            generator.generateTransitions(currentState, data.actions, data.stateTransitions);\n            Logger.decDepth();\n        }\n    }\n}\n\nprivate static class StateTransitionGenerator {\n    private final Random random;\n    private final int n;\n    \n    StateTransitionGenerator(Random random, int n) {\n        this.random = random;\n        this.n = n;\n    }\n    \n    SetTerm createStateFromCombo(List<Term> combo) {\n        Set<Term> stateSet = new HashSet<>();\n        for (int i = 1; i <= combo.size(); i++) {\n            stateSet.add(createLightTerm(i, combo.get(i - 1)));\n        }\n        return Term.set(stateSet);\n    }\n    \n    private Term createLightTerm(int index, Term value) {\n        return Term.keyVal(\n            Term.tuple(Term.sym(\"light\"), Term.integer(index)),\n            Term.bool(value.equals(Term.sym(\"true\")))\n        );\n    }\n    \n    void generateTransitions(SetTerm currentState, Set<Term> actions, List<Term> stateTransitions) {\n        Set<Term> transitionsForState = new LinkedHashSet<>();\n        int transitionCount = random.nextInt(3) + 1;\n        \n        for (int j = 0; j < transitionCount; j++) {\n            TransitionData transition = generateSingleTransition(currentState);\n            \n            if (transition.effectsSet.isEmpty() || transitionsForState.contains(transition.effects)) {\n                j--;\n                continue;\n            }\n            \n            transitionsForState.add(transition.effects);\n            Term actionName = createActionName();\n            actions.add(actionName);\n            stateTransitions.add(createTransitionEntry(actionName, currentState, transition.nextState));\n            \n            logTransition(actionName, transition.nextState);\n        }\n    }\n    \n    private static class TransitionData {\n        final Set<Term> effectsSet;\n        final Set<Term> nextState;\n        final SetTerm effects;\n        \n        TransitionData(Set<Term> effectsSet, Set<Term> nextState) {\n            this.effectsSet = effectsSet;\n            this.nextState = nextState;\n            this.effects = Term.set(effectsSet);\n        }\n    }\n    \n    private TransitionData generateSingleTransition(SetTerm currentState) {\n        Set<Term> effectsSet = new LinkedHashSet<>();\n        Set<Term> nextState = new LinkedHashSet<>();\n        Set<Integer> changedLights = selectRandomLights();\n        \n        for (int i = 1; i <= n; i++) {\n            Term variable = Term.tuple(Term.sym(\"light\"), Term.integer(i));\n            processLightVariable(currentState, effectsSet, nextState, changedLights, variable, i);\n        }\n        \n        return new TransitionData(effectsSet, nextState);\n    }\n    \n    private void processLightVariable(SetTerm currentState, Set<Term> effectsSet, Set<Term> nextState,\n                                    Set<Integer> changedLights, Term variable, int index) {\n        if (changedLights.contains(index)) {\n            Term newValue = Term.bool(!currentState.get(variable).getBooleanValue());\n            effectsSet.add(Term.keyVal(variable, newValue));\n            nextState.add(Term.keyVal(variable, newValue));\n        } else {\n            nextState.add(Term.keyVal(variable, currentState.get(variable)));\n        }\n    }\n    \n    private Set<Integer> selectRandomLights() {\n        int numChanges = random.nextInt(2) + 1;\n        Set<Integer> used = new HashSet<>();\n        do {\n            used.add(random.nextInt(n) + 1);\n        } while (used.size() < numChanges);\n        return used;\n    }\n    \n    private Term createActionName() {\n        return Term.tuple(Term.sym(\"push\"), Term.integer(random.nextInt(n) + 1));\n    }\n    \n    private Term createTransitionEntry(Term actionName, SetTerm currentState, Set<Term> nextState) {\n        return Term.keyVal(Term.tuple(actionName, currentState), Term.set(nextState));\n    }\n    \n    private void logTransition(Term actionName, Set<Term> nextState) {\n        if (verbose) {\n            Logger.msg(name, \"Action: \" + actionName);\n            Logger.msg(name, \"Next state: \" + nextState);\n        }\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2152,
+  "completion_tokens": 1353,
+  "total_tokens": 3505,
+  "cost": 0.00277278,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 32,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00277278,
+   "upstream_inference_prompt_cost": 0.00074328,
+   "upstream_inference_completions_cost": 0.0020295
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

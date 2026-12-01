@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eiu2Wzm8fLSnUZDJGYzpEqJIfEck9",
+ "object": "chat.completion",
+ "created": 1794370556,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Set<Message> generate_messages() {\n\tSet<Message> messages = new HashSet<Message>();\n\n\tflushPendingMessages(messages);\n\tgenerateArrivalMessage(messages);\n\tdetectAndAvoidSensor(messages);\n\n\trequesting_flight_phase = replyWithLog(\n\t\trequesting_flight_phase,\n\t\tmessages,\n\t\t\"Flight Phase Returned\",\n\t\tcreatePredicate(\"veh\", \"status\", vehicleStatus)\n\t);\n\trequesting_fuel = replyWithLog(\n\t\trequesting_fuel,\n\t\tmessages,\n\t\t\"Fuel Returned\",\n\t\tcreatePredicate(\"fuel\", \"level\", \"200\")\n\t);\n\trequesting_position = replyWithLog(\n\t\trequesting_position,\n\t\tmessages,\n\t\t\"Position Returned\",\n\t\tcreatePredicate(\"position\", \"52\", \"0\", \"1\")\n\t);\n\n\tgenerateAtcMessage(messages);\n\n\trequesting_taxi_route = replyRandomly(\n\t\trequesting_taxi_route,\n\t\tmessages,\n\t\tcreatePredicate(\"route\", \"taxi\", \"0\", \"5\", \"1\", \"90\")\n\t);\n\trequesting_route = replyRandomly(\n\t\trequesting_route,\n\t\tmessages,\n\t\tcreatePredicate(\"route\", \"cruise\", \"0\", \"200\", \"100\", \"80\")\n\t);\n\trequesting_emergency_avoid = replyRandomly(\n\t\trequesting_emergency_avoid,\n\t\tmessages,\n\t\tcreatePredicate(\"enacting\", \"emergencyAvoid\")\n\t);\n\n\tgenerateEnactRouteMessage(messages);\n\n\trequesting_approach = replyRandomly(\n\t\trequesting_approach,\n\t\tmessages,\n\t\tcreatePredicate(\"appr\", \"0\", \"240\", \"100\", \"80\")\n\t);\n\n\tgenerateEnactApproachMessage(messages);\n\tgenerateFlightPhaseUpdate(messages);\n\n\tAJPFLogger.info(logname, toString());\n\treturn messages;\n}\n\nprivate void flushPendingMessages(Set<Message> messages) {\n\tfor (Message message : exec_pending_messages) {\n\t\tmessages.add(message);\n\t\tAJPFLogger.fine(logname, \"Sent Message: \" + message);\n\t}\n\texec_pending_messages.clear();\n}\n\nprivate void generateArrivalMessage(Set<Message> messages) {\n\tif (!isArrivalPending()) {\n\t\treturn;\n\t}\n\n\tboolean arrived = random_bool_generator.nextBoolean();\n\tAJPFLogger.info(\n\t\tlogname,\n\t\t\"At Sumburgh or Landed \" + (arrived ? \"True\" : \"False\")\n\t);\n\n\tif (!arrived) {\n\t\treturn;\n\t}\n\n\tcompleteArrival(messages);\n}\n\nprivate boolean isArrivalPending() {\n\treturn (\"cruise\".equals(vehicleStatus) && !at_sumburgh)\n\t\t|| (\"approach\".equals(vehicleStatus) && !landed);\n}\n\nprivate void completeArrival(Set<Message> messages) {\n\tif (\"cruise\".equals(vehicleStatus)) {\n\t\tat_sumburgh = true;\n\t\taddMessage(messages, createPredicate(\"veh\", \"location\", \"sumburgh\"));\n\t\treturn;\n\t}\n\n\tlanded = true;\n\taddMessage(messages, createPredicate(\"veh\", \"landed\", \"sumburgh\"));\n}\n\nprivate boolean replyWithLog(\n\t\tboolean requested,\n\t\tSet<Message> messages,\n\t\tString logMessage,\n\t\tPredicate response) {\n\tif (requested) {\n\t\tAJPFLogger.info(logname, logMessage);\n\t\taddMessage(messages, response);\n\t}\n\treturn false;\n}\n\nprivate boolean replyRandomly(\n\t\tboolean requested,\n\t\tSet<Message> messages,\n\t\tPredicate response) {\n\tif (!requested) {\n\t\treturn false;\n\t}\n\n\tif (!random_bool_generator.nextBoolean()) {\n\t\treturn true;\n\t}\n\n\taddMessage(messages, response);\n\treturn false;\n}\n\nprivate void generateAtcMessage(Set<Message> messages) {\n\tif (atc == null || atc.length() == 0) {\n\t\treturn;\n\t}\n\n\tif (!random_bool_generator.nextBoolean()) {\n\t\treturn;\n\t}\n\n\tAJPFLogger.info(logname, \"ATC Replies\");\n\taddMessage(\n\t\tmessages,\n\t\tcreateAtcResponse(atc, random_bool_generator.nextBoolean())\n\t);\n\tatc = \"\";\n}\n\nprivate Predicate createAtcResponse(String request, boolean granted) {\n\tPredicate response = new Predicate(\"atc\");\n\tPredicate clearance = new Literal(\n\t\tclearanceName(request) + (granted ? \"Given\" : \"Denied\")\n\t);\n\n\tif (granted && \"requestTaxiClearance\".equals(request)) {\n\t\tclearance.addTerm(new Literal(\"rwy090\"));\n\t}\n\n\tresponse.addTerm(clearance);\n\treturn response;\n}\n\nprivate String clearanceName(String request) {\n\tif (\"requestTaxiClearance\".equals(request)) {\n\t\treturn \"taxiClearance\";\n\t}\n\tif (\"requestLineUpClearance\".equals(request)) {\n\t\treturn \"lineUpClearance\";\n\t}\n\treturn \"takeOffClearance\";\n}\n\nprivate void generateEnactRouteMessage(Set<Message> messages) {\n\tif (isNone(requesting_enact_route)) {\n\t\treturn;\n\t}\n\n\tPredicate response = new Predicate(\"enactRoute\");\n\tresponse.addTerm(requesting_enact_route.getTerm(0));\n\tresponse.addTerm(requesting_enact_route.getTerm(1));\n\n\taddMessage(messages, response);\n\trequesting_enact_route = none_pred;\n}\n\nprivate void generateEnactApproachMessage(Set<Message> messages) {\n\tif (isNone(requesting_enact_approach)) {\n\t\treturn;\n\t}\n\n\tPredicate response = new Predicate(\"enactAppr\");\n\tresponse.addTerm(\n\t\tnew Literal(requesting_enact_approach.getTerm(0).toString())\n\t);\n\n\taddMessage(messages, response);\n\trequesting_enact_approach = none_pred;\n}\n\nprivate boolean isNone(Predicate predicate) {\n\treturn predicate == null || \"none\".equals(predicate.getFunctor());\n}\n\nprivate void generateFlightPhaseUpdate(Set<Message> messages) {\n\tif (isNone(updating_flight_phase)) {\n\t\treturn;\n\t}\n\n\tString phase = updating_flight_phase.getTerm(0).getFunctor();\n\tint phaseIndex = findPhaseIndex(phase);\n\n\tif (phaseIndex < 0) {\n\t\tupdating_flight_phase = none_pred;\n\t\treturn;\n\t}\n\n\tif (!random_bool_generator.nextBoolean()) {\n\t\treturn;\n\t}\n\n\tapplyFlightPhase(phaseIndex);\n\taddMessage(\n\t\tmessages,\n\t\tcreatePredicate(\"veh\", \"status\", vehicleStatus)\n\t);\n\tupdating_flight_phase = none_pred;\n}\n\nprivate int findPhaseIndex(String phase) {\n\tString[] phases = {\"taxying\", \"lineup\", \"takeOff\"};\n\n\tfor (int index = 0; index < phases.length; index++) {\n\t\tif (phases[index].equals(phase)) {\n\t\t\treturn index;\n\t\t}\n\t}\n\n\treturn -1;\n}\n\nprivate void applyFlightPhase(int phaseIndex) {\n\tString[] statuses = {\n\t\tat_sumburgh ? \"waitingAtRamp\" : \"holding\",\n\t\t\"linedup\",\n\t\t\"cruise\"\n\t};\n\tsetVehicleStatus(statuses[phaseIndex]);\n}\n\nprivate Predicate createPredicate(String functor, String... terms) {\n\tPredicate predicate = new Predicate(functor);\n\n\tfor (String term : terms) {\n\t\tpredicate.addTerm(new Literal(term));\n\t}\n\n\treturn predicate;\n}\n\nprivate void addMessage(Set<Message> messages, Predicate predicate) {\n\tmessages.add(new Message(1, \"env\", \"exec\", predicate));\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4079,
+  "completion_tokens": 3101,
+  "total_tokens": 7180,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 4076,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1572,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

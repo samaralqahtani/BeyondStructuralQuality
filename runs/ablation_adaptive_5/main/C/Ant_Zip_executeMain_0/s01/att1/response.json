@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EhebZMnXaDOQZLagjFFIuEnBGdMxg",
+ "object": "chat.completion",
+ "created": 1794072897,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void executeMain() throws BuildException {\n    checkAttributesAndElements();\n\n    File renamedFile = null;\n    addingNewFiles = true;\n\n    processDoUpdate();\n    processGroupFilesets();\n\n    ResourceCollection[] resourceCollections = collectResourceCollections();\n\n    try {\n        ArchiveState state =\n            getResourcesToAdd(resourceCollections, zipFile, false);\n\n        if (!state.isOutOfDate()) {\n            return;\n        }\n\n        createParentDirectory();\n        updatedFile = true;\n\n        if (!zipFile.exists() && state.isWithoutAnyResources()) {\n            createEmptyZip(zipFile);\n            return;\n        }\n\n        if (doUpdate) {\n            renamedFile = renameFile();\n        }\n\n        logArchiveOperation();\n        writeArchive(resourceCollections, state.getResourcesToAdd(),\n                     renamedFile);\n    } catch (IOException ioe) {\n        handleIOException(ioe, renamedFile);\n    } finally {\n        cleanUp();\n    }\n}\n\nprivate ResourceCollection[] collectResourceCollections() {\n    Vector collections = new Vector();\n\n    if (baseDir != null) {\n        FileSet fileSet = (FileSet) getImplicitFileSet().clone();\n        fileSet.setDir(baseDir);\n        collections.addElement(fileSet);\n    }\n\n    for (int i = 0; i < resources.size(); i++) {\n        collections.addElement(resources.elementAt(i));\n    }\n\n    ResourceCollection[] result =\n        new ResourceCollection[collections.size()];\n    collections.copyInto(result);\n    return result;\n}\n\nprivate void createParentDirectory() {\n    File parent = zipFile.getParentFile();\n\n    if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {\n        throw new BuildException(\"Failed to create missing parent\"\n                                 + \" directory for \" + zipFile);\n    }\n}\n\nprivate void logArchiveOperation() {\n    if (!skipWriting) {\n        String action = doUpdate ? \"Updating \" : \"Building \";\n        log(action + archiveType + \": \" + zipFile.getAbsolutePath());\n    }\n}\n\nprivate void writeArchive(ResourceCollection[] collections,\n                          Resource[][] resourcesToAdd,\n                          File renamedFile) throws IOException {\n    ZipOutputStream zOut = null;\n    boolean success = false;\n\n    try {\n        zOut = createZipOutputStream();\n        initZipOutputStream(zOut);\n\n        addNewResources(collections, resourcesToAdd, zOut);\n\n        if (doUpdate) {\n            addOldResources(renamedFile, zOut);\n        }\n\n        if (zOut != null) {\n            zOut.setComment(comment);\n        }\n\n        finalizeZipOutputStream(zOut);\n        deleteTemporaryFile(renamedFile);\n        success = true;\n    } finally {\n        closeZout(zOut, success);\n    }\n}\n\nprivate ZipOutputStream createZipOutputStream() throws IOException {\n    if (skipWriting) {\n        return null;\n    }\n\n    ZipOutputStream zOut = new ZipOutputStream(zipFile);\n    zOut.setEncoding(encoding);\n    zOut.setUseLanguageEncodingFlag(useLanguageEncodingFlag);\n    zOut.setCreateUnicodeExtraFields(createUnicodeExtraFields.getPolicy());\n    zOut.setFallbackToUTF8(fallBackToUTF8);\n    zOut.setMethod(doCompress\n                   ? ZipOutputStream.DEFLATED\n                   : ZipOutputStream.STORED);\n    zOut.setLevel(level);\n    return zOut;\n}\n\nprivate void addNewResources(ResourceCollection[] collections,\n                             Resource[][] resourcesToAdd,\n                             ZipOutputStream zOut) throws IOException {\n    for (int i = 0; i < collections.length; i++) {\n        if (resourcesToAdd[i].length > 0) {\n            addResources(collections[i], resourcesToAdd[i], zOut);\n        }\n    }\n}\n\nprivate void addOldResources(File renamedFile, ZipOutputStream zOut)\n    throws IOException {\n    addingNewFiles = false;\n\n    ZipFileSet oldFiles = createOldFileSet(renamedFile);\n    DirectoryScanner scanner = oldFiles.getDirectoryScanner(getProject());\n    ((ZipScanner) scanner).setEncoding(encoding);\n\n    Resource[] oldResources = getIncludedResources(scanner);\n    addResources(oldFiles, oldResources, zOut);\n}\n\nprivate ZipFileSet createOldFileSet(File renamedFile) {\n    ZipFileSet oldFiles = new ZipFileSet();\n    oldFiles.setProject(getProject());\n    oldFiles.setSrc(renamedFile);\n    oldFiles.setDefaultexcludes(false);\n\n    for (int i = 0; i < addedFiles.size(); i++) {\n        PatternSet.NameEntry exclude = oldFiles.createExclude();\n        exclude.setName((String) addedFiles.elementAt(i));\n    }\n\n    return oldFiles;\n}\n\nprivate Resource[] getIncludedResources(DirectoryScanner scanner) {\n    Resource[] files =\n        getResources(scanner, scanner.getIncludedFiles());\n\n    if (doFilesonly) {\n        return files;\n    }\n\n    Resource[] directories =\n        getResources(scanner, scanner.getIncludedDirectories());\n    Resource[] result =\n        new Resource[directories.length + files.length];\n\n    System.arraycopy(directories, 0, result, 0, directories.length);\n    System.arraycopy(files, 0, result, directories.length, files.length);\n    return result;\n}\n\nprivate Resource[] getResources(DirectoryScanner scanner, String[] names) {\n    Resource[] result = new Resource[names.length];\n\n    for (int i = 0; i < names.length; i++) {\n        result[i] = scanner.getResource(names[i]);\n    }\n\n    return result;\n}\n\nprivate void deleteTemporaryFile(File renamedFile) {\n    if (!doUpdate) {\n        return;\n    }\n\n    if (!renamedFile.delete()) {\n        log(\"Warning: unable to delete temporary file \"\n            + renamedFile.getName(), Project.MSG_WARN);\n    }\n}\n\nprivate void handleIOException(IOException ioe, File renamedFile)\n    throws BuildException {\n    String message = \"Problem creating \" + archiveType + \": \"\n        + ioe.getMessage();\n\n    if ((!doUpdate || renamedFile != null) && !zipFile.delete()) {\n        message += \" (and the archive is probably corrupt but I could not \"\n            + \"delete it)\";\n    }\n\n    if (doUpdate && renamedFile != null) {\n        try {\n            FILE_UTILS.rename(renamedFile, zipFile);\n        } catch (IOException restoreException) {\n            message += \" (and I couldn't rename the temporary file \"\n                + renamedFile.getName() + \" back)\";\n        }\n    }\n\n    throw new BuildException(message, ioe, getLocation());\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3144,
+  "completion_tokens": 1791,
+  "total_tokens": 4935,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 3141,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 438,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

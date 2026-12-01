@@ -1,0 +1,80 @@
+{
+ "case": "AI4RSE_AIDDL_TypeChecker_check_2",
+ "cond": "C",
+ "sample": 1,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 2279,
+   "completion_tokens": 1881,
+   "seconds": 14.43,
+   "timestamp_utc": "2026-11-21T15:20:26.108387+00:00",
+   "request_sha": "038ca1c61e4d2f1f",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 19.201596806387137,
+   "metrics": {
+    "wmc": 11.0,
+    "cbo": 4.0,
+    "loc": 25.0,
+    "cc": 68,
+    "SR": 19.5,
+    "SQ_pre": 61.85607394835997,
+    "dsq_as_run": 30.03564619402298,
+    "dsq_per_system": 19.201596806387137
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nTypeChecker.java:35: error: incompatible types: Term cannot be converted to TupleTerm\n        result = checkConstraint(type, t);\n                                 ^\nNote: Some messages have been simplified; recompile with -Xdiags:verbose to get full output\nTypeChecker.java:35: error: incompatible types: Term cannot be converted to TupleTerm\n          result = checkConstraint(type, t);\n                                   ^\n  Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate boolean check(Term type, Term t) {\n    boolean result = checkType(type, t);\n    \n    if (result && (type instanceof TupleTerm)) {\n        result = checkConstraint(type, t);\n    }\n    \n    if (!result && eval.getVerbosity() >= 1) {\n        Logger.msg(\"TypeCheck\", t + \" !! \" + type);\n    }\n    \n    return result;\n}\n\nprivate boolean checkType(Term type, Term t) {\n    if (type instanceof TupleTerm) {\n        return checkTupleType(type.asTuple(), t);\n    } else if (type instanceof SymbolicTerm) {\n        Term e = Term.tuple(type, t);\n        return this.eval.apply(e).getBooleanValue();\n    } else if (type instanceof FunctionReferenceTerm) {\n        return type.asFunRef().getFunctionOrPanic().apply(t).getBooleanValue();\n    } else {\n        throw new IllegalArgumentException(\"#type definition must be tuple, symbolic, or function reference. Found \" \n            + type.getClass().getSimpleName() + \": \" + type);\n    }\n}\n\nprivate boolean checkTupleType(TupleTerm type, Term t) {\n    Term typeClass = type.get(0);\n    \n    if (typeClass.equals(Term.sym(\"basic-type\"))) {\n        Term e = Term.tuple(Term.tuple(type.get(1), t));\n        return this.eval.apply(e).getBooleanValue();\n    } else if (typeClass.equals(Term.sym(\"org.aiddl.type.set-of\"))) {\n        return checkCollectionType(type, t, SetTerm.class);\n    } else if (typeClass.equals(Term.sym(\"org.aiddl.type.list-of\"))) {\n        return checkCollectionType(type, t, ListTerm.class);\n    } else if (typeClass.equals(Term.sym(\"org.aiddl.type.collection-of\"))) {\n        return checkCollectionType(type, t, CollectionTerm.class);\n    } else if (typeClass.equals(Term.sym(\"org.aiddl.type.tuple.signed\"))) {\n        return checkSignedTupleType(type, t);\n    } else if (typeClass.equals(Term.sym(\"org.aiddl.type.dictionary\"))) {\n        return checkDictionaryType(type, t);\n    } else if (typeClass.equals(Term.sym(\"org.aiddl.type.matrix\"))) {\n        return checkMatrixType(type, t);\n    } else if (typeClass.equals(Term.sym(\"org.aiddl.type.enum\"))) {\n        return type.get(1).asCollection().contains(t);\n    } else if (typeClass.equals(Term.sym(\"org.aiddl.type.range\"))) {\n        return checkRangeType(type, t);\n    } else if (typeClass.equals(Term.sym(\"org.aiddl.type.typed-key-value\"))) {\n        return checkTypedKeyValue(type, t);\n    } else if (typeClass.equals(Term.sym(\"org.aiddl.type.union\"))) {\n        return checkUnionType(type, t);\n    } else if (typeClass.equals(Term.sym(\"org.aiddl.type.intersection\"))) {\n        return checkIntersectionType(type, t);\n    } else {\n        throw new IllegalArgumentException(\"#type expression not supported: \" + type);\n    }\n}\n\nprivate boolean checkCollectionType(TupleTerm type, Term t, Class<?> collectionClass) {\n    if (!collectionClass.isInstance(t)) {\n        return false;\n    }\n    \n    Term subType = type.get(1);\n    Logger.incDepth();\n    try {\n        for (Term e : t.asSet()) {\n            if (!this.check(subType, e)) {\n                return false;\n            }\n        }\n        return true;\n    } finally {\n        Logger.decDepth();\n    }\n}\n\nprivate boolean checkSignedTupleType(TupleTerm type, Term t) {\n    if (!(t instanceof TupleTerm)) {\n        return false;\n    }\n    \n    Term signature = type.get(1);\n    NumericalTerm min = type.getOrDefault(Term.sym(\"min\"), Term.integer(signature.size())).asNum();\n    NumericalTerm max = type.getOrDefault(Term.sym(\"max\"), Term.integer(signature.size())).asNum();\n    NumericalTerm repeat = type.getOrDefault(Term.sym(\"repeat\"), Term.integer(1)).asNum();\n    \n    int repeatStartIdx = signature.size() - repeat.getIntValue();\n    NumericalTerm tSize = Term.integer(t.size());\n    \n    if (!tSize.greaterThanEq(min) || !tSize.lessThanEq(max)) {\n        return false;\n    }\n    \n    Logger.incDepth();\n    try {\n        for (int i = 0; i < t.size(); i++) {\n            int sigIdx = i;\n            if (i >= signature.size()) {\n                sigIdx = repeatStartIdx + (i - signature.size()) % repeat.getIntValue();\n            }\n            if (!this.check(signature.get(sigIdx), t.get(i))) {\n                return false;\n            }\n        }\n        return true;\n    } finally {\n        Logger.decDepth();\n    }\n}\n\nprivate boolean checkDictionaryType(TupleTerm type, Term t) {\n    CollectionTerm keyTypeCol = type.get(1).asCollection();\n    Logger.incDepth();\n    try {\n        for (Term kvp : keyTypeCol) {\n            Term e = t.get(kvp.getKey());\n            if (e == null) {\n                return false;\n            }\n            if (!this.check(kvp.getValue(), e)) {\n                return false;\n            }\n        }\n\n        CollectionTerm optional = type.getOrDefault(Term.sym(\"optional\"), Term.set()).asCollection();\n        for (Term kvp : optional) {\n            Term e = t.get(kvp.getKey());\n            if (e != null) {\n                if (!this.check(kvp.getValue(), e)) {\n                    return false;\n                }\n            }\n        }\n        return true;\n    } finally {\n        Logger.decDepth();\n    }\n}\n\nprivate boolean checkMatrixType(TupleTerm type, Term t) {\n    if (!((t instanceof TupleTerm) || (t instanceof ListTerm))) {\n        return false;\n    }\n    \n    Term colTypes = type.get(Term.sym(\"col-types\"));\n    Term rowTypes = type.get(Term.sym(\"row-types\"));\n    Term cellType = type.get(Term.sym(\"cell-type\"));\n\n    int m = type.getOrDefault(Term.sym(\"m\"), Term.integer(t.size())).asInt().getIntValue();\n    int n = m == 0 ? 0 : type.getOrDefault(Term.sym(\"n\"), Term.integer(t.get(0).size())).asInt().getIntValue();\n\n    if (t.size() != m) return false;\n    \n    for (int i = 0; i < m; i++) {\n        if (t.get(i).size() != n) {\n            return false;\n        }\n        for (int j = 0; j < n; j++) {\n            boolean cellOkay = (cellType == null) || check(cellType, t.get(i).get(j));\n            boolean rowOkay = (rowTypes == null) || check(rowTypes.get(i), t.get(i).get(j));\n            boolean colOkay = (colTypes == null) || check(colTypes.get(j), t.get(i).get(j));\n            if (!(cellOkay && rowOkay && colOkay)) {\n                return false;\n            }\n        }\n    }\n    return true;\n}\n\nprivate boolean checkRangeType(TupleTerm type, Term t) {\n    if (!(t instanceof NumericalTerm)) {\n        return false;\n    }\n    \n    NumericalTerm min = type.getOrDefault(Term.sym(\"min\"), Term.infNeg()).asNum();\n    NumericalTerm max = type.getOrDefault(Term.sym(\"max\"), Term.infPos()).asNum();\n    \n    return t.asNum().greaterThanEq(min) && t.asNum().lessThanEq(max);\n}\n\nprivate boolean checkTypedKeyValue(TupleTerm type, Term t) {\n    if (!(t instanceof KeyValueTerm)) {\n        return false;\n    }\n    \n    return this.check(type.get(1).getKey(), t.getKey()) && this.check(type.get(1).getValue(), t.getValue());\n}\n\nprivate boolean checkUnionType(TupleTerm type, Term t) {\n    for (Term choice : type.get(1).asCollection()) {\n        if (this.check(choice, t)) {\n            return true;\n        }\n    }\n    return false;\n}\n\nprivate boolean checkIntersectionType(TupleTerm type, Term t) {\n    for (Term choice : type.get(1).asCollection()) {\n        if (!this.check(choice, t)) {\n            return false;\n        }\n    }\n    return true;\n}\n\nprivate boolean checkConstraint(TupleTerm type, Term t) {\n    Term constraint = type.get(Term.sym(\"constraint\"));\n    if (constraint != null && constraint instanceof FunctionReferenceTerm) {\n        boolean result = constraint.asFunRef().getFunction().apply(t).getBooleanValue();\n        if (!result && eval.getVerbosity() >= 1) {\n            Logger.incDepth();\n            Logger.msg(\"TypeCheck\", t + \" does not satisfy \" + constraint);\n            Logger.decDepth();\n        }\n        return result;\n    }\n    return true;\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 4284,
+   "completion_tokens": 1887,
+   "seconds": 17.06,
+   "timestamp_utc": "2026-11-21T15:20:46.431719+00:00",
+   "request_sha": "2bf67e377a4084ef",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 19.201596806387137,
+   "metrics": {
+    "wmc": 11.0,
+    "cbo": 4.0,
+    "loc": 25.0,
+    "cc": 68,
+    "SR": 19.5,
+    "SQ_pre": 61.85607394835997,
+    "dsq_as_run": 30.03564619402298,
+    "dsq_per_system": 19.201596806387137
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 21,
+  "evaluation": "module-tests",
+  "probe": "class-tests",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 30.03564619402298,
+  "dsq_per_system": 19.201596806387137,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

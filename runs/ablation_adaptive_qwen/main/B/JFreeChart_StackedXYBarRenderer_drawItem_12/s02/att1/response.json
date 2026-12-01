@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794570909-CdBmxBG5kymfC3JlCfWm",
+ "object": "chat.completion",
+ "created": 1794570909,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    validateDataset(dataset);\n\n    IntervalXYDataset intervalDataset = (IntervalXYDataset) dataset;\n    double value = intervalDataset.getYValue(series, item);\n    if (Double.isNaN(value)) {\n        return;\n    }\n\n    double total = calculateTotalIfNeeded(dataset, item, value);\n    double[] bases = calculateBases(dataset, series, item, total);\n    double positiveBase = bases[0];\n    double negativeBase = bases[1];\n\n    double translatedBase;\n    double translatedValue;\n    RectangleEdge edgeR = plot.getRangeAxisEdge();\n    if (value > 0.0) {\n        translatedBase = rangeAxis.valueToJava2D(positiveBase, dataArea, edgeR);\n        translatedValue = rangeAxis.valueToJava2D(positiveBase + value, dataArea, edgeR);\n    } else {\n        translatedBase = rangeAxis.valueToJava2D(negativeBase, dataArea, edgeR);\n        translatedValue = rangeAxis.valueToJava2D(negativeBase + value, dataArea, edgeR);\n    }\n\n    double[] xCoordinates = calculateXCoordinates(intervalDataset, domainAxis, dataArea, series, item);\n    if (xCoordinates == null) {\n        return;\n    }\n    double translatedStartX = xCoordinates[0];\n    double translatedEndX = xCoordinates[1];\n    double translatedWidth = xCoordinates[2];\n\n    Rectangle2D bar = createBarRectangle(plot.getOrientation(), translatedStartX, \n                                         translatedBase, translatedValue, translatedWidth);\n\n    if (pass == 0) {\n        handlePass0(g2, series, item, bar, plot, rangeAxis, value);\n    } else if (pass == 1) {\n        handlePass1(g2, series, item, bar, info, dataset, plot, rangeAxis, value);\n    } else if (pass == 2) {\n        handlePass2(g2, series, item, dataset, plot, bar, value);\n    }\n}\n\nprivate void validateDataset(XYDataset dataset) {\n    if (!(dataset instanceof IntervalXYDataset && dataset instanceof TableXYDataset)) {\n        String message = \"dataset (type \" + dataset.getClass().getName() + \") has wrong type:\";\n        boolean and = false;\n        if (!IntervalXYDataset.class.isAssignableFrom(dataset.getClass())) {\n            message += \" it is no IntervalXYDataset\";\n            and = true;\n        }\n        if (!TableXYDataset.class.isAssignableFrom(dataset.getClass())) {\n            if (and) {\n                message += \" and\";\n            }\n            message += \" it is no TableXYDataset\";\n        }\n        throw new IllegalArgumentException(message);\n    }\n}\n\nprivate double calculateTotalIfNeeded(XYDataset dataset, int item, double value) {\n    if (this.renderAsPercentages) {\n        return DatasetUtilities.calculateStackTotal((TableXYDataset) dataset, item);\n    }\n    return 0.0;\n}\n\nprivate double[] calculateBases(XYDataset dataset, int series, int item, double total) {\n    double positiveBase = 0.0;\n    double negativeBase = 0.0;\n\n    for (int i = 0; i < series; i++) {\n        double v = dataset.getYValue(i, item);\n        if (!Double.isNaN(v)) {\n            if (this.renderAsPercentages) {\n                v = v / total;\n            }\n            if (v > 0) {\n                positiveBase = positiveBase + v;\n            } else {\n                negativeBase = negativeBase + v;\n            }\n        }\n    }\n    return new double[]{positiveBase, negativeBase};\n}\n\nprivate double[] calculateXCoordinates(IntervalXYDataset intervalDataset, \n                                       ValueAxis domainAxis, Rectangle2D dataArea, \n                                       int series, int item) {\n    double startX = intervalDataset.getStartXValue(series, item);\n    if (Double.isNaN(startX)) {\n        return null;\n    }\n    double translatedStartX = domainAxis.valueToJava2D(startX, dataArea, plot.getDomainAxisEdge());\n\n    double endX = intervalDataset.getEndXValue(series, item);\n    if (Double.isNaN(endX)) {\n        return null;\n    }\n    double translatedEndX = domainAxis.valueToJava2D(endX, dataArea, plot.getDomainAxisEdge());\n\n    double translatedWidth = Math.max(1, Math.abs(translatedEndX - translatedStartX));\n    if (getMargin() > 0.0) {\n        double cut = translatedWidth * getMargin();\n        translatedWidth = translatedWidth - cut;\n        translatedStartX = translatedStartX + cut / 2;\n    }\n    \n    return new double[]{translatedStartX, translatedEndX, translatedWidth};\n}\n\nprivate Rectangle2D createBarRectangle(PlotOrientation orientation, \n                                       double translatedStartX, double translatedBase, \n                                       double translatedValue, double translatedWidth) {\n    double translatedHeight = Math.abs(translatedValue - translatedBase);\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return new Rectangle2D.Double(Math.min(translatedBase, translatedValue), \n                                     translatedStartX, translatedHeight, translatedWidth);\n    } else {\n        return new Rectangle2D.Double(translatedStartX, \n                                     Math.min(translatedBase, translatedValue),\n                                     translatedWidth, translatedHeight);\n    }\n}\n\nprivate RectangleEdge determineBarBase(PlotOrientation orientation, \n                                      ValueAxis rangeAxis, boolean positive) {\n    boolean inverted = rangeAxis.isInverted();\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        if (positive && inverted || !positive && !inverted) {\n            return RectangleEdge.RIGHT;\n        } else {\n            return RectangleEdge.LEFT;\n        }\n    } else {\n        if (positive && !inverted || !positive && inverted) {\n            return RectangleEdge.BOTTOM;\n        } else {\n            return RectangleEdge.TOP;\n        }\n    }\n}\n\nprivate void handlePass0(Graphics2D g2, int series, int item, Rectangle2D bar, \n                        XYPlot plot, ValueAxis rangeAxis, double value) {\n    if (getShadowsVisible()) {\n        boolean positive = (value > 0.0);\n        RectangleEdge barBase = determineBarBase(plot.getOrientation(), rangeAxis, positive);\n        getBarPainter().paintBarShadow(g2, this, series, item, bar, barBase, false);\n    }\n}\n\nprivate void handlePass1(Graphics2D g2, int series, int item, Rectangle2D bar, \n                        PlotRenderingInfo info, XYDataset dataset, XYPlot plot, \n                        ValueAxis rangeAxis, double value) {\n    boolean positive = (value > 0.0);\n    RectangleEdge barBase = determineBarBase(plot.getOrientation(), rangeAxis, positive);\n    getBarPainter().paintBar(g2, this, series, item, bar, barBase);\n\n    if (info != null) {\n        EntityCollection entities = info.getOwner().getEntityCollection();\n        if (entities != null) {\n            addEntity(entities, bar, dataset, series, item,\n                      bar.getCenterX(), bar.getCenterY());\n        }\n    }\n}\n\nprivate void handlePass2(Graphics2D g2, int series, int item, XYDataset dataset, \n                        XYPlot plot, Rectangle2D bar, double value) {\n    if (isItemLabelVisible(series, item)) {\n        XYItemLabelGenerator generator = getItemLabelGenerator(series, item);\n        drawItemLabel(g2, dataset, series, item, plot, generator, bar, value < 0.0);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3193,
+  "completion_tokens": 1641,
+  "total_tokens": 4834,
+  "cost": 0.00259697,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 3168,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00259697,
+   "upstream_inference_prompt_cost": 0.00013547,
+   "upstream_inference_completions_cost": 0.0024615
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

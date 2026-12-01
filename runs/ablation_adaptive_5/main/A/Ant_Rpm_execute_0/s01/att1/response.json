@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ei57sr0y0ZTUz77TXtxrgXeTMBSBu",
+ "object": "chat.completion",
+ "created": 1794174844,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "/**\n * @throws BuildException if there is a problem during task execution\n */\npublic void execute() throws BuildException {\n    Commandline commandLine = createCommandLine();\n    StreamConfiguration streams = createStreamConfiguration();\n\n    try {\n        executeCommand(commandLine, streams.getHandler());\n    } finally {\n        streams.close();\n    }\n}\n\nprivate Commandline createCommandLine() {\n    Commandline commandLine = new Commandline();\n    commandLine.setExecutable(rpmBuildCommand == null\n            ? guessRpmBuildCommand()\n            : rpmBuildCommand);\n\n    if (topDir != null) {\n        addArgument(commandLine, \"--define\");\n        addArgument(commandLine, \"_topdir \" + topDir);\n    }\n\n    commandLine.createArgument().setLine(command);\n    addOptionalArgument(commandLine, cleanBuildDir, \"--clean\");\n    addOptionalArgument(commandLine, removeSpec, \"--rmspec\");\n    addOptionalArgument(commandLine, removeSource, \"--rmsource\");\n    addArgument(commandLine, \"SPECS/\" + specFile);\n\n    return commandLine;\n}\n\nprivate void addOptionalArgument(\n        Commandline commandLine, boolean enabled, String argument) {\n    if (enabled) {\n        addArgument(commandLine, argument);\n    }\n}\n\nprivate void addArgument(Commandline commandLine, String argument) {\n    commandLine.createArgument().setValue(argument);\n}\n\nprivate StreamConfiguration createStreamConfiguration() {\n    if (output == null && error == null) {\n        return new StreamConfiguration(new LogStreamHandler(\n                this,\n                quiet ? Project.MSG_DEBUG : Project.MSG_INFO,\n                quiet ? Project.MSG_DEBUG : Project.MSG_WARN));\n    }\n\n    OutputStream outputStream = null;\n    OutputStream errorStream = null;\n\n    try {\n        outputStream = output == null\n                ? createLogOutputStream(Project.MSG_INFO)\n                : createFileOutputStream(output);\n\n        errorStream = error == null\n                ? createLogOutputStream(Project.MSG_WARN)\n                : createFileOutputStream(error);\n\n        return new StreamConfiguration(\n                new PumpStreamHandler(outputStream, errorStream),\n                outputStream,\n                errorStream);\n    } catch (BuildException e) {\n        FileUtils.close(outputStream);\n        FileUtils.close(errorStream);\n        throw e;\n    }\n}\n\nprivate OutputStream createLogOutputStream(int normalLogLevel) {\n    return new LogOutputStream(\n            this,\n            quiet ? Project.MSG_DEBUG : normalLogLevel);\n}\n\nprivate OutputStream createFileOutputStream(File file) {\n    try {\n        return new PrintStream(\n                new BufferedOutputStream(new FileOutputStream(file)));\n    } catch (IOException e) {\n        throw new BuildException(e, getLocation());\n    }\n}\n\nprivate void executeCommand(\n        Commandline commandLine, ExecuteStreamHandler streamHandler) {\n    Execute execute = getExecute(commandLine, streamHandler);\n\n    try {\n        log(\"Building the RPM based on the \" + specFile + \" file\");\n        int returnCode = execute.execute();\n\n        if (Execute.isFailure(returnCode)) {\n            handleFailure(commandLine, returnCode);\n        }\n    } catch (IOException e) {\n        throw new BuildException(e, getLocation());\n    }\n}\n\nprivate void handleFailure(Commandline commandLine, int returnCode) {\n    String message = \"'\" + commandLine.getExecutable()\n            + \"' failed with exit code \" + returnCode;\n\n    if (failOnError) {\n        throw new BuildException(message);\n    }\n\n    log(message, Project.MSG_ERR);\n}\n\nprivate static final class StreamConfiguration {\n    private final ExecuteStreamHandler handler;\n    private final OutputStream outputStream;\n    private final OutputStream errorStream;\n\n    private StreamConfiguration(ExecuteStreamHandler handler) {\n        this(handler, null, null);\n    }\n\n    private StreamConfiguration(\n            ExecuteStreamHandler handler,\n            OutputStream outputStream,\n            OutputStream errorStream) {\n        this.handler = handler;\n        this.outputStream = outputStream;\n        this.errorStream = errorStream;\n    }\n\n    private ExecuteStreamHandler getHandler() {\n        return handler;\n    }\n\n    private void close() {\n        FileUtils.close(outputStream);\n        FileUtils.close(errorStream);\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 720,
+  "completion_tokens": 1058,
+  "total_tokens": 1778,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 198,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

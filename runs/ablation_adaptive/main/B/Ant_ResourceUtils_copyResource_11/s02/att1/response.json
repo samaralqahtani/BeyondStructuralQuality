@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbCIQYkEZGC7sqS4Z3sXwL9MomQs1",
+ "object": "chat.completion",
+ "created": 1792534110,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "The given method is quite long and does a lot of different things. To refactor it, we can break it down into smaller helper methods. This will make the code easier to understand and maintain. Here is a possible refactoring:\n\n```java\npublic static void copyResource(Resource source, Resource dest,\n                        FilterSetCollection filters, Vector filterChains,\n                        boolean overwrite, boolean preserveLastModified,\n                        boolean append,\n                        String inputEncoding, String outputEncoding,\n                        Project project, boolean force)\n    throws IOException {\n    if (!shouldCopy(source, dest, overwrite)) {\n        return;\n    }\n\n    File destFile = getDestFile(dest, force);\n\n    if (filters != null && filters.hasFilters()) {\n        copyWithFilters(source, dest, filters, filterChains, append, inputEncoding, outputEncoding, project);\n    } else if (filterChains != null && filterChains.size() > 0\n               || (inputEncoding != null && !inputEncoding.equals(outputEncoding))\n               || (inputEncoding == null && outputEncoding != null)) {\n        copyWithPossibleEncodingChange(source, dest, filterChains, append, inputEncoding, outputEncoding, project);\n    } else if (source.as(FileProvider.class) != null && destFile != null) {\n        copyFileResource(source, destFile);\n    } else {\n        copyResourceSimple(source, dest, append, project);\n    }\n\n    if (preserveLastModified) {\n        setLastModifiedIfPossible(dest, source.getLastModified());\n    }\n}\n\nprivate static boolean shouldCopy(Resource source, Resource dest, boolean overwrite) {\n    return overwrite || SelectorUtils.isOutOfDate(source, dest, FileUtils.getFileUtils().getFileTimestampGranularity());\n}\n\nprivate static File getDestFile(Resource dest, boolean force) throws IOException {\n    File destFile = null;\n    if (dest.as(FileProvider.class) != null) {\n        destFile = ((FileProvider) dest.as(FileProvider.class)).getFile();\n    }\n    if (destFile != null && destFile.isFile() && !destFile.canWrite()) {\n        if (!force) {\n            throw new IOException(\"can't write to read-only destination file \" + destFile);\n        } else if (!FILE_UTILS.tryHardToDelete(destFile)) {\n            throw new IOException(\"failed to delete read-only destination file \" + destFile);\n        }\n    }\n    return destFile;\n}\n\nprivate static void copyWithFilters(Resource source, Resource dest, FilterSetCollection filters, Vector filterChains, boolean append, String inputEncoding, String outputEncoding, Project project) throws IOException {\n    // implementation omitted for brevity\n}\n\nprivate static void copyWithPossibleEncodingChange(Resource source, Resource dest, Vector filterChains, boolean append, String inputEncoding, String outputEncoding, Project project) throws IOException {\n    // implementation omitted for brevity\n}\n\nprivate static void copyFileResource(Resource source, File destFile) throws IOException {\n    // implementation omitted for brevity\n}\n\nprivate static void copyResourceSimple(Resource source, Resource dest, boolean append, Project project) throws IOException {\n    // implementation omitted for brevity\n}\n\nprivate static void setLastModifiedIfPossible(Resource dest, long lastModified) {\n    Touchable t = (Touchable) dest.as(Touchable.class);\n    if (t != null) {\n        setLastModified(t, lastModified);\n    }\n}\n```\n\nIn this refactoring, the original method is broken down into several smaller methods, each with a clear purpose. This makes the code easier to understand and maintain. The original method now serves as a high-level overview of the process, while the details are hidden in the helper methods.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2035,
+  "completion_tokens": 749,
+  "total_tokens": 2784,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

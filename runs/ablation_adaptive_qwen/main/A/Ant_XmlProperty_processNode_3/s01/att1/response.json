@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794518482-NPyGLZi25NIyv6jzzxoJ",
+ "object": "chat.completion",
+ "created": 1794518482,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Object processNode(Node node, String prefix, Object container) {\n    Object addedPath = processAttributes(node, prefix, container);\n    String id = getIdFromNode(node);\n    \n    String nodeText = extractNodeText(node, container);\n    boolean isEmptyNode = isEmptyNode(node, container);\n    \n    if (nodeText != null) {\n        if (shouldUseContainerAsId(semanticAttributes, id, container)) {\n            id = (String) container;\n        }\n        if (nodeText.trim().length() != 0 || isEmptyNode) {\n            addProperty(prefix, nodeText, id);\n        }\n    }\n    \n    return addedPath != null ? addedPath : id;\n}\n\nprivate Object processAttributes(Node node, String prefix, Object container) {\n    Object addedPath = null;\n    if (!node.hasAttributes()) {\n        return addedPath;\n    }\n\n    NamedNodeMap nodeAttributes = node.getAttributes();\n    \n    for (int i = 0; i < nodeAttributes.getLength(); i++) {\n        Node attributeNode = nodeAttributes.item(i);\n        String nodeName = attributeNode.getNodeName();\n        String attributeValue = getAttributeValue(attributeNode);\n        \n        if (nodeName.equals(ID)) {\n            continue; // ID handled separately\n        }\n        \n        if (!semanticAttributes) {\n            String attributeName = getAttributeName(attributeNode);\n            addProperty(prefix + attributeName, attributeValue, null);\n        } else {\n            addedPath = processSemanticAttribute(nodeName, attributeValue, container, node);\n        }\n    }\n    \n    return addedPath;\n}\n\nprivate Object processSemanticAttribute(String nodeName, String attributeValue, Object container, Node node) {\n    Path containingPath = getContainingPath(container);\n    \n    if (containingPath != null && nodeName.equals(PATH)) {\n        containingPath.setPath(attributeValue);\n        return null;\n    } else if (container instanceof Path && nodeName.equals(REF_ID)) {\n        containingPath.setPath(attributeValue);\n        return null;\n    } else if (container instanceof Path && nodeName.equals(LOCATION)) {\n        containingPath.setLocation(resolveFile(attributeValue));\n        return null;\n    } else if (nodeName.equals(PATHID)) {\n        if (container != null) {\n            throw new BuildException(\"XmlProperty does not support nested paths\");\n        }\n        Path newPath = new Path(getProject());\n        getProject().addReference(attributeValue, newPath);\n        return newPath;\n    } else {\n        String attributeName = getAttributeName(node.getAttributes().getNamedItem(nodeName));\n        String id = getIdFromNode(node);\n        addProperty(attributeName, attributeValue, id);\n        return null;\n    }\n}\n\nprivate String getIdFromNode(Node node) {\n    if (!node.hasAttributes() || !semanticAttributes) {\n        return null;\n    }\n    \n    Node idNode = node.getAttributes().getNamedItem(ID);\n    return idNode != null ? idNode.getNodeValue() : null;\n}\n\nprivate Path getContainingPath(Object container) {\n    return (container instanceof Path) ? (Path) container : null;\n}\n\nprivate String extractNodeText(Node node, Object container) {\n    if (node.getNodeType() == Node.TEXT_NODE) {\n        return getAttributeValue(node);\n    } else if (isCDATAElement(node)) {\n        return node.getFirstChild().getNodeValue();\n    } else if (isEmptyElement(node, container)) {\n        return \"\";\n    } else if (isWhitespaceOnlyElement(node, container)) {\n        return \"\";\n    }\n    return null;\n}\n\nprivate boolean isCDATAElement(Node node) {\n    return node.getNodeType() == Node.ELEMENT_NODE\n            && node.getChildNodes().getLength() == 1\n            && node.getFirstChild().getNodeType() == Node.CDATA_SECTION_NODE;\n}\n\nprivate boolean isEmptyElement(Node node, Object container) {\n    return node.getNodeType() == Node.ELEMENT_NODE\n           && node.getChildNodes().getLength() == 0\n           && !hasSemanticAttributes(node, container);\n}\n\nprivate boolean isWhitespaceOnlyElement(Node node, Object container) {\n    return node.getNodeType() == Node.ELEMENT_NODE\n           && node.getChildNodes().getLength() == 1\n           && node.getFirstChild().getNodeType() == Node.TEXT_NODE\n           && \"\".equals(node.getFirstChild().getNodeValue())\n           && !hasSemanticAttributes(node, container);\n}\n\nprivate boolean hasSemanticAttributes(Node node, Object container) {\n    if (node.getNodeType() != Node.ELEMENT_NODE || !semanticAttributes || !node.hasAttributes()) {\n        return false;\n    }\n    \n    NamedNodeMap attrs = node.getAttributes();\n    return attrs.getNamedItem(VALUE) != null\n            || attrs.getNamedItem(LOCATION) != null\n            || attrs.getNamedItem(REF_ID) != null\n            || attrs.getNamedItem(PATH) != null\n            || attrs.getNamedItem(PATHID) != null;\n}\n\nprivate boolean isEmptyNode(Node node, Object container) {\n    boolean semanticEmptyOverride = hasSemanticAttributes(node, container);\n    \n    if (isCDATAElement(node) && \"\".equals(node.getFirstChild().getNodeValue()) && !semanticEmptyOverride) {\n        return true;\n    }\n    if (isEmptyElement(node, container)) {\n        return true;\n    }\n    if (isWhitespaceOnlyElement(node, container)) {\n        return true;\n    }\n    return false;\n}\n\nprivate boolean shouldUseContainerAsId(boolean semanticAttributes, String id, Object container) {\n    return semanticAttributes && id == null && container instanceof String;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1181,
+  "completion_tokens": 1125,
+  "total_tokens": 2306,
+  "cost": 0.00210085,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00210085,
+   "upstream_inference_prompt_cost": 0.00041335,
+   "upstream_inference_completions_cost": 0.0016875
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

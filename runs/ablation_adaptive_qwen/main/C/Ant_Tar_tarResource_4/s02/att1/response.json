@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794620820-Myeo7Ji3X0SOS6i0XWfJ",
+ "object": "chat.completion",
+ "created": 1794620820,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void tarResource(Resource r, TarOutputStream tOut, String vPath,\n                           TarFileSet tarFileSet)\n    throws IOException {\n\n    if (!shouldIncludeResource(r, vPath)) {\n        return;\n    }\n\n    String processedPath = processVirtualPath(r, vPath, tarFileSet);\n    if (processedPath == null) {\n        return;\n    }\n\n    if (!validatePathLength(processedPath)) {\n        return;\n    }\n\n    TarEntry entry = createTarEntry(r, processedPath, tarFileSet);\n    writeTarEntry(tOut, r, entry);\n}\n\nprivate boolean shouldIncludeResource(Resource r) {\n    return r.isExists();\n}\n\nprivate boolean shouldIncludeResource(Resource r, String vPath) {\n    return r.isExists() && (vPath.length() > 0 || (r.isDirectory() && !vPath.endsWith(\"/\")));\n}\n\nprivate String processVirtualPath(Resource r, String vPath, TarFileSet tarFileSet) \n    throws IOException {\n    \n    boolean preserveLeadingSlashes = false;\n    String resultPath = vPath;\n\n    if (tarFileSet != null) {\n        String fullpath = tarFileSet.getFullpath(getProject());\n        if (fullpath.length() > 0) {\n            resultPath = fullpath;\n        } else {\n            if (resultPath.length() <= 0) {\n                return null;\n            }\n\n            String prefix = tarFileSet.getPrefix(getProject());\n            if (prefix.length() > 0 && !prefix.endsWith(\"/\")) {\n                prefix = prefix + \"/\";\n            }\n            resultPath = prefix + resultPath;\n        }\n\n        preserveLeadingSlashes = tarFileSet.getPreserveLeadingSlashes();\n\n        if (resultPath.startsWith(\"/\") && !preserveLeadingSlashes) {\n            int length = resultPath.length();\n            if (length <= 1) {\n                return null;\n            }\n            resultPath = resultPath.substring(1, length);\n        }\n    }\n\n    if (r.isDirectory() && !resultPath.endsWith(\"/\")) {\n        resultPath += \"/\";\n    }\n\n    return resultPath;\n}\n\nprivate boolean validatePathLength(String path) {\n    if (path.length() < TarConstants.NAMELEN) {\n        return true;\n    }\n\n    if (longFileMode.isOmitMode()) {\n        log(\"Omitting: \" + path, Project.MSG_INFO);\n        return false;\n    } else if (longFileMode.isWarnMode()) {\n        log(\"Entry: \" + path + \" longer than \" + TarConstants.NAMELEN + \" characters.\",\n            Project.MSG_WARN);\n        if (!longWarningGiven) {\n            log(\"Resulting tar file can only be processed \"\n                + \"successfully by GNU compatible tar commands\", Project.MSG_WARN);\n            longWarningGiven = true;\n        }\n        return true;\n    } else if (longFileMode.isFailMode()) {\n        throw new BuildException(\"Entry: \" + path + \" longer than \" + TarConstants.NAMELEN\n                + \"characters.\", getLocation());\n    }\n    \n    return true;\n}\n\nprivate TarEntry createTarEntry(Resource r, String path, TarFileSet tarFileSet) \n    throws IOException {\n    \n    boolean preserveLeadingSlashes = tarFileSet != null && \n        tarFileSet.getPreserveLeadingSlashes();\n    TarEntry entry = new TarEntry(path, preserveLeadingSlashes);\n    entry.setModTime(r.getLastModified());\n\n    setEntryPermissions(r, entry, tarFileSet);\n    return entry;\n}\n\nprivate void setEntryPermissions(Resource r, TarEntry entry, TarFileSet tarFileSet) \n    throws IOException {\n    \n    if (r instanceof ArchiveResource) {\n        ArchiveResource ar = (ArchiveResource) r;\n        entry.setMode(ar.getMode());\n        \n        if (r instanceof TarResource) {\n            TarResource tr = (TarResource) r;\n            entry.setUserName(tr.getUserName());\n            entry.setUserId(tr.getUid());\n            entry.setGroupName(tr.getGroup());\n            entry.setGroupId(tr.getGid());\n        }\n    }\n\n    if (!r.isDirectory()) {\n        if (r.size() > TarConstants.MAXSIZE) {\n            throw new BuildException(\n                \"Resource: \" + r + \" larger than \" + TarConstants.MAXSIZE + \" bytes.\");\n        }\n        entry.setSize(r.getSize());\n        \n        if (tarFileSet != null && tarFileSet.hasFileModeBeenSet()) {\n            entry.setMode(tarFileSet.getMode());\n        }\n    } else if (tarFileSet != null && tarFileSet.hasDirModeBeenSet()) {\n        entry.setMode(tarFileSet.getDirMode(getProject()));\n    }\n\n    if (tarFileSet != null) {\n        if (tarFileSet.hasUserNameBeenSet()) {\n            entry.setUserName(tarFileSet.getUserName());\n        }\n        if (tarFileSet.hasGroupBeenSet()) {\n            entry.setGroupName(tarFileSet.getGroup());\n        }\n        if (tarFileSet.hasUserIdBeenSet()) {\n            entry.setUserId(tarFileSet.getUid());\n        }\n        if (tarFileSet.hasGroupIdBeenSet()) {\n            entry.setGroupId(tarFileSet.getGid());\n        }\n    }\n}\n\nprivate void writeTarEntry(TarOutputStream tOut, Resource r, TarEntry entry) \n    throws IOException {\n    \n    InputStream in = null;\n    try {\n        tOut.putNextEntry(entry);\n\n        if (!r.isDirectory()) {\n            in = r.getInputStream();\n            byte[] buffer = new byte[BUFFER_SIZE];\n            int count;\n            while ((count = in.read(buffer, 0, buffer.length)) != -1) {\n                tOut.write(buffer, 0, count);\n            }\n        }\n\n        tOut.closeEntry();\n    } finally {\n        FileUtils.close(in);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2308,
+  "completion_tokens": 1191,
+  "total_tokens": 3499,
+  "cost": 0.0025943,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0025943,
+   "upstream_inference_prompt_cost": 0.0008078,
+   "upstream_inference_completions_cost": 0.0017865
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbJL3up1ee3YDLBEjOfk3a9vorloK",
+ "object": "chat.completion",
+ "created": 1792561181,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void tarResource(Resource r, TarOutputStream tOut, String vPath,\n                           TarFileSet tarFileSet)\n    throws IOException {\n\n    if (!r.isExists()) {\n        return;\n    }\n\n    vPath = prepareVPath(tarFileSet, vPath);\n    if (vPath == null) {\n        return;\n    }\n\n    if (vPath.length() >= TarConstants.NAMELEN) {\n        if (!handleLongName(vPath)) {\n            return;\n        }\n    }\n\n    TarEntry te = createTarEntry(r, vPath, tarFileSet);\n    writeEntry(tOut, r, te);\n}\n\nprivate String prepareVPath(TarFileSet tarFileSet, String vPath) {\n    boolean preserveLeadingSlashes = false;\n\n    if (tarFileSet != null) {\n        String fullpath = tarFileSet.getFullpath(this.getProject());\n        if (fullpath.length() > 0) {\n            vPath = fullpath;\n        } else {\n            if (vPath.length() <= 0) {\n                return null;\n            }\n\n            String prefix = tarFileSet.getPrefix(this.getProject());\n            if (prefix.length() > 0 && !prefix.endsWith(\"/\")) {\n                prefix = prefix + \"/\";\n            }\n            vPath = prefix + vPath;\n        }\n\n        preserveLeadingSlashes = tarFileSet.getPreserveLeadingSlashes();\n\n        if (vPath.startsWith(\"/\") && !preserveLeadingSlashes) {\n            int l = vPath.length();\n            if (l <= 1) {\n                return null;\n            }\n            vPath = vPath.substring(1, l);\n        }\n    }\n\n    if (r.isDirectory() && !vPath.endsWith(\"/\")) {\n        vPath += \"/\";\n    }\n\n    return vPath;\n}\n\nprivate boolean handleLongName(String vPath) {\n    if (longFileMode.isOmitMode()) {\n        log(\"Omitting: \" + vPath, Project.MSG_INFO);\n        return false;\n    } else if (longFileMode.isWarnMode()) {\n        log(\"Entry: \" + vPath + \" longer than \"\n            + TarConstants.NAMELEN + \" characters.\",\n            Project.MSG_WARN);\n        if (!longWarningGiven) {\n            log(\"Resulting tar file can only be processed \"\n                + \"successfully by GNU compatible tar commands\",\n                Project.MSG_WARN);\n            longWarningGiven = true;\n        }\n    } else if (longFileMode.isFailMode()) {\n        throw new BuildException(\"Entry: \" + vPath\n                + \" longer than \" + TarConstants.NAMELEN\n                + \"characters.\", getLocation());\n    }\n    return true;\n}\n\nprivate TarEntry createTarEntry(Resource r, String vPath, TarFileSet tarFileSet) {\n    TarEntry te = new TarEntry(vPath, tarFileSet.getPreserveLeadingSlashes());\n    te.setModTime(r.getLastModified());\n\n    if (r instanceof ArchiveResource) {\n        ArchiveResource ar = (ArchiveResource) r;\n        te.setMode(ar.getMode());\n        if (r instanceof TarResource) {\n            TarResource tr = (TarResource) r;\n            te.setUserName(tr.getUserName());\n            te.setUserId(tr.getUid());\n            te.setGroupName(tr.getGroup());\n            te.setGroupId(tr.getGid());\n        }\n    }\n\n    if (!r.isDirectory()) {\n        if (r.size() > TarConstants.MAXSIZE) {\n            throw new BuildException(\n                \"Resource: \" + r + \" larger than \"\n                + TarConstants.MAXSIZE + \" bytes.\");\n        }\n        te.setSize(r.getSize());\n        if (tarFileSet != null && tarFileSet.hasFileModeBeenSet()) {\n            te.setMode(tarFileSet.getMode());\n        }\n    } else if (tarFileSet != null && tarFileSet.hasDirModeBeenSet()) {\n        te.setMode(tarFileSet.getDirMode(this.getProject()));\n    }\n\n    if (tarFileSet != null) {\n        if (tarFileSet.hasUserNameBeenSet()) {\n            te.setUserName(tarFileSet.getUserName());\n        }\n        if (tarFileSet.hasGroupBeenSet()) {\n            te.setGroupName(tarFileSet.getGroup());\n        }\n        if (tarFileSet.hasUserIdBeenSet()) {\n            te.setUserId(tarFileSet.getUid());\n        }\n        if (tarFileSet.hasGroupIdBeenSet()) {\n            te.setGroupId(tarFileSet.getGid());\n        }\n    }\n\n    return te;\n}\n\nprivate void writeEntry(TarOutputStream tOut, Resource r, TarEntry te) throws IOException {\n    InputStream in = null;\n    try {\n        tOut.putNextEntry(te);\n\n        if (!r.isDirectory()) {\n            in = r.getInputStream();\n\n            byte[] buffer = new byte[BUFFER_SIZE];\n            int count = 0;\n            do {\n                tOut.write(buffer, 0, count);\n                count = in.read(buffer, 0, buffer.length);\n            } while (count != -1);\n        }\n\n        tOut.closeEntry();\n    } finally {\n        FileUtils.close(in);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2304,
+  "completion_tokens": 1050,
+  "total_tokens": 3354,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

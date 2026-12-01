@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbZvWTFfMWzTKRqX3liSpM8MSNnrx",
+ "object": "chat.completion",
+ "created": 1792624946,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here's the refactored version of the `execute` method. I've extracted several parts of the method into separate methods to reduce complexity and improve readability. \n\n```java\npublic void execute() throws BuildException {\n    Resources savedPath = path;\n    String savedPathSep = pathSep; \n    String savedDirSep = dirSep; \n\n    try {\n        handleReference();\n        validateSetup(); \n\n        String fromDirSep = onWindows ? \"\\\\\" : \"/\";\n\n        StringBuffer rslt = new StringBuffer();\n\n        ResourceCollection resources = isPreserveDuplicates() ? (ResourceCollection) path : new Union(path);\n        List<String> ret = mapResources(resources);\n\n        boolean first = true;\n        for (String elem : ret) {\n            String mappedElem = mapElement(elem);\n            rslt.append(convertPath(first, mappedElem, fromDirSep));\n            first = false;\n        }\n\n        setPropertyOrLog(rslt);\n    } finally {\n        path = savedPath;\n        dirSep = savedDirSep;\n        pathSep = savedPathSep;\n    }\n}\n\nprivate void handleReference() throws BuildException {\n    if (isReference()) {\n        Object o = refid.getReferencedObject(getProject());\n        if (!(o instanceof ResourceCollection)) {\n            throw new BuildException(\"refid '\" + refid.getRefId()\n                + \"' does not refer to a resource collection.\");\n        }\n        getPath().add((ResourceCollection) o);\n    }\n}\n\nprivate List<String> mapResources(ResourceCollection resources) {\n    List<String> ret = new ArrayList<>();\n    FileNameMapper mapperImpl = mapper == null ? new IdentityMapper() : mapper.getImplementation();\n    for (Iterator iter = resources.iterator(); iter.hasNext(); ) {\n        String[] mapped = mapperImpl.mapFileName(String.valueOf(iter.next()));\n        for (int m = 0; mapped != null && m < mapped.length; ++m) {\n            ret.add(mapped[m]);\n        }\n    }\n    return ret;\n}\n\nprivate String convertPath(boolean first, String elem, String fromDirSep) {\n    StringBuilder result = new StringBuilder();\n    if (!first) {\n        result.append(pathSep);\n    }\n\n    StringTokenizer stDirectory = new StringTokenizer(elem, fromDirSep, true);\n\n    while (stDirectory.hasMoreTokens()) {\n        String token = stDirectory.nextToken();\n        result.append(fromDirSep.equals(token) ? dirSep : token);\n    }\n    return result.toString();\n}\n\nprivate void setPropertyOrLog(StringBuffer rslt) {\n    if (setonempty || rslt.length() > 0) {\n        String value = rslt.toString();\n        if (property == null) {\n            log(value);\n        } else {\n            log(\"Set property \" + property + \" = \" + value, Project.MSG_VERBOSE);\n            getProject().setNewProperty(property, value);\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1513,
+  "completion_tokens": 582,
+  "total_tokens": 2095,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

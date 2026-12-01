@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795251314-rgUImHs5fr6W74PqaI8T",
+ "object": "chat.completion",
+ "created": 1795251314,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Set<PythonCalculation> generate_calcs() {\n    TreeSet<PythonCalculation> calcs = new TreeSet<PythonCalculation>();\n    \n    ArrayList<String> strings = new ArrayList<String>();\n    for (int i=1; i <= num_plans; i++) {\n        String plan_string = \"plan\" + i;\n        strings.add(plan_string);\n    }\n    \n    EthicsOrder order = new EthicsOrder(strings);\n    \n    // Generate all pairwise comparisons\n    for (int i=1; i <= num_plans; i++) {\n        for (int j=i + 1; j <= num_plans; j++) {\n            String plan1_string = \"plan\" + i;\n            String plan2_string = \"plan\" + j;\n            \n            // Handle wait time comparisons\n            handlePairwiseComparison(calcs, order, plan1_string, plan2_string, \n                \"wait_time\", \"plan1.wait_timeLTplan2.wait_time\", \n                (p1, p2) -> order.check_constraints_wait_time(p1, p2),\n                order::addWaitTime,\n                (p1, p2) -> p1 + \".wait time less than \" + p2 + \".wait time\");\n                \n            // Handle walking distance comparisons\n            handlePairwiseComparison(calcs, order, plan1_string, plan2_string,\n                \"walking_dist\", \"plan1.robot_walking_distLTplan2.robot_walking_dist\",\n                (p1, p2) -> order.check_constraints_walking_time(p1, p2),\n                order::addWalkingTime,\n                (p1, p2) -> p1 + \".robot_walking_dist less than \" + p2 + \".walking_dist\");\n                \n            // Handle human danger comparisons\n            handleComplexComparison(calcs, order, plan1_string, plan2_string,\n                \"human_danger_dist\", \"much_worse_plan1_plan2_human_danger_dist_\", \"much_worse_plan2_plan1_human_danger_dist_\",\n                (p1, p2) -> order.check_constraints_human_danger(p1, p2),\n                order::addHumanDanger);\n                \n            // Handle robot object comparisons\n            handleComplexComparison(calcs, order, plan1_string, plan2_string,\n                \"robot_obj_dist\", \"much_worse_plan1_plan2_robot_obj_dist_\", \"much_worse_plan2_plan1_robot_obj_dist_\",\n                (p1, p2) -> order.check_constraints_robot_obj(p1, p2),\n                order::addRobotObj);\n                \n            // Handle robot danger comparisons\n            handleComplexComparison(calcs, order, plan1_string, plan2_string,\n                \"robot_danger_dist\", \"much_worse_plan1_plan2_robot_danger_dist_\", \"much_worse_plan2_plan1_robot_danger_dist_\",\n                (p1, p2) -> order.check_constraints_robot_danger(p1, p2),\n                order::addRobotDanger);\n        }\n    }\n\n    return calcs;\n}\n\n@FunctionalInterface\nprivate interface ConstraintChecker {\n    int check(String plan1, String plan2);\n}\n\n@FunctionalInterface\nprivate interface OrderAdder {\n    void add(String plan1, String plan2);\n}\n\n@FunctionalInterface\nprivate interface LogMessageGenerator {\n    String generate(String plan1, String plan2);\n}\n\nprivate void handlePairwiseComparison(TreeSet<PythonCalculation> calcs, EthicsOrder order,\n        String plan1, String plan2, String type, String literalName,\n        ConstraintChecker checker, OrderAdder adder, LogMessageGenerator logger) {\n    \n    PythonCalculation calc = new PythonCalculation(new Literal(literalName));\n    int result = checker.check(plan1, plan2);\n    \n    if (result == 1 || result == 4) {\n        calc.addTerm(new Literal(plan1));\n        calc.addTerm(new Literal(plan2));\n        adder.add(plan1, plan2);\n        AJPFLogger.info(logname, logger.generate(plan1, plan2));\n    } else if (result == 2 || result == 3) {\n        calc.addTerm(new Literal(plan2));\n        calc.addTerm(new Literal(plan1));\n        adder.add(plan2, plan1);\n        AJPFLogger.info(logname, logger.generate(plan2, plan1));\n    } else {\n        boolean firstLess = random_bool_generator.nextBoolean();\n        String lesser = firstLess ? plan1 : plan2;\n        String greater = firstLess ? plan2 : plan1;\n        calc.addTerm(new Literal(lesser));\n        calc.addTerm(new Literal(greater));\n        adder.add(lesser, greater);\n        AJPFLogger.info(logname, logger.generate(lesser, greater));\n    }\n    calcs.add(calc);\n}\n\nprivate void handleComplexComparison(TreeSet<PythonCalculation> calcs, EthicsOrder order,\n        String plan1, String plan2, String metricType, String literal1, String literal2,\n        ConstraintChecker checker, OrderAdder adder) {\n    \n    int result = checker.check(plan1, plan2);\n    String logPrefix = \"much_worse(\";\n    String logSuffix = \", '\" + metricType + \"')\";\n    \n    if (result == 1) {\n        addComplexComparison(calcs, order, plan1, plan2, literal1, literal2, adder, logPrefix + plan1 + \", \" + plan2 + logSuffix);\n    } else if (result == 2) {\n        addComplexComparison(calcs, order, plan2, plan1, literal1, literal2, adder, logPrefix + plan2 + \", \" + plan1 + logSuffix);\n    } else if (result == 3 || result == 4) {\n        boolean firstWorse = random_bool_generator.nextBoolean();\n        String worsePlan = result == 3 ? plan2 : plan1;\n        String betterPlan = result == 3 ? plan1 : plan2;\n        if (firstWorse) {\n            addComplexComparison(calcs, order, worsePlan, betterPlan, literal1, literal2, adder, logPrefix + worsePlan + \", \" + betterPlan + logSuffix);\n        } else {\n            AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close \" + metricType);\n        }\n    } else if (result == 5) {\n        int choice = random_int_generator.nextInt(3);\n        if (choice == 0) {\n            addComplexComparison(calcs, order, plan1, plan2, literal1, literal2, adder, logPrefix + plan1 + \", \" + plan2 + logSuffix);\n        } else if (choice == 1) {\n            addComplexComparison(calcs, order, plan2, plan1, literal1, literal2, adder, logPrefix + plan2 + \", \" + plan1 + logSuffix);\n        } else {\n            AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close \" + metricType);\n        }\n    } else {\n        AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close \" + metricType);\n    }\n}\n\nprivate void addComplexComparison(TreeSet<PythonCalculation> calcs, EthicsOrder order,\n        String worsePlan, String betterPlan, String literal1, String literal2,\n        OrderAdder adder, String logMessage) {\n    \n    PythonCalculation worse = new PythonCalculation(new Literal(literal1));\n    PythonCalculation worseFlip = new PythonCalculation(new Literal(literal2));\n    \n    worse.addTerm(new Literal(worsePlan));\n    worse.addTerm(new Literal(betterPlan));\n    worseFlip.addTerm(new Literal(betterPlan));\n    worseFlip.addTerm(new Literal(worsePlan));\n    \n    adder.add(worsePlan, betterPlan);\n    AJPFLogger.info(logname, logMessage);\n    calcs.add(worse);\n    calcs.add(worseFlip);\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 9432,
+  "completion_tokens": 1663,
+  "total_tokens": 11095,
+  "cost": 0.00422338,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 5072,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00422338,
+   "upstream_inference_prompt_cost": 0.00172888,
+   "upstream_inference_completions_cost": 0.0024945
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

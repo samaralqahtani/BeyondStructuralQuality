@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EfODy5EO1AWshPp1y3qsufvioc8Dw",
+ "object": "chat.completion",
+ "created": 1793533274,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawItemPass0(Graphics2D graphics, Rectangle2D dataArea, PlotRenderingInfo info, XYPlot plot,\n                             ValueAxis domainAxis, ValueAxis rangeAxis, XYDataset dataset, int series, int item,\n                             CrosshairState crosshairState) {\n\n    if (!isFirstSeriesAndItem(series, item) || isDegenerateOrDisjoint(dataset)) {\n        return;\n    }\n\n    boolean impliedZeroSubtrahend = isImpliedZeroSubtrahend(dataset);\n    SeriesState minuendState = initializeSeriesState(dataset, 0);\n    SeriesState subtrahendState = initializeSubtrahendState(dataset, impliedZeroSubtrahend, minuendState);\n\n    boolean fastForwardDone = false;\n    while (!fastForwardDone) {\n        fastForwardDone = processFastForward(dataset, minuendState, subtrahendState, impliedZeroSubtrahend);\n    }\n\n    List<Double> polygonXs = new LinkedList<>();\n    List<Double> polygonYs = new LinkedList<>();\n\n    while (!minuendState.isDone() && !subtrahendState.isDone()) {\n        updateSeriesState(dataset, minuendState, subtrahendState, impliedZeroSubtrahend);\n\n        Intersection intersection = calculateIntersection(minuendState, subtrahendState);\n        if (intersection.isIntersect()) {\n            createPolygon(graphics, dataArea, plot, domainAxis, rangeAxis, polygonXs, polygonYs, minuendState, subtrahendState, intersection);\n        }\n\n        advanceSeries(minuendState, subtrahendState);\n    }\n\n    finalizePolygon(graphics, dataArea, plot, domainAxis, rangeAxis, polygonXs, polygonYs, minuendState, subtrahendState);\n}\n\nprivate boolean isFirstSeriesAndItem(int series, int item) {\n    return series == 0 && item == 0;\n}\n\nprivate boolean isDegenerateOrDisjoint(XYDataset dataset) {\n    return isEitherSeriesDegenerate(dataset, isImpliedZeroSubtrahend(dataset)) || areSeriesDisjoint(dataset);\n}\n\nprivate boolean isImpliedZeroSubtrahend(XYDataset dataset) {\n    return dataset.getSeriesCount() == 1;\n}\n\nprivate SeriesState initializeSeriesState(XYDataset dataset, int seriesIndex) {\n    return new SeriesState(dataset, seriesIndex);\n}\n\nprivate SeriesState initializeSubtrahendState(XYDataset dataset, boolean impliedZeroSubtrahend, SeriesState minuendState) {\n    if (impliedZeroSubtrahend) {\n        return SeriesState.createZeroSubtrahend(minuendState);\n    }\n    return new SeriesState(dataset, 1);\n}\n\nprivate boolean processFastForward(XYDataset dataset, SeriesState minuendState, SeriesState subtrahendState, boolean impliedZeroSubtrahend) {\n    minuendState.updateCurrentAndNext(dataset);\n    subtrahendState.updateCurrentAndNext(dataset, impliedZeroSubtrahend);\n\n    if (minuendState.getNextX() <= subtrahendState.getCurrentX()) {\n        minuendState.advance();\n        return false;\n    }\n\n    if (subtrahendState.getNextX() <= minuendState.getCurrentX()) {\n        subtrahendState.advance();\n        return false;\n    }\n\n    clipInitialPolygon(minuendState, subtrahendState);\n    return true;\n}\n\nprivate void clipInitialPolygon(SeriesState minuendState, SeriesState subtrahendState) {\n    if (subtrahendState.getCurrentX() < minuendState.getCurrentX() && minuendState.getCurrentX() < subtrahendState.getNextX()) {\n        subtrahendState.projectOnto(minuendState);\n    }\n\n    if (minuendState.getCurrentX() < subtrahendState.getCurrentX() && subtrahendState.getCurrentX() < minuendState.getNextX()) {\n        minuendState.projectOnto(subtrahendState);\n    }\n}\n\nprivate void updateSeriesState(XYDataset dataset, SeriesState minuendState, SeriesState subtrahendState, boolean impliedZeroSubtrahend) {\n    minuendState.update(dataset);\n    if (!impliedZeroSubtrahend) {\n        subtrahendState.update(dataset);\n    }\n}\n\nprivate Intersection calculateIntersection(SeriesState minuendState, SeriesState subtrahendState) {\n    return Intersection.calculate(minuendState, subtrahendState);\n}\n\nprivate void createPolygon(Graphics2D graphics, Rectangle2D dataArea, XYPlot plot, ValueAxis domainAxis, ValueAxis rangeAxis,\n                           List<Double> polygonXs, List<Double> polygonYs, SeriesState minuendState, SeriesState subtrahendState,\n                           Intersection intersection) {\n\n    polygonXs.addAll(minuendState.getPointsX());\n    polygonYs.addAll(minuendState.getPointsY());\n    polygonXs.add(intersection.getX());\n    polygonYs.add(intersection.getY());\n\n    subtrahendState.reversePoints();\n    polygonXs.addAll(subtrahendState.getPointsX());\n    polygonYs.addAll(subtrahendState.getPointsY());\n\n    boolean isPositive = subtrahendState.isBelow(minuendState);\n    createPolygon(graphics, dataArea, plot, domainAxis, rangeAxis, isPositive, polygonXs, polygonYs);\n\n    minuendState.clearPoints();\n    subtrahendState.clearPoints();\n    polygonXs.clear();\n    polygonYs.clear();\n\n    minuendState.setIntersect(intersection);\n    subtrahendState.setIntersect(intersection);\n}\n\nprivate void advanceSeries(SeriesState minuendState, SeriesState subtrahendState) {\n    if (minuendState.shouldAdvance(subtrahendState)) {\n        minuendState.advance();\n    }\n\n    if (subtrahendState.shouldAdvance(minuendState)) {\n        subtrahendState.advance();\n    }\n}\n\nprivate void finalizePolygon(Graphics2D graphics, Rectangle2D dataArea, XYPlot plot, ValueAxis domainAxis, ValueAxis rangeAxis,\n                             List<Double> polygonXs, List<Double> polygonYs, SeriesState minuendState, SeriesState subtrahendState) {\n\n    minuendState.addFinalPoint();\n    subtrahendState.addFinalPoint();\n\n    polygonXs.addAll(minuendState.getPointsX());\n    polygonYs.addAll(minuendState.getPointsY());\n\n    subtrahendState.reversePoints();\n    polygonXs.addAll(subtrahendState.getPointsX());\n    polygonYs.addAll(subtrahendState.getPointsY());\n\n    boolean isPositive = subtrahendState.isBelow(minuendState);\n    createPolygon(graphics, dataArea, plot, domainAxis, rangeAxis, isPositive, polygonXs, polygonYs);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4627,
+  "completion_tokens": 1432,
+  "total_tokens": 6059,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_a2fb979583"
+}

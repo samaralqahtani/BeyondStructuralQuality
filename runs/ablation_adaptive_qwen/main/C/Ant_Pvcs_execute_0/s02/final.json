@@ -1,0 +1,78 @@
+{
+ "case": "Ant_Pvcs_execute_0",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1845,
+   "completion_tokens": 1341,
+   "seconds": 12.45,
+   "timestamp_utc": "2026-11-13T00:43:10.211372+00:00",
+   "request_sha": "361a918d2c4ce102",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 45.257224322816576,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 1.0,
+    "loc": 8.0,
+    "cc": 48,
+    "SR": 5.16,
+    "SQ_pre": 41.8660633484163,
+    "dsq_as_run": 45.257224322816576,
+    "dsq_per_system": 27.3022624434389
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nPvcs.java:156: error: unreported exception IOException; must be caught or declared to be thrown\n        createFolders(tmp);\n                     ^\nPvcs.java:157: error: unreported exception IOException; must be caught or declared to be thrown\n        massagePCLI(tmp, tmp2);\n                   ^\nPvcs.java:317: error: exception ParseException is never thrown in body of corresponding try statement\n    } catch (ParseException e) {\n      ^\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void execute() throws org.apache.tools.ant.BuildException {\n    validateRepository();\n    \n    Commandline commandLine = buildLvfCommandLine();\n    File[] tempFiles = executeLvfCommand(commandLine);\n    File tmp = tempFiles[0];\n    File tmp2 = tempFiles[1];\n    \n    try {\n        createFolders(tmp);\n        massagePCLI(tmp, tmp2);\n        \n        Commandline getCommandLine = buildGetCommandLine(tmp2);\n        executeGetCommand(getCommandLine);\n    } finally {\n        cleanupTempFiles(tmp, tmp2);\n    }\n}\n\nprivate void validateRepository() throws BuildException {\n    if (repository == null || repository.trim().equals(\"\")) {\n        throw new BuildException(\"Required argument repository not specified\");\n    }\n}\n\nprivate Commandline buildLvfCommandLine() {\n    Commandline commandLine = new Commandline();\n    commandLine.setExecutable(getExecutable(PCLI_EXE));\n    \n    commandLine.createArgument().setValue(\"lvf\");\n    commandLine.createArgument().setValue(\"-z\");\n    commandLine.createArgument().setValue(\"-aw\");\n    \n    if (getWorkspace() != null) {\n        commandLine.createArgument().setValue(\"-sp\" + getWorkspace());\n    }\n    commandLine.createArgument().setValue(\"-pr\" + getRepository());\n    \n    String uid = getUserId();\n    if (uid != null) {\n        commandLine.createArgument().setValue(\"-id\" + uid);\n    }\n    \n    // default pvcs project is \"/\"\n    if (getPvcsproject() == null && getPvcsprojects().isEmpty()) {\n        pvcsProject = \"/\";\n    }\n    \n    if (getPvcsproject() != null) {\n        commandLine.createArgument().setValue(getPvcsproject());\n    }\n    \n    addProjectArguments(commandLine);\n    \n    return commandLine;\n}\n\nprivate void addProjectArguments(Commandline commandLine) throws BuildException {\n    if (!getPvcsprojects().isEmpty()) {\n        Enumeration e = getPvcsprojects().elements();\n        while (e.hasMoreElements()) {\n            String projectName = ((PvcsProject) e.nextElement()).getName();\n            if (projectName == null || (projectName.trim()).equals(\"\")) {\n                throw new BuildException(\"name is a required attribute \"\n                    + \"of pvcsproject\");\n            }\n            commandLine.createArgument().setValue(projectName);\n        }\n    }\n}\n\nprivate File[] executeLvfCommand(Commandline commandLine) throws BuildException {\n    File tmp = null;\n    File tmp2 = null;\n    int result = 0;\n    \n    try {\n        Random rand = new Random(System.currentTimeMillis());\n        tmp = new File(\"pvcs_ant_\" + rand.nextLong() + \".log\");\n        FileOutputStream fos = new FileOutputStream(tmp);\n        tmp2 = new File(\"pvcs_ant_\" + rand.nextLong() + \".log\");\n        \n        log(commandLine.describeCommand(), Project.MSG_VERBOSE);\n        try {\n            result = runCmd(commandLine,\n                            new PumpStreamHandler(fos,\n                                new LogOutputStream(this,\n                                                    Project.MSG_WARN)));\n        } finally {\n            FileUtils.close(fos);\n        }\n        \n        if (Execute.isFailure(result) && !ignorerc) {\n            String msg = \"Failed executing: \" + commandLine.toString();\n            throw new BuildException(msg, getLocation());\n        }\n        \n        if (!tmp.exists()) {\n            throw new BuildException(\"Communication between ant and pvcs \"\n                + \"failed. No output generated from executing PVCS \"\n                + \"commandline interface \\\"pcli\\\" and \\\"get\\\"\");\n        }\n        \n        return new File[]{tmp, tmp2};\n    } catch (FileNotFoundException e) {\n        String msg = \"Failed executing: \" + commandLine.toString()\n            + \". Exception: \" + e.getMessage();\n        throw new BuildException(msg, getLocation());\n    } catch (IOException e) {\n        String msg = \"Failed executing: \" + commandLine.toString()\n            + \". Exception: \" + e.getMessage();\n        throw new BuildException(msg, getLocation());\n    }\n}\n\nprivate Commandline buildGetCommandLine(File tmp2) {\n    Commandline commandLine = new Commandline();\n    commandLine.setExecutable(getExecutable(GET_EXE));\n    \n    addConfigArgument(commandLine);\n    addForceArgument(commandLine);\n    addVersionArgument(commandLine);\n    \n    if (updateOnly) {\n        commandLine.createArgument().setValue(\"-U\");\n    }\n    \n    commandLine.createArgument().setValue(\"@\" + tmp2.getAbsolutePath());\n    \n    return commandLine;\n}\n\nprivate void addConfigArgument(Commandline commandLine) {\n    if (getConfig() != null && getConfig().length() > 0) {\n        commandLine.createArgument().setValue(\"-c\" + getConfig());\n    }\n}\n\nprivate void addForceArgument(Commandline commandLine) {\n    if (getForce() != null && getForce().equals(\"yes\")) {\n        commandLine.createArgument().setValue(\"-Y\");\n    } else {\n        commandLine.createArgument().setValue(\"-N\");\n    }\n}\n\nprivate void addVersionArgument(Commandline commandLine) {\n    if (getPromotiongroup() != null) {\n        commandLine.createArgument().setValue(\"-G\" + getPromotiongroup());\n    } else if (getLabel() != null) {\n        commandLine.createArgument().setValue(\"-v\" + getLabel());\n    } else if (getRevision() != null) {\n        commandLine.createArgument().setValue(\"-r\" + getRevision());\n    }\n}\n\nprivate void executeGetCommand(Commandline commandLine) throws BuildException {\n    try {\n        log(\"Creating folders\", Project.MSG_INFO);\n        log(\"Getting files\", Project.MSG_INFO);\n        log(\"Executing \" + commandLine.toString(), Project.MSG_VERBOSE);\n        \n        int result = runCmd(commandLine,\n            new LogStreamHandler(this, Project.MSG_INFO, Project.MSG_WARN));\n            \n        if (result != 0 && !ignorerc) {\n            String msg = \"Failed executing: \" + commandLine.toString()\n                + \". Return code was \" + result;\n            throw new BuildException(msg, getLocation());\n        }\n    } catch (ParseException e) {\n        String msg = \"Failed executing: \" + commandLine.toString()\n            + \". Exception: \" + e.getMessage();\n        throw new BuildException(msg, getLocation());\n    }\n}\n\nprivate void cleanupTempFiles(File tmp, File tmp2) {\n    if (tmp != null) {\n        tmp.delete();\n    }\n    if (tmp2 != null) {\n        tmp2.delete();\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 3287,
+   "completion_tokens": 1406,
+   "seconds": 13.3,
+   "timestamp_utc": "2026-11-13T00:43:28.334215+00:00",
+   "request_sha": "59eb86dc7e5f1d38",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 43.613388706378224,
+   "metrics": {
+    "wmc": 6.0,
+    "cbo": 2.0,
+    "loc": 23.0,
+    "cc": 54,
+    "SR": 10.46,
+    "SQ_pre": 41.8660633484163,
+    "dsq_as_run": 43.613388706378224,
+    "dsq_per_system": 19.695927601809935
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 1637,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 43.613388706378224,
+  "dsq_per_system": 19.695927601809935,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

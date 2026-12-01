@@ -1,0 +1,29 @@
+{
+ "att": 3,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 4149,
+ "completion_tokens": 1131,
+ "seconds": 5.84,
+ "timestamp_utc": "2026-11-03T05:26:57.184123+00:00",
+ "request_sha": "957dc672aebed111",
+ "metric": "as_run",
+ "prompt_text": "corrected",
+ "dsq": 37.48874976755718,
+ "metrics": {
+  "wmc": 2.0,
+  "cbo": 2.0,
+  "loc": 7.0,
+  "cc": 32,
+  "SR": 6.14,
+  "SQ_pre": 54.01809954751131,
+  "dsq_as_run": 37.48874976755718,
+  "dsq_per_system": 23.80814479638009
+ },
+ "gate": "FAIL",
+ "gate_reasons": [
+  "C3 unresolved calls: parseBoolean, parseMethods"
+ ],
+ "stage_failed": "completeness",
+ "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C3 unresolved calls: parseBoolean, parseMethods\nPlease fix these problems.\nPrevious attempt:\n```java\npublic static void main(String[] args) throws IOException {\n    if (args.length == 0) {\n        System.err.println(\"required argument TestClassName missing\");\n        System.exit(ERRORS);\n    }\n\n    boolean multipleTests = initializeGlobalSettings(args);\n    Properties props = loadProperties(args);\n    int returnCode = SUCCESS;\n\n    if (multipleTests) {\n        returnCode = executeMultipleTests(args[0], props);\n    } else {\n        returnCode = executeSingleTest(args[0], props, parseMethods(args), parseBoolean(args, Constants.HALT_ON_ERROR),\n                parseBoolean(args, Constants.HALT_ON_FAILURE), parseBoolean(args, Constants.SHOWOUTPUT),parseBoolean(args, Constants.LOG_FAILED_TESTS));\n    }\n\n    registerNonCrash();\n    System.exit(returnCode);\n}\n\nprivate static boolean initializeGlobalSettings(String[] args) {\n    if (args[0].startsWith(Constants.TESTSFILE)) {\n        args[0] = args[0].substring(Constants.TESTSFILE.length());\n        return true;\n    }\n    return false;\n}\n\nprivate static Properties loadProperties(String[] args) throws IOException {\n    Properties props = new Properties();\n    for (int i = 1; i < args.length; i++) {\n        processArgument(args[i], props);\n    }\n    overlaySystemProperties(props);\n    return props;\n}\n\nprivate static void processArgument(String arg, Properties props) throws IOException {\n    if (arg.startsWith(Constants.PROPSFILE)) {\n        loadPropertiesFromFile(arg, props);\n    }\n}\n\nprivate static void loadPropertiesFromFile(String arg, Properties props) throws IOException {\n    try (FileInputStream in = new FileInputStream(arg.substring(Constants.PROPSFILE.length()))) {\n        props.load(in);\n    }\n}\n\nprivate static void overlaySystemProperties(Properties props) {\n    Hashtable systemProps = System.getProperties();\n    for (Enumeration e = systemProps.keys(); e.hasMoreElements();) {\n        Object key = e.nextElement();\n        props.put(key, systemProps.get(key));\n    }\n}\n\nprivate static int executeMultipleTests(String testsFile, Properties props) {\n    int returnCode = SUCCESS;\n    try (BufferedReader reader = new BufferedReader(new FileReader(testsFile))) {\n        String line;\n        while ((line = reader.readLine()) != null) {\n            returnCode = processTestLine(line, props, returnCode);\n        }\n    } catch (IOException e) {\n        e.printStackTrace();\n    }\n    return returnCode;\n}\n\nprivate static int processTestLine(String line, Properties props, int returnCode) {\n    StringTokenizer st = new StringTokenizer(line, \",\");\n    String testListSpec = st.nextToken();\n    String testCaseName = extractTestCaseName(testListSpec);\n    String[] testMethodNames = extractTestMethodNames(testListSpec);\n\n    JUnitTest test = createJUnitTest(testCaseName, st, props);\n    int code = launchTest(test, testMethodNames);\n\n    return handleTestResult(test, code, returnCode);\n}\n\nprivate static String extractTestCaseName(String testListSpec) {\n    int colonIndex = testListSpec.indexOf(':');\n    return (colonIndex == -1) ? testListSpec : testListSpec.substring(0, colonIndex);\n}\n\nprivate static String[] extractTestMethodNames(String testListSpec) {\n    int colonIndex = testListSpec.indexOf(':');\n    if (colonIndex == -1) {\n        return null;\n    }\n    return JUnitTest.parseTestMethodNamesList(\n        testListSpec.substring(colonIndex + 1).replace('+', ','));\n}\n\nprivate static JUnitTest createJUnitTest(String testCaseName, StringTokenizer st, Properties props) {\n    JUnitTest test = new JUnitTest(testCaseName);\n    test.setTodir(new File(st.nextToken()));\n    test.setOutfile(st.nextToken());\n    test.setProperties(props);\n    return test;\n}\n\nprivate static int launchTest(JUnitTest test, String[] testMethodNames) {\n    return launch(test, testMethodNames, parseBoolean(args, Constants.HALT_ON_ERROR), parseBoolean(args, Constants.HALT_ON_FAILURE),parseBoolean(args, Constants.SHOWOUTPUT),parseBoolean(args, Constants.LOG_FAILED_TESTS));\n}\n\nprivate static int handleTestResult(JUnitTest test, int code, int returnCode) {\n    boolean errorOccurred = (code == ERRORS);\n    boolean failureOccurred = (code != SUCCESS);\n\n    if ((errorOccurred && parseBoolean(args, Constants.HALT_ON_ERROR)) || (failureOccurred && parseBoolean(args, Constants.HALT_ON_FAILURE))) {\n        registerNonCrash();\n        System.exit(code);\n    } else {\n        if (code > returnCode) {\n            returnCode = code;\n        }\n        if (parseBoolean(args, Constants.LOG_FAILED_TESTS) && (errorOccurred || failureOccurred)) {\n            System.out.println(\"TEST \" + test.getName() + \" FAILED\");\n        }\n    }\n    return returnCode;\n}\n\nprivate static int executeSingleTest(String testName, Properties props) {\n    JUnitTest test = new JUnitTest(testName);\n    test.setProperties(props);\n    return launch(test, methods, haltOnError, filtertrace, haltOnFailure,\n                  showOutput, outputToFormatters, logTestListenerEvents);\n}\n```"
+}

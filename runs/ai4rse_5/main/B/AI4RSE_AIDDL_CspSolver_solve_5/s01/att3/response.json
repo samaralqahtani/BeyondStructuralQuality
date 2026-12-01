@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjAGIQ7vxFPpwwwMjFGj5CZAWp1Ls",
+ "object": "chat.completion",
+ "created": 1794432914,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private Substitution solve(\n\t\tList<Term> variables,\n\t\tMap<Term, List<Term>> domains,\n\t\tMap<Term, List<Function>> constraints,\n\t\tMap<Term, List<Term>> constraintScopes,\n\t\tSubstitution assignment) {\n\n\tif (variables.isEmpty()) {\n\t\tlog(\"solution=\" + assignment);\n\t\treturn assignment;\n\t}\n\n\tTerm variable = variables.remove(0);\n\tlog(\"a=\" + assignment);\n\tlog(\"x=\" + variable);\n\tincreaseLogDepth();\n\n\tSubstitution solution = findSolution(\n\t\tvariable,\n\t\tvariables,\n\t\tdomains,\n\t\tconstraints,\n\t\tconstraintScopes,\n\t\tassignment);\n\n\tif (solution == null) {\n\t\tvariables.add(variable);\n\t}\n\n\tdecreaseLogDepth();\n\treturn solution;\n}\n\nprivate Substitution findSolution(\n\t\tTerm variable,\n\t\tList<Term> remainingVariables,\n\t\tMap<Term, List<Term>> domains,\n\t\tMap<Term, List<Function>> constraints,\n\t\tMap<Term, List<Term>> constraintScopes,\n\t\tSubstitution assignment) {\n\n\tfor (Term value : domains.get(variable)) {\n\t\tlog(\"v=\" + value);\n\n\t\tSubstitution nextAssignment = assignment.copy();\n\t\tnextAssignment.add(variable, value);\n\n\t\tincreaseLogDepth();\n\t\tboolean consistent = satisfiesConstraints(\n\t\t\tvariable,\n\t\t\tnextAssignment,\n\t\t\tconstraints,\n\t\t\tconstraintScopes);\n\t\tdecreaseLogDepth();\n\n\t\tif (consistent) {\n\t\t\tSubstitution solution = solve(\n\t\t\t\tremainingVariables,\n\t\t\t\tdomains,\n\t\t\t\tconstraints,\n\t\t\t\tconstraintScopes,\n\t\t\t\tnextAssignment);\n\n\t\t\tif (solution != null) {\n\t\t\t\treturn solution;\n\t\t\t}\n\t\t}\n\t}\n\n\treturn null;\n}\n\nprivate boolean satisfiesConstraints(\n\t\tTerm variable,\n\t\tSubstitution assignment,\n\t\tMap<Term, List<Function>> constraints,\n\t\tMap<Term, List<Term>> constraintScopes) {\n\n\tList<Function> variableConstraints =\n\t\tconstraints.getOrDefault(variable, EmptyList);\n\tList<Term> scopes =\n\t\tconstraintScopes.getOrDefault(variable, EmptyTermList);\n\n\tfor (int i = 0; i < variableConstraints.size(); i++) {\n\t\tFunction constraint = variableConstraints.get(i);\n\t\tTerm arguments = scopes.get(i).substitute(assignment);\n\t\tTerm result = constraint.apply(arguments);\n\n\t\tlog(\"Constraint: \" + constraint);\n\t\tlog(\"Result: \" + result);\n\n\t\tif (!result.getBooleanValue()) {\n\t\t\treturn false;\n\t\t}\n\t}\n\n\treturn true;\n}\n\nprivate void log(String message) {\n\tif (verbose >= 1) {\n\t\tLogger.msg(loggerName, message);\n\t}\n}\n\nprivate void increaseLogDepth() {\n\tif (verbose >= 1) {\n\t\tLogger.incDepth();\n\t}\n}\n\nprivate void decreaseLogDepth() {\n\tif (verbose >= 1) {\n\t\tLogger.decDepth();\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1532,
+  "completion_tokens": 1097,
+  "total_tokens": 2629,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1529,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 494,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

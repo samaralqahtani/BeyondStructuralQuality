@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh3guTNbaSQnAcISDk3JsVA9VnbYs",
+ "object": "chat.completion",
+ "created": 1793931000,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic static Term parseFileInternal(String filename, Container db, FunctionRegistry freg) {\n    if (moduleFileMap.isEmpty()) {\n        loadAiddlPath();\n    }\n\n    String sep = determinePathSeparator();\n    String resolvedFilename = resolveFilePath(filename, sep);\n\n    if (resolvedFilename == null) {\n        handleFileNotFound(filename);\n    }\n\n    if (parsedFiles.contains(resolvedFilename)) {\n        logVerbose(\"Already parsed: \" + resolvedFilename);\n        return pathModuleMap.get(resolvedFilename);\n    }\n\n    parsedFiles.add(resolvedFilename);\n    logVerbose(\"Parsing: \" + resolvedFilename);\n\n    try {\n        return parseFileContent(resolvedFilename, db, freg);\n    } catch (ParseException e) {\n        handleParseException(resolvedFilename, e);\n    } catch (FileNotFoundException e) {\n        handleFileNotFoundException(e);\n    }\n\n    return null;\n}\n\nprivate static String determinePathSeparator() {\n    String OS = System.getProperty(\"os.name\").toLowerCase();\n    return OS.contains(\"win\") ? \";\" : \":\";\n}\n\nprivate static String resolveFilePath(String filename, String sep) {\n    File file = new File(filename);\n\n    if (!file.exists()) {\n        List<String> searchPaths = buildSearchPaths(sep);\n        for (String path : searchPaths) {\n            file = new File(path + \"/\" + filename);\n            if (file.exists()) {\n                return file.getAbsolutePath();\n            }\n        }\n    }\n\n    return file.exists() ? file.getAbsolutePath() : null;\n}\n\nprivate static List<String> buildSearchPaths(String sep) {\n    List<String> paths = new ArrayList<>();\n    paths.add(currentFolder);\n\n    String aiddlPathStr = System.getenv(\"AIDDL_PATH\");\n    if (aiddlPathStr != null) {\n        Collections.addAll(paths, aiddlPathStr.split(sep));\n    }\n\n    return paths;\n}\n\nprivate static void handleFileNotFound(String filename) {\n    parsedFiles.forEach(System.err::println);\n    throw new RuntimeException(\"Could not find \" + filename + \" locally or in AIDDL_PATH (\" + System.getenv(\"AIDDL_PATH\") + \")\");\n}\n\nprivate static Term parseFileContent(String filename, Container db, FunctionRegistry freg) throws FileNotFoundException, ParseException {\n    File file = new File(filename);\n    String content = new Scanner(file).useDelimiter(\"\\\\Z\").next();\n\n    String prevFolder = currentFolder;\n    currentFolder = file.getParent();\n\n    InputStream inStream = new ByteArrayInputStream(content.getBytes());\n    AIDDLParser aiddlParser = new AIDDLParser(inStream);\n\n    Term moduleName = aiddlParser.DomainDefinition(db, freg);\n\n    updateModuleMaps(moduleName, file);\n    validateOpenExpressions(file);\n\n    currentFolder = prevFolder;\n    return moduleName;\n}\n\nprivate static void updateModuleMaps(Term moduleName, File file) {\n    modulePathMap.put(moduleName, file.getAbsoluteFile().getParent() + \"/\");\n    moduleFileMap.put(moduleName, file.getAbsolutePath());\n    pathModuleMap.put(file.getAbsolutePath(), moduleName);\n}\n\nprivate static void validateOpenExpressions(File file) throws ParseException {\n    if (open) {\n        throw new ParseException(\"Unclosed expression in: \" + file);\n    }\n}\n\nprivate static void handleParseException(String filename, ParseException e) {\n    System.err.println(\"In file \" + filename);\n    e.printStackTrace();\n    System.exit(1);\n}\n\nprivate static void handleFileNotFoundException(FileNotFoundException e) {\n    e.printStackTrace();\n    System.exit(1);\n}\n\nprivate static void logVerbose(String message) {\n    if (verbose) {\n        System.out.println(message);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1205,
+  "completion_tokens": 787,
+  "total_tokens": 1992,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

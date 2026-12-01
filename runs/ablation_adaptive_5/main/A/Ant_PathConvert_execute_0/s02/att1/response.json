@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiS4tEENRQ3WrlV8EbuXFje2ebeZg",
+ "object": "chat.completion",
+ "created": 1794263071,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "/**\n * Do the execution.\n *\n * @throws BuildException if something is invalid.\n */\npublic void execute() throws BuildException {\n    Resources savedPath = path;\n    String savedPathSep = pathSep;\n    String savedDirSep = dirSep;\n\n    try {\n        addReferencedResources();\n        validateSetup();\n\n        String result = buildMappedPath();\n        publishResult(result);\n    } finally {\n        path = savedPath;\n        pathSep = savedPathSep;\n        dirSep = savedDirSep;\n    }\n}\n\nprivate void addReferencedResources() {\n    if (!isReference()) {\n        return;\n    }\n\n    Object referencedObject = refid.getReferencedObject(getProject());\n    if (!(referencedObject instanceof ResourceCollection)) {\n        throw new BuildException(\n            \"refid '\" + refid.getRefId()\n                + \"' does not refer to a resource collection.\"\n        );\n    }\n\n    getPath().add((ResourceCollection) referencedObject);\n}\n\nprivate String buildMappedPath() {\n    ResourceCollection resources = isPreserveDuplicates()\n        ? path\n        : new Union(path);\n\n    List<String> mappedElements = mapResources(resources);\n    String sourceDirectorySeparator = onWindows ? \"\\\\\" : \"/\";\n\n    StringBuilder result = new StringBuilder();\n    for (String mappedElement : mappedElements) {\n        appendPathSeparator(result);\n        String element = mapElement(mappedElement);\n        result.append(element.replace(sourceDirectorySeparator, dirSep));\n    }\n\n    return result.toString();\n}\n\nprivate List<String> mapResources(ResourceCollection resources) {\n    FileNameMapper fileNameMapper = mapper == null\n        ? new IdentityMapper()\n        : mapper.getImplementation();\n\n    List<String> mappedElements = new ArrayList<String>();\n    for (Iterator<?> iterator = resources.iterator(); iterator.hasNext();) {\n        addMappedElements(\n            mappedElements,\n            fileNameMapper.mapFileName(String.valueOf(iterator.next()))\n        );\n    }\n\n    return mappedElements;\n}\n\nprivate void addMappedElements(List<String> target, String[] mappedElements) {\n    if (mappedElements == null) {\n        return;\n    }\n\n    for (String mappedElement : mappedElements) {\n        target.add(mappedElement);\n    }\n}\n\nprivate void appendPathSeparator(StringBuilder result) {\n    if (result.length() > 0) {\n        result.append(pathSep);\n    }\n}\n\nprivate void publishResult(String value) {\n    if (!setonempty && value.length() == 0) {\n        return;\n    }\n\n    if (property == null) {\n        log(value);\n        return;\n    }\n\n    log(\"Set property \" + property + \" = \" + value, Project.MSG_VERBOSE);\n    getProject().setNewProperty(property, value);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 740,
+  "completion_tokens": 1158,
+  "total_tokens": 1898,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 592,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

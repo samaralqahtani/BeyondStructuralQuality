@@ -1,0 +1,14 @@
+{
+ "model": "gpt-5.6-sol",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are an expert Java engineer specializing in legacy code modernization. Refactor the Java method to reduce complexity and improve maintainability. Return ONLY the refactored Java code."
+  },
+  {
+   "role": "user",
+   "content": "Refactor this Java method.\nMetrics: CC=6, CBO=16, MI=46.03\n\n```java\n  public CompletableFuture<Void> registerSamples(Collection<SampleMetadata> sampleMetadata,\n      ProjectId projectId, String batchLabel, boolean batchIsPilot, ExperimentReference experiment)\n      throws RegistrationException {\n    var result = batchRegistrationService.registerBatch(batchLabel, batchIsPilot, projectId,\n        ExperimentId.parse(experiment.id()));\n    if (result.isError()) {\n      throw new RegistrationException(\"Batch registration failed\");\n    }\n    var batchId = result.getValue();\n    try {\n      var registeredSamples = registerSamples(sampleMetadata, batchId, projectId);\n      for (Entry<Sample, SampleMetadata> registeredSample : registeredSamples.entrySet()) {\n        Map<VariableReference, String> levels = registeredSample.getValue().confoundingVariables()\n            .entrySet().stream()\n            .collect(Collectors.toMap(entry -> entry.getKey().id(),\n                Entry::getValue));\n        SampleReference sampleReference = new SampleReference(\n            registeredSample.getKey().sampleId().value());\n        confoundingVariableService.setVariableLevelsForSample(projectId.value(),\n            experiment,\n            sampleReference, levels);\n      }\n      Set<SampleId> sampleIds = registeredSamples.keySet().stream().map(Sample::sampleId).collect(\n          Collectors.toSet());\n      batchRegistrationService.addSamplesToBatch(sampleIds, batchId, projectId);\n    } catch (RuntimeException e) {\n      log.error(e.getMessage(), e);\n      rollbackSampleRegistration(batchId);\n      deletionService.deleteSamples(projectId, batchId,\n          sampleMetadata.stream().map(SampleMetadata::sampleId).toList());\n      deletionService.deleteBatch(projectId, batchId);\n      throw e;\n    }\n    return CompletableFuture.completedFuture(null);\n  }\n```"
+  }
+ ],
+ "temperature": 1.0
+}

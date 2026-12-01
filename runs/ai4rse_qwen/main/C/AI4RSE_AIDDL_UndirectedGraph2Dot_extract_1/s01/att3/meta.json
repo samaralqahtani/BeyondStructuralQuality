@@ -1,0 +1,28 @@
+{
+ "att": 3,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 1831,
+ "completion_tokens": 851,
+ "seconds": 5.94,
+ "timestamp_utc": "2026-11-17T16:13:50.990041+00:00",
+ "request_sha": "e444ce22ade10097",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 3.4564293872148255,
+ "metrics": {
+  "wmc": 2.0,
+  "cbo": 5.0,
+  "loc": 11.0,
+  "cc": 24,
+  "SR": 12.22,
+  "SQ_pre": 88.82937333888373,
+  "dsq_as_run": 7.932419288241704,
+  "dsq_per_system": 3.4564293872148255
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=24, CBO=5.0). Please improve further.\nPrevious attempt:\n```java\npublic String extract(Term G) {\n\tStringBuilder sB = new StringBuilder();\n\tsB.append(\"graph {\\n\");\n\t\n\tMap<Term, Integer> nodeMap = buildNodeMap(G, sB);\n\tbuildEdges(G, sB, nodeMap);\n\t\n\tsB.append(\"}\");\n\treturn sB.toString();\n}\n\nprivate Map<Term, Integer> buildNodeMap(Term G, StringBuilder sB) {\n\tMap<Term, Integer> nodeMap = new HashMap<>();\n\tint nextFree = 0;\n\t\n\tTerm attributes = G.get(GraphTerm.Attributes);\n\t\n\tfor (Term u : G.get(GraphTerm.Nodes).asCollection()) {\n\t\tnextFree++;\n\t\tnodeMap.put(u, nextFree);\n\t\tbuildNode(sB, u, attributes, nextFree);\n\t}\n\t\n\treturn nodeMap;\n}\n\nprivate void buildNode(StringBuilder sB, Term node, Term attributes, int nodeId) {\n\tTerm nodeAtts = attributes.get(node);\n\t\n\tString additional = buildNodeAttributes(nodeAtts);\n\tString label = getNodeLabel(node, nodeAtts);\n\t\n\tsB.append(String.format(\"  n%d [label=\\\"%s\\\"%s];\\n\", nodeId, label, additional));\n}\n\nprivate String buildNodeAttributes(Term nodeAtts) {\n\tStringBuilder additional = new StringBuilder();\n\t\n\tif (nodeAtts != null) {\n\t\tif (nodeAtts.asCollection().containsKey(Term.sym(\"pos\"))) {\n\t\t\tTerm pos = nodeAtts.get(Term.sym(\"pos\")); \n\t\t\tadditional.append(String.format(\", pos=\\\"%d,%d!\\\"\", pos.get(0).getIntValue(), pos.get(1).getIntValue()));\n\t\t}\n\t\t\n\t\tif (nodeAtts.asCollection().containsKey(Term.sym(\"shape\"))) {\n\t\t\tadditional.append(String.format(\", shape=\\\"%s\\\"\", nodeAtts.get(Term.sym(\"shape\")).toString()));\n\t\t}\n\t}\n\t\n\treturn additional.toString();\n}\n\nprivate String getNodeLabel(Term node, Term nodeAtts) {\n\tif (nodeAtts != null && nodeAtts.asCollection().containsKey(Term.sym(\"label\"))) {\n\t\tTerm labelTerm = nodeAtts.get(Term.sym(\"label\"));\n\t\tif (labelTerm.equals(CommonTerm.NIL)) {\n\t\t\treturn \"\";\n\t\t}\n\t\treturn labelTerm.toString();\n\t}\n\t\n\treturn node.toString();\n}\n\nprivate void buildEdges(Term G, StringBuilder sB, Map<Term, Integer> nodeMap) {\n\tSetTerm weights = getOptionalSet(G, GraphTerm.Weights);\n\tSetTerm labels = getOptionalSet(G, GraphTerm.Labels);\n\t\n\tfor (Term e : G.get(GraphTerm.Edges).asCollection()) {\n\t\tListTerm edgeNodes = Term.list(e.getSetCopy());\n\t\tTerm source = edgeNodes.get(0);\n\t\tTerm dest = edgeNodes.get(1);\n\t\t\n\t\tString config = buildEdgeConfig(weights, labels, e);\n\t\t\n\t\tsB.append(String.format(\"  n%d -- n%d%s;\\n\", \n\t\t\t\tnodeMap.get(source), nodeMap.get(dest), config));\n\t}\n}\n\nprivate SetTerm getOptionalSet(Term G, Term key) {\n\treturn G.asTuple().containsKey(key) ? G.get(key).asSet() : null;\n}\n\nprivate String buildEdgeConfig(SetTerm weights, SetTerm labels, Term edge) {\n\tString labelStr = buildEdgeLabel(weights, labels, edge);\n\t\n\tif (labelStr.isEmpty()) {\n\t\treturn \"\";\n\t}\n\t\n\treturn \"[\" + String.format(\"label=\\\"%s\\\"\", labelStr) + \"]\";\n}\n\nprivate String buildEdgeLabel(SetTerm weights, SetTerm labels, Term edge) {\n\tStringBuilder labelStr = new StringBuilder();\n\t\n\tif (weights != null) {\n\t\tTerm weight = weights.get(edge);\n\t\tif (weight != null) {\n\t\t\tlabelStr.append(weight.toString());\n\t\t}\n\t}\n\t\n\tif (labels != null) {\n\t\tTerm label = labels.get(edge);\n\t\tif (label != null) {\n\t\t\tif (labelStr.length() > 0) {\n\t\t\t\tlabelStr.append(\", \");\n\t\t\t}\n\t\t\tlabelStr.append(label.toString());\n\t\t}\n\t}\n\t\n\treturn labelStr.toString();\n}\n```"
+}

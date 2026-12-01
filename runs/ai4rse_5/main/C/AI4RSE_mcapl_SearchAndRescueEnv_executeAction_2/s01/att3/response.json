@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej7i34cQB3P9hez3XpG4ixFCW33OV",
+ "object": "chat.completion",
+ "created": 1794423103,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Unifier executeAction(String agName, Action act) throws AILexception {\n    String functor = act.getFunctor();\n\n    if (\"move_to\".equals(functor)) {\n        moveTo(agName, act);\n    } else if (\"lift_rubble\".equals(functor)) {\n        liftRubble(agName);\n    } else if (\"drop\".equals(functor)) {\n        dropRubble(agName);\n    }\n\n    super.executeAction(agName, act);\n    logWarningMessages();\n\n    return new Unifier();\n}\n\nprivate void moveTo(String agName, Action act) {\n    double x = ((NumberTerm) act.getTerm(0)).solve();\n    double y = ((NumberTerm) act.getTerm(1)).solve();\n\n    removePercept(agName, createPositionPredicate(\"at\", robot_x, robot_y));\n    addPercept(agName, createPositionPredicate(\"at\", x, y));\n\n    robot_x = x;\n    robot_y = y;\n\n    revealRubble(agName, rubble1_x, rubble1_y, robot_rubble1);\n    revealRubble(agName, rubble2_x, rubble2_y, robot_rubble2);\n    revealRubble(agName, rubble3_x, rubble3_y, robot_rubble3);\n    updateWarning(agName);\n}\n\nprivate void revealRubble(\n        String agName, double rubbleX, double rubbleY, boolean carried) {\n    if (!carried && isRobotAt(rubbleX, rubbleY)) {\n        addPercept(\n                agName,\n                createPositionPredicate(\"rubble\", rubbleX, rubbleY));\n    }\n}\n\nprivate void updateWarning(String agName) {\n    Predicate warning = new Predicate(\"warning\");\n\n    if (isRobotAt(siren_x, siren_y)) {\n        warning_message = true;\n        addPercept(agName, warning);\n    }\n\n    if (isRobotAt(allclear_x, allclear_y)) {\n        nowarning_message = true;\n        removePercept(agName, warning);\n    }\n}\n\nprivate void liftRubble(String agName) {\n    if (robot_x == rubble1_x) {\n        if (!robot_rubble1 && robot_y == rubble1_y) {\n            removePercept(\n                    agName,\n                    createPositionPredicate(\"rubble\", rubble1_x, rubble1_y));\n            addPercept(agName, createHoldingRubblePredicate());\n            robot_rubble1 = true;\n        }\n        return;\n    }\n\n    if (robot_x == rubble2_x\n            && robot_y == rubble2_y\n            && !robot_rubble2) {\n        removePercept(\n                agName,\n                createPositionPredicate(\"rubble\", rubble2_x, rubble2_y));\n        addPercept(agName, createHoldingRubblePredicate());\n        robot_rubble2 = true;\n    }\n}\n\nprivate void dropRubble(String agName) {\n    if (robot_rubble1) {\n        robot_rubble1 = false;\n        rubble1_x = robot_x;\n        rubble1_y = robot_y;\n        updateDroppedRubblePercepts(agName, rubble1_x, rubble1_y);\n    } else if (robot_rubble2) {\n        robot_rubble2 = false;\n        rubble2_x = robot_x;\n        rubble2_y = robot_y;\n        updateDroppedRubblePercepts(agName, rubble2_x, rubble2_y);\n    }\n}\n\nprivate void updateDroppedRubblePercepts(\n        String agName, double rubbleX, double rubbleY) {\n    removePercept(agName, createHoldingRubblePredicate());\n    addPercept(\n            agName,\n            createPositionPredicate(\"rubble\", rubbleX, rubbleY));\n}\n\nprivate boolean isRobotAt(double x, double y) {\n    return robot_x == x && robot_y == y;\n}\n\nprivate Predicate createPositionPredicate(\n        String functor, double x, double y) {\n    Predicate predicate = new Predicate(functor);\n    predicate.addTerm(new NumberTermImpl(x));\n    predicate.addTerm(new NumberTermImpl(y));\n    return predicate;\n}\n\nprivate Predicate createHoldingRubblePredicate() {\n    Predicate holding = new Predicate(\"holding\");\n    holding.addTerm(new Predicate(\"rubble\"));\n    return holding;\n}\n\nprivate void logWarningMessages() {\n    if (warning_message) {\n        AJPFLogger.info(logname, \"Warning is Sounding\");\n        warning_message = false;\n    }\n\n    if (nowarning_message) {\n        AJPFLogger.info(logname, \"Warning Ceases\");\n        nowarning_message = false;\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2576,
+  "completion_tokens": 1377,
+  "total_tokens": 3953,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2573,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 413,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

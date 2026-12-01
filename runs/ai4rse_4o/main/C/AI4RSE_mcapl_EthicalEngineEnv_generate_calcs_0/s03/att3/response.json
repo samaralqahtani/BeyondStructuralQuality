@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgrfRphY5QLWwVSdPLa57OUOJ89qP",
+ "object": "chat.completion",
+ "created": 1793884781,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nimport java.util.ArrayList;\nimport java.util.Set;\nimport java.util.TreeSet;\n\npublic Set<PythonCalculation> generate_calcs() {\n    TreeSet<PythonCalculation> calcs = new TreeSet<>();\n    ArrayList<String> planStrings = generatePlanStrings();\n    EthicsOrder order = new EthicsOrder(planStrings);\n\n    for (int i = 1; i <= num_plans; i++) {\n        for (int j = i + 1; j <= num_plans; j++) {\n            String plan1 = \"plan\" + i;\n            String plan2 = \"plan\" + j;\n\n            processSimpleCalculation(calcs, order, plan1, plan2, \"wait_time\",\n                order::check_constraints_wait_time, order::addWaitTime);\n\n            processSimpleCalculation(calcs, order, plan1, plan2, \"robot_walking_dist\",\n                order::check_constraints_walking_time, order::addWalkingTime);\n\n            processComplexCalculation(calcs, order, plan1, plan2, \"human_danger_dist\",\n                order::check_constraints_human_danger, order::addHumanDanger);\n\n            processComplexCalculation(calcs, order, plan1, plan2, \"robot_obj_dist\",\n                order::check_constraints_robot_obj, order::addRobotObj);\n\n            processComplexCalculation(calcs, order, plan1, plan2, \"robot_danger_dist\",\n                order::check_constraints_robot_danger, order::addRobotDanger);\n        }\n    }\n\n    return calcs;\n}\n\nprivate ArrayList<String> generatePlanStrings() {\n    ArrayList<String> strings = new ArrayList<>();\n    for (int i = 1; i <= num_plans; i++) {\n        strings.add(\"plan\" + i);\n    }\n    return strings;\n}\n\nprivate void processSimpleCalculation(Set<PythonCalculation> calcs, EthicsOrder order, String plan1, String plan2,\n                                      String metric, ConstraintChecker constraintChecker, OrderUpdater orderUpdater) {\n    PythonCalculation calc = new PythonCalculation(new Literal(\"plan1.\" + metric + \"LTplan2.\" + metric));\n    int result = constraintChecker.check(plan1, plan2);\n\n    if (result == 1 || result == 4) {\n        addTermsAndLog(calc, plan1, plan2, metric, orderUpdater);\n    } else if (result == 2 || result == 3) {\n        addTermsAndLog(calc, plan2, plan1, metric, orderUpdater);\n    } else {\n        boolean randomDecision = random_bool_generator.nextBoolean();\n        if (randomDecision) {\n            addTermsAndLog(calc, plan1, plan2, metric, orderUpdater);\n        } else {\n            addTermsAndLog(calc, plan2, plan1, metric, orderUpdater);\n        }\n    }\n    calcs.add(calc);\n}\n\nprivate void processComplexCalculation(Set<PythonCalculation> calcs, EthicsOrder order, String plan1, String plan2,\n                                       String metric, ConstraintChecker constraintChecker, OrderUpdater orderUpdater) {\n    PythonCalculation calc = new PythonCalculation(new Literal(\"much_worse_plan1_plan2_\" + metric + \"_\"));\n    PythonCalculation calcFlip = new PythonCalculation(new Literal(\"much_worse_plan2_plan1_\" + metric + \"_\"));\n    int result = constraintChecker.check(plan1, plan2);\n\n    if (result == 1 || result == 4 || result == 5) {\n        handleComplexCases(calcs, calc, calcFlip, plan1, plan2, metric, result, orderUpdater);\n    } else if (result == 2 || result == 3) {\n        handleComplexCases(calcs, calc, calcFlip, plan2, plan1, metric, result, orderUpdater);\n    } else {\n        AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close \" + metric);\n    }\n}\n\nprivate void addTermsAndLog(PythonCalculation calc, String plan1, String plan2, String metric, OrderUpdater orderUpdater) {\n    calc.addTerm(new Literal(plan1));\n    calc.addTerm(new Literal(plan2));\n    orderUpdater.update(plan1, plan2);\n    AJPFLogger.info(logname, plan1 + \".\" + metric + \" less than \" + plan2 + \".\" + metric);\n}\n\nprivate void handleComplexCases(Set<PythonCalculation> calcs, PythonCalculation calc, PythonCalculation calcFlip,\n                                String plan1, String plan2, String metric, int result, OrderUpdater orderUpdater) {\n    if (result == 5) {\n        int randomDecision = random_int_generator.nextInt(3);\n        if (randomDecision == 0) {\n            addComplexTermsAndLog(calcs, calc, calcFlip, plan1, plan2, metric, orderUpdater);\n        } else if (randomDecision == 1) {\n            addComplexTermsAndLog(calcs, calc, calcFlip, plan2, plan1, metric, orderUpdater);\n        } else {\n            AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close \" + metric);\n        }\n    } else {\n        addComplexTermsAndLog(calcs, calc, calcFlip, plan1, plan2, metric, orderUpdater);\n    }\n}\n\nprivate void addComplexTermsAndLog(Set<PythonCalculation> calcs, PythonCalculation calc, PythonCalculation calcFlip,\n                                   String plan1, String plan2, String metric, OrderUpdater orderUpdater) {\n    calc.addTerm(new Literal(plan1));\n    calc.addTerm(new Literal(plan2));\n    calcFlip.addTerm(new Literal(plan2));\n    calcFlip.addTerm(new Literal(plan1));\n    calcs.add(calc);\n    calcs.add(calcFlip);\n    orderUpdater.update(plan1, plan2);\n    AJPFLogger.info(logname, \"much_worse(\" + plan1 + \", \" + plan2 + \", '\" + metric + \"')\");\n}\n\n@FunctionalInterface\nprivate interface ConstraintChecker {\n    int check(String plan1, String plan2);\n}\n\n@FunctionalInterface\nprivate interface OrderUpdater {\n    void update(String plan1, String plan2);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 7038,
+  "completion_tokens": 1266,
+  "total_tokens": 8304,
+  "prompt_tokens_details": {
+   "cached_tokens": 4992,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EhdAFEjG14cyzWvpbfq7bDdJzcwLy",
+ "object": "chat.completion",
+ "created": 1794067359,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Object processNode(Node node, String prefix, Object container) {\n    AttributeResult attributes = processAttributes(node, prefix, container);\n    TextResult text = extractText(node);\n\n    if (text.value != null && (text.hasNonWhitespaceContent() || text.emptyNode)) {\n        String id = attributes.id;\n\n        if (semanticAttributes && id == null && container instanceof String) {\n            id = (String) container;\n        }\n\n        addProperty(prefix, text.value, id);\n    }\n\n    return attributes.addedPath != null\n            ? attributes.addedPath\n            : attributes.id;\n}\n\nprivate AttributeResult processAttributes(\n        Node node, String prefix, Object container) {\n    if (!node.hasAttributes()) {\n        return new AttributeResult(null, null);\n    }\n\n    NamedNodeMap attributes = node.getAttributes();\n    String id = getSemanticId(attributes);\n    Path addedPath = null;\n\n    for (int i = 0; i < attributes.getLength(); i++) {\n        Node attribute = attributes.item(i);\n\n        if (!semanticAttributes) {\n            addStandardAttribute(prefix, attribute);\n            continue;\n        }\n\n        Path path = processSemanticAttribute(\n                attribute, prefix, container, id);\n\n        if (path != null) {\n            addedPath = path;\n        }\n    }\n\n    return new AttributeResult(id, addedPath);\n}\n\nprivate String getSemanticId(NamedNodeMap attributes) {\n    if (!semanticAttributes) {\n        return null;\n    }\n\n    Node idAttribute = attributes.getNamedItem(ID);\n    return idAttribute == null ? null : idAttribute.getNodeValue();\n}\n\nprivate void addStandardAttribute(String prefix, Node attribute) {\n    addProperty(\n            prefix + getAttributeName(attribute),\n            getAttributeValue(attribute),\n            null);\n}\n\nprivate Path processSemanticAttribute(\n        Node attribute, String prefix, Object container, String id) {\n    String name = attribute.getNodeName();\n    String value = getAttributeValue(attribute);\n\n    if (ID.equals(name)) {\n        return null;\n    }\n\n    Path containingPath = container instanceof Path\n            ? (Path) container\n            : null;\n\n    if (containingPath != null && PATH.equals(name)) {\n        containingPath.setPath(value);\n    } else if (containingPath != null && REF_ID.equals(name)) {\n        containingPath.setPath(value);\n    } else if (containingPath != null && LOCATION.equals(name)) {\n        containingPath.setLocation(resolveFile(value));\n    } else if (PATHID.equals(name)) {\n        return createPath(value, container);\n    } else {\n        addProperty(prefix + getAttributeName(attribute), value, id);\n    }\n\n    return null;\n}\n\nprivate Path createPath(String referenceId, Object container) {\n    if (container != null) {\n        throw new BuildException(\n                \"XmlProperty does not support nested paths\");\n    }\n\n    Path path = new Path(getProject());\n    getProject().addReference(referenceId, path);\n    return path;\n}\n\nprivate TextResult extractText(Node node) {\n    if (node.getNodeType() == Node.TEXT_NODE) {\n        return new TextResult(getAttributeValue(node), false);\n    }\n\n    if (node.getNodeType() != Node.ELEMENT_NODE) {\n        return TextResult.NONE;\n    }\n\n    boolean semanticEmptyOverride = hasSemanticValueAttribute(node);\n    int childCount = node.getChildNodes().getLength();\n\n    if (childCount == 1\n            && node.getFirstChild().getNodeType()\n                    == Node.CDATA_SECTION_NODE) {\n        String value = node.getFirstChild().getNodeValue();\n        boolean empty = \"\".equals(value) && !semanticEmptyOverride;\n        return new TextResult(value, empty);\n    }\n\n    if (childCount == 0 && !semanticEmptyOverride) {\n        return new TextResult(\"\", true);\n    }\n\n    if (childCount == 1\n            && node.getFirstChild().getNodeType() == Node.TEXT_NODE\n            && \"\".equals(node.getFirstChild().getNodeValue())\n            && !semanticEmptyOverride) {\n        return new TextResult(\"\", true);\n    }\n\n    return TextResult.NONE;\n}\n\nprivate boolean hasSemanticValueAttribute(Node node) {\n    if (!semanticAttributes || !node.hasAttributes()) {\n        return false;\n    }\n\n    NamedNodeMap attributes = node.getAttributes();\n    return hasAttribute(attributes, VALUE)\n            || hasAttribute(attributes, LOCATION)\n            || hasAttribute(attributes, REF_ID)\n            || hasAttribute(attributes, PATH)\n            || hasAttribute(attributes, PATHID);\n}\n\nprivate boolean hasAttribute(NamedNodeMap attributes, String name) {\n    return attributes.getNamedItem(name) != null;\n}\n\nprivate static final class AttributeResult {\n    private final String id;\n    private final Path addedPath;\n\n    private AttributeResult(String id, Path addedPath) {\n        this.id = id;\n        this.addedPath = addedPath;\n    }\n}\n\nprivate static final class TextResult {\n    private static final TextResult NONE = new TextResult(null, false);\n\n    private final String value;\n    private final boolean emptyNode;\n\n    private TextResult(String value, boolean emptyNode) {\n        this.value = value;\n        this.emptyNode = emptyNode;\n    }\n\n    private boolean hasNonWhitespaceContent() {\n        return value.trim().length() != 0;\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1210,
+  "completion_tokens": 1440,
+  "total_tokens": 2650,
+  "prompt_tokens_details": {
+   "cached_tokens": 1207,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 336,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

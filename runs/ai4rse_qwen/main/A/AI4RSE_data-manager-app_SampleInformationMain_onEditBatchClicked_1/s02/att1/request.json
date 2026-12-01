@@ -1,0 +1,20 @@
+{
+ "model": "qwen/qwen3-coder",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are an expert Java engineer specializing in legacy code modernization. Refactor the Java method to reduce complexity and improve maintainability. Return ONLY the refactored Java code."
+  },
+  {
+   "role": "user",
+   "content": "Refactor this Java method.\nMetrics: CC=2, CBO=17, MI=39.80\n\n```java\n  private void onEditBatchClicked(EditBatchEvent editBatchEvent) {\n    ProjectId projectId = context.projectId().orElseThrow();\n    ExperimentId experimentId = context.experimentId().orElseThrow();\n\n    Experiment experiment = experimentInformationService.find(projectId.value(), experimentId)\n        .orElseThrow();\n\n    if (experiment.getExperimentalGroups().isEmpty()) {\n      return;\n    }\n    ProjectOverview projectOverview = projectInformationService.findOverview(projectId)\n        .orElseThrow();\n    BatchId batchId = editBatchEvent.batchPreview().batchId();\n    String batchLabel = editBatchEvent.batchPreview().batchLabel();\n    var editSampleBatchDialog = new EditSampleBatchDialog(\n        asyncProjectService, messageFactory, batchId, batchLabel,\n        experimentId.value(),\n        projectId.value(),\n        projectOverview.projectCode(),\n        sampleValidationService,\n        uploadConfiguration);\n    UI ui = UI.getCurrent();\n    editSampleBatchDialog.addConfirmListener(event -> {\n      var sampleMetadata = new ArrayList<>(event.validatedSampleMetadata());\n      event.getSource().close();\n      var pendingToast = notificationFactory.pendingTaskToast(\"task.in-progress\",\n          new Object[]{\"Update for batch %s\".formatted(event.batchName())},\n          getLocale());\n      ui.access(pendingToast::open);\n\n      CompletableFuture<Void> editTask = sampleRegistrationServiceV2.updateSamples(\n              sampleMetadata,\n              projectId,\n              batchId,\n              event.batchName(),\n              false,\n              new ExperimentReference(context.experimentId().orElseThrow().value()))\n          .orTimeout(5, TimeUnit.MINUTES);\n      try {\n        editTask\n            .exceptionally(e -> {\n              ui.access(() -> {\n                //this needs to come before all the success events\n                pendingToast.close();\n                notificationFactory.toast(\"task.failed\",\n                        new String[]{\"Update of batch '%s'\".formatted(event.batchName())}, getLocale())\n                    .open();\n              });\n              throw new HandledException(e);\n            })\n            .thenRun(() -> ui.access(this::setBatchAndSampleInformation))\n            .thenRun(() -> ui.access(() -> {\n              pendingToast.close();\n              displayUpdateSuccess(event.batchName());\n            }))\n            .exceptionally(e -> {\n              //we need to make sure we do not swallow exceptions but still stay in the exceptional state.\n              throw new HandledException(e); //we need the future to complete exceptionally\n            });\n      } catch (HandledException e) {\n        // we only log the exception as the user was presented with the error already and nothing we can do here.\n        log.error(e.getMessage(), e);\n      }\n    });\n    editSampleBatchDialog.addCancelListener(\n        event -> showCancelConfirmationDialog(event.getSource()));\n    editSampleBatchDialog.setEscAction(\n        () -> showCancelConfirmationDialog(editSampleBatchDialog));\n    editSampleBatchDialog.open();\n  }\n```"
+  }
+ ],
+ "temperature": 0.2,
+ "provider": {
+  "order": [
+   "venice/fp8"
+  ],
+  "allow_fallbacks": false
+ }
+}

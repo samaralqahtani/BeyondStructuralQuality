@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794695077-HeU8knKBUFGUgj1XnDGH",
+ "object": "chat.completion",
+ "created": 1794695077,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @see #setQuadrantOrigin(Point2D)\n * @see #setQuadrantPaint(int, Paint)\n */\nprotected void drawQuadrants(Graphics2D g2, Rectangle2D area)\n{\n    //  0 | 1\n    //  --+--\n    //  2 | 3\n    ValueAxis xAxis = getDomainAxis();\n    ValueAxis yAxis = getRangeAxis();\n    \n    if (xAxis == null || yAxis == null) {\n        return;\n    }\n    \n    double x = xAxis.getRange().constrain(this.quadrantOrigin.getX());\n    double y = yAxis.getRange().constrain(this.quadrantOrigin.getY());\n    \n    QuadrantDrawer drawer = new QuadrantDrawer(xAxis, yAxis, area, x, y, this.orientation);\n    Rectangle2D[] rectangles = new Rectangle2D[4];\n    boolean hasRectangles = false;\n    \n    for (int i = 0; i < 4; i++) {\n        if (this.quadrantPaint[i] != null) {\n            rectangles[i] = drawer.createRectangle(i);\n            if (rectangles[i] != null) {\n                hasRectangles = true;\n            }\n        }\n    }\n    \n    if (hasRectangles) {\n        Composite originalComposite = g2.getComposite();\n        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, getBackgroundAlpha()));\n        \n        for (int i = 0; i < 4; i++) {\n            if (this.quadrantPaint[i] != null && rectangles[i] != null) {\n                g2.setPaint(this.quadrantPaint[i]);\n                g2.fill(rectangles[i]);\n            }\n        }\n        \n        g2.setComposite(originalComposite);\n    }\n}\n\nprivate static class QuadrantDrawer {\n    private final ValueAxis xAxis;\n    private final ValueAxis yAxis;\n    private final Rectangle2D area;\n    private final double x;\n    private final double y;\n    private final PlotOrientation orientation;\n    \n    private final double xx;\n    private final double yy;\n    private final double xxmin;\n    private final double xxmax;\n    private final double yymin;\n    private final double yymax;\n    \n    public QuadrantDrawer(ValueAxis xAxis, ValueAxis yAxis, Rectangle2D area, \n                         double x, double y, PlotOrientation orientation) {\n        this.xAxis = xAxis;\n        this.yAxis = yAxis;\n        this.area = area;\n        this.x = x;\n        this.y = y;\n        this.orientation = orientation;\n        \n        this.xx = xAxis.valueToJava2D(x, area, getDomainAxisEdgeFromOrientation(orientation));\n        this.yy = yAxis.valueToJava2D(y, area, getRangeAxisEdgeFromOrientation(orientation));\n        this.xxmin = xAxis.valueToJava2D(xAxis.getLowerBound(), area, getDomainAxisEdgeFromOrientation(orientation));\n        this.xxmax = xAxis.valueToJava2D(xAxis.getUpperBound(), area, getDomainAxisEdgeFromOrientation(orientation));\n        this.yymin = yAxis.valueToJava2D(yAxis.getLowerBound(), area, getRangeAxisEdgeFromOrientation(orientation));\n        this.yymax = yAxis.valueToJava2D(yAxis.getUpperBound(), area, getRangeAxisEdgeFromOrientation(orientation));\n    }\n    \n    private static RectangleEdge getDomainAxisEdgeFromOrientation(PlotOrientation orientation) {\n        return (orientation == PlotOrientation.HORIZONTAL) ? RectangleEdge.BOTTOM : RectangleEdge.LEFT;\n    }\n    \n    private static RectangleEdge getRangeAxisEdgeFromOrientation(PlotOrientation orientation) {\n        return (orientation == PlotOrientation.HORIZONTAL) ? RectangleEdge.LEFT : RectangleEdge.BOTTOM;\n    }\n    \n    public Rectangle2D createRectangle(int quadrantIndex) {\n        switch (quadrantIndex) {\n            case 0:\n                return createQuadrant0();\n            case 1:\n                return createQuadrant1();\n            case 2:\n                return createQuadrant2();\n            case 3:\n                return createQuadrant3();\n            default:\n                return null;\n        }\n    }\n    \n    private Rectangle2D createQuadrant0() {\n        if (x > xAxis.getLowerBound() && y < yAxis.getUpperBound()) {\n            if (orientation == PlotOrientation.HORIZONTAL) {\n                return new Rectangle2D.Double(\n                    Math.min(yymax, yy), Math.min(xxmin, xx),\n                    Math.abs(yy - yymax), Math.abs(xx - xxmin));\n            } else {\n                return new Rectangle2D.Double(\n                    Math.min(xxmin, xx), Math.min(yymax, yy),\n                    Math.abs(xx - xxmin), Math.abs(yy - yymax));\n            }\n        }\n        return null;\n    }\n    \n    private Rectangle2D createQuadrant1() {\n        if (x < xAxis.getUpperBound() && y < yAxis.getUpperBound()) {\n            if (orientation == PlotOrientation.HORIZONTAL) {\n                return new Rectangle2D.Double(\n                    Math.min(yymax, yy), Math.min(xxmax, xx),\n                    Math.abs(yy - yymax), Math.abs(xx - xxmax));\n            } else {\n                return new Rectangle2D.Double(\n                    Math.min(xx, xxmax), Math.min(yymax, yy),\n                    Math.abs(xx - xxmax), Math.abs(yy - yymax));\n            }\n        }\n        return null;\n    }\n    \n    private Rectangle2D createQuadrant2() {\n        if (x > xAxis.getLowerBound() && y > yAxis.getLowerBound()) {\n            if (orientation == PlotOrientation.HORIZONTAL) {\n                return new Rectangle2D.Double(\n                    Math.min(yymin, yy), Math.min(xxmin, xx),\n                    Math.abs(yy - yymin), Math.abs(xx - xxmin));\n            } else {\n                return new Rectangle2D.Double(\n                    Math.min(xxmin, xx), Math.min(yymin, yy),\n                    Math.abs(xx - xxmin), Math.abs(yy - yymin));\n            }\n        }\n        return null;\n    }\n    \n    private Rectangle2D createQuadrant3() {\n        if (x < xAxis.getUpperBound() && y > yAxis.getLowerBound()) {\n            if (orientation == PlotOrientation.HORIZONTAL) {\n                return new Rectangle2D.Double(\n                    Math.min(yymin, yy), Math.min(xxmax, xx),\n                    Math.abs(yy - yymin), Math.abs(xx - xxmax));\n            } else {\n                return new Rectangle2D.Double(\n                    Math.min(xx, xxmax), Math.min(yymin, yy),\n                    Math.abs(xx - xxmax), Math.abs(yy - yymin));\n            }\n        }\n        return null;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2963,
+  "completion_tokens": 1383,
+  "total_tokens": 4346,
+  "cost": 0.00311155,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00311155,
+   "upstream_inference_prompt_cost": 0.00103705,
+   "upstream_inference_completions_cost": 0.0020745
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

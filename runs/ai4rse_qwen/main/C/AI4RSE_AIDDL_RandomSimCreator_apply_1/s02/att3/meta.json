@@ -1,0 +1,28 @@
+{
+ "att": 3,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 2359,
+ "completion_tokens": 1126,
+ "seconds": 12.15,
+ "timestamp_utc": "2026-11-17T17:58:23.210421+00:00",
+ "request_sha": "28501481939266c6",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 2.270805981619631,
+ "metrics": {
+  "wmc": 3.0,
+  "cbo": 4.0,
+  "loc": 17.0,
+  "cc": 22,
+  "SR": 11.34,
+  "SQ_pre": 90.66236510935347,
+  "dsq_as_run": 6.3918067663201015,
+  "dsq_per_system": 2.270805981619631
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=22, CBO=4.0). Please improve further.\nPrevious attempt:\n```java\npublic Term apply( Term args ) {\n\tRandom r = new Random();\n\tint n = args.getIntValue();\n\t\n\tSet<Term> actions = new LinkedHashSet<>();\n\tList<Term> state_transitions = generateStateTransitions(n, r, actions);\n\t\n\tif ( verbose ) {\n\t\tLogger.msg(name, \"Transitions: \"  + state_transitions.size());\n\t\tLogger.msg(name, \"Actions:\"  + actions.size());\n\t}\n\n\tLockableList rList = new LockableList();\n\trList.add(Term.keyVal(TransKey, Term.list(state_transitions)));\n\trList.add(Term.keyVal(ActionsKey, Term.set(actions)));\n\treturn Term.list(rList);\n}\n\nprivate List<Term> generateStateTransitions(int n, Random r, Set<Term> actions) {\n\tList<List<Term>> choices = createStateChoices(n);\n\tList<Term> state_transitions = new ArrayList<>();\n\t\n\tComboIterator<Term> stateCombos = new ComboIterator<>(choices);\n\tfor ( List<Term> combo : stateCombos ) {\n\t\tSetTerm currentState = createCurrentState(combo);\n\t\t\n\t\tif ( verbose ) {\n\t\t\tLogger.msg(name, \"State: \" + currentState);\n\t\t\tLogger.incDepth();\n\t\t}\n\t\t\n\t\tgenerateTransitionsForState(n, r, actions, state_transitions, currentState);\n\t\tLogger.decDepth();\n\t}\n\t\n\treturn state_transitions;\n}\n\nprivate List<List<Term>> createStateChoices(int n) {\n\tList<List<Term>> choices = new ArrayList<>();\n\tfor ( int i = 0 ; i < n ; i++ ) {\n\t\tList<Term> stateChoice = new ArrayList<>();\n\t\tstateChoice.add(Term.sym(\"true\"));\n\t\tstateChoice.add(Term.sym(\"false\"));\n\t\tchoices.add(stateChoice);\n\t}\n\treturn choices;\n}\n\nprivate SetTerm createCurrentState(List<Term> combo) {\n\tSet<Term> s_set = new HashSet<>();\n\tfor ( int i = 1 ; i <= combo.size() ; i++ ) {\n\t\ts_set.add(\n\t\t\tTerm.keyVal(Term.tuple(Term.sym(\"light\"), Term.integer(i)),\n\t\t\t\t\tTerm.bool(combo.get(i-1).equals(Term.sym(\"true\")))));\n\t}\n\treturn Term.set(s_set);\n}\n\nprivate void generateTransitionsForState(int n, Random r, Set<Term> actions, \n\t\tList<Term> state_transitions, SetTerm currentState) {\n\tSet<Term> transitions_for_s = new LinkedHashSet<>();\n\tint transitionCount = r.nextInt(3) + 1;\n\t\n\tint generatedTransitions = 0;\n\tint attempts = 0;\n\tfinal int maxAttempts = transitionCount * 3; // Prevent infinite loops\n\t\n\twhile (generatedTransitions < transitionCount && attempts < maxAttempts) {\n\t\tattempts++;\n\t\tif (processTransition(n, r, actions, state_transitions, currentState, transitions_for_s)) {\n\t\t\tgeneratedTransitions++;\n\t\t}\n\t}\n}\n\nprivate boolean processTransition(int n, Random r, Set<Term> actions, \n\t\tList<Term> state_transitions, SetTerm currentState, Set<Term> transitions_for_s) {\n\tSet<Integer> used = selectRandomIndices(r, n);\n\tjava.util.AbstractMap.SimpleEntry<Set<Term>, Set<Term>> effectsAndNextState = createNextStateAndEffects(n, currentState, used);\n\tSet<Term> effects_set = effectsAndNextState.getKey();\n\tSet<Term> next_state = effectsAndNextState.getValue();\n\t \n\tif ( effects_set.isEmpty() ) {\n\t\treturn false;\n\t}\n\t\n\tSetTerm effectsTerm = Term.set(effects_set);\n\tif ( transitions_for_s.contains(effectsTerm) ) {\n\t\treturn false; // Skip this iteration instead of decrementing counter\n\t}\n\t\n\tTerm actionName = Term.tuple(Term.sym(\"push\"), Term.integer(r.nextInt(n) + 1));\n\tactions.add(actionName);\n\tstate_transitions.add(Term.keyVal(Term.tuple(actionName, currentState), Term.set(next_state)));\n\ttransitions_for_s.add(effectsTerm);\n\t\n\tif ( verbose ) {\n\t\tLogger.msg(name, \"Action: \" + actionName);\n\t\tLogger.msg(name, \"Next state: \" + next_state);\n\t}\n\t\n\treturn true;\n}\n\nprivate Set<Integer> selectRandomIndices(Random r, int n) {\n\tint numChanges = r.nextInt(2) + 1;\n\tSet<Integer> used = new HashSet<>();\n\twhile ( used.size() < numChanges ) {\n\t\tused.add(r.nextInt(n) + 1);\n\t}\n\treturn used;\n}\n\nprivate java.util.AbstractMap.SimpleEntry<Set<Term>, Set<Term>> createNextStateAndEffects(int n, SetTerm currentState, Set<Integer> used) {\n\tSet<Term> effects_set = new LinkedHashSet<>();\n\tSet<Term> next_state = new LinkedHashSet<>();\n\t\n\tfor ( int i = 1 ; i <= n ; i++ ) {\n\t\tTerm variable = Term.tuple(Term.sym(\"light\"), Term.integer(i));\n\t\t\n\t\tif ( used.contains(i) ) {\n\t\t\tboolean currentValue = currentState.get(variable).getBooleanValue();\n\t\t\tTerm newValue = Term.bool(!currentValue);\n\t\t\teffects_set.add(Term.keyVal(variable, newValue));\n\t\t\tnext_state.add(Term.keyVal(variable, newValue));\n\t\t} else {\n\t\t\tnext_state.add(Term.keyVal(variable, currentState.get(variable)));\n\t\t}\n\t}\n\t\n\treturn new java.util.AbstractMap.SimpleEntry<>(effects_set, next_state);\n}\n```"
+}

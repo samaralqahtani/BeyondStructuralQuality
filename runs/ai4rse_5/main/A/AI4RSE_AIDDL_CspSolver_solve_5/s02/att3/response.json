@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjAIsNbUuCcrAm2KYyldJvh6OgFWG",
+ "object": "chat.completion",
+ "created": 1794433074,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private Substitution solve(\n\t\tList<Term> variables,\n\t\tMap<Term, List<Term>> domains,\n\t\tMap<Term, List<Function>> constraints,\n\t\tMap<Term, List<Term>> constraintScopes,\n\t\tSubstitution substitution) {\n\n\treturn new SearchProblem(variables, domains, constraints, constraintScopes)\n\t\t\t.findSolution(0, substitution);\n}\n\nprivate final class SearchProblem {\n\n\tprivate final List<Term> variables;\n\tprivate final Map<Term, List<Term>> domains;\n\tprivate final Map<Term, List<Function>> constraints;\n\tprivate final Map<Term, List<Term>> constraintScopes;\n\n\tprivate SearchProblem(\n\t\t\tList<Term> variables,\n\t\t\tMap<Term, List<Term>> domains,\n\t\t\tMap<Term, List<Function>> constraints,\n\t\t\tMap<Term, List<Term>> constraintScopes) {\n\n\t\tthis.variables = variables;\n\t\tthis.domains = domains;\n\t\tthis.constraints = constraints;\n\t\tthis.constraintScopes = constraintScopes;\n\t}\n\n\tprivate Substitution findSolution(int variableIndex, Substitution substitution) {\n\t\tif (variableIndex >= variables.size()) {\n\t\t\tlogSolution(substitution);\n\t\t\treturn substitution;\n\t\t}\n\n\t\tTerm variable = variables.get(variableIndex);\n\t\tlogSearchStep(substitution, variable);\n\t\tincreaseLogDepth();\n\n\t\ttry {\n\t\t\treturn findSolutionForDomain(variableIndex, variable, substitution);\n\t\t} finally {\n\t\t\tdecreaseLogDepth();\n\t\t}\n\t}\n\n\tprivate Substitution findSolutionForDomain(\n\t\t\tint variableIndex,\n\t\t\tTerm variable,\n\t\t\tSubstitution substitution) {\n\n\t\tfor (Term value : domains.get(variable)) {\n\t\t\tSubstitution candidate = createCandidate(substitution, variable, value);\n\n\t\t\tlogValue(value);\n\t\t\tif (satisfiesConstraints(variable, candidate)) {\n\t\t\t\tSubstitution solution = findSolution(variableIndex + 1, candidate);\n\t\t\t\tif (solution != null) {\n\t\t\t\t\treturn solution;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\n\t\treturn null;\n\t}\n\n\tprivate Substitution createCandidate(\n\t\t\tSubstitution substitution,\n\t\t\tTerm variable,\n\t\t\tTerm value) {\n\n\t\tSubstitution candidate = substitution.copy();\n\t\tcandidate.add(variable, value);\n\t\treturn candidate;\n\t}\n\n\tprivate boolean satisfiesConstraints(\n\t\t\tTerm variable,\n\t\t\tSubstitution substitution) {\n\n\t\tList<Function> variableConstraints =\n\t\t\t\tconstraints.getOrDefault(variable, EmptyList);\n\t\tList<Term> scopes =\n\t\t\t\tconstraintScopes.getOrDefault(variable, EmptyTermList);\n\n\t\tincreaseLogDepth();\n\t\ttry {\n\t\t\treturn allConstraintsSatisfied(\n\t\t\t\t\tvariableConstraints,\n\t\t\t\t\tscopes,\n\t\t\t\t\tsubstitution);\n\t\t} finally {\n\t\t\tdecreaseLogDepth();\n\t\t}\n\t}\n\n\tprivate boolean allConstraintsSatisfied(\n\t\t\tList<Function> variableConstraints,\n\t\t\tList<Term> scopes,\n\t\t\tSubstitution substitution) {\n\n\t\tfor (int index = 0; index < variableConstraints.size(); index++) {\n\t\t\tif (!isSatisfied(\n\t\t\t\t\tvariableConstraints.get(index),\n\t\t\t\t\tscopes.get(index),\n\t\t\t\t\tsubstitution)) {\n\t\t\t\treturn false;\n\t\t\t}\n\t\t}\n\t\treturn true;\n\t}\n\n\tprivate boolean isSatisfied(\n\t\t\tFunction constraint,\n\t\t\tTerm scope,\n\t\t\tSubstitution substitution) {\n\n\t\tTerm arguments = scope.substitute(substitution);\n\t\tTerm result = constraint.apply(arguments);\n\n\t\tlogConstraint(constraint, result);\n\t\treturn result.getBooleanValue();\n\t}\n}\n\nprivate void logSolution(Substitution substitution) {\n\ttrace(() -> Logger.msg(loggerName, \"solution=\" + substitution));\n}\n\nprivate void logSearchStep(Substitution substitution, Term variable) {\n\ttrace(() -> {\n\t\tLogger.msg(loggerName, \"a=\" + substitution);\n\t\tLogger.msg(loggerName, \"x=\" + variable);\n\t});\n}\n\nprivate void logValue(Term value) {\n\ttrace(() -> Logger.msg(loggerName, \"v=\" + value));\n}\n\nprivate void logConstraint(Function constraint, Term result) {\n\ttrace(() -> {\n\t\tLogger.msg(loggerName, \"Constraint: \" + constraint);\n\t\tLogger.msg(loggerName, \"Result: \" + result);\n\t});\n}\n\nprivate void increaseLogDepth() {\n\ttrace(Logger::incDepth);\n}\n\nprivate void decreaseLogDepth() {\n\ttrace(Logger::decDepth);\n}\n\nprivate void trace(Runnable action) {\n\tif (verbose >= 1) {\n\t\taction.run();\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1263,
+  "completion_tokens": 1608,
+  "total_tokens": 2871,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1260,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 706,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

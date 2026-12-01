@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjDuapUN5ueTzlpcOvPfCNJbfMbBN",
+ "object": "chat.completion",
+ "created": 1794446944,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private void onRegisterBatchClicked() {\n  ProjectId projectId = context.projectId().orElseThrow();\n  ExperimentId experimentId = context.experimentId().orElseThrow();\n\n  Experiment experiment = experimentInformationService\n      .find(projectId.value(), experimentId)\n      .orElseThrow();\n\n  if (experiment.getExperimentalGroups().isEmpty()) {\n    return;\n  }\n\n  ProjectOverview projectOverview = projectInformationService\n      .findOverview(projectId)\n      .orElseThrow();\n\n  RegisterSampleBatchDialog dialog = new RegisterSampleBatchDialog(\n      asyncProjectService,\n      messageFactory,\n      experimentId.value(),\n      projectId.value(),\n      projectOverview.projectCode(),\n      uploadConfiguration);\n\n  UI ui = UI.getCurrent();\n\n  dialog.addConfirmListener(event -> {\n    String batchName = event.batchName();\n    var sampleMetadata = new ArrayList<>(event.validatedSampleMetadata());\n    var pendingToast = notificationFactory.pendingTaskToast(\n        \"task.in-progress\",\n        new Object[]{\"Sample registration for batch %s\".formatted(batchName)},\n        getLocale());\n\n    event.getSource().close();\n    ui.access(pendingToast::open);\n\n    CompletableFuture<Void> registrationTask = sampleRegistrationServiceV2\n        .registerSamples(\n            sampleMetadata,\n            projectId,\n            batchName,\n            new ExperimentReference(experimentId.value()))\n        .orTimeout(5, TimeUnit.MINUTES);\n\n    observeRegistration(\n        registrationTask,\n        () -> ui.access(() -> {\n          setBatchAndSampleInformation();\n          pendingToast.close();\n          displayRegistrationSuccess(batchName);\n        }),\n        error -> {\n          log.error(\"Registration of batch '{}' failed\", batchName, error);\n          ui.access(() -> {\n            pendingToast.close();\n            notificationFactory.toast(\n                \"task.failed\",\n                new Object[]{\"Registration of batch '%s'\".formatted(batchName)},\n                getLocale()).open();\n          });\n        });\n  });\n\n  dialog.addCancelListener(event ->\n      showCancelConfirmationDialog(event.getSource()));\n  dialog.setEscAction(() -> showCancelConfirmationDialog(dialog));\n  dialog.open();\n}\n\nprivate void observeRegistration(\n    CompletableFuture<Void> registrationTask,\n    Runnable onSuccess,\n    java.util.function.Consumer<Throwable> onFailure) {\n\n  registrationTask\n      .thenRun(onSuccess)\n      .whenComplete((ignored, error) -> {\n        if (error != null) {\n          onFailure.accept(error);\n        }\n      });\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 607,
+  "completion_tokens": 1486,
+  "total_tokens": 2093,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 977,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

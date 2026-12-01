@@ -1,0 +1,28 @@
+{
+ "att": 2,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 1787,
+ "completion_tokens": 745,
+ "seconds": 3.85,
+ "timestamp_utc": "2026-11-06T02:15:13.062685+00:00",
+ "request_sha": "11c8a7713ea1cb56",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 4.389216219966428,
+ "metrics": {
+  "wmc": 2.0,
+  "cbo": 5.0,
+  "loc": 3.0,
+  "cc": 13,
+  "SR": 12.06,
+  "SQ_pre": 90.28944784228337,
+  "dsq_as_run": 7.4751799728897765,
+  "dsq_per_system": 4.389216219966428
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nID3.java:151: error: cannot find symbol\n    return attributes.isEmpty() || partitions.getOrDefault(mostCommon, ListTerm.empty()).size() == examples.size();\n                                                                               ^\n  symbol:   method empty()\nID3.java:176: error: cannot find symbol\n        ListTerm partition = attPartitions.getOrDefault(value, ListTerm.empty());\n                                                                       ^\n  symbol:   method empty()\nID3.java:151: error: cannot find symbol\n      return attributes.isEmpty() || partitions.getOrDefault(mostCommon, ListTerm.empty()).size() == examples.size();\n                                                                                 ^\n    symbol:   method empty()\nID3.java:176: error: cannot find symbol\n          ListTerm partition = attPartitions.getOrDefault(value, ListTerm.empty());\n                                                                         ^\n    symbol:   method empty()\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate Term runID3(ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values) {\n    Map<Term, ListTerm> partitions = partition(examples, labelIdx, values.get(labelIdx));\n    Term mostCommon = findMostCommonLabel(partitions);\n    Set<Term> leftovers = findLeftovers(partitions);\n\n    if (isLeafNode(attributes, examples, partitions, mostCommon, leftovers)) {\n        return createLeafNode(mostCommon, leftovers);\n    }\n\n    int bestAttribute = findBestAttribute(attributes, examples, labelIdx, values);\n    return constructDecisionTree(examples, labelIdx, attributes, attNames, values, bestAttribute, mostCommon, leftovers);\n}\n\nprivate Term findMostCommonLabel(Map<Term, ListTerm> partitions) {\n    return partitions.entrySet().stream()\n            .max((e1, e2) -> Integer.compare(e1.getValue().size(), e2.getValue().size()))\n            .map(Map.Entry::getKey)\n            .orElse(null);\n}\n\nprivate Set<Term> findLeftovers(Map<Term, ListTerm> partitions) {\n    Set<Term> leftovers = new LinkedHashSet<>();\n    partitions.forEach((key, value) -> {\n        if (!value.isEmpty()) leftovers.add(key);\n    });\n    return leftovers;\n}\n\nprivate boolean isLeafNode(List<Integer> attributes, ListTerm examples, Map<Term, ListTerm> partitions, Term mostCommon, Set<Term> leftovers) {\n    return attributes.isEmpty() || partitions.getOrDefault(mostCommon, ListTerm.empty()).size() == examples.size();\n}\n\nprivate Term createLeafNode(Term mostCommon, Set<Term> leftovers) {\n    if (includeAllLeafes && leftovers.size() > 1) {\n        return Term.set(leftovers);\n    }\n    return mostCommon;\n}\n\nprivate int findBestAttribute(List<Integer> attributes, ListTerm examples, int labelIdx, List<List<Term>> values) {\n    return attributes.stream()\n            .max((attIdx1, attIdx2) -> Double.compare(\n                    information_gain(examples, attIdx1, labelIdx, values.get(attIdx1)),\n                    information_gain(examples, attIdx2, labelIdx, values.get(attIdx2))\n            ))\n            .orElse(-1);\n}\n\nprivate Term constructDecisionTree(ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values, int bestAttribute, Term mostCommon, Set<Term> leftovers) {\n    List<TupleTerm> children = new ArrayList<>();\n    Map<Term, ListTerm> attPartitions = partition(examples, bestAttribute, values.get(bestAttribute));\n\n    for (Term value : values.get(bestAttribute)) {\n        Term condition = Term.tuple(Term.sym(\"=\"), attNames.get(bestAttribute), value);\n        ListTerm partition = attPartitions.getOrDefault(value, ListTerm.empty());\n\n        if (partition.isEmpty()) {\n            children.add(Term.tuple(condition, createLeafNode(mostCommon, leftovers)));\n        } else {\n            List<Integer> remainingAttributes = filterAttributes(attributes, bestAttribute);\n            Term subTree = runID3(partition, labelIdx, remainingAttributes, attNames, values);\n            children.add(Term.tuple(condition, subTree));\n        }\n    }\n    return Term.list(children);\n}\n\nprivate List<Integer> filterAttributes(List<Integer> attributes, int excludedAttribute) {\n    return attributes.stream()\n            .filter(attIdx -> attIdx != excludedAttribute)\n            .toList();\n}\n```"
+}

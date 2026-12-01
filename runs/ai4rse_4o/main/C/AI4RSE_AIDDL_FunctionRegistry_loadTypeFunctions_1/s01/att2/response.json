@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh3dXHC37A3n0Bt8ipoPo4a2e7bkc",
+ "object": "chat.completion",
+ "created": 1793930791,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void loadTypeFunctions(Container container) {\n    Evaluator evaluator = (Evaluator) this.getFunction(Uri.EVAL);\n\n    for (Term module : reverse(container.getModuleNames())) {\n        logVerbose(\"Looking for types in module: \" + module, true);\n\n        for (Entry entry : container.getMatchingEntries(module, Term.sym(\"#type\"), Term.anonymousVar())) {\n            processTypeEntry(entry, module, evaluator);\n        }\n\n        logVerbose(null, false);\n    }\n}\n\nprivate void processTypeEntry(Entry entry, Term module, Evaluator evaluator) {\n    Term name = entry.getName();\n\n    if (name instanceof SymbolicTerm) {\n        registerType(entry, module, evaluator, false);\n    } else if (name instanceof TupleTerm) {\n        registerType(entry, module, evaluator, true);\n    } else {\n        throw new IllegalArgumentException(\"#type entry name not symbolic or tuple: \" + name);\n    }\n}\n\nprivate void registerType(Entry entry, Term module, Evaluator evaluator, boolean isGeneric) {\n    SymbolicTerm baseUri = module.asSym().concat(entry.getName().asSym());\n    Term typeDefinition = evaluateTypeDefinition(entry.getValue(), evaluator);\n\n    if (isGeneric) {\n        TupleTerm name = (TupleTerm) entry.getName();\n        Term genericArguments = extractGenericArguments(name);\n        Function genericTypeChecker = new GenericTypeChecker(baseUri, genericArguments, typeDefinition, evaluator, this);\n        logVerbose(\"Registered generic type: \" + baseUri, false);\n        this.addFunction(baseUri, genericTypeChecker);\n    } else {\n        Function typeFunction = new TypeChecker(typeDefinition, evaluator);\n        logVerbose(\"Registered type: \" + baseUri, false);\n        this.addFunction(baseUri, typeFunction);\n    }\n}\n\nprivate Term evaluateTypeDefinition(Term value, Evaluator evaluator) {\n    evaluator.setEvalAllReferences(true);\n    Term evaluatedDefinition = evaluator.apply(value);\n    evaluator.setEvalAllReferences(false);\n    return evaluatedDefinition;\n}\n\nprivate Term extractGenericArguments(TupleTerm name) {\n    List<Term> genericArguments = new ArrayList<>();\n    for (int i = 1; i < name.size(); i++) {\n        genericArguments.add(name.get(i));\n    }\n    return genericArguments.size() == 1 ? genericArguments.get(0) : Term.tuple(genericArguments);\n}\n\nprivate List<Term> reverse(List<Term> list) {\n    List<Term> reversed = new ArrayList<>(list);\n    Collections.reverse(reversed);\n    return reversed;\n}\n\nprivate void logVerbose(String message, boolean increaseDepth) {\n    if (verbose) {\n        if (message != null) {\n            Logger.msg(\"FunReg\", message);\n        }\n        if (increaseDepth) {\n            Logger.incDepth();\n        } else {\n            Logger.decDepth();\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1749,
+  "completion_tokens": 592,
+  "total_tokens": 2341,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

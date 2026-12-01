@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiNCnrN7ht8Wdi2lq7r6jpH1Hg1Mp",
+ "object": "chat.completion",
+ "created": 1794244341,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void execute() throws BuildException {\n    try {\n        compileList.clear();\n\n        File outputDir = validateOutputDir();\n        logVerificationStatus();\n\n        RmicAdapter adapter = createRmicAdapter();\n        adapter.setRmic(this);\n\n        loader = getProject().createClassLoader(adapter.getClasspath());\n\n        populateCompileList(adapter);\n\n        int fileCount = compileList.size();\n        compileClasses(adapter, outputDir, fileCount);\n        moveGeneratedSources(adapter, outputDir, fileCount);\n    } finally {\n        cleanup();\n    }\n}\n\nprivate File validateOutputDir() {\n    File outputDir = getOutputDir();\n\n    if (outputDir == null) {\n        throw new BuildException(ERROR_BASE_NOT_SET, getLocation());\n    }\n    if (!outputDir.exists()) {\n        throw new BuildException(\n            ERROR_NO_BASE_EXISTS + outputDir, getLocation());\n    }\n    if (!outputDir.isDirectory()) {\n        throw new BuildException(\n            ERROR_NOT_A_DIR + outputDir, getLocation());\n    }\n\n    return outputDir;\n}\n\nprivate void logVerificationStatus() {\n    if (verify) {\n        log(\"Verify has been turned on.\", Project.MSG_VERBOSE);\n    }\n}\n\nprivate RmicAdapter createRmicAdapter() {\n    if (nestedAdapter != null) {\n        return nestedAdapter;\n    }\n\n    return RmicAdapterFactory.getRmic(\n        getCompiler(), this, createCompilerClasspath());\n}\n\nprivate void populateCompileList(RmicAdapter adapter) {\n    if (classname == null) {\n        scanIncludedClasses(adapter);\n    } else {\n        scanSpecifiedClass(adapter);\n    }\n}\n\nprivate void scanIncludedClasses(RmicAdapter adapter) {\n    DirectoryScanner scanner = getDirectoryScanner(baseDir);\n    scanDir(baseDir, scanner.getIncludedFiles(), adapter.getMapper());\n}\n\nprivate void scanSpecifiedClass(RmicAdapter adapter) {\n    String classFilePath =\n        classname.replace('.', File.separatorChar) + \".class\";\n    File classFile = new File(baseDir, classFilePath);\n\n    if (classFile.isFile()) {\n        scanDir(\n            baseDir,\n            new String[] {classFilePath},\n            adapter.getMapper());\n    } else {\n        compileList.add(classname);\n    }\n}\n\nprivate void compileClasses(\n        RmicAdapter adapter, File outputDir, int fileCount) {\n    if (fileCount == 0) {\n        return;\n    }\n\n    logCompilationSummary(outputDir, fileCount);\n    logFilesToCompile(fileCount);\n\n    if (!adapter.execute()) {\n        throw new BuildException(ERROR_RMIC_FAILED, getLocation());\n    }\n}\n\nprivate void logCompilationSummary(File outputDir, int fileCount) {\n    String classSuffix = fileCount > 1 ? \"es\" : \"\";\n    log(\n        \"RMI Compiling \" + fileCount + \" class\" + classSuffix\n            + \" to \" + outputDir,\n        Project.MSG_INFO);\n}\n\nprivate void logFilesToCompile(int fileCount) {\n    if (!listFiles) {\n        return;\n    }\n\n    for (int i = 0; i < fileCount; i++) {\n        log(compileList.get(i).toString());\n    }\n}\n\nprivate void moveGeneratedSources(\n        RmicAdapter adapter, File outputDir, int fileCount) {\n    if (!shouldMoveGeneratedSources(outputDir, fileCount)) {\n        return;\n    }\n\n    if (idl) {\n        log(\"Cannot determine sourcefiles in idl mode, \", Project.MSG_WARN);\n        log(\"sourcebase attribute will be ignored.\", Project.MSG_WARN);\n        return;\n    }\n\n    for (int i = 0; i < fileCount; i++) {\n        moveGeneratedFile(\n            outputDir,\n            sourceBase,\n            (String) compileList.elementAt(i),\n            adapter);\n    }\n}\n\nprivate boolean shouldMoveGeneratedSources(\n        File outputDir, int fileCount) {\n    return sourceBase != null\n        && !outputDir.equals(sourceBase)\n        && fileCount > 0;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 782,
+  "completion_tokens": 1057,
+  "total_tokens": 1839,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 230,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

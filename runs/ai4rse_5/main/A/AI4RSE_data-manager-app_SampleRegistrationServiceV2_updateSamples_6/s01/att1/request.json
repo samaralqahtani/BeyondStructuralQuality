@@ -1,0 +1,14 @@
+{
+ "model": "gpt-5.6-sol",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are an expert Java engineer specializing in legacy code modernization. Refactor the Java method to reduce complexity and improve maintainability. Return ONLY the refactored Java code."
+  },
+  {
+   "role": "user",
+   "content": "Refactor this Java method.\nMetrics: CC=2, CBO=17, MI=49.95\n\n```java\n  public CompletableFuture<Void> updateSamples(\n      Collection<SampleMetadata> sampleMetadata,\n      ProjectId projectId,\n      BatchId batchId,\n      String batchLabel,\n      boolean isPilot,\n      ExperimentReference experiment)\n      throws RegistrationException {\n\n    Batch batch = batchRepository.find(batchId)\n        .orElseThrow(() -> new RegistrationException(\"Batch not found.\"));\n    batch.setLabel(batchLabel);\n    batch.setPilot(isPilot);\n\n    var sampleIds = sampleMetadata.stream()\n        .map(SampleMetadata::sampleId)\n        .toList();\n    var samples = sampleRepository.findSamplesBySampleId(sampleIds);\n    var sampleBySampleCode = samples.stream()\n        .collect(Collectors.toMap(sample -> sample.sampleCode().code(), Function.identity()));\n    var updatedSamples = updateSamples(sampleBySampleCode, sampleMetadata);\n    sampleRepository.updateAll(projectId, updatedSamples.keySet());\n\n    for (Entry<Sample, SampleMetadata> updatedSample : updatedSamples.entrySet()) {\n      Map<VariableReference, String> levels = updatedSample.getValue().confoundingVariables()\n          .entrySet().stream()\n          .collect(Collectors.toMap(entry -> entry.getKey().id(),\n              Entry::getValue));\n\n      SampleReference sampleReference = new SampleReference(\n          updatedSample.getKey().sampleId().value());\n      confoundingVariableService.setVariableLevelsForSample(projectId.value(), experiment,\n          sampleReference, levels);\n    }\n    batchRegistrationService.addSamplesToBatch(sampleIds, batchId, projectId);\n    batchRepository.update(batch);\n    return CompletableFuture.completedFuture(null);\n  }\n```"
+  }
+ ],
+ "temperature": 1.0
+}

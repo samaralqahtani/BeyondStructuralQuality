@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794931940-q9CCHBEP1cSfVXVnQeAV",
+ "object": "chat.completion",
+ "created": 1794931940,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic String extract(Term G) {\n    StringBuilder sB = new StringBuilder();\n    sB.append(\"graph {\\n\");\n    \n    Map<Term, Integer> nodeMap = processNodes(G, sB);\n    processEdges(G, sB, nodeMap);\n    \n    sB.append(\"}\");\n    return sB.toString();\n}\n\nprivate Map<Term, Integer> processNodes(Term G, StringBuilder sB) {\n    Map<Term, Integer> nodeMap = new HashMap<>();\n    int nextFree = 0;\n    Term attributes = G.get(GraphTerm.Attributes);\n    \n    for (Term node : G.get(GraphTerm.Nodes).asCollection()) {\n        nextFree++;\n        nodeMap.put(node, nextFree);\n        sB.append(buildNodeDefinition(node, attributes, nextFree));\n    }\n    \n    return nodeMap;\n}\n\nprivate String buildNodeDefinition(Term node, Term attributes, int nodeId) {\n    Term nodeAtts = attributes.get(node);\n    String label = getNodeLabel(node, nodeAtts);\n    String additionalAttrs = getAdditionalNodeAttributes(nodeAtts);\n    return String.format(\"  n%d [label=\\\"%s\\\"%s];\\n\", nodeId, label, additionalAttrs);\n}\n\nprivate String getNodeLabel(Term node, Term nodeAtts) {\n    if (nodeAtts == null || !nodeAtts.asCollection().containsKey(Term.sym(\"label\"))) {\n        return node.toString();\n    }\n    \n    Term labelTerm = nodeAtts.get(Term.sym(\"label\"));\n    return labelTerm.equals(CommonTerm.NIL) ? \"\" : labelTerm.toString();\n}\n\nprivate String getAdditionalNodeAttributes(Term nodeAtts) {\n    if (nodeAtts == null) {\n        return \"\";\n    }\n    \n    StringBuilder additional = new StringBuilder();\n    \n    if (nodeAtts.asCollection().containsKey(Term.sym(\"pos\"))) {\n        Term pos = nodeAtts.get(Term.sym(\"pos\"));\n        additional.append(String.format(\", pos=\\\"%d,%d!\\\"\", pos.get(0).getIntValue(), pos.get(1).getIntValue()));\n    }\n    \n    if (nodeAtts.asCollection().containsKey(Term.sym(\"shape\"))) {\n        additional.append(String.format(\", shape=\\\"%s\\\"\", nodeAtts.get(Term.sym(\"shape\")).toString()));\n    }\n    \n    return additional.toString();\n}\n\nprivate void processEdges(Term G, StringBuilder sB, Map<Term, Integer> nodeMap) {\n    SetTerm weights = G.asTuple().containsKey(GraphTerm.Weights) ? \n                     G.get(GraphTerm.Weights).asSet() : null;\n    SetTerm labels = G.asTuple().containsKey(GraphTerm.Labels) ? \n                     G.get(GraphTerm.Labels).asSet() : null;\n    \n    for (Term edge : G.get(GraphTerm.Edges).asCollection()) {\n        ListTerm edgeList = Term.list(edge.getSetCopy());\n        Term source = edgeList.get(0);\n        Term dest = edgeList.get(1);\n        \n        String edgeConfig = buildEdgeConfiguration(edge, weights, labels);\n        sB.append(String.format(\"  n%d -- n%d%s;\\n\", \n                  nodeMap.get(source), nodeMap.get(dest), edgeConfig));\n    }\n}\n\nprivate String buildEdgeConfiguration(Term edge, SetTerm weights, SetTerm labels) {\n    String labelStr = buildEdgeLabel(edge, weights, labels);\n    return labelStr.isEmpty() ? \"\" : String.format(\"[%s]\", labelStr);\n}\n\nprivate String buildEdgeLabel(Term edge, SetTerm weights, SetTerm labels) {\n    StringBuilder labelBuilder = new StringBuilder();\n    \n    if (weights != null) {\n        Term weight = weights.get(edge);\n        if (weight != null) {\n            labelBuilder.append(weight.toString());\n        }\n    }\n    \n    if (labels != null) {\n        Term label = labels.get(edge);\n        if (label != null) {\n            if (labelBuilder.length() > 0) {\n                labelBuilder.append(\", \");\n            }\n            labelBuilder.append(label.toString());\n        }\n    }\n    \n    return labelBuilder.toString();\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1769,
+  "completion_tokens": 846,
+  "total_tokens": 2615,
+  "cost": 0.00165999,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 736,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00165999,
+   "upstream_inference_prompt_cost": 0.00039099,
+   "upstream_inference_completions_cost": 0.001269
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

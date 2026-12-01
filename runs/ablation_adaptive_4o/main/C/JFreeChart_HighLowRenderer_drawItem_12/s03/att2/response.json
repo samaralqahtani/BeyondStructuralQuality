@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgB06zuON4mt6NUIATOkuWx3cS2v3",
+ "object": "chat.completion",
+ "created": 1793720770,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    double x = dataset.getXValue(series, item);\n    if (!domainAxis.getRange().contains(x)) {\n        return;\n    }\n    double xx = domainAxis.valueToJava2D(x, dataArea, plot.getDomainAxisEdge());\n    Shape entityArea = null;\n    EntityCollection entities = (info != null) ? info.getOwner().getEntityCollection() : null;\n\n    PlotOrientation orientation = plot.getOrientation();\n    RectangleEdge location = plot.getRangeAxisEdge();\n    Paint itemPaint = getItemPaint(series, item);\n    Stroke itemStroke = getItemStroke(series, item);\n\n    g2.setPaint(itemPaint);\n    g2.setStroke(itemStroke);\n\n    if (dataset instanceof OHLCDataset) {\n        handleOHLCDataset(g2, (OHLCDataset) dataset, series, item, xx, dataArea, rangeAxis, location, orientation);\n    } else {\n        handleStandardDataset(g2, dataset, series, item, xx, dataArea, domainAxis, rangeAxis, location, orientation);\n    }\n\n    if (entities != null) {\n        addEntity(entities, entityArea, dataset, series, item, 0.0, 0.0);\n    }\n}\n\nprivate void handleOHLCDataset(Graphics2D g2, OHLCDataset dataset, int series, int item, double xx,\n                               Rectangle2D dataArea, ValueAxis rangeAxis, RectangleEdge location, PlotOrientation orientation) {\n\n    drawHighLowLines(g2, dataset, series, item, xx, dataArea, rangeAxis, location, orientation);\n    double delta = getTickLength() * (rangeAxis.isInverted() ? -1 : 1);\n\n    if (getDrawOpenTicks()) {\n        drawOpenTick(g2, dataset, series, item, xx, dataArea, rangeAxis, location, orientation, delta);\n    }\n    if (getDrawCloseTicks()) {\n        drawCloseTick(g2, dataset, series, item, xx, dataArea, rangeAxis, location, orientation, delta);\n    }\n}\n\nprivate void drawHighLowLines(Graphics2D g2, OHLCDataset dataset, int series, int item, double xx,\n                              Rectangle2D dataArea, ValueAxis rangeAxis, RectangleEdge location, PlotOrientation orientation) {\n\n    double yHigh = dataset.getHighValue(series, item);\n    double yLow = dataset.getLowValue(series, item);\n\n    if (!Double.isNaN(yHigh) && !Double.isNaN(yLow)) {\n        double yyHigh = rangeAxis.valueToJava2D(yHigh, dataArea, location);\n        double yyLow = rangeAxis.valueToJava2D(yLow, dataArea, location);\n\n        if (orientation == PlotOrientation.HORIZONTAL) {\n            g2.draw(new Line2D.Double(yyLow, xx, yyHigh, xx));\n        } else if (orientation == PlotOrientation.VERTICAL) {\n            g2.draw(new Line2D.Double(xx, yyLow, xx, yyHigh));\n        }\n    }\n}\n\nprivate void drawOpenTick(Graphics2D g2, OHLCDataset dataset, int series, int item, double xx,\n                          Rectangle2D dataArea, ValueAxis rangeAxis, RectangleEdge location,\n                          PlotOrientation orientation, double delta) {\n\n    double yOpen = dataset.getOpenValue(series, item);\n    if (!Double.isNaN(yOpen)) {\n        double yyOpen = rangeAxis.valueToJava2D(yOpen, dataArea, location);\n        g2.setPaint((this.openTickPaint != null) ? this.openTickPaint : getItemPaint(series, item));\n\n        if (orientation == PlotOrientation.HORIZONTAL) {\n            g2.draw(new Line2D.Double(yyOpen, xx + delta, yyOpen, xx));\n        } else if (orientation == PlotOrientation.VERTICAL) {\n            g2.draw(new Line2D.Double(xx - delta, yyOpen, xx, yyOpen));\n        }\n    }\n}\n\nprivate void drawCloseTick(Graphics2D g2, OHLCDataset dataset, int series, int item, double xx,\n                           Rectangle2D dataArea, ValueAxis rangeAxis, RectangleEdge location,\n                           PlotOrientation orientation, double delta) {\n\n    double yClose = dataset.getCloseValue(series, item);\n    if (!Double.isNaN(yClose)) {\n        double yyClose = rangeAxis.valueToJava2D(yClose, dataArea, location);\n        g2.setPaint((this.closeTickPaint != null) ? this.closeTickPaint : getItemPaint(series, item));\n\n        if (orientation == PlotOrientation.HORIZONTAL) {\n            g2.draw(new Line2D.Double(yyClose, xx, yyClose, xx - delta));\n        } else if (orientation == PlotOrientation.VERTICAL) {\n            g2.draw(new Line2D.Double(xx, yyClose, xx + delta, yyClose));\n        }\n    }\n}\n\nprivate void handleStandardDataset(Graphics2D g2, XYDataset dataset, int series, int item, double xx,\n                                   Rectangle2D dataArea, ValueAxis domainAxis, ValueAxis rangeAxis,\n                                   RectangleEdge location, PlotOrientation orientation) {\n\n    if (item <= 0) {\n        return;\n    }\n\n    double x0 = dataset.getXValue(series, item - 1);\n    double y0 = dataset.getYValue(series, item - 1);\n    double y = dataset.getYValue(series, item);\n\n    if (Double.isNaN(x0) || Double.isNaN(y0) || Double.isNaN(y)) {\n        return;\n    }\n\n    double xx0 = domainAxis.valueToJava2D(x0, dataArea, domainAxis.getEdge());\n    double yy0 = rangeAxis.valueToJava2D(y0, dataArea, location);\n    double yy = rangeAxis.valueToJava2D(y, dataArea, location);\n\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        g2.draw(new Line2D.Double(yy0, xx0, yy, xx));\n    } else if (orientation == PlotOrientation.VERTICAL) {\n        g2.draw(new Line2D.Double(xx0, yy0, xx, yy));\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4466,
+  "completion_tokens": 1353,
+  "total_tokens": 5819,
+  "prompt_tokens_details": {
+   "cached_tokens": 2944,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

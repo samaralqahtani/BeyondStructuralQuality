@@ -1,0 +1,79 @@
+{
+ "case": "Ant_IntrospectionHelper_IntrospectionHelper_1",
+ "cond": "C",
+ "sample": 3,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1964,
+   "completion_tokens": 1386,
+   "seconds": 7.92,
+   "timestamp_utc": "2026-11-13T03:30:35.757044+00:00",
+   "request_sha": "5bef4c1072d69bb0",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 52.07692307692308,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 4.0,
+    "loc": 10.0,
+    "cc": 1,
+    "SR": 10.2,
+    "SQ_pre": 47.92307692307692,
+    "dsq_as_run": 52.07692307692308,
+    "dsq_per_system": 45.01538461538463
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\nprivate IntrospectionHelper(final Class bean) {\n    this.bean = bean;\n    Method[] methods = bean.getMethods();\n    Method addTextMethod = null;\n    \n    for (int i = 0; i < methods.length; i++) {\n        final Method m = methods[i];\n        processMethod(m, &addTextMethod);\n    }\n    addText = addTextMethod;\n}\n\nprivate void processMethod(Method m, Method[] addTextMethodRef) {\n    final String name = m.getName();\n    Class returnType = m.getReturnType();\n    Class[] args = m.getParameterTypes();\n\n    // Check add[Configured](Class) pattern\n    if (isAddTypeMethod(name, returnType, args)) {\n        insertAddTypeMethod(m);\n        return;\n    }\n    \n    // Skip hidden set methods for ProjectComponent\n    if (shouldSkipHiddenSetMethod(args)) {\n        return;\n    }\n    \n    // Skip addTask for TaskContainers\n    if (shouldSkipAddTask(name, args)) {\n        return;\n    }\n    \n    // Handle addText method\n    if (isAddTextMethod(name, returnType, args)) {\n        addTextMethodRef[0] = m;\n    } \n    // Handle setter methods\n    else if (isSetterMethod(name, returnType, args)) {\n        processSetterMethod(m, name, args);\n    } \n    // Handle creator methods\n    else if (isCreateMethod(name, returnType, args)) {\n        processCreateMethod(m, name);\n    } \n    // Handle addConfigured methods\n    else if (isAddConfiguredMethod(name, returnType, args)) {\n        processAddConfiguredMethod(m, args);\n    } \n    // Handle add methods\n    else if (isAddMethod(name, returnType, args)) {\n        processAddMethod(m, name, args);\n    }\n}\n\nprivate boolean isAddTypeMethod(String name, Class returnType, Class[] args) {\n    return args.length == 1 && java.lang.Void.TYPE.equals(returnType)\n            && (\"add\".equals(name) || \"addConfigured\".equals(name));\n}\n\nprivate boolean shouldSkipHiddenSetMethod(Class[] args) {\n    return org.apache.tools.ant.ProjectComponent.class.isAssignableFrom(bean)\n            && args.length == 1 && isHiddenSetMethod(m.getName(), args[0]);\n}\n\nprivate boolean shouldSkipAddTask(String name, Class[] args) {\n    return isContainer() && args.length == 1 && \"addTask\".equals(name)\n            && org.apache.tools.ant.Task.class.equals(args[0]);\n}\n\nprivate boolean isAddTextMethod(String name, Class returnType, Class[] args) {\n    return \"addText\".equals(name) && java.lang.Void.TYPE.equals(returnType)\n            && args.length == 1 && java.lang.String.class.equals(args[0]);\n}\n\nprivate boolean isSetterMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"set\") && java.lang.Void.TYPE.equals(returnType)\n            && args.length == 1 && !args[0].isArray();\n}\n\nprivate boolean isCreateMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"create\") && !returnType.isArray()\n            && !returnType.isPrimitive() && args.length == 0;\n}\n\nprivate boolean isAddConfiguredMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"addConfigured\")\n            && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n            && !java.lang.String.class.equals(args[0])\n            && !args[0].isArray() && !args[0].isPrimitive();\n}\n\nprivate boolean isAddMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"add\")\n            && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n            && !java.lang.String.class.equals(args[0])\n            && !args[0].isArray() && !args[0].isPrimitive();\n}\n\nprivate void processSetterMethod(Method m, String name, Class[] args) {\n    String propName = getPropertyName(name, \"set\");\n    AttributeSetter as = (AttributeSetter) attributeSetters.get(propName);\n    \n    if (shouldSkipSetterMethod(as, args)) {\n        return;\n    }\n    \n    as = createAttributeSetter(m, args[0], propName);\n    if (as != null) {\n        attributeTypes.put(propName, args[0]);\n        attributeSetters.put(propName, as);\n    }\n}\n\nprivate boolean shouldSkipSetterMethod(AttributeSetter as, Class[] args) {\n    if (as != null) {\n        if (java.lang.String.class.equals(args[0])) {\n            return true;\n        }\n        if (java.io.File.class.equals(args[0])) {\n            if (Resource.class.equals(as.type) || FileProvider.class.equals(as.type)) {\n                return true;\n            }\n        }\n    }\n    return false;\n}\n\nprivate void processCreateMethod(Method m, String name) {\n    String propName = getPropertyName(name, \"create\");\n    if (nestedCreators.get(propName) == null) {\n        nestedTypes.put(propName, m.getReturnType());\n        nestedCreators.put(propName, new CreateNestedCreator(m));\n    }\n}\n\nprivate void processAddConfiguredMethod(Method m, Class[] args) {\n    try {\n        Constructor constructor = getConstructor(args[0]);\n        String propName = getPropertyName(m.getName(), \"addConfigured\");\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(m,\n            constructor, AddNestedCreator.ADD_CONFIGURED));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n\nprivate void processAddMethod(Method m, String name, Class[] args) {\n    try {\n        if (hasExistingAddConfiguredMethod(name, args)) {\n            return;\n        }\n        \n        Constructor constructor = getConstructor(args[0]);\n        String propName = getPropertyName(name, \"add\");\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(m,\n                constructor, AddNestedCreator.ADD));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n\nprivate Constructor getConstructor(Class argClass) throws NoSuchMethodException {\n    try {\n        return argClass.getConstructor(new Class[] {});\n    } catch (NoSuchMethodException ex) {\n        return argClass.getConstructor(new Class[] {Project.class});\n    }\n}\n\nprivate boolean hasExistingAddConfiguredMethod(String name, Class[] args) {\n    String propName = getPropertyName(name, \"add\");\n    return nestedTypes.get(propName) != null;\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 3369,
+   "completion_tokens": 1215,
+   "seconds": 6.69,
+   "timestamp_utc": "2026-11-13T03:30:44.878312+00:00",
+   "request_sha": "33ceb58ef0e9048d",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 37.830347734457334,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 4.0,
+    "loc": 19.0,
+    "cc": 53,
+    "SR": 12.38,
+    "SQ_pre": 47.92307692307692,
+    "dsq_as_run": 37.830347734457334,
+    "dsq_per_system": 12.750226244343885
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 1637,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 37.830347734457334,
+  "dsq_per_system": 12.750226244343885,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

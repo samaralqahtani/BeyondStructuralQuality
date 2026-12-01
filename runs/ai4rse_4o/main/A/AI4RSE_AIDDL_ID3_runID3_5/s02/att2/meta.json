@@ -1,0 +1,25 @@
+{
+ "att": 2,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 1511,
+ "completion_tokens": 757,
+ "seconds": 4.34,
+ "timestamp_utc": "2026-11-06T02:14:24.222818+00:00",
+ "request_sha": "7e22f442aa417328",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 4.995009980039853,
+ "metrics": {
+  "wmc": 3.0,
+  "cbo": 2.0,
+  "loc": 3.0,
+  "cc": 16,
+  "SR": 7.06,
+  "SQ_pre": 90.28944784228337,
+  "dsq_as_run": 7.853958170809463,
+  "dsq_per_system": 4.995009980039853
+ },
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=16, CBO=2.0). Please improve further.\nPrevious attempt:\n```java\nprivate Term runID3(ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values) {\n    Map<Term, ListTerm> partitions = partition(examples, labelIdx, values.get(labelIdx));\n    Term mostCommon = findMostCommonLabel(partitions);\n    Set<Term> leftovers = findNonEmptyLabels(partitions);\n\n    if (isLeafNode(attributes, examples, partitions, leftovers)) {\n        return createLeafNode(leftovers, mostCommon);\n    }\n\n    int bestAttribute = findBestAttribute(attributes, examples, labelIdx, values);\n    return buildDecisionTree(examples, labelIdx, attributes, attNames, values, bestAttribute, mostCommon, leftovers);\n}\n\nprivate Term findMostCommonLabel(Map<Term, ListTerm> partitions) {\n    return partitions.entrySet().stream()\n            .max(Comparator.comparingInt(entry -> entry.getValue().size()))\n            .map(Map.Entry::getKey)\n            .orElse(null);\n}\n\nprivate Set<Term> findNonEmptyLabels(Map<Term, ListTerm> partitions) {\n    return partitions.entrySet().stream()\n            .filter(entry -> !entry.getValue().isEmpty())\n            .map(Map.Entry::getKey)\n            .collect(Collectors.toCollection(LinkedHashSet::new));\n}\n\nprivate boolean isLeafNode(List<Integer> attributes, ListTerm examples, Map<Term, ListTerm> partitions, Set<Term> leftovers) {\n    return attributes.isEmpty() || partitions.values().stream().anyMatch(list -> list.size() == examples.size())\n            || (includeAllLeafes && leftovers.size() > 1);\n}\n\nprivate Term createLeafNode(Set<Term> leftovers, Term mostCommon) {\n    return (includeAllLeafes && leftovers.size() > 1) ? Term.set(leftovers) : mostCommon;\n}\n\nprivate int findBestAttribute(List<Integer> attributes, ListTerm examples, int labelIdx, List<List<Term>> values) {\n    return attributes.stream()\n            .max(Comparator.comparingDouble(attIdx -> information_gain(examples, attIdx, labelIdx, values.get(attIdx))))\n            .orElse(-1);\n}\n\nprivate Term buildDecisionTree(ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values, int bestAttribute, Term mostCommon, Set<Term> leftovers) {\n    List<TupleTerm> children = new ArrayList<>();\n    Map<Term, ListTerm> attPartitions = partition(examples, bestAttribute, values.get(bestAttribute));\n\n    for (Term value : values.get(bestAttribute)) {\n        Term condition = Term.tuple(Term.sym(\"=\"), attNames.get(bestAttribute), value);\n        ListTerm partition = attPartitions.getOrDefault(value, new ListTerm());\n\n        if (partition.isEmpty()) {\n            children.add(createLeafChild(condition, leftovers, mostCommon));\n        } else {\n            List<Integer> newAttributes = filterAttributes(attributes, bestAttribute);\n            Term subTree = runID3(partition, labelIdx, newAttributes, attNames, values);\n            children.add(Term.tuple(condition, subTree));\n        }\n    }\n    return Term.list(children);\n}\n\nprivate TupleTerm createLeafChild(Term condition, Set<Term> leftovers, Term mostCommon) {\n    return Term.tuple(condition, (includeAllLeafes && leftovers.size() > 1) ? Term.set(leftovers) : mostCommon);\n}\n\nprivate List<Integer> filterAttributes(List<Integer> attributes, int excludedAttribute) {\n    return attributes.stream()\n            .filter(attribute -> attribute != excludedAttribute)\n            .collect(Collectors.toList());\n}\n```"
+}

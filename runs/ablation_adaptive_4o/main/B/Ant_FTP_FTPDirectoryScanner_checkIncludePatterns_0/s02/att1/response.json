@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eg3Q2tOWEcq9tbVAI25Gq1qEQgycu",
+ "object": "chat.completion",
+ "created": 1793691626,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate void checkIncludePatterns() {\n    Map<String, String> newRoots = prepareIncludePatterns();\n    initializeRemoteDirectory();\n\n    AntFTPFile baseFTPFile = new AntFTPRootFile(ftp, remotedir);\n    rootPath = baseFTPFile.getAbsolutePath();\n\n    if (newRoots.containsKey(\"\")) {\n        // Scan everything if the root is included\n        scandir(rootPath, \"\", true);\n    } else {\n        scanMatchingDirectories(newRoots, baseFTPFile);\n    }\n}\n\nprivate Map<String, String> prepareIncludePatterns() {\n    Map<String, String> newRoots = new HashMap<>();\n    for (String include : includes) {\n        String trimmedPattern = SelectorUtils.rtrimWildcardTokens(include);\n        newRoots.put(trimmedPattern, include);\n    }\n    return newRoots;\n}\n\nprivate void initializeRemoteDirectory() {\n    if (remotedir == null) {\n        try {\n            remotedir = ftp.printWorkingDirectory();\n        } catch (IOException e) {\n            throw new BuildException(\"Could not read current FTP directory\", getLocation());\n        }\n    }\n}\n\nprivate void scanMatchingDirectories(Map<String, String> newRoots, AntFTPFile baseFTPFile) {\n    for (Map.Entry<String, String> entry : newRoots.entrySet()) {\n        String currentElement = entry.getKey();\n        String originalPattern = entry.getValue();\n\n        AntFTPFile currentFile = new AntFTPFile(baseFTPFile, currentElement);\n        if (!processFile(currentFile, currentElement, originalPattern)) {\n            continue;\n        }\n\n        String relativePath = currentFile.getFastRelativePath().replace(remoteFileSep.charAt(0), File.separatorChar);\n\n        if (!isFollowSymlinks() && currentFile.isTraverseSymlinks()) {\n            continue;\n        }\n\n        if (currentFile.isDirectory()) {\n            processDirectory(currentFile, relativePath);\n        } else {\n            processFileMatch(relativePath, originalPattern);\n        }\n    }\n}\n\nprivate boolean processFile(AntFTPFile file, String currentElement, String originalPattern) {\n    if (!file.exists()) {\n        return false;\n    }\n\n    forceRemoteSensitivityCheck();\n\n    if (!remoteSensitivityChecked || !remoteSystemCaseSensitive || !isFollowSymlinks()) {\n        try {\n            file.getRelativePath();\n        } catch (IOException | BuildException e) {\n            return false;\n        }\n    }\n\n    return true;\n}\n\nprivate void processDirectory(AntFTPFile directory, String relativePath) {\n    if (isIncluded(relativePath) && !relativePath.isEmpty()) {\n        accountForIncludedDir(relativePath, directory, true);\n    } else {\n        if (!relativePath.isEmpty() && relativePath.charAt(relativePath.length() - 1) != File.separatorChar) {\n            relativePath += File.separatorChar;\n        }\n        scandir(directory.getAbsolutePath(), relativePath, true);\n    }\n}\n\nprivate void processFileMatch(String relativePath, String originalPattern) {\n    if (isCaseSensitive && originalPattern.equals(relativePath)) {\n        accountForIncludedFile(relativePath);\n    } else if (!isCaseSensitive && originalPattern.equalsIgnoreCase(relativePath)) {\n        accountForIncludedFile(relativePath);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2293,
+  "completion_tokens": 667,
+  "total_tokens": 2960,
+  "prompt_tokens_details": {
+   "cached_tokens": 2176,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiUqXXZbPkUjtsQzg3nhIaxBjoAHz",
+ "object": "chat.completion",
+ "created": 1794273713,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private URLConnection openConnection(URL sourceUrl) throws IOException {\n    URLConnection connection = createConnection(sourceUrl);\n    connect(connection, sourceUrl);\n\n    if (!(connection instanceof HttpURLConnection)) {\n        return connection;\n    }\n\n    return handleHttpResponse((HttpURLConnection) connection, sourceUrl);\n}\n\nprivate URLConnection createConnection(URL sourceUrl) throws IOException {\n    URLConnection connection = sourceUrl.openConnection();\n\n    if (hasTimestamp) {\n        connection.setIfModifiedSince(timestamp);\n    }\n\n    configureAuthorization(connection);\n\n    if (connection instanceof HttpURLConnection) {\n        configureHttpConnection((HttpURLConnection) connection);\n    }\n\n    return connection;\n}\n\nprivate void configureAuthorization(URLConnection connection) {\n    if (uname == null && pword == null) {\n        return;\n    }\n\n    String credentials = uname + \":\" + pword;\n    String encoding = new Base64Converter().encode(credentials.getBytes());\n    connection.setRequestProperty(\"Authorization\", \"Basic \" + encoding);\n}\n\nprivate void configureHttpConnection(HttpURLConnection connection) {\n    connection.setInstanceFollowRedirects(false);\n    connection.setUseCaches(httpUseCaches);\n}\n\nprivate void connect(URLConnection connection, URL sourceUrl)\n        throws IOException {\n    try {\n        connection.connect();\n    } catch (NullPointerException e) {\n        throw new BuildException(\"Failed to parse \" + sourceUrl, e);\n    }\n}\n\nprivate URLConnection handleHttpResponse(\n        HttpURLConnection connection, URL sourceUrl) throws IOException {\n    int responseCode = connection.getResponseCode();\n\n    if (isRedirect(responseCode)) {\n        return followRedirect(connection, sourceUrl, responseCode);\n    }\n\n    if (isNotModified(connection, responseCode)) {\n        log(\"Not modified - so not downloaded\", logLevel);\n        return null;\n    }\n\n    if (responseCode == HttpURLConnection.HTTP_UNAUTHORIZED) {\n        return handleAuthorizationFailure();\n    }\n\n    return connection;\n}\n\nprivate boolean isRedirect(int responseCode) {\n    return responseCode == HttpURLConnection.HTTP_MOVED_PERM\n            || responseCode == HttpURLConnection.HTTP_MOVED_TEMP\n            || responseCode == HttpURLConnection.HTTP_SEE_OTHER;\n}\n\nprivate URLConnection followRedirect(\n        HttpURLConnection connection,\n        URL sourceUrl,\n        int responseCode) throws IOException {\n    String location = connection.getHeaderField(\"Location\");\n    String permanence = responseCode == HttpURLConnection.HTTP_MOVED_PERM\n            ? \" permanently\"\n            : \"\";\n\n    log(sourceUrl + permanence + \" moved to \" + location, logLevel);\n\n    URL redirectedUrl = new URL(sourceUrl, location);\n    if (!redirectionAllowed(sourceUrl, redirectedUrl)) {\n        return null;\n    }\n\n    return openConnection(redirectedUrl);\n}\n\nprivate boolean isNotModified(\n        HttpURLConnection connection, int responseCode) {\n    if (responseCode == HttpURLConnection.HTTP_NOT_MODIFIED) {\n        return true;\n    }\n\n    long lastModified = connection.getLastModified();\n    return lastModified != 0\n            && hasTimestamp\n            && timestamp >= lastModified;\n}\n\nprivate URLConnection handleAuthorizationFailure() {\n    String message = \"HTTP Authorization failure\";\n\n    if (ignoreErrors) {\n        log(message, logLevel);\n        return null;\n    }\n\n    throw new BuildException(message);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 799,
+  "completion_tokens": 812,
+  "total_tokens": 1611,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 143,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

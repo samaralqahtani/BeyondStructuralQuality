@@ -1,0 +1,28 @@
+{
+ "att": 3,
+ "model_returned": "gpt-4-0613",
+ "finish_reason": "stop",
+ "prompt_tokens": 1833,
+ "completion_tokens": 750,
+ "seconds": 25.89,
+ "timestamp_utc": "2026-10-21T04:23:52.843768+00:00",
+ "request_sha": "e90efe69fe9e07a5",
+ "metric": "as_run",
+ "prompt_text": "corrected",
+ "dsq": 31.7966404264551,
+ "metrics": {
+  "wmc": 4.0,
+  "cbo": 4.0,
+  "loc": 22.0,
+  "cc": 29,
+  "SR": 12.44,
+  "SQ_pre": 60.53212669683258,
+  "dsq_as_run": 31.7966404264551,
+  "dsq_per_system": 14.212669683257914
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nExecuteJava.java:126: error: multi-catch statement is not supported in -source 1.4\n    } catch (BuildException | SecurityException | ThreadDeath e) {\n                            ^\n  (use -source 7 or higher to enable multi-catch statement)\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void execute(Project project) throws BuildException {\n    final String classname = javaCommand.getExecutable();\n    AntClassLoader loader = null;\n    try {\n        setSystemProperties();\n        Class target = loadClass(project, classname);\n        validateMainMethod(target, classname);\n        executeWithTimeout(project);\n        if (caught != null) {\n            throw caught;\n        }\n    } catch (BuildException | SecurityException | ThreadDeath e) {\n        throw e;\n    } catch (Throwable e) {\n        throw new BuildException(e);\n    } finally {\n        cleanup(loader);\n    }\n}\n\nprivate void setSystemProperties() {\n    if (sysProperties != null) {\n        sysProperties.setSystem();\n    }\n}\n\nprivate Class loadClass(Project project, String classname) throws BuildException {\n    Class target;\n    try {\n        if (classpath == null) {\n            target = Class.forName(classname);\n        } else {\n            AntClassLoader loader = setupClassLoader(project, classname);\n            target = Class.forName(classname, true, loader);\n        }\n    } catch (ClassNotFoundException e) {\n        throw new BuildException(\"Could not find \" + classname + \".\"\n                + \" Make sure you have it in your\"\n                + \" classpath\");\n    }\n    return target;\n}\n\nprivate AntClassLoader setupClassLoader(Project project, String classname) {\n    AntClassLoader loader = project.createClassLoader(classpath);\n    loader.setParent(project.getCoreLoader());\n    loader.setParentFirst(false);\n    loader.addJavaLibraries();\n    loader.setIsolated(true);\n    loader.setThreadContextLoader();\n    loader.forceLoadClass(classname);\n    return loader;\n}\n\nprivate void validateMainMethod(Class target, String classname) throws BuildException {\n    try {\n        main = target.getMethod(\"main\", new Class[]{String[].class});\n    } catch (NoSuchMethodException e) {\n        throw new BuildException(\"Could not find main() method in \"\n                + classname);\n    }\n    if ((main.getModifiers() & Modifier.STATIC) == 0) {\n        throw new BuildException(\"main() method in \" + classname\n                + \" is not declared static\");\n    }\n}\n\nprivate void executeWithTimeout(Project project) {\n    if (timeout == null) {\n        run();\n    } else {\n        executeInThread(project);\n    }\n}\n\nprivate void executeInThread(Project project) {\n    thread = new Thread(this, \"ExecuteJava\");\n    Task currentThreadTask = project.getThreadTask(Thread.currentThread());\n    project.registerThreadTask(thread, currentThreadTask);\n    thread.setDaemon(true);\n    Watchdog w = new Watchdog(timeout.longValue());\n    w.addTimeoutObserver(this);\n    synchronized (this) {\n        thread.start();\n        w.start();\n        waitForThread();\n        handleTimeout(project, w);\n    }\n}\n\nprivate void waitForThread() {\n    try {\n        wait();\n    } catch (InterruptedException e) {\n        // ignore\n    }\n}\n\nprivate void handleTimeout(Project project, Watchdog w) {\n    if (timedOut) {\n        project.log(\"Timeout: sub-process interrupted\", Project.MSG_WARN);\n    } else {\n        thread = null;\n        w.stop();\n    }\n}\n\nprivate void cleanup(AntClassLoader loader) {\n    if (loader != null) {\n        loader.resetThreadContextLoader();\n        loader.cleanup();\n        loader = null;\n    }\n    if (sysProperties != null) {\n        sysProperties.restoreSystem();\n    }\n}\n```"
+}

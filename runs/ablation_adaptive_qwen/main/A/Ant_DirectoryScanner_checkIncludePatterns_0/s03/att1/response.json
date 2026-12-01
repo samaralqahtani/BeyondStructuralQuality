@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794537267-VHbEWZUa2QGoKrHJUyme",
+ "object": "chat.completion",
+ "created": 1794537267,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Check include patterns and process them accordingly.\n * @since Ant 1.6\n */\nprivate void checkIncludePatterns() {\n    ensureNonPatternSetsReady();\n    Map newroots = buildNewRootsMap();\n    \n    if (shouldScanEverything(newroots)) {\n        scandir(basedir, \"\", true);\n    } else {\n        processIncludePatterns(newroots);\n    }\n}\n\nprivate Map buildNewRootsMap() {\n    Map newroots = new HashMap();\n    \n    // Add include patterns without wildcard tokens\n    for (int i = 0; i < includePatterns.length; i++) {\n        String pattern = includePatterns[i].toString();\n        if (!shouldSkipPattern(pattern)) {\n            newroots.put(includePatterns[i].rtrimWildcardTokens(), pattern);\n        }\n    }\n    \n    // Add non-pattern entries\n    for (Iterator iter = includeNonPatterns.entrySet().iterator(); iter.hasNext(); ) {\n        Map.Entry entry = (Map.Entry) iter.next();\n        String pattern = (String) entry.getKey();\n        if (!shouldSkipPattern(pattern)) {\n            newroots.put((TokenizedPath) entry.getValue(), pattern);\n        }\n    }\n    \n    return newroots;\n}\n\nprivate boolean shouldScanEverything(Map newroots) {\n    return newroots.containsKey(TokenizedPath.EMPTY_PATH) && basedir != null;\n}\n\nprivate void processIncludePatterns(Map newroots) {\n    File canonBase = getCanonicalBaseDirectory();\n    \n    Iterator it = newroots.entrySet().iterator();\n    while (it.hasNext()) {\n        Map.Entry entry = (Map.Entry) it.next();\n        PatternProcessingContext context = createProcessingContext(entry, canonBase);\n        \n        validateAndAdjustFile(context);\n        handleCaseInsensitiveMatch(context);\n        processValidFile(context);\n    }\n}\n\nprivate File getCanonicalBaseDirectory() {\n    if (basedir == null) {\n        return null;\n    }\n    \n    try {\n        return basedir.getCanonicalFile();\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    }\n}\n\nprivate PatternProcessingContext createProcessingContext(Map.Entry entry, File canonBase) {\n    TokenizedPath currentPath = (TokenizedPath) entry.getKey();\n    String currentelement = currentPath.toString();\n    \n    return new PatternProcessingContext(currentPath, currentelement, \n                                       (String) entry.getValue(), canonBase);\n}\n\nprivate void validateAndAdjustFile(PatternProcessingContext context) {\n    if (basedir == null && !FileUtils.isAbsolutePath(context.currentelement)) {\n        context.myfile = null;\n        return;\n    }\n    \n    context.myfile = new File(basedir, context.currentelement);\n    \n    if (context.myfile.exists()) {\n        adjustForCanonicalPath(context);\n    }\n}\n\nprivate void adjustForCanonicalPath(PatternProcessingContext context) {\n    try {\n        String path = (basedir == null)\n            ? context.myfile.getCanonicalPath()\n            : FILE_UTILS.removeLeadingPath(context.canonBase, \n                         context.myfile.getCanonicalFile());\n                         \n        if (!path.equals(context.currentelement) || ON_VMS) {\n            context.myfile = context.currentPath.findFile(basedir, true);\n            if (context.myfile != null && basedir != null) {\n                updateCurrentElement(context);\n            }\n        }\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    }\n}\n\nprivate void updateCurrentElement(PatternProcessingContext context) {\n    context.currentelement = FILE_UTILS.removeLeadingPath(basedir, context.myfile);\n    if (!context.currentPath.toString().equals(context.currentelement)) {\n        context.currentPath = new TokenizedPath(context.currentelement);\n    }\n}\n\nprivate void handleCaseInsensitiveMatch(PatternProcessingContext context) {\n    if ((context.myfile == null || !context.myfile.exists()) && !isCaseSensitive()) {\n        File f = context.currentPath.findFile(basedir, false);\n        if (f != null && f.exists()) {\n            updateContextForFoundFile(context, f);\n        }\n    }\n}\n\nprivate void updateContextForFoundFile(PatternProcessingContext context, File f) {\n    context.currentelement = (basedir == null)\n        ? f.getAbsolutePath()\n        : FILE_UTILS.removeLeadingPath(basedir, f);\n    context.myfile = f;\n    context.currentPath = new TokenizedPath(context.currentelement);\n}\n\nprivate void processValidFile(PatternProcessingContext context) {\n    if (context.myfile == null || !context.myfile.exists()) {\n        return;\n    }\n    \n    if (shouldHandleSymlink(context)) {\n        handleSymlink(context);\n        return;\n    }\n    \n    if (context.myfile.isDirectory()) {\n        processDirectory(context);\n    } else {\n        processFile(context);\n    }\n}\n\nprivate boolean shouldHandleSymlink(PatternProcessingContext context) {\n    return !followSymlinks && context.currentPath.isSymlink(basedir);\n}\n\nprivate void handleSymlink(PatternProcessingContext context) {\n    if (!isExcluded(context.currentPath)) {\n        notFollowedSymlinks.add(context.myfile.getAbsolutePath());\n    }\n}\n\nprivate void processDirectory(PatternProcessingContext context) {\n    if (isIncluded(context.currentPath) && context.currentelement.length() > 0) {\n        accountForIncludedDir(context.currentPath, context.myfile, true);\n    } else {\n        scandir(context.myfile, context.currentPath, true);\n    }\n}\n\nprivate void processFile(PatternProcessingContext context) {\n    boolean included = isCaseSensitive()\n        ? context.originalpattern.equals(context.currentelement)\n        : context.originalpattern.equalsIgnoreCase(context.currentelement);\n        \n    if (included) {\n        accountForIncludedFile(context.currentPath, context.myfile);\n    }\n}\n\nprivate static class PatternProcessingContext {\n    TokenizedPath currentPath;\n    String currentelement;\n    String originalpattern;\n    File canonBase;\n    File myfile;\n    \n    PatternProcessingContext(TokenizedPath currentPath, String currentelement, \n                           String originalpattern, File canonBase) {\n        this.currentPath = currentPath;\n        this.currentelement = currentelement;\n        this.originalpattern = originalpattern;\n        this.canonBase = canonBase;\n        this.myfile = null;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 945,
+  "completion_tokens": 1280,
+  "total_tokens": 2225,
+  "cost": 0.00225075,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00225075,
+   "upstream_inference_prompt_cost": 0.00033075,
+   "upstream_inference_completions_cost": 0.00192
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

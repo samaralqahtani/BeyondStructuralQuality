@@ -1,0 +1,75 @@
+{
+ "case": "AI4RSE_mcapl_UAV_generate_messages_0",
+ "cond": "A",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 2436,
+   "completion_tokens": 1569,
+   "seconds": 8.42,
+   "timestamp_utc": "2026-11-05T16:53:07.048613+00:00",
+   "request_sha": "edbea5b29067cd5f",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": -4.472164748810059,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 4.0,
+    "loc": 17.0,
+    "cc": 60,
+    "SR": 12.34,
+    "SQ_pre": 74.80471497151244,
+    "dsq_as_run": 18.72727269314862,
+    "dsq_per_system": -4.472164748810059
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=60, CBO=4.0). Please improve further.\nPrevious attempt:\n```java\npublic Set<Message> generateMessages() {\n    Set<Message> messages = new HashSet<>();\n    processPendingMessages(messages);\n    handleVehicleStatus(messages);\n    handleFlightPhaseRequest(messages);\n    handleFuelRequest(messages);\n    handlePositionRequest(messages);\n    handleATCCommunication(messages);\n    handleTaxiRouteRequest(messages);\n    handleRouteRequest(messages);\n    handleEmergencyAvoidRequest(messages);\n    handleEnactRouteRequest(messages);\n    handleApproachRequest(messages);\n    handleEnactApproachRequest(messages);\n    handleFlightPhaseUpdate(messages);\n    AJPFLogger.info(logname, this.toString());\n    return messages;\n}\n\nprivate void processPendingMessages(Set<Message> messages) {\n    for (Message m : exec_pending_messages) {\n        messages.add(m);\n        AJPFLogger.fine(logname, \"Sent Message: \" + m);\n    }\n    exec_pending_messages.clear();\n}\n\nprivate void handleVehicleStatus(Set<Message> messages) {\n    if ((vehicleStatus.equals(\"cruise\") && !at_sumburgh) || (vehicleStatus.equals(\"approach\") && !landed)) {\n        boolean result = random_bool_generator.nextBoolean();\n        AJPFLogger.info(logname, result ? \"At Sumburgh or Landed True\" : \"At Sumburgh or Landed False\");\n\n        if (vehicleStatus.equals(\"cruise\") && result && !at_sumburgh) {\n            at_sumburgh = true;\n            messages.add(createMessage(\"veh\", \"location\", \"sumburgh\"));\n        } else if (vehicleStatus.equals(\"approach\") && result && !landed) {\n            landed = true;\n            messages.add(createMessage(\"veh\", \"landed\", \"sumburgh\"));\n        }\n    }\n    detectAndAvoidSensor(messages);\n}\n\nprivate void handleFlightPhaseRequest(Set<Message> messages) {\n    if (requesting_flight_phase) {\n        AJPFLogger.info(logname, \"Flight Phase Returned\");\n        messages.add(createMessage(\"veh\", \"status\", vehicleStatus));\n        requesting_flight_phase = false;\n    }\n}\n\nprivate void handleFuelRequest(Set<Message> messages) {\n    if (requesting_fuel) {\n        AJPFLogger.info(logname, \"Fuel Returned\");\n        messages.add(createMessage(\"fuel\", \"level\", \"200\"));\n        requesting_fuel = false;\n    }\n}\n\nprivate void handlePositionRequest(Set<Message> messages) {\n    if (requesting_position) {\n        AJPFLogger.info(logname, \"Position Returned\");\n        messages.add(createMessage(\"position\", \"52\", \"0\", \"1\"));\n        requesting_position = false;\n    }\n}\n\nprivate void handleATCCommunication(Set<Message> messages) {\n    if (!atc.isEmpty()) {\n        if (random_bool_generator.nextBoolean()) {\n            AJPFLogger.info(logname, \"ATC Replies\");\n            boolean choice = random_bool_generator.nextBoolean();\n            Predicate predFromLine = new Predicate(\"atc\");\n            if (choice) {\n                handleATCApproval(predFromLine);\n            } else {\n                handleATCDenial(predFromLine);\n            }\n            messages.add(new Message(1, \"env\", \"exec\", predFromLine));\n            atc = \"\";\n        }\n    }\n}\n\nprivate void handleATCApproval(Predicate predFromLine) {\n    if (atc.equals(\"requestTaxiClearance\")) {\n        predFromLine.addTerm(new Literal(\"taxiClearanceGiven\").addTerm(new Literal(\"rwy090\")));\n    } else if (atc.equals(\"requestLineUpClearance\")) {\n        predFromLine.addTerm(new Literal(\"lineUpClearanceGiven\"));\n    } else {\n        predFromLine.addTerm(new Literal(\"takeOffClearanceGiven\"));\n    }\n}\n\nprivate void handleATCDenial(Predicate predFromLine) {\n    if (atc.equals(\"requestTaxiClearance\")) {\n        predFromLine.addTerm(new Literal(\"taxiClearanceDenied\"));\n    } else if (atc.equals(\"requestLineUpClearance\")) {\n        predFromLine.addTerm(new Literal(\"lineUpClearanceDenied\"));\n    } else {\n        predFromLine.addTerm(new Literal(\"takeOffClearanceDenied\"));\n    }\n}\n\nprivate void handleTaxiRouteRequest(Set<Message> messages) {\n    if (requesting_taxi_route && random_bool_generator.nextBoolean()) {\n        messages.add(createRouteMessage(\"taxi\", \"0\", \"5\", \"1\", \"90\"));\n        requesting_taxi_route = false;\n    }\n}\n\nprivate void handleRouteRequest(Set<Message> messages) {\n    if (requesting_route && random_bool_generator.nextBoolean()) {\n        messages.add(createRouteMessage(\"cruise\", \"0\", \"200\", \"100\", \"80\"));\n        requesting_route = false;\n    }\n}\n\nprivate void handleEmergencyAvoidRequest(Set<Message> messages) {\n    if (requesting_emergency_avoid && random_bool_generator.nextBoolean()) {\n        messages.add(createMessage(\"enacting\", \"emergencyAvoid\"));\n        requesting_emergency_avoid = false;\n    }\n}\n\nprivate void handleEnactRouteRequest(Set<Message> messages) {\n    if (!requesting_enact_route.getFunctor().equals(\"none\")) {\n        messages.add(createMessage(\"enactRoute\", requesting_enact_route.getTerm(0).toString(), requesting_enact_route.getTerm(1).toString()));\n        requesting_enact_route = none_pred;\n    }\n}\n\nprivate void handleApproachRequest(Set<Message> messages) {\n    if (requesting_approach && random_bool_generator.nextBoolean()) {\n        messages.add(createRouteMessage(\"appr\", \"0\", \"240\", \"100\", \"80\"));\n        requesting_approach = false;\n    }\n}\n\nprivate void handleEnactApproachRequest(Set<Message> messages) {\n    if (!requesting_enact_approach.getFunctor().equals(\"none\")) {\n        messages.add(createMessage(\"enactAppr\", requesting_enact_approach.getTerm(0).toString()));\n        requesting_enact_approach = none_pred;\n    }\n}\n\nprivate void handleFlightPhaseUpdate(Set<Message> messages) {\n    if (updating_flight_phase != none_pred) {\n        String phase = updating_flight_phase.getTerm(0).getFunctor();\n        if (isFlightPhaseValid(phase) && random_bool_generator.nextBoolean()) {\n            updateVehicleStatus(phase);\n            messages.add(createMessage(\"veh\", \"status\", vehicleStatus));\n            updating_flight_phase = none_pred;\n        } else {\n            updating_flight_phase = none_pred;\n        }\n    }\n}\n\nprivate boolean isFlightPhaseValid(String phase) {\n    return phase.equals(\"taxying\") || phase.equals(\"lineup\") || phase.equals(\"takeOff\");\n}\n\nprivate void updateVehicleStatus(String phase) {\n    if (phase.equals(\"taxying\")) {\n        setVehicleStatus(!at_sumburgh ? \"holding\" : \"waitingAtRamp\");\n    } else if (phase.equals(\"lineup\")) {\n        setVehicleStatus(\"linedup\");\n    } else if (phase.equals(\"takeOff\")) {\n        setVehicleStatus(\"cruise\");\n    }\n}\n\nprivate Message createMessage(String predicate, String... terms) {\n    Predicate p = new Predicate(predicate);\n    for (String term : terms) {\n        p.addTerm(new Literal(term));\n    }\n    return new Message(1, \"env\", \"exec\", p);\n}\n\nprivate Message createRouteMessage(String type, String routeNumber, String time, String fuel, String safety) {\n    return createMessage(\"route\", type, routeNumber, time, fuel, safety);\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 4033,
+   "completion_tokens": 1405,
+   "seconds": 6.52,
+   "timestamp_utc": "2026-11-05T16:53:16.077414+00:00",
+   "request_sha": "70614d8793e1bb92",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 7.793029466023896,
+   "metrics": {
+    "wmc": 5.0,
+    "cbo": 0.0,
+    "loc": 11.0,
+    "cc": 36,
+    "SR": 5.22,
+    "SQ_pre": 74.80471497151244,
+    "dsq_as_run": 21.79093856127197,
+    "dsq_per_system": 7.793029466023896
+   },
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "COMPILE_ERROR",
+  "language_level": false,
+  "errors": "UAV.java:25: error: UAV is not abstract and does not override abstract method generate_messages() in VerificationofAutonomousSystemsEnvironment\npublic class UAV extends\n       ^\nUAV.java:227: error: 'void' type not allowed here\n        predFromLine.addTerm(new Literal(\"taxiClearanceGiven\").addTerm(new Literal(\"rwy090\")));\n                                                                      ^",
+  "evaluation": "module-tests",
+  "probe": "class-tests",
+  "gate": "FAIL",
+  "gate_reasons": [
+   "C1 target method 'generate_messages' not found in output"
+  ],
+  "balanced": true,
+  "dsq_as_run": 21.79093856127197,
+  "dsq_per_system": 7.793029466023896,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": false
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "att": 1,
+ "model_returned": "gpt-4-0613",
+ "finish_reason": "stop",
+ "prompt_tokens": 1997,
+ "completion_tokens": 807,
+ "seconds": 28.98,
+ "timestamp_utc": "2026-10-21T23:08:35.975375+00:00",
+ "request_sha": "ac7a37760ab03291",
+ "metric": "as_run",
+ "prompt_text": "corrected",
+ "dsq": 26.318341288043143,
+ "metrics": {
+  "wmc": 4.0,
+  "cbo": 2.0,
+  "loc": 15.0,
+  "cc": 27,
+  "SR": 8.3,
+  "SQ_pre": 66.55837104072398,
+  "dsq_as_run": 26.318341288043143,
+  "dsq_per_system": 12.547511312217182
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nCopy.java:871: error: generics are not supported in -source 1.4\n        Enumeration<String> e = fileCopyMap.keys();\n                   ^\n  (use -source 5 or higher to enable generics)\nCopy.java:884: error: enhanced for loops are not supported in -source 1.4\n    for (String toFile : toFiles) {\n                       ^\n  (use -source 5 or higher to enable for-each loops)\nPlease fix these problems.\nPrevious attempt:\n```java\nprotected void doFileOperations() {\n    int fileCount = fileCopyMap.size();\n    if (fileCount > 0) {\n        log(getFileCopyMessage(fileCount, destDir.getAbsolutePath()));\n        Enumeration<String> e = fileCopyMap.keys();\n        while (e.hasMoreElements()) {\n            String fromFile = e.nextElement();\n            String[] toFiles = fileCopyMap.get(fromFile);\n            copyFiles(fromFile, toFiles);\n        }\n    }\n    if (includeEmpty) {\n        copyEmptyDirectories();\n    }\n}\n\nprivate void copyFiles(String fromFile, String[] toFiles) {\n    for (String toFile : toFiles) {\n        if (fromFile.equals(toFile)) {\n            log(\"Skipping self-copy of \" + fromFile, verbosity);\n            continue;\n        }\n        try {\n            log(\"Copying \" + fromFile + \" to \" + toFile, verbosity);\n            FilterSetCollection executionFilters = createExecutionFilters();\n            fileUtils.copyFile(new File(fromFile), new File(toFile),\n                    executionFilters, filterChains, forceOverwrite,\n                    preserveLastModified, false, inputEncoding,\n                    outputEncoding, getProject(), getForce());\n        } catch (IOException ioe) {\n            handleCopyException(fromFile, toFile, ioe);\n        }\n    }\n}\n\nprivate FilterSetCollection createExecutionFilters() {\n    FilterSetCollection executionFilters = new FilterSetCollection();\n    if (filtering) {\n        executionFilters.addFilterSet(getProject().getGlobalFilterSet());\n    }\n    for (Enumeration<FilterSet> filterEnum = filterSets.elements(); filterEnum.hasMoreElements();) {\n        executionFilters.addFilterSet(filterEnum.nextElement());\n    }\n    return executionFilters;\n}\n\nprivate void handleCopyException(String fromFile, String toFile, IOException ioe) {\n    String msg = \"Failed to copy \" + fromFile + \" to \" + toFile + \" due to \" + getDueTo(ioe);\n    File targetFile = new File(toFile);\n    if (targetFile.exists() && !targetFile.delete()) {\n        msg += \" and I couldn't delete the corrupt \" + toFile;\n    }\n    if (failonerror) {\n        throw new BuildException(msg, ioe, getLocation());\n    }\n    log(msg, Project.MSG_ERR);\n}\n\nprivate void copyEmptyDirectories() {\n    Enumeration<String[]> e = dirCopyMap.elements();\n    int createCount = 0;\n    while (e.hasMoreElements()) {\n        String[] dirs = e.nextElement();\n        for (String dir : dirs) {\n            File d = new File(dir);\n            if (!d.exists() && d.mkdirs()) {\n                createCount++;\n            } else {\n                log(\"Unable to create directory \" + d.getAbsolutePath(), Project.MSG_ERR);\n            }\n        }\n    }\n    if (createCount > 0) {\n        log(getDirectoryCopyMessage(dirCopyMap.size(), createCount, destDir.getAbsolutePath()));\n    }\n}\n\nprivate String getFileCopyMessage(int fileCount, String destDir) {\n    return \"Copying \" + fileCount + \" file\" + (fileCount == 1 ? \"\" : \"s\") + \" to \" + destDir;\n}\n\nprivate String getDirectoryCopyMessage(int dirCount, int createCount, String destDir) {\n    return \"Copied \" + dirCount + \" empty director\" + (dirCount == 1 ? \"y\" : \"ies\") + \" to \" + createCount\n            + \" empty director\" + (createCount == 1 ? \"y\" : \"ies\") + \" under \" + destDir;\n}\n```"
+}

@@ -1,0 +1,100 @@
+{
+ "case": "AI4RSE_mcapl_DefaultEnvironment_executeAction_2",
+ "cond": "B",
+ "sample": 2,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 2188,
+   "completion_tokens": 1193,
+   "seconds": 5.71,
+   "timestamp_utc": "2026-11-06T00:03:19.551122+00:00",
+   "request_sha": "6d8b529ccbbd8c52",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": -3.1415052031840816,
+   "metrics": {
+    "wmc": 11.0,
+    "cbo": 4.0,
+    "loc": 35.0,
+    "cc": 43,
+    "SR": 19.7,
+    "SQ_pre": 81.19005636358077,
+    "dsq_as_run": 12.907941222313951,
+    "dsq_per_system": -3.1415052031840816
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=43, CBO=4.0). Please improve further.\nPrevious attempt:\n```java\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    decidetostop(agName, act);\n    updateLastAction(agName, act);\n\n    Unifier unifier = new Unifier();\n\n    if (act instanceof SendAction) {\n        executeSendAction(agName, (SendAction) act);\n        return unifier;\n    }\n\n    switch (act.getFunctor()) {\n        case \"sum\":\n        case \"minus\":\n        case \"div\":\n        case \"times\":\n            handleArithmeticAction(act, unifier);\n            break;\n        case \"append\":\n            handleAppendAction(act, unifier);\n            break;\n        case \"toString\":\n            handleToStringAction(act, unifier);\n            break;\n        case \"print\":\n            handlePrintAction(act);\n            break;\n        case \"printstate\":\n        case \"printagentstate\":\n            handlePrintStateAction(agName, act);\n            break;\n        default:\n            break;\n    }\n\n    logAction(agName, act);\n    monitorAction(agName, act);\n\n    return unifier;\n}\n\nprivate void updateLastAction(String agName, Action act) {\n    if (!act.getFunctor().equals(\"print\")) {\n        lastAgent = agName;\n        lastAction = act;\n    }\n}\n\nprivate void handleArithmeticAction(Action act, Unifier unifier) throws AILexception {\n    NumberTerm x = (NumberTerm) act.getTerm(0);\n    NumberTerm y = (NumberTerm) act.getTerm(1);\n    VarTerm result = (VarTerm) act.getTerm(2);\n    double value;\n\n    switch (act.getFunctor()) {\n        case \"sum\":\n            value = x.solve() + y.solve();\n            break;\n        case \"minus\":\n            value = x.solve() - y.solve();\n            break;\n        case \"div\":\n            value = x.solve() / y.solve();\n            break;\n        case \"times\":\n            value = x.solve() * y.solve();\n            break;\n        default:\n            throw new AILexception(\"Unsupported arithmetic operation: \" + act.getFunctor());\n    }\n\n    unifier.unifies(result, new NumberTermImpl(value));\n}\n\nprivate void handleAppendAction(Action act, Unifier unifier) {\n    StringTerm x = (StringTerm) act.getTerm(0);\n    StringTerm y = (StringTerm) act.getTerm(1);\n    VarTerm result = (VarTerm) act.getTerm(2);\n\n    String appendedString = x.getString() + y.getString();\n    unifier.unifies(result, new StringTermImpl(appendedString));\n}\n\nprivate void handleToStringAction(Action act, Unifier unifier) {\n    Term input = act.getTerm(0);\n    VarTerm result = (VarTerm) act.getTerm(1);\n\n    unifier.unifies(result, new StringTermImpl(input.toString()));\n}\n\nprivate void handlePrintAction(Action act) {\n    StringBuilder output = new StringBuilder();\n\n    for (Term term : act.getTerms()) {\n        if (term instanceof VarTerm && term.isGround()) {\n            Term groundValue = ((VarTerm) term).getValue();\n            output.append(groundValue instanceof StringTerm ? ((StringTerm) groundValue).getString() : groundValue.toString());\n        } else if (term instanceof StringTerm) {\n            output.append(((StringTerm) term).getString());\n        } else {\n            output.append(term.toString());\n        }\n    }\n\n    System.out.println(output);\n    act.setLogLevel(AJPFLogger.FINER);\n}\n\nprivate void handlePrintStateAction(String agName, Action act) {\n    System.out.println(agentmap.get(agName).toString());\n    act.setLogLevel(AJPFLogger.FINER);\n}\n\nprivate void logAction(String agName, Action act) {\n    if (AJPFLogger.ltInfo(logname)) {\n        String message = agName + \" done \" + printAction(act);\n        switch (act.getLogLevel()) {\n            case AJPFLogger.INFO:\n                AJPFLogger.info(logname, message);\n                break;\n            case AJPFLogger.FINE:\n                AJPFLogger.fine(logname, message);\n                break;\n            case AJPFLogger.FINER:\n                AJPFLogger.finer(logname, message);\n                break;\n            case AJPFLogger.FINEST:\n                AJPFLogger.finest(logname, message);\n                break;\n            default:\n                break;\n        }\n    }\n\n    if (act.getLogLevel() == AJPFLogger.SEVERE) {\n        AJPFLogger.severe(logname, agName + \" done \" + printAction(act));\n    } else if (act.getLogLevel() == AJPFLogger.WARNING) {\n        AJPFLogger.warning(logname, agName + \" done \" + printAction(act));\n    }\n}\n\nprivate void monitorAction(String agName, Action act) {\n    if (!(this instanceof Monitorable) || !consistent) {\n        return;\n    }\n\n    Monitorable monitorable = (Monitorable) this;\n\n    if (act instanceof SendAction) {\n        Message message = ((SendAction) act).getMessage(agName);\n        String monitorCheck = String.format(\"msg(%s, %s, %s, %s)\", message.getIlForce(), agName, message.getReceiver(), message.getPropCont());\n        if (!monitor.check(monitorCheck)) {\n            monitorable.manageProtocolViolation();\n        }\n    } else {\n        String event = String.format(\"event(%s, %s)\", agName, act.toString());\n        if (!event.equals(lastEvent)) {\n            lastEvent = event;\n            if (!monitor.check(event)) {\n                consistent = false;\n                monitorable.manageProtocolViolation();\n            }\n        }\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 3409,
+   "completion_tokens": 1333,
+   "seconds": 6.05,
+   "timestamp_utc": "2026-11-06T00:03:28.007340+00:00",
+   "request_sha": "668f80dd58186889",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": -5.095183614811475,
+   "metrics": {
+    "wmc": 5.0,
+    "cbo": 1.0,
+    "loc": 14.0,
+    "cc": 49,
+    "SR": 7.28,
+    "SQ_pre": 81.19005636358077,
+    "dsq_as_run": 13.978469123089297,
+    "dsq_per_system": -5.095183614811475
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=49, CBO=1.0). Please improve further.\nPrevious attempt:\n```java\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    decidetostop(agName, act);\n    updateLastAction(agName, act);\n\n    Unifier unifier = new Unifier();\n\n    if (act instanceof SendAction) {\n        executeSendAction(agName, (SendAction) act);\n        return unifier;\n    }\n\n    handleAction(agName, act, unifier);\n    logAction(agName, act);\n    monitorAction(agName, act);\n\n    return unifier;\n}\n\nprivate void updateLastAction(String agName, Action act) {\n    if (!\"print\".equals(act.getFunctor())) {\n        lastAgent = agName;\n        lastAction = act;\n    }\n}\n\nprivate void handleAction(String agName, Action act, Unifier unifier) throws AILexception {\n    switch (act.getFunctor()) {\n        case \"sum\":\n        case \"minus\":\n        case \"div\":\n        case \"times\":\n            handleArithmeticAction(act, unifier);\n            break;\n        case \"append\":\n            handleAppendAction(act, unifier);\n            break;\n        case \"toString\":\n            handleToStringAction(act, unifier);\n            break;\n        case \"print\":\n            handlePrintAction(act);\n            break;\n        case \"printstate\":\n        case \"printagentstate\":\n            handlePrintStateAction(agName, act);\n            break;\n        default:\n            break;\n    }\n}\n\nprivate void handleArithmeticAction(Action act, Unifier unifier) throws AILexception {\n    NumberTerm x = (NumberTerm) act.getTerm(0);\n    NumberTerm y = (NumberTerm) act.getTerm(1);\n    VarTerm result = (VarTerm) act.getTerm(2);\n    double value = calculateArithmeticValue(act.getFunctor(), x.solve(), y.solve());\n    unifier.unifies(result, new NumberTermImpl(value));\n}\n\nprivate double calculateArithmeticValue(String operation, double x, double y) throws AILexception {\n    switch (operation) {\n        case \"sum\":\n            return x + y;\n        case \"minus\":\n            return x - y;\n        case \"div\":\n            return x / y;\n        case \"times\":\n            return x * y;\n        default:\n            throw new AILexception(\"Unsupported arithmetic operation: \" + operation);\n    }\n}\n\nprivate void handleAppendAction(Action act, Unifier unifier) {\n    StringTerm x = (StringTerm) act.getTerm(0);\n    StringTerm y = (StringTerm) act.getTerm(1);\n    VarTerm result = (VarTerm) act.getTerm(2);\n\n    String appendedString = x.getString() + y.getString();\n    unifier.unifies(result, new StringTermImpl(appendedString));\n}\n\nprivate void handleToStringAction(Action act, Unifier unifier) {\n    Term input = act.getTerm(0);\n    VarTerm result = (VarTerm) act.getTerm(1);\n\n    unifier.unifies(result, new StringTermImpl(input.toString()));\n}\n\nprivate void handlePrintAction(Action act) {\n    StringBuilder output = new StringBuilder();\n\n    for (Term term : act.getTerms()) {\n        output.append(getTermString(term));\n    }\n\n    System.out.println(output);\n    act.setLogLevel(AJPFLogger.FINER);\n}\n\nprivate String getTermString(Term term) {\n    if (term instanceof VarTerm && term.isGround()) {\n        Term groundValue = ((VarTerm) term).getValue();\n        return groundValue instanceof StringTerm ? ((StringTerm) groundValue).getString() : groundValue.toString();\n    } else if (term instanceof StringTerm) {\n        return ((StringTerm) term).getString();\n    } else {\n        return term.toString();\n    }\n}\n\nprivate void handlePrintStateAction(String agName, Action act) {\n    System.out.println(agentmap.get(agName).toString());\n    act.setLogLevel(AJPFLogger.FINER);\n}\n\nprivate void logAction(String agName, Action act) {\n    if (AJPFLogger.ltInfo(logname)) {\n        logActionByLevel(agName, act);\n    }\n\n    if (act.getLogLevel() == AJPFLogger.SEVERE) {\n        AJPFLogger.severe(logname, agName + \" done \" + printAction(act));\n    } else if (act.getLogLevel() == AJPFLogger.WARNING) {\n        AJPFLogger.warning(logname, agName + \" done \" + printAction(act));\n    }\n}\n\nprivate void logActionByLevel(String agName, Action act) {\n    String message = agName + \" done \" + printAction(act);\n    switch (act.getLogLevel()) {\n        case AJPFLogger.INFO:\n            AJPFLogger.info(logname, message);\n            break;\n        case AJPFLogger.FINE:\n            AJPFLogger.fine(logname, message);\n            break;\n        case AJPFLogger.FINER:\n            AJPFLogger.finer(logname, message);\n            break;\n        case AJPFLogger.FINEST:\n            AJPFLogger.finest(logname, message);\n            break;\n        default:\n            break;\n    }\n}\n\nprivate void monitorAction(String agName, Action act) {\n    if (!(this instanceof Monitorable) || !consistent) {\n        return;\n    }\n\n    Monitorable monitorable = (Monitorable) this;\n\n    if (act instanceof SendAction) {\n        monitorSendAction(agName, (SendAction) act, monitorable);\n    } else {\n        monitorEventAction(agName, act, monitorable);\n    }\n}\n\nprivate void monitorSendAction(String agName, SendAction act, Monitorable monitorable) {\n    Message message = act.getMessage(agName);\n    String monitorCheck = String.format(\"msg(%s, %s, %s, %s)\", message.getIlForce(), agName, message.getReceiver(), message.getPropCont());\n    if (!monitor.check(monitorCheck)) {\n        monitorable.manageProtocolViolation();\n    }\n}\n\nprivate void monitorEventAction(String agName, Action act, Monitorable monitorable) {\n    String event = String.format(\"event(%s, %s)\", agName, act.toString());\n    if (!event.equals(lastEvent)) {\n        lastEvent = event;\n        if (!monitor.check(event)) {\n            consistent = false;\n            monitorable.manageProtocolViolation();\n        }\n    }\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 3549,
+   "completion_tokens": 1313,
+   "seconds": 6.02,
+   "timestamp_utc": "2026-11-06T00:03:36.468635+00:00",
+   "request_sha": "a80841de150aee1d",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": -4.607824651167519,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 0.0,
+    "loc": 3.0,
+    "cc": 49,
+    "SR": 1.06,
+    "SQ_pre": 81.19005636358077,
+    "dsq_as_run": 14.524229350704957,
+    "dsq_per_system": -4.607824651167519
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=49, CBO=0.0). Please improve further.\nPrevious attempt:\n```java\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    decidetostop(agName, act);\n    updateLastAction(agName, act);\n\n    Unifier unifier = new Unifier();\n\n    if (act instanceof SendAction) {\n        executeSendAction(agName, (SendAction) act);\n        return unifier;\n    }\n\n    processAction(agName, act, unifier);\n    logAction(agName, act);\n    monitorAction(agName, act);\n\n    return unifier;\n}\n\nprivate void updateLastAction(String agName, Action act) {\n    if (!\"print\".equals(act.getFunctor())) {\n        lastAgent = agName;\n        lastAction = act;\n    }\n}\n\nprivate void processAction(String agName, Action act, Unifier unifier) throws AILexception {\n    switch (act.getFunctor()) {\n        case \"sum\":\n        case \"minus\":\n        case \"div\":\n        case \"times\":\n            handleArithmeticAction(act, unifier);\n            break;\n        case \"append\":\n            handleAppendAction(act, unifier);\n            break;\n        case \"toString\":\n            handleToStringAction(act, unifier);\n            break;\n        case \"print\":\n            handlePrintAction(act);\n            break;\n        case \"printstate\":\n        case \"printagentstate\":\n            handlePrintStateAction(agName, act);\n            break;\n        default:\n            break;\n    }\n}\n\nprivate void handleArithmeticAction(Action act, Unifier unifier) throws AILexception {\n    NumberTerm x = (NumberTerm) act.getTerm(0);\n    NumberTerm y = (NumberTerm) act.getTerm(1);\n    VarTerm result = (VarTerm) act.getTerm(2);\n    double value = calculateArithmeticValue(act.getFunctor(), x.solve(), y.solve());\n    unifier.unifies(result, new NumberTermImpl(value));\n}\n\nprivate double calculateArithmeticValue(String operation, double x, double y) throws AILexception {\n    return switch (operation) {\n        case \"sum\" -> x + y;\n        case \"minus\" -> x - y;\n        case \"div\" -> x / y;\n        case \"times\" -> x * y;\n        default -> throw new AILexception(\"Unsupported arithmetic operation: \" + operation);\n    };\n}\n\nprivate void handleAppendAction(Action act, Unifier unifier) {\n    StringTerm x = (StringTerm) act.getTerm(0);\n    StringTerm y = (StringTerm) act.getTerm(1);\n    VarTerm result = (VarTerm) act.getTerm(2);\n\n    String appendedString = x.getString() + y.getString();\n    unifier.unifies(result, new StringTermImpl(appendedString));\n}\n\nprivate void handleToStringAction(Action act, Unifier unifier) {\n    Term input = act.getTerm(0);\n    VarTerm result = (VarTerm) act.getTerm(1);\n\n    unifier.unifies(result, new StringTermImpl(input.toString()));\n}\n\nprivate void handlePrintAction(Action act) {\n    StringBuilder output = new StringBuilder();\n\n    for (Term term : act.getTerms()) {\n        output.append(getTermString(term));\n    }\n\n    System.out.println(output);\n    act.setLogLevel(AJPFLogger.FINER);\n}\n\nprivate String getTermString(Term term) {\n    if (term instanceof VarTerm && term.isGround()) {\n        Term groundValue = ((VarTerm) term).getValue();\n        return groundValue instanceof StringTerm ? ((StringTerm) groundValue).getString() : groundValue.toString();\n    } else if (term instanceof StringTerm) {\n        return ((StringTerm) term).getString();\n    } else {\n        return term.toString();\n    }\n}\n\nprivate void handlePrintStateAction(String agName, Action act) {\n    System.out.println(agentmap.get(agName).toString());\n    act.setLogLevel(AJPFLogger.FINER);\n}\n\nprivate void logAction(String agName, Action act) {\n    if (AJPFLogger.ltInfo(logname)) {\n        logActionByLevel(agName, act);\n    }\n\n    if (act.getLogLevel() == AJPFLogger.SEVERE) {\n        AJPFLogger.severe(logname, agName + \" done \" + printAction(act));\n    } else if (act.getLogLevel() == AJPFLogger.WARNING) {\n        AJPFLogger.warning(logname, agName + \" done \" + printAction(act));\n    }\n}\n\nprivate void logActionByLevel(String agName, Action act) {\n    String message = agName + \" done \" + printAction(act);\n    switch (act.getLogLevel()) {\n        case AJPFLogger.INFO -> AJPFLogger.info(logname, message);\n        case AJPFLogger.FINE -> AJPFLogger.fine(logname, message);\n        case AJPFLogger.FINER -> AJPFLogger.finer(logname, message);\n        case AJPFLogger.FINEST -> AJPFLogger.finest(logname, message);\n        default -> {\n        }\n    }\n}\n\nprivate void monitorAction(String agName, Action act) {\n    if (!(this instanceof Monitorable) || !consistent) {\n        return;\n    }\n\n    Monitorable monitorable = (Monitorable) this;\n\n    if (act instanceof SendAction) {\n        monitorSendAction(agName, (SendAction) act, monitorable);\n    } else {\n        monitorEventAction(agName, act, monitorable);\n    }\n}\n\nprivate void monitorSendAction(String agName, SendAction act, Monitorable monitorable) {\n    Message message = act.getMessage(agName);\n    String monitorCheck = String.format(\"msg(%s, %s, %s, %s)\", message.getIlForce(), agName, message.getReceiver(), message.getPropCont());\n    if (!monitor.check(monitorCheck)) {\n        monitorable.manageProtocolViolation();\n    }\n}\n\nprivate void monitorEventAction(String agName, Action act, Monitorable monitorable) {\n    String event = String.format(\"event(%s, %s)\", agName, act.toString());\n    if (!event.equals(lastEvent)) {\n        lastEvent = event;\n        if (!monitor.check(event)) {\n            consistent = false;\n            monitorable.manageProtocolViolation();\n        }\n    }\n}\n```"
+  }
+ ],
+ "eval": {
+  "behavioral": "COMPILE_ERROR",
+  "language_level": false,
+  "errors": "DefaultEnvironment.java:268: error: illegal start of expression\n    return switch (operation) {\n           ^\nDefaultEnvironment.java:269: error: : expected\n        case \"sum\" -> x + y;\n                  ^\nDefaultEnvironment.java:269: error: illegal start of expression\n        case \"sum\" -> x + y;\n                   ^\nDefaultEnvironment.java:269: error: not a statement\n        case \"sum\" -> x + y;\n                        ^\nDefaultEnvironment.java:270: error: : expected\n        case \"minus\" -> x - y;\n                    ^",
+  "evaluation": "module-tests",
+  "probe": "class-tests",
+  "gate": "FAIL",
+  "gate_reasons": [
+   "C4 does not parse: JavaSyntaxError: "
+  ],
+  "balanced": true,
+  "dsq_as_run": 14.524229350704957,
+  "dsq_per_system": -4.607824651167519,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": false
+ }
+}

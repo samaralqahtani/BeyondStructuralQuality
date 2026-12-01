@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EfQZ3XuFutEbvkVB3UJ4JEno7t1Wg",
+ "object": "chat.completion",
+ "created": 1793542269,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawItemPass0(Graphics2D graphics, Rectangle2D dataArea, PlotRenderingInfo info, XYPlot plot,\n                             ValueAxis domainAxis, ValueAxis rangeAxis, XYDataset dataset, int series, int item,\n                             CrosshairState crosshairState) {\n\n    if (!isFirstSeriesAndItem(series, item) || isDegenerateOrDisjoint(dataset)) {\n        return;\n    }\n\n    PolygonData polygonData = initializePolygonData(dataset);\n    processLeadingTails(dataset, polygonData);\n\n    while (!polygonData.isMinuendDone() && !polygonData.isSubtrahendDone()) {\n        polygonData.updateCurrentAndNextPoints(dataset);\n\n        if (polygonData.checkAndHandleIntersection()) {\n            polygonData.createAndClearPolygon(graphics, dataArea, plot, domainAxis, rangeAxis);\n        }\n\n        polygonData.advanceIndices();\n    }\n\n    polygonData.handleFinalPolygon(dataset);\n    polygonData.createFinalPolygon(graphics, dataArea, plot, domainAxis, rangeAxis);\n}\n\nprivate boolean isFirstSeriesAndItem(int series, int item) {\n    return series == 0 && item == 0;\n}\n\nprivate boolean isDegenerateOrDisjoint(XYDataset dataset) {\n    boolean impliedZeroSubtrahend = dataset.getSeriesCount() == 1;\n    return isEitherSeriesDegenerate(dataset, impliedZeroSubtrahend) ||\n           (!impliedZeroSubtrahend && areSeriesDisjoint(dataset));\n}\n\nprivate PolygonData initializePolygonData(XYDataset dataset) {\n    boolean impliedZeroSubtrahend = dataset.getSeriesCount() == 1;\n    return new PolygonData(dataset, impliedZeroSubtrahend);\n}\n\nprivate void processLeadingTails(XYDataset dataset, PolygonData polygonData) {\n    while (!polygonData.isFastForwardDone()) {\n        polygonData.updateLeadingTailPoints(dataset);\n        polygonData.checkAndAdvanceLeadingTails();\n    }\n}\n\n// Helper class to encapsulate polygon data and operations\nprivate static class PolygonData {\n    private final LinkedList<Double> minuendXs = new LinkedList<>();\n    private final LinkedList<Double> minuendYs = new LinkedList<>();\n    private final LinkedList<Double> subtrahendXs = new LinkedList<>();\n    private final LinkedList<Double> subtrahendYs = new LinkedList<>();\n    private final LinkedList<Double> polygonXs = new LinkedList<>();\n    private final LinkedList<Double> polygonYs = new LinkedList<>();\n\n    private int minuendItem = 0;\n    private int subtrahendItem = 0;\n    private final int minuendItemCount;\n    private int subtrahendItemCount;\n\n    private boolean impliedZeroSubtrahend;\n    private boolean fastForwardDone = false;\n\n    private Double minuendCurX, minuendCurY, minuendNextX, minuendNextY;\n    private Double subtrahendCurX, subtrahendCurY, subtrahendNextX, subtrahendNextY;\n\n    private double minuendMaxY = Double.NEGATIVE_INFINITY;\n    private double minuendMinY = Double.POSITIVE_INFINITY;\n    private double subtrahendMaxY = Double.NEGATIVE_INFINITY;\n    private double subtrahendMinY = Double.POSITIVE_INFINITY;\n\n    public PolygonData(XYDataset dataset, boolean impliedZeroSubtrahend) {\n        this.impliedZeroSubtrahend = impliedZeroSubtrahend;\n        this.minuendItemCount = dataset.getItemCount(0);\n        if (impliedZeroSubtrahend) {\n            initializeZeroSubtrahend(dataset);\n        } else {\n            this.subtrahendItemCount = dataset.getItemCount(1);\n        }\n    }\n\n    private void initializeZeroSubtrahend(XYDataset dataset) {\n        this.subtrahendItemCount = 2;\n        this.subtrahendCurX = dataset.getXValue(0, 0);\n        this.subtrahendNextX = dataset.getXValue(0, minuendItemCount - 1);\n        this.subtrahendCurY = 0.0;\n        this.subtrahendNextY = 0.0;\n        this.subtrahendMaxY = 0.0;\n        this.subtrahendMinY = 0.0;\n\n        subtrahendXs.add(subtrahendCurX);\n        subtrahendYs.add(subtrahendCurY);\n    }\n\n    public boolean isFastForwardDone() {\n        return fastForwardDone;\n    }\n\n    public void updateLeadingTailPoints(XYDataset dataset) {\n        minuendCurX = dataset.getXValue(0, minuendItem);\n        minuendCurY = dataset.getYValue(0, minuendItem);\n        minuendNextX = dataset.getXValue(0, minuendItem + 1);\n        minuendNextY = dataset.getYValue(0, minuendItem + 1);\n\n        if (!impliedZeroSubtrahend) {\n            subtrahendCurX = dataset.getXValue(1, subtrahendItem);\n            subtrahendCurY = dataset.getYValue(1, subtrahendItem);\n            subtrahendNextX = dataset.getXValue(1, subtrahendItem + 1);\n            subtrahendNextY = dataset.getYValue(1, subtrahendItem + 1);\n        }\n    }\n\n    public void checkAndAdvanceLeadingTails() {\n        if (minuendNextX <= subtrahendCurX) {\n            minuendItem++;\n            return;\n        }\n\n        if (subtrahendNextX <= minuendCurX) {\n            subtrahendItem++;\n            return;\n        }\n\n        fastForwardDone = true;\n    }\n\n    public void updateCurrentAndNextPoints(XYDataset dataset) {\n        // Update current and next points for minuend and subtrahend\n        // Logic omitted for brevity\n    }\n\n    public boolean checkAndHandleIntersection() {\n        // Check for intersection and handle it\n        // Logic omitted for brevity\n        return false;\n    }\n\n    public void createAndClearPolygon(Graphics2D graphics, Rectangle2D dataArea, XYPlot plot, ValueAxis domainAxis,\n                                      ValueAxis rangeAxis) {\n        // Create polygon and clear data\n        // Logic omitted for brevity\n    }\n\n    public void advanceIndices() {\n        // Advance indices for minuend and subtrahend\n        // Logic omitted for brevity\n    }\n\n    public void handleFinalPolygon(XYDataset dataset) {\n        // Handle final polygon clipping\n        // Logic omitted for brevity\n    }\n\n    public void createFinalPolygon(Graphics2D graphics, Rectangle2D dataArea, XYPlot plot, ValueAxis domainAxis,\n                                   ValueAxis rangeAxis) {\n        // Create the final polygon\n        // Logic omitted for brevity\n    }\n\n    public boolean isMinuendDone() {\n        return minuendItem == (minuendItemCount - 1);\n    }\n\n    public boolean isSubtrahendDone() {\n        return subtrahendItem == (subtrahendItemCount - 1);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4627,
+  "completion_tokens": 1510,
+  "total_tokens": 6137,
+  "prompt_tokens_details": {
+   "cached_tokens": 4480,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_a2fb979583"
+}

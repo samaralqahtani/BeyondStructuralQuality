@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eid1pPMAN5Wakmv7EgUVSZWZp7zpc",
+ "object": "chat.completion",
+ "created": 1794305165,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "protected List refreshTicksVertical(Graphics2D g2,\n                                    Rectangle2D dataArea,\n                                    RectangleEdge edge) {\n    List ticks = new java.util.ArrayList();\n    double lowerBound = getVerticalTickLowerBound();\n    double upperBound = getRange().getUpperBound();\n    int firstExponent = (int) Math.rint(switchedLog10(lowerBound));\n    int lastExponent = (int) Math.rint(switchedLog10(upperBound));\n\n    if (firstExponent == lastExponent\n            && firstExponent > 0\n            && Math.pow(10, firstExponent) > lowerBound) {\n        firstExponent--;\n    }\n\n    if (this.smallLogFlag) {\n        addSmallLogVerticalTicks(ticks, lowerBound, upperBound,\n                firstExponent, lastExponent, edge);\n    }\n    else {\n        addStandardLogVerticalTicks(ticks, lowerBound, upperBound,\n                firstExponent, lastExponent, edge);\n    }\n\n    return ticks;\n}\n\nprivate double getVerticalTickLowerBound() {\n    double lowerBound = getRange().getLowerBound();\n    if (this.smallLogFlag && lowerBound < SMALL_LOG_VALUE) {\n        return SMALL_LOG_VALUE;\n    }\n    return lowerBound;\n}\n\nprivate void addSmallLogVerticalTicks(List ticks,\n                                      double lowerBound,\n                                      double upperBound,\n                                      int firstExponent,\n                                      int lastExponent,\n                                      RectangleEdge edge) {\n    for (int i = firstExponent; i <= lastExponent; i++) {\n        int tickCount = getTickCount(i, lastExponent);\n\n        for (int j = 0; j < tickCount; j++) {\n            double power = Math.pow(10, i);\n            double tickValue = power + power * j;\n            String tickLabel = j == 0\n                    ? createSmallLogTickLabel(tickValue, i) : \"\";\n\n            if (tickValue > upperBound) {\n                return;\n            }\n            addVerticalTick(ticks, tickValue, tickLabel, lowerBound, edge);\n        }\n    }\n}\n\nprivate void addStandardLogVerticalTicks(List ticks,\n                                         double lowerBound,\n                                         double upperBound,\n                                         int firstExponent,\n                                         int lastExponent,\n                                         RectangleEdge edge) {\n    boolean zeroTickPending = false;\n\n    for (int i = firstExponent; i <= lastExponent; i++) {\n        int tickCount = getTickCount(i, lastExponent);\n\n        for (int j = 0; j < tickCount; j++) {\n            if (zeroTickPending) {\n                j--;\n            }\n\n            double tickValue = calculateStandardLogTickValue(i, j);\n            String tickLabel = \"\";\n\n            if (j == 0) {\n                if (zeroTickPending) {\n                    zeroTickPending = false;\n                }\n                else if (isZeroTick(i, firstExponent, lastExponent,\n                        tickValue)) {\n                    tickValue = 0.0;\n                    tickLabel = \"0\";\n                    zeroTickPending = true;\n                }\n                else {\n                    tickLabel = createStandardLogTickLabel(tickValue, i);\n                }\n            }\n            else {\n                zeroTickPending = false;\n            }\n\n            if (tickValue > upperBound) {\n                return;\n            }\n            addVerticalTick(ticks, tickValue, tickLabel, lowerBound, edge);\n        }\n    }\n}\n\nprivate int getTickCount(int exponent, int lastExponent) {\n    return exponent == lastExponent ? 1 : 10;\n}\n\nprivate double calculateStandardLogTickValue(int exponent, int index) {\n    if (exponent >= 0) {\n        double power = Math.pow(10, exponent);\n        return power + power * index;\n    }\n\n    double power = Math.pow(10, -exponent);\n    return -(power - Math.pow(10, -exponent - 1) * index);\n}\n\nprivate boolean isZeroTick(int exponent,\n                           int firstExponent,\n                           int lastExponent,\n                           double tickValue) {\n    return exponent > firstExponent\n            && exponent < lastExponent\n            && Math.abs(tickValue - 1.0) < 0.0001;\n}\n\nprivate String createSmallLogTickLabel(double tickValue, int exponent) {\n    if (this.log10TickLabelsFlag) {\n        return \"10^\" + exponent;\n    }\n    if (this.expTickLabelsFlag) {\n        return \"1e\" + exponent;\n    }\n\n    if (exponent >= 0) {\n        NumberFormat format = getNumberFormatOverride();\n        if (format != null) {\n            return format.format(tickValue);\n        }\n        return Long.toString((long) Math.rint(tickValue));\n    }\n\n    this.numberFormatterObj.setMaximumFractionDigits(-exponent);\n    return this.numberFormatterObj.format(tickValue);\n}\n\nprivate String createStandardLogTickLabel(double tickValue, int exponent) {\n    String sign = exponent < 0 ? \"-\" : \"\";\n    int absoluteExponent = Math.abs(exponent);\n\n    if (this.log10TickLabelsFlag) {\n        return sign + \"10^\" + absoluteExponent;\n    }\n    if (this.expTickLabelsFlag) {\n        return sign + \"1e\" + absoluteExponent;\n    }\n\n    NumberFormat format = getNumberFormatOverride();\n    if (format != null) {\n        return format.format(tickValue);\n    }\n    return Long.toString((long) Math.rint(tickValue));\n}\n\nprivate void addVerticalTick(List ticks,\n                             double tickValue,\n                             String tickLabel,\n                             double lowerBound,\n                             RectangleEdge edge) {\n    if (tickValue < lowerBound - SMALL_LOG_VALUE) {\n        return;\n    }\n\n    TextAnchor anchor;\n    double angle = 0.0;\n\n    if (isVerticalTickLabels()) {\n        anchor = TextAnchor.BOTTOM_CENTER;\n        angle = edge == RectangleEdge.LEFT\n                ? -Math.PI / 2.0 : Math.PI / 2.0;\n    }\n    else {\n        anchor = edge == RectangleEdge.LEFT\n                ? TextAnchor.CENTER_RIGHT : TextAnchor.CENTER_LEFT;\n    }\n\n    ticks.add(new NumberTick(new Double(tickValue), tickLabel,\n            anchor, anchor, angle));\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3432,
+  "completion_tokens": 1893,
+  "total_tokens": 5325,
+  "prompt_tokens_details": {
+   "cached_tokens": 3429,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 600,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

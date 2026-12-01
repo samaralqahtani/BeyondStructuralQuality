@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgrhAHRLLLtQuqupyMs9XqSWcjVK5",
+ "object": "chat.completion",
+ "created": 1793884888,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Set<PythonCalculation> generateCalcs() {\n    TreeSet<PythonCalculation> calcs = new TreeSet<>();\n    List<String> planStrings = generatePlanStrings();\n    EthicsOrder order = new EthicsOrder(planStrings);\n\n    for (int i = 1; i <= num_plans; i++) {\n        for (int j = i + 1; j <= num_plans; j++) {\n            String plan1 = \"plan\" + i;\n            String plan2 = \"plan\" + j;\n\n            processCalculation(order, calcs, plan1, plan2, \"wait_time\", \n                order::checkConstraintsWaitTime, order::addWaitTime);\n\n            processCalculation(order, calcs, plan1, plan2, \"robot_walking_dist\", \n                order::checkConstraintsWalkingTime, order::addWalkingTime);\n\n            processHumanDanger(order, calcs, plan1, plan2);\n\n            processCalculation(order, calcs, plan1, plan2, \"robot_obj_dist\", \n                order::checkConstraintsRobotObj, order::addRobotObj);\n\n            processCalculation(order, calcs, plan1, plan2, \"robot_danger_dist\", \n                order::checkConstraintsRobotDanger, order::addRobotDanger);\n        }\n    }\n\n    return calcs;\n}\n\nprivate List<String> generatePlanStrings() {\n    List<String> planStrings = new ArrayList<>();\n    for (int i = 1; i <= num_plans; i++) {\n        planStrings.add(\"plan\" + i);\n    }\n    return planStrings;\n}\n\nprivate void processCalculation(EthicsOrder order, Set<PythonCalculation> calcs, \n                                String plan1, String plan2, String metric, \n                                BiFunction<String, String, Integer> constraintChecker, \n                                BiConsumer<String, String> orderUpdater) {\n    PythonCalculation calc = new PythonCalculation(new Literal(\"plan1.\" + metric + \"LTplan2.\" + metric));\n    int result = constraintChecker.apply(plan1, plan2);\n\n    if (result == 1 || result == 4) {\n        addTermsAndLog(calc, plan1, plan2, metric, orderUpdater);\n    } else if (result == 2 || result == 3) {\n        addTermsAndLog(calc, plan2, plan1, metric, orderUpdater);\n    } else {\n        boolean randomDecision = random_bool_generator.nextBoolean();\n        if (randomDecision) {\n            addTermsAndLog(calc, plan1, plan2, metric, orderUpdater);\n        } else {\n            addTermsAndLog(calc, plan2, plan1, metric, orderUpdater);\n        }\n    }\n    calcs.add(calc);\n}\n\nprivate void processHumanDanger(EthicsOrder order, Set<PythonCalculation> calcs, \n                                String plan1, String plan2) {\n    PythonCalculation worseHdd = new PythonCalculation(new Literal(\"much_worse_plan1_plan2_human_danger_dist_\"));\n    PythonCalculation worseHddFlip = new PythonCalculation(new Literal(\"much_worse_plan2_plan1_human_danger_dist_\"));\n    int result = order.checkConstraintsHumanDanger(plan1, plan2);\n\n    if (result == 1 || result == 4) {\n        addHumanDangerTermsAndLog(worseHdd, worseHddFlip, plan1, plan2, order);\n    } else if (result == 2 || result == 3) {\n        addHumanDangerTermsAndLog(worseHdd, worseHddFlip, plan2, plan1, order);\n    } else if (result == 5) {\n        processRandomHumanDanger(worseHdd, worseHddFlip, plan1, plan2, order);\n    } else {\n        AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close human_danger_dist\");\n    }\n    calcs.add(worseHdd);\n    calcs.add(worseHddFlip);\n}\n\nprivate void addTermsAndLog(PythonCalculation calc, String plan1, String plan2, \n                            String metric, BiConsumer<String, String> orderUpdater) {\n    calc.addTerm(new Literal(plan1));\n    calc.addTerm(new Literal(plan2));\n    orderUpdater.accept(plan1, plan2);\n    AJPFLogger.info(logname, plan1 + \".\" + metric + \" less than \" + plan2 + \".\" + metric);\n}\n\nprivate void addHumanDangerTermsAndLog(PythonCalculation calc, PythonCalculation calcFlip, \n                                       String plan1, String plan2, EthicsOrder order) {\n    calc.addTerm(new Literal(plan1));\n    calc.addTerm(new Literal(plan2));\n    calcFlip.addTerm(new Literal(plan2));\n    calcFlip.addTerm(new Literal(plan1));\n    order.addHumanDanger(plan1, plan2);\n    AJPFLogger.info(logname, \"much_worse(\" + plan1 + \", \" + plan2 + \", 'human_danger_dist')\");\n}\n\nprivate void processRandomHumanDanger(PythonCalculation calc, PythonCalculation calcFlip, \n                                      String plan1, String plan2, EthicsOrder order) {\n    int randomDecision = random_int_generator.nextInt(3);\n    if (randomDecision == 0) {\n        addHumanDangerTermsAndLog(calc, calcFlip, plan1, plan2, order);\n    } else if (randomDecision == 1) {\n        addHumanDangerTermsAndLog(calc, calcFlip, plan2, plan1, order);\n    } else {\n        AJPFLogger.info(logname, plan1 + \" and \" + plan2 + \" have close human_danger_dist\");\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4865,
+  "completion_tokens": 1170,
+  "total_tokens": 6035,
+  "prompt_tokens_details": {
+   "cached_tokens": 4736,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_4066e8bf11"
+}

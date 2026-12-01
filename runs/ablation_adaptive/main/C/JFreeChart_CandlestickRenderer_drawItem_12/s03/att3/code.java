@@ -1,0 +1,50 @@
+public void drawItem(Graphics2D g2,
+                     XYItemRendererState state,
+                     Rectangle2D dataArea,
+                     PlotRenderingInfo info,
+                     XYPlot plot,
+                     ValueAxis domainAxis,
+                     ValueAxis rangeAxis,
+                     XYDataset dataset,
+                     int series,
+                     int item,
+                     CrosshairState crosshairState,
+                     int pass) {
+
+    PlotOrientation orientation = plot.getOrientation();
+    if (orientation == PlotOrientation.HORIZONTAL) {
+        drawHorizontalItem(g2, state, dataArea, info, plot, domainAxis, rangeAxis, dataset, series, item, crosshairState, pass);
+    } else if (orientation == PlotOrientation.VERTICAL) {
+        drawVerticalItem(g2, state, dataArea, info, plot, domainAxis, rangeAxis, dataset, series, item, crosshairState, pass);
+    }
+}
+
+private void drawHorizontalItem(Graphics2D g2,
+                                XYItemRendererState state,
+                                Rectangle2D dataArea,
+                                PlotRenderingInfo info,
+                                XYPlot plot,
+                                ValueAxis domainAxis,
+                                ValueAxis rangeAxis,
+                                XYDataset dataset,
+                                int series,
+                                int item,
+                                CrosshairState crosshairState,
+                                int pass) {
+    // implementation for horizontal orientation
+}
+
+private void drawVerticalItem(Graphics2D g2,
+                              XYItemRendererState state,
+                              Rectangle2D dataArea,
+                              PlotRenderingInfo info,
+                              XYPlot plot,
+                              ValueAxis domainAxis,
+                              ValueAxis rangeAxis,
+                              XYDataset dataset,
+                              int series,
+                              int item,
+                              CrosshairState crosshairState,
+                              int pass) {
+    // implementation for vertical orientation
+}

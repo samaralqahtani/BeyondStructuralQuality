@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjBForx34cKR55dX1qkxXUqioknRQ",
+ "object": "chat.completion",
+ "created": 1794436728,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public CompletableFuture<Void> updateSamples(\n    Collection<SampleMetadata> sampleMetadata,\n    ProjectId projectId,\n    BatchId batchId,\n    String batchLabel,\n    boolean isPilot,\n    ExperimentReference experiment)\n    throws RegistrationException {\n\n  Batch batch = getBatch(batchId);\n  updateBatchDetails(batch, batchLabel, isPilot);\n\n  var sampleIds = sampleMetadata.stream()\n      .map(SampleMetadata::sampleId)\n      .toList();\n\n  Map<String, Sample> samplesByCode = sampleRepository.findSamplesBySampleId(sampleIds).stream()\n      .collect(Collectors.toMap(\n          sample -> sample.sampleCode().code(),\n          Function.identity()));\n\n  Map<Sample, SampleMetadata> updatedSamples = updateSamples(samplesByCode, sampleMetadata);\n\n  sampleRepository.updateAll(projectId, updatedSamples.keySet());\n  updateConfoundingVariables(projectId, experiment, updatedSamples);\n  batchRegistrationService.addSamplesToBatch(sampleIds, batchId, projectId);\n  batchRepository.update(batch);\n\n  return CompletableFuture.completedFuture(null);\n}\n\nprivate Batch getBatch(BatchId batchId) throws RegistrationException {\n  return batchRepository.find(batchId)\n      .orElseThrow(() -> new RegistrationException(\"Batch not found.\"));\n}\n\nprivate void updateBatchDetails(Batch batch, String label, boolean isPilot) {\n  batch.setLabel(label);\n  batch.setPilot(isPilot);\n}\n\nprivate void updateConfoundingVariables(\n    ProjectId projectId,\n    ExperimentReference experiment,\n    Map<Sample, SampleMetadata> updatedSamples) {\n\n  updatedSamples.forEach((sample, metadata) ->\n      confoundingVariableService.setVariableLevelsForSample(\n          projectId.value(),\n          experiment,\n          new SampleReference(sample.sampleId().value()),\n          toVariableLevels(metadata)));\n}\n\nprivate Map<VariableReference, String> toVariableLevels(SampleMetadata metadata) {\n  return metadata.confoundingVariables().entrySet().stream()\n      .collect(Collectors.toMap(\n          entry -> entry.getKey().id(),\n          Map.Entry::getValue));\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 396,
+  "completion_tokens": 646,
+  "total_tokens": 1042,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 223,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

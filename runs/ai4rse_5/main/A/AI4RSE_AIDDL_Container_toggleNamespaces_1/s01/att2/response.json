@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjAJRkDayrRsFuSVpNSTyKRYZensM",
+ "object": "chat.completion",
+ "created": 1794433109,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void toggleNamespaces(boolean flag) {\n\tMap<Term, Substitution> namespaceSubstitutions = new HashMap<>();\n\n\tjava.util.stream.IntStream.range(0, moduleList.size())\n\t\t\t.map(index -> moduleList.size() - index - 1)\n\t\t\t.mapToObj(moduleList::get)\n\t\t\t.forEachOrdered(module -> {\n\t\t\t\tSubstitution substitution = module.getNamespaceSubstitution();\n\t\t\t\tnamespaceSubstitutions.put(\n\t\t\t\t\t\tmodule.getName(),\n\t\t\t\t\t\tflag ? substitution : substitution.inverse());\n\t\t\t});\n\n\tjava.util.stream.IntStream.range(0, moduleList.size())\n\t\t\t.map(index -> moduleList.size() - index - 1)\n\t\t\t.mapToObj(moduleList::get)\n\t\t\t.forEachOrdered(module -> {\n\t\t\t\tSubstitution target = new Substitution(true);\n\n\t\t\t\tjava.util.stream.Stream.concat(\n\t\t\t\t\t\tgetMatchingEntries(\n\t\t\t\t\t\t\t\tmodule.getName(), Term.sym(\"#namespace\"), null).stream(),\n\t\t\t\t\t\tgetMatchingEntries(\n\t\t\t\t\t\t\t\tmodule.getName(), Term.sym(\"#nms\"), null).stream())\n\t\t\t\t\t\t.forEachOrdered(namespace -> addNamespace(\n\t\t\t\t\t\t\t\tmodule, namespace, namespaceSubstitutions, target));\n\n\t\t\t\tmodule.substitute(target);\n\t\t\t});\n}\n\nprivate void addNamespace(\n\t\tModule module,\n\t\tEntry namespace,\n\t\tMap<Term, Substitution> namespaceSubstitutions,\n\t\tSubstitution target) {\n\n\tSubstitution addition = createNamespaceSubstitution(\n\t\t\tmodule, namespace, namespaceSubstitutions);\n\n\tif (!target.add(addition)) {\n\t\tSystem.err.println(\"Namespace entry: \" + namespace);\n\t\tSystem.err.println(\"Substitution before: \" + target);\n\t\tSystem.err.println(\"Substitution failed: \" + addition);\n\t\tthrow new IllegalStateException(\n\t\t\t\t\"Name space conflict in module: \" + module.getName()\n\t\t\t\t\t\t+ \"\\nConsider using #req instead of #namespace \"\n\t\t\t\t\t\t+ \"and use references or a different namespace.\");\n\t}\n}\n\nprivate Substitution createNamespaceSubstitution(\n\t\tModule module,\n\t\tEntry namespace,\n\t\tMap<Term, Substitution> namespaceSubstitutions) {\n\n\tTerm namespaceTerm = namespace.getValue();\n\n\tif (namespaceTerm instanceof TupleTerm) {\n\t\tTerm namespaceName = namespaceTerm.get(0);\n\t\tTerm namespaceTable = resolveReference(namespaceTerm.get(1).asRef());\n\t\tSubstitution substitution = new Substitution();\n\n\t\tnamespaceTable.asCollection().forEach(entry ->\n\t\t\t\tsubstitution.add(entry.get(namespaceName), entry.get(0)));\n\n\t\treturn substitution;\n\t}\n\n\tif (namespaceTerm instanceof SymbolicTerm) {\n\t\tSystem.out.println(\n\t\t\t\t\"[Warning] Deprecated #nms/#namespace usage: \"\n\t\t\t\t\t\t+ namespace\n\t\t\t\t\t\t+ \". Use (reference to) set of key-values instead.\");\n\n\t\tTerm moduleName = resolveModuleAlias(\n\t\t\t\tmodule.getName(), namespace.getName());\n\t\treturn namespaceSubstitutions.get(moduleName);\n\t}\n\n\treturn new Substitution(namespaceTerm.resolve(this));\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1724,
+  "completion_tokens": 2190,
+  "total_tokens": 3914,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1721,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1563,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

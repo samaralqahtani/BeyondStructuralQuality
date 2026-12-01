@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiLgkDaPSL71Ie1v0exP2PsLPIsSU",
+ "object": "chat.completion",
+ "created": 1794238510,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void execute() {\n    if (buildpath == null) {\n        throw new BuildException(\"No buildpath specified\");\n    }\n\n    String[] filenames = buildpath.list();\n    if (filenames.length == 0) {\n        log(\"No sub-builds to iterate on\", Project.MSG_WARN);\n        return;\n    }\n\n    BuildException firstFailure = null;\n    for (int i = 0; i < filenames.length; i++) {\n        BuildException failure = executeSubBuild(filenames[i]);\n        if (firstFailure == null && failure != null) {\n            firstFailure = failure;\n        }\n    }\n\n    if (firstFailure != null) {\n        throw firstFailure;\n    }\n}\n\nprivate BuildException executeSubBuild(String filename) {\n    File buildFile = null;\n    File directory = null;\n    String subdirPath = null;\n\n    try {\n        buildFile = new File(filename);\n\n        if (buildFile.isDirectory()) {\n            subdirPath = enterDirectory(buildFile);\n\n            if (genericantfile != null) {\n                directory = buildFile;\n                buildFile = genericantfile;\n            } else {\n                buildFile = new File(buildFile, antfile);\n            }\n        }\n\n        execute(buildFile, directory);\n        return null;\n    } catch (Throwable failure) {\n        return handleSubBuildFailure(buildFile, failure);\n    } finally {\n        leaveDirectory(subdirPath);\n    }\n}\n\nprivate String enterDirectory(File directory) {\n    if (!verbose) {\n        return null;\n    }\n\n    String path = directory.getPath();\n    log(\"Entering directory: \" + path + \"\\n\", Project.MSG_INFO);\n    return path;\n}\n\nprivate void leaveDirectory(String path) {\n    if (verbose && path != null) {\n        log(\"Leaving directory: \" + path + \"\\n\", Project.MSG_INFO);\n    }\n}\n\nprivate BuildException handleSubBuildFailure(File buildFile,\n                                             Throwable failure) {\n    if (!getProject().isKeepGoingMode()) {\n        if (failure instanceof RuntimeException) {\n            throw (RuntimeException) failure;\n        }\n        throw new BuildException(failure);\n    }\n\n    if (failure instanceof BuildException) {\n        log(\"File '\" + buildFile + \"' failed with message '\"\n            + failure.getMessage() + \"'.\", Project.MSG_ERR);\n        return (BuildException) failure;\n    }\n\n    log(\"Target '\" + buildFile + \"' failed with message '\"\n        + failure.getMessage() + \"'.\", Project.MSG_ERR);\n    failure.printStackTrace(System.err);\n    return new BuildException(failure);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1641,
+  "completion_tokens": 1948,
+  "total_tokens": 3589,
+  "prompt_tokens_details": {
+   "cached_tokens": 1638,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1395,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,111 @@
+{
+ "case": "JFreeChart_CandlestickRenderer_drawItem_12",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 3629,
+   "completion_tokens": 1479,
+   "seconds": 31.32,
+   "timestamp_utc": "2026-10-21T10:58:45.934489+00:00",
+   "request_sha": "43abe8225038aeea",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 38.638364391789054,
+   "metrics": {
+    "wmc": 9.0,
+    "cbo": 4.0,
+    "loc": 48.0,
+    "cc": 20,
+    "SR": 17.96,
+    "SQ_pre": 56.15615615615616,
+    "dsq_as_run": 38.638364391789054,
+    "dsq_per_system": 17.05205205205212
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C3 unresolved calls: calculateXxWidth"
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C3 unresolved calls: calculateXxWidth\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate void drawVolume(Graphics2D g2, boolean horiz, double volume, double xx, double volumeWidth, Rectangle2D dataArea) {\n        double volumeHeight = volume / this.maxVolume;\n        double min, max;\n        if (horiz) {\n            min = dataArea.getMinX();\n            max = dataArea.getMaxX();\n        } else {\n            min = dataArea.getMinY();\n            max = dataArea.getMaxY();\n        }\n\n        double zzVolume = volumeHeight * (max - min);\n\n        g2.setPaint(getVolumePaint());\n        Composite originalComposite = g2.getComposite();\n        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.3f));\n\n        if (horiz) {\n            g2.fill(new Rectangle2D.Double(min, xx - volumeWidth / 2, zzVolume, volumeWidth));\n        } else {\n            g2.fill(new Rectangle2D.Double(xx - volumeWidth / 2, max - zzVolume, volumeWidth, zzVolume));\n        }\n\n        g2.setComposite(originalComposite);\n    }\n\n    private void drawCandle(Graphics2D g2, boolean horiz, double xx, double yyHigh, double yyLow, double yyOpen, double yyClose, double stickWidth, Paint p) {\n        double yyMaxOpenClose = Math.max(yyOpen, yyClose);\n        double yyMinOpenClose = Math.min(yyOpen, yyClose);\n        double maxOpenClose = Math.max(yOpen, yClose);\n        double minOpenClose = Math.min(yOpen, yClose);\n\n        // draw the upper shadow\n        if (yHigh > maxOpenClose) {\n            if (horiz) {\n                g2.draw(new Line2D.Double(yyHigh, xx, yyMaxOpenClose, xx));\n            } else {\n                g2.draw(new Line2D.Double(xx, yyHigh, xx, yyMaxOpenClose));\n            }\n        }\n\n        // draw the lower shadow\n        if (yLow < minOpenClose) {\n            if (horiz) {\n                g2.draw(new Line2D.Double(yyLow, xx, yyMinOpenClose, xx));\n            } else {\n                g2.draw(new Line2D.Double(xx, yyLow, xx, yyMinOpenClose));\n            }\n        }\n\n        // draw the body\n        Rectangle2D body;\n        if (horiz) {\n            body = new Rectangle2D.Double(yyMinOpenClose, xx - stickWidth / 2, yyMaxOpenClose - yyMinOpenClose, stickWidth);\n        } else {\n            body = new Rectangle2D.Double(xx - stickWidth / 2, yyMinOpenClose, stickWidth, yyMaxOpenClose - yyMinOpenClose);\n        }\n        if (yClose > yOpen) {\n            if (this.upPaint != null) {\n                g2.setPaint(this.upPaint);\n            } else {\n                g2.setPaint(p);\n            }\n            g2.fill(body);\n        } else {\n            if (this.downPaint != null) {\n                g2.setPaint(this.downPaint);\n            } else {\n                g2.setPaint(p);\n            }\n            g2.fill(body);\n        }\n        g2.draw(body);\n    }\n\n    public void drawItem(Graphics2D g2,\n                         XYItemRendererState state,\n                         Rectangle2D dataArea,\n                         PlotRenderingInfo info,\n                         XYPlot plot,\n                         ValueAxis domainAxis,\n                         ValueAxis rangeAxis,\n                         XYDataset dataset,\n                         int series,\n                         int item,\n                         CrosshairState crosshairState,\n                         int pass) {\n\n        boolean horiz = plot.getOrientation() == PlotOrientation.HORIZONTAL;\n\n        // setup for collecting optional entity info...\n        EntityCollection entities = null;\n        if (info != null) {\n            entities = info.getOwner().getEntityCollection();\n        }\n\n        OHLCDataset highLowData = (OHLCDataset) dataset;\n\n        double x = highLowData.getXValue(series, item);\n        double yHigh = highLowData.getHighValue(series, item);\n        double yLow = highLowData.getLowValue(series, item);\n        double yOpen = highLowData.getOpenValue(series, item);\n        double yClose = highLowData.getCloseValue(series, item);\n\n        RectangleEdge domainEdge = plot.getDomainAxisEdge();\n        double xx = domainAxis.valueToJava2D(x, dataArea, domainEdge);\n\n        RectangleEdge edge = plot.getRangeAxisEdge();\n        double yyHigh = rangeAxis.valueToJava2D(yHigh, dataArea, edge);\n        double yyLow = rangeAxis.valueToJava2D(yLow, dataArea, edge);\n        double yyOpen = rangeAxis.valueToJava2D(yOpen, dataArea, edge);\n        double yyClose = rangeAxis.valueToJava2D(yClose, dataArea, edge);\n\n        double volumeWidth;\n        double stickWidth;\n        if (this.candleWidth > 0) {\n            // These are deliberately not bounded to minimums/maxCandleWidth to retain old behaviour.\n            volumeWidth = this.candleWidth;\n            stickWidth = this.candleWidth;\n        } else {\n            double xxWidth = calculateXxWidth(highLowData, series, horiz, dataArea, domainEdge);\n            volumeWidth = Math.max(Math.min(1, this.maxCandleWidth), xxWidth);\n            stickWidth = Math.max(Math.min(3, this.maxCandleWidth), xxWidth);\n        }\n\n        Paint p = getItemPaint(series, item);\n        Paint outlinePaint = null;\n        if (this.useOutlinePaint) {\n            outlinePaint = getItemOutlinePaint(series, item);\n        }\n        Stroke s = getItemStroke(series, item);\n\n        g2.setStroke(s);\n\n        if (this.drawVolume) {\n            int volume = (int) highLowData.getVolumeValue(series, item);\n            drawVolume(g2, horiz, volume, xx, volumeWidth, dataArea);\n        }\n\n        if (this.useOutlinePaint) {\n            g2.setPaint(outlinePaint);\n        } else {\n            g2.setPaint(p);\n        }\n\n        drawCandle(g2, horiz, xx, yyHigh, yyLow, yyOpen, yyClose, stickWidth, p);\n\n        // add an entity for the item...\n        if (entities != null) {\n            double length = Math.abs(yyHigh - yyLow);\n            double base = Math.min(yyHigh, yyLow);\n            Rectangle2D hotspot;\n            if (horiz) {\n                hotspot = new Rectangle2D.Double(base, xx - stickWidth / 2, length, stickWidth);\n            } else {\n                hotspot = new Rectangle2D.Double(xx - stickWidth / 2, base, stickWidth, length);\n            }\n            addEntity(entities, hotspot, dataset, series, item, 0.0, 0.0);\n        }\n    }\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 5089,
+   "completion_tokens": 519,
+   "seconds": 21.59,
+   "timestamp_utc": "2026-10-21T10:59:09.941600+00:00",
+   "request_sha": "5e3a66589a04e4fd",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 42.20000822740549,
+   "metrics": {
+    "wmc": 7.0,
+    "cbo": 4.0,
+    "loc": 37.0,
+    "cc": 7,
+    "SR": 15.74,
+    "SQ_pre": 56.15615615615616,
+    "dsq_as_run": 42.20000822740549,
+    "dsq_per_system": 28.348348348348424
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C1 target method 'drawItem' not found in output"
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C1 target method 'drawItem' not found in output\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate double calculateXxWidth(OHLCDataset highLowData, int series, boolean horiz, Rectangle2D dataArea, RectangleEdge domainEdge) {\n    double xxWidth = 0;\n    int itemCount;\n    switch (this.autoWidthMethod) {\n        case WIDTHMETHOD_AVERAGE:\n            itemCount = highLowData.getItemCount(series);\n            if (horiz) {\n                xxWidth = dataArea.getHeight() / itemCount;\n            } else {\n                xxWidth = dataArea.getWidth() / itemCount;\n            }\n            break;\n        case WIDTHMETHOD_SMALLEST:\n            // Note: It would be nice to pre-calculate this per series\n            itemCount = highLowData.getItemCount(series);\n            double lastPos = -1;\n            xxWidth = dataArea.getWidth();\n            for (int i = 0; i < itemCount; i++) {\n                double pos = domainAxis.valueToJava2D(highLowData.getXValue(series, i), dataArea, domainEdge);\n                if (lastPos != -1) {\n                    xxWidth = Math.min(xxWidth, Math.abs(pos - lastPos));\n                }\n                lastPos = pos;\n            }\n            break;\n        case WIDTHMETHOD_INTERVALDATA:\n            IntervalXYDataset intervalXYData = (IntervalXYDataset) dataset;\n            double startPos = domainAxis.valueToJava2D(intervalXYData.getStartXValue(series, item), dataArea, plot.getDomainAxisEdge());\n            double endPos = domainAxis.valueToJava2D(intervalXYData.getEndXValue(series, item), dataArea, plot.getDomainAxisEdge());\n            xxWidth = Math.abs(endPos - startPos);\n            break;\n    }\n    xxWidth -= 2 * this.autoWidthGap;\n    xxWidth *= this.autoWidthFactor;\n    xxWidth = Math.min(xxWidth, this.maxCandleWidth);\n    return xxWidth;\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 4046,
+   "completion_tokens": 425,
+   "seconds": 16.34,
+   "timestamp_utc": "2026-10-21T10:59:28.655342+00:00",
+   "request_sha": "8e9ce99181479d28",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 42.74795343288494,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 10.0,
+    "loc": 9.0,
+    "cc": 5,
+    "SR": 23.18,
+    "SQ_pre": 56.15615615615616,
+    "dsq_as_run": 42.74795343288494,
+    "dsq_per_system": 24.2442442442443
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C2 placeholders: 'implementation here', comment-only method body: drawHorizontalItem,drawVerticalItem"
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C2 placeholders: 'implementation here', comment-only method body: drawHorizontalItem,drawVerticalItem\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    PlotOrientation orientation = plot.getOrientation();\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        drawHorizontalItem(g2, state, dataArea, info, plot, domainAxis, rangeAxis, dataset, series, item, crosshairState, pass);\n    } else if (orientation == PlotOrientation.VERTICAL) {\n        drawVerticalItem(g2, state, dataArea, info, plot, domainAxis, rangeAxis, dataset, series, item, crosshairState, pass);\n    }\n}\n\nprivate void drawHorizontalItem(Graphics2D g2,\n                                XYItemRendererState state,\n                                Rectangle2D dataArea,\n                                PlotRenderingInfo info,\n                                XYPlot plot,\n                                ValueAxis domainAxis,\n                                ValueAxis rangeAxis,\n                                XYDataset dataset,\n                                int series,\n                                int item,\n                                CrosshairState crosshairState,\n                                int pass) {\n    // implement the horizontal drawing logic here\n}\n\nprivate void drawVerticalItem(Graphics2D g2,\n                              XYItemRendererState state,\n                              Rectangle2D dataArea,\n                              PlotRenderingInfo info,\n                              XYPlot plot,\n                              ValueAxis domainAxis,\n                              ValueAxis rangeAxis,\n                              XYDataset dataset,\n                              int series,\n                              int item,\n                              CrosshairState crosshairState,\n                              int pass) {\n    // implement the vertical drawing logic here\n}\n```"
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "FAIL",
+  "gate_reasons": [
+   "C2 placeholders: 'implementation here', comment-only method body: drawHorizontalItem,drawVerticalItem"
+  ],
+  "balanced": true,
+  "dsq_as_run": 42.74795343288494,
+  "dsq_per_system": 24.2442442442443,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

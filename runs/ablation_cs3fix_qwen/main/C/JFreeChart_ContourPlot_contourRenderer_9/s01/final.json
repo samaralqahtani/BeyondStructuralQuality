@@ -1,0 +1,78 @@
+{
+ "case": "JFreeChart_ContourPlot_contourRenderer_9",
+ "cond": "C",
+ "sample": 1,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 3663,
+   "completion_tokens": 2650,
+   "seconds": 23.34,
+   "timestamp_utc": "2026-11-20T17:39:30.245427+00:00",
+   "request_sha": "527f8a02125f5acb",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 36.546546546546544,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 0.0,
+    "loc": 6.0,
+    "cc": 1,
+    "SR": 1.12,
+    "SQ_pre": 63.453453453453456,
+    "dsq_as_run": 36.546546546546544,
+    "dsq_per_system": 36.47147147147157
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nContourPlot.java:950: error: cannot find symbol\n        return new XTransformResult(transX, transDX, transDXm1, transDXp1);\n                                            ^\n  symbol:   variable transDX\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void contourRenderer(Graphics2D g2,\n                            Rectangle2D dataArea,\n                            PlotRenderingInfo info,\n                            ContourPlot plot,\n                            ValueAxis horizontalAxis,\n                            ValueAxis verticalAxis,\n                            ColorBar colorBar,\n                            ContourDataset data,\n                            CrosshairState crosshairState) {\n\n    // setup for collecting optional entity info...\n    Rectangle2D.Double entityArea = null;\n    EntityCollection entities = null;\n    if (info != null) {\n        entities = info.getOwner().getEntityCollection();\n    }\n\n    Rectangle2D.Double rect = new Rectangle2D.Double();\n\n    // turn off anti-aliasing when filling rectangles\n    Object antiAlias = g2.getRenderingHint(RenderingHints.KEY_ANTIALIASING);\n    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,\n            RenderingHints.VALUE_ANTIALIAS_OFF);\n\n    // get the data points\n    Number[] xNumber = data.getXValues();\n    Number[] yNumber = data.getYValues();\n    Number[] zNumber = data.getZValues();\n\n    double[] x = new double[xNumber.length];\n    double[] y = new double[yNumber.length];\n\n    for (int i = 0; i < x.length; i++) {\n        x[i] = xNumber[i].doubleValue();\n        y[i] = yNumber[i].doubleValue();\n    }\n\n    int[] xIndex = data.indexX();\n    int[] indexX = data.getXIndices();\n    boolean vertInverted = ((NumberAxis) verticalAxis).isInverted();\n    boolean horizInverted = false;\n    if (horizontalAxis instanceof NumberAxis) {\n        horizInverted = ((NumberAxis) horizontalAxis).isInverted();\n    }\n    \n    double transX = 0.0;\n    double transXm1 = 0.0;\n    double transXp1 = 0.0;\n    double transDXm1 = 0.0;\n    double transDXp1 = 0.0;\n    double transDX = 0.0;\n    double transY = 0.0;\n    double transYm1 = 0.0;\n    double transYp1 = 0.0;\n    double transDYm1 = 0.0;\n    double transDYp1 = 0.0;\n    double transDY = 0.0;\n    int iMax = xIndex[xIndex.length - 1];\n    \n    processContourData(g2, dataArea, plot, horizontalAxis, verticalAxis, \n                      colorBar, data, crosshairState, entities, rect, x, y, zNumber, \n                      xIndex, indexX, vertInverted, horizInverted, transX, transXm1, \n                      transXp1, transDXm1, transDXp1, transDX, transY, transYm1, \n                      transYp1, transDYm1, transDYp1, transDY, iMax);\n\n    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, antiAlias);\n}\n\nprivate void processContourData(Graphics2D g2, Rectangle2D dataArea, \n                               ContourPlot plot, ValueAxis horizontalAxis, \n                               ValueAxis verticalAxis, ColorBar colorBar, \n                               ContourDataset data, CrosshairState crosshairState, \n                               EntityCollection entities, Rectangle2D.Double rect, \n                               double[] x, double[] y, Number[] zNumber, \n                               int[] xIndex, int[] indexX, boolean vertInverted, \n                               boolean horizInverted, double transX, double transXm1, \n                               double transXp1, double transDXm1, double transDXp1, \n                               double transDX, double transY, double transYm1, \n                               double transYp1, double transDYm1, double transDYp1, \n                               double transDY, int iMax) {\n    \n    for (int k = 0; k < x.length; k++) {\n        int i = xIndex[k];\n        \n        // Calculate X transformations\n        XTransformResult xResult = calculateXTransform(k, i, x, indexX, \n                                                       horizontalAxis, dataArea, \n                                                       transX, transXm1, transXp1, \n                                                       transDXm1, transDXp1, \n                                                       horizInverted, iMax);\n        transX = xResult.transX;\n        transDX = xResult.transDX;\n        transDXm1 = xResult.transDXm1;\n        transDXp1 = xResult.transDXp1;\n        \n        // Calculate Y transformations\n        YTransformResult yResult = calculateYTransform(k, i, y, indexX, \n                                                     verticalAxis, dataArea, \n                                                     transY, transYm1, transYp1, \n                                                     transDYm1, transDYp1, \n                                                     vertInverted);\n        transY = yResult.transY;\n        transDY = yResult.transDY;\n        transDYm1 = yResult.transDYm1;\n        transDYp1 = yResult.transDYp1;\n        \n        // Render the rectangle\n        rect.setRect(transX, transY, transDX, transDY);\n        renderRectangle(g2, rect, zNumber[k], colorBar);\n        \n        // Handle entities\n        if (entities != null) {\n            handleEntity(entities, rect, data, k);\n        }\n        \n        // Update crosshairs\n        updateCrosshairs(crosshairState, plot, x[k], y[k], transX, transY);\n    }\n}\n\nprivate XTransformResult calculateXTransform(int k, int i, double[] x, int[] indexX, \n                                            ValueAxis horizontalAxis, \n                                            Rectangle2D dataArea, \n                                            double transX, double transXm1, \n                                            double transXp1, double transDXm1, \n                                            double transDXp1, boolean horizInverted, \n                                            int iMax) {\n    \n    if (indexX[i] == k) { // this is a new column\n        if (i == 0) {\n            transX = horizontalAxis.valueToJava2D(x[k], dataArea,\n                    RectangleEdge.BOTTOM);\n            transXm1 = transX;\n            transXp1 = horizontalAxis.valueToJava2D(\n                    x[indexX[i + 1]], dataArea, RectangleEdge.BOTTOM);\n            transDXm1 = Math.abs(0.5 * (transX - transXm1));\n            transDXp1 = Math.abs(0.5 * (transX - transXp1));\n        }\n        else if (i == iMax) {\n            transX = horizontalAxis.valueToJava2D(x[k], dataArea,\n                    RectangleEdge.BOTTOM);\n            transXm1 = horizontalAxis.valueToJava2D(x[indexX[i - 1]],\n                    dataArea, RectangleEdge.BOTTOM);\n            transXp1 = transX;\n            transDXm1 = Math.abs(0.5 * (transX - transXm1));\n            transDXp1 = Math.abs(0.5 * (transX - transXp1));\n        }\n        else {\n            transX = horizontalAxis.valueToJava2D(x[k], dataArea,\n                    RectangleEdge.BOTTOM);\n            transXp1 = horizontalAxis.valueToJava2D(x[indexX[i + 1]],\n                    dataArea, RectangleEdge.BOTTOM);\n            transDXm1 = transDXp1;\n            transDXp1 = Math.abs(0.5 * (transX - transXp1));\n        }\n\n        if (horizInverted) {\n            transX -= transDXp1;\n        }\n        else {\n            transX -= transDXm1;\n        }\n\n        double transDX = transDXm1 + transDXp1;\n        return new XTransformResult(transX, transDX, transDXm1, transDXp1);\n    }\n    else {\n        return new XTransformResult(transX, transDX, transDXm1, transDXp1);\n    }\n}\n\nprivate YTransformResult calculateYTransform(int k, int i, double[] y, int[] indexX, \n                                            ValueAxis verticalAxis, \n                                            Rectangle2D dataArea, \n                                            double transY, double transYm1, \n                                            double transYp1, double transDYm1, \n                                            double transDYp1, boolean vertInverted) {\n    \n    if ((i < indexX.length - 1 && indexX[i + 1] - 1 == k) || k == y.length - 1) {\n        // end of column\n        transY = verticalAxis.valueToJava2D(y[k], dataArea,\n                RectangleEdge.LEFT);\n        transYm1 = verticalAxis.valueToJava2D(y[k - 1], dataArea,\n                RectangleEdge.LEFT);\n        transYp1 = transY;\n        transDYm1 = Math.abs(0.5 * (transY - transYm1));\n        transDYp1 = Math.abs(0.5 * (transY - transYp1));\n    }\n    else {\n        transY = verticalAxis.valueToJava2D(y[k], dataArea,\n                RectangleEdge.LEFT);\n        transYp1 = verticalAxis.valueToJava2D(y[k + 1], dataArea,\n                RectangleEdge.LEFT);\n        transDYm1 = transDYp1;\n        transDYp1 = Math.abs(0.5 * (transY - transYp1));\n    }\n    \n    if (vertInverted) {\n        transY -= transDYm1;\n    }\n    else {\n        transY -= transDYp1;\n    }\n\n    double transDY = transDYm1 + transDYp1;\n    return new YTransformResult(transY, transDY, transDYm1, transDYp1);\n}\n\nprivate void renderRectangle(Graphics2D g2, Rectangle2D.Double rect, \n                             Number zValue, ColorBar colorBar) {\n    if (zValue != null) {\n        g2.setPaint(colorBar.getPaint(zValue.doubleValue()));\n        g2.fill(rect);\n    }\n    else if (this.missingPaint != null) {\n        g2.setPaint(this.missingPaint);\n        g2.fill(rect);\n    }\n}\n\nprivate void handleEntity(EntityCollection entities, Rectangle2D.Double rect, \n                         ContourDataset data, int k) {\n    String tip = \"\";\n    if (getToolTipGenerator() != null) {\n        tip = this.toolTipGenerator.generateToolTip(data, k);\n    }\n    String url = null;\n    ContourEntity entity = new ContourEntity(\n            (Rectangle2D.Double) rect.clone(), tip, url);\n    entity.setIndex(k);\n    entities.add(entity);\n}\n\nprivate void updateCrosshairs(CrosshairState crosshairState, ContourPlot plot, \n                             double x, double y, double transX, double transY) {\n    if (plot.isDomainCrosshairLockedOnData()) {\n        if (plot.isRangeCrosshairLockedOnData()) {\n            // both axes\n            crosshairState.updateCrosshairPoint(x, y, transX,\n                    transY, PlotOrientation.VERTICAL);\n        }\n        else {\n            // just the horizontal axis...\n            crosshairState.updateCrosshairX(transX);\n        }\n    }\n    else {\n        if (plot.isRangeCrosshairLockedOnData()) {\n            // just the vertical axis...\n            crosshairState.updateCrosshairY(transY);\n        }\n    }\n}\n\n// Helper classes for returning multiple values\nprivate static class XTransformResult {\n    final double transX;\n    final double transDX;\n    final double transDXm1;\n    final double transDXp1;\n    \n    XTransformResult(double transX, double transDX, double transDXm1, double transDXp1) {\n        this.transX = transX;\n        this.transDX = transDX;\n        this.transDXm1 = transDXm1;\n        this.transDXp1 = transDXp1;\n    }\n}\n\nprivate static class YTransformResult {\n    final double transY;\n    final double transDY;\n    final double transDYm1;\n    final double transDYp1;\n    \n    YTransformResult(double transY, double transDY, double transDYm1, double transDYp1) {\n        this.transY = transY;\n        this.transDY = transDY;\n        this.transDYm1 = transDYm1;\n        this.transDYp1 = transDYp1;\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 6377,
+   "completion_tokens": 1560,
+   "seconds": 13.6,
+   "timestamp_utc": "2026-11-20T17:39:56.489153+00:00",
+   "request_sha": "48fdc47a64f26073",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 25.890720674168413,
+   "metrics": {
+    "wmc": 20.0,
+    "cbo": 13.0,
+    "loc": 123.0,
+    "cc": 20,
+    "SR": 48.46,
+    "SQ_pre": 63.453453453453456,
+    "dsq_as_run": 25.890720674168413,
+    "dsq_per_system": -13.143143143143128
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 25.890720674168413,
+  "dsq_per_system": -13.143143143143128,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": true
+ }
+}

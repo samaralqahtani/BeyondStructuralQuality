@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgNEiRNtYiKQRNl2MaEEWbVjP7rqQ",
+ "object": "chat.completion",
+ "created": 1793767804,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate URLConnection openConnection(URL sourceUrl) throws IOException {\n    URLConnection connection = setupConnection(sourceUrl);\n    handleHttpSpecificSettings(connection);\n\n    try {\n        connection.connect();\n    } catch (NullPointerException e) {\n        throw new BuildException(\"Failed to parse \" + source.toString(), e);\n    }\n\n    if (connection instanceof HttpURLConnection) {\n        HttpURLConnection httpConnection = (HttpURLConnection) connection;\n        int responseCode = httpConnection.getResponseCode();\n\n        if (isRedirect(responseCode)) {\n            return handleRedirect(sourceUrl, httpConnection);\n        }\n\n        if (isNotModified(responseCode, httpConnection)) {\n            log(\"Not modified - so not downloaded\", logLevel);\n            return null;\n        }\n\n        if (isUnauthorized(responseCode)) {\n            return handleUnauthorized();\n        }\n    }\n\n    return connection;\n}\n\nprivate URLConnection setupConnection(URL sourceUrl) throws IOException {\n    URLConnection connection = sourceUrl.openConnection();\n\n    if (hasTimestamp) {\n        connection.setIfModifiedSince(timestamp);\n    }\n\n    if (uname != null || pword != null) {\n        String credentials = uname + \":\" + pword;\n        String encodedCredentials = new Base64Converter().encode(credentials.getBytes());\n        connection.setRequestProperty(\"Authorization\", \"Basic \" + encodedCredentials);\n    }\n\n    return connection;\n}\n\nprivate void handleHttpSpecificSettings(URLConnection connection) {\n    if (connection instanceof HttpURLConnection) {\n        HttpURLConnection httpConnection = (HttpURLConnection) connection;\n        httpConnection.setInstanceFollowRedirects(false);\n        httpConnection.setUseCaches(httpUseCaches);\n    }\n}\n\nprivate boolean isRedirect(int responseCode) {\n    return responseCode == HttpURLConnection.HTTP_MOVED_PERM ||\n           responseCode == HttpURLConnection.HTTP_MOVED_TEMP ||\n           responseCode == HttpURLConnection.HTTP_SEE_OTHER;\n}\n\nprivate URLConnection handleRedirect(URL sourceUrl, HttpURLConnection httpConnection) throws IOException {\n    String newLocation = httpConnection.getHeaderField(\"Location\");\n    String message = sourceUrl + (httpConnection.getResponseCode() == HttpURLConnection.HTTP_MOVED_PERM ? \" permanently\" : \"\") + \" moved to \" + newLocation;\n    log(message, logLevel);\n\n    URL newUrl = new URL(sourceUrl, newLocation);\n    if (!redirectionAllowed(sourceUrl, newUrl)) {\n        return null;\n    }\n\n    return openConnection(newUrl);\n}\n\nprivate boolean isNotModified(int responseCode, HttpURLConnection httpConnection) {\n    long lastModified = httpConnection.getLastModified();\n    return responseCode == HttpURLConnection.HTTP_NOT_MODIFIED ||\n           (lastModified != 0 && hasTimestamp && timestamp >= lastModified);\n}\n\nprivate boolean isUnauthorized(int responseCode) {\n    return responseCode == HttpURLConnection.HTTP_UNAUTHORIZED;\n}\n\nprivate URLConnection handleUnauthorized() throws BuildException {\n    String message = \"HTTP Authorization failure\";\n    if (ignoreErrors) {\n        log(message, logLevel);\n        return null;\n    } else {\n        throw new BuildException(message);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1185,
+  "completion_tokens": 618,
+  "total_tokens": 1803,
+  "prompt_tokens_details": {
+   "cached_tokens": 1024,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

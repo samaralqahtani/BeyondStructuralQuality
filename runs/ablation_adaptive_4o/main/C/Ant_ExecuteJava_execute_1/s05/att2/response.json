@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eg4VAGmyZ86eZ84GosfITbGJcryMW",
+ "object": "chat.completion",
+ "created": 1793695788,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void execute(Project project) throws BuildException {\n    final String classname = javaCommand.getExecutable();\n    AntClassLoader loader = null;\n\n    try {\n        setupSystemProperties();\n        Class target = loadTargetClass(project, classname);\n        validateMainMethod(target, classname);\n\n        if (timeout == null) {\n            run();\n        } else {\n            executeWithTimeout(project);\n        }\n\n        if (caught != null) {\n            throw caught;\n        }\n    } catch (Throwable e) {\n        handleExecutionException(e);\n    } finally {\n        cleanup(loader);\n    }\n}\n\nprivate void setupSystemProperties() {\n    if (sysProperties != null) {\n        sysProperties.setSystem();\n    }\n}\n\nprivate Class loadTargetClass(Project project, String classname) throws BuildException {\n    try {\n        if (classpath == null) {\n            return Class.forName(classname);\n        } else {\n            return loadClassWithCustomClassLoader(project, classname);\n        }\n    } catch (ClassNotFoundException e) {\n        throw new BuildException(\"Could not find \" + classname + \". Make sure you have it in your classpath\", e);\n    }\n}\n\nprivate Class loadClassWithCustomClassLoader(Project project, String classname) throws ClassNotFoundException {\n    AntClassLoader loader = project.createClassLoader(classpath);\n    configureClassLoader(project, loader);\n    loader.forceLoadClass(classname);\n    return Class.forName(classname, true, loader);\n}\n\nprivate void configureClassLoader(Project project, AntClassLoader loader) {\n    loader.setParent(project.getCoreLoader());\n    loader.setParentFirst(false);\n    loader.addJavaLibraries();\n    loader.setIsolated(true);\n    loader.setThreadContextLoader();\n}\n\nprivate void validateMainMethod(Class target, String classname) throws BuildException {\n    try {\n        main = target.getMethod(\"main\", new Class[]{String[].class});\n        if (main == null || !Modifier.isStatic(main.getModifiers())) {\n            throw new BuildException(\"main() method in \" + classname + \" is not declared static or does not exist\");\n        }\n    } catch (NoSuchMethodException e) {\n        throw new BuildException(\"Could not find main() method in \" + classname, e);\n    }\n}\n\nprivate void executeWithTimeout(Project project) throws InterruptedException {\n    thread = new Thread(this, \"ExecuteJava\");\n    registerThreadWithProject(project);\n\n    Watchdog watchdog = new Watchdog(timeout.longValue());\n    watchdog.addTimeoutObserver(this);\n\n    synchronized (this) {\n        thread.start();\n        watchdog.start();\n        waitForExecutionCompletion(project, watchdog);\n    }\n}\n\nprivate void registerThreadWithProject(Project project) {\n    Task currentThreadTask = project.getThreadTask(Thread.currentThread());\n    project.registerThreadTask(thread, currentThreadTask);\n    thread.setDaemon(true);\n}\n\nprivate void waitForExecutionCompletion(Project project, Watchdog watchdog) throws InterruptedException {\n    try {\n        wait();\n    } catch (InterruptedException e) {\n        // Ignore interruption\n    }\n\n    if (timedOut) {\n        project.log(\"Timeout: sub-process interrupted\", Project.MSG_WARN);\n    } else {\n        thread = null;\n        watchdog.stop();\n    }\n}\n\nprivate void handleExecutionException(Throwable e) throws BuildException {\n    if (e instanceof BuildException || e instanceof SecurityException || e instanceof ThreadDeath) {\n        throw e;\n    } else {\n        throw new BuildException(e);\n    }\n}\n\nprivate void cleanup(AntClassLoader loader) {\n    if (loader != null) {\n        loader.resetThreadContextLoader();\n        loader.cleanup();\n    }\n    if (sysProperties != null) {\n        sysProperties.restoreSystem();\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1903,
+  "completion_tokens": 752,
+  "total_tokens": 2655,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

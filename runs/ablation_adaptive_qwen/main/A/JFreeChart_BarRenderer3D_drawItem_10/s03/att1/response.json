@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794780651-QqcycByCw8sRfmtHOOFt",
+ "object": "chat.completion",
+ "created": 1794780651,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     CategoryItemRendererState state,\n                     Rectangle2D dataArea,\n                     CategoryPlot plot,\n                     CategoryAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     CategoryDataset dataset,\n                     int row,\n                     int column,\n                     int pass) {\n\n    // check the value we are plotting...\n    Number dataValue = dataset.getValue(row, column);\n    if (dataValue == null) {\n        return;\n    }\n\n    double value = dataValue.doubleValue();\n    Rectangle2D adjusted = createAdjustedRectangle(dataArea);\n    PlotOrientation orientation = plot.getOrientation();\n\n    double barW0 = calculateBarW0(plot, orientation, adjusted, domainAxis,\n            state, row, column);\n    double[] barL0L1 = calculateBarL0L1(value);\n    if (barL0L1 == null) {\n        return;  // the bar is not visible\n    }\n\n    Rectangle2D bar = calculateBarRectangle(orientation, rangeAxis, adjusted, \n            plot, state, barW0, barL0L1);\n    \n    Paint itemPaint = getItemPaint(row, column);\n    drawBarAndShadows(g2, bar, itemPaint, orientation);\n    \n    if (isDrawBarOutline() && state.getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {\n        drawBarOutlines(g2, bar, row, column);\n    }\n\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar,\n                (value < 0.0));\n    }\n\n    // add an item entity, if this information is being collected\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        GeneralPath barOutline = createBarOutlinePath(bar);\n        addItemEntity(entities, dataset, row, column, barOutline);\n    }\n}\n\nprivate Rectangle2D createAdjustedRectangle(Rectangle2D dataArea) {\n    return new Rectangle2D.Double(dataArea.getX(),\n            dataArea.getY() + getYOffset(),\n            dataArea.getWidth() - getXOffset(),\n            dataArea.getHeight() - getYOffset());\n}\n\nprivate Rectangle2D calculateBarRectangle(PlotOrientation orientation, \n                                        ValueAxis rangeAxis, \n                                        Rectangle2D adjusted,\n                                        CategoryPlot plot,\n                                        CategoryItemRendererState state,\n                                        double barW0,\n                                        double[] barL0L1) {\n    RectangleEdge edge = plot.getRangeAxisEdge();\n    double transL0 = rangeAxis.valueToJava2D(barL0L1[0], adjusted, edge);\n    double transL1 = rangeAxis.valueToJava2D(barL0L1[1], adjusted, edge);\n    double barL0 = Math.min(transL0, transL1);\n    double barLength = Math.abs(transL1 - transL0);\n\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return new Rectangle2D.Double(barL0, barW0, barLength,\n                state.getBarWidth());\n    } else {\n        return new Rectangle2D.Double(barW0, barL0, state.getBarWidth(),\n                barLength);\n    }\n}\n\nprivate void drawBarAndShadows(Graphics2D g2, Rectangle2D bar, Paint itemPaint, \n                              PlotOrientation orientation) {\n    g2.setPaint(itemPaint);\n    g2.fill(bar);\n\n    GeneralPath bar3dRight = createRightShadow(bar, itemPaint);\n    GeneralPath bar3dTop = createTopShadow(bar);\n    \n    if (bar3dRight != null) {\n        g2.fill(bar3dRight);\n    }\n    g2.fill(bar3dTop);\n}\n\nprivate GeneralPath createRightShadow(Rectangle2D bar, Paint itemPaint) {\n    double x2 = bar.getMaxX();\n    double x3 = x2 + getXOffset();\n    double y0 = bar.getMinY() - getYOffset();\n    double y1 = bar.getMinY();\n    double y2 = bar.getMaxY() - getYOffset();\n    double y3 = bar.getMaxY();\n    \n    double barLength = Math.abs(bar.getMaxY() - bar.getMinY());\n    if (barLength > 0.0) {\n        GeneralPath bar3dRight = new GeneralPath();\n        bar3dRight.moveTo((float) x2, (float) y3);\n        bar3dRight.lineTo((float) x2, (float) y1);\n        bar3dRight.lineTo((float) x3, (float) y0);\n        bar3dRight.lineTo((float) x3, (float) y2);\n        bar3dRight.closePath();\n\n        if (itemPaint instanceof Color) {\n            g2.setPaint(((Color) itemPaint).darker());\n        }\n        return bar3dRight;\n    }\n    return null;\n}\n\nprivate GeneralPath createTopShadow(Rectangle2D bar) {\n    double x0 = bar.getMinX();\n    double x1 = x0 + getXOffset();\n    double x2 = bar.getMaxX();\n    double x3 = x2 + getXOffset();\n    double y0 = bar.getMinY() - getYOffset();\n    double y1 = bar.getMinY();\n    \n    GeneralPath bar3dTop = new GeneralPath();\n    bar3dTop.moveTo((float) x0, (float) y1);\n    bar3dTop.lineTo((float) x1, (float) y0);\n    bar3dTop.lineTo((float) x3, (float) y0);\n    bar3dTop.lineTo((float) x2, (float) y1);\n    bar3dTop.closePath();\n    return bar3dTop;\n}\n\nprivate void drawBarOutlines(Graphics2D g2, Rectangle2D bar, int row, int column) {\n    g2.setStroke(getItemOutlineStroke(row, column));\n    g2.setPaint(getItemOutlinePaint(row, column));\n    g2.draw(bar);\n    \n    // Note: Right and top shadow outlines would need to be drawn here\n    // if that functionality is required\n}\n\nprivate GeneralPath createBarOutlinePath(Rectangle2D bar) {\n    double x0 = bar.getMinX();\n    double x1 = x0 + getXOffset();\n    double x2 = bar.getMaxX();\n    double x3 = x2 + getXOffset();\n    double y0 = bar.getMinY() - getYOffset();\n    double y1 = bar.getMinY();\n    double y2 = bar.getMaxY() - getYOffset();\n    double y3 = bar.getMaxY();\n\n    GeneralPath barOutline = new GeneralPath();\n    barOutline.moveTo((float) x0, (float) y3);\n    barOutline.lineTo((float) x0, (float) y1);\n    barOutline.lineTo((float) x1, (float) y0);\n    barOutline.lineTo((float) x3, (float) y0);\n    barOutline.lineTo((float) x3, (float) y2);\n    barOutline.lineTo((float) x2, (float) y3);\n    barOutline.closePath();\n    return barOutline;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1162,
+  "completion_tokens": 1497,
+  "total_tokens": 2659,
+  "cost": 0.00230004,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1136,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00230004,
+   "upstream_inference_prompt_cost": 5.454e-05,
+   "upstream_inference_completions_cost": 0.0022455
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

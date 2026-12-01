@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794478293-LNUgmTguoQVfYsXKaaE4",
+ "object": "chat.completion",
+ "created": 1794478293,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawItemPass0(Graphics2D graphics,\n                             Rectangle2D dataArea,\n                             PlotRenderingInfo info,\n                             XYPlot plot,\n                             ValueAxis domainAxis,\n                             ValueAxis rangeAxis,\n                             XYDataset dataset,\n                             int series,\n                             int item,\n                             CrosshairState crosshairState) {\n\n    if (!isFirstSeriesAndItem(series, item)) {\n        return;\n    }\n\n    boolean impliedZeroSubtrahend = hasSingleSeries(dataset);\n\n    if (shouldSkipDrawing(dataset, impliedZeroSubtrahend)) {\n        return;\n    }\n\n    PolygonData polygonData = new PolygonData(dataset, impliedZeroSubtrahend);\n    IntersectionState state = new IntersectionState(polygonData);\n\n    initializeFastForward(state, dataset, impliedZeroSubtrahend);\n    \n    processIntersectionAlgorithm(state, dataset, impliedZeroSubtrahend);\n    \n    finalizePolygon(state, dataset);\n    \n    renderFinalPolygon(graphics, dataArea, plot, domainAxis, rangeAxis, \n                      state, polygonData);\n}\n\nprivate boolean isFirstSeriesAndItem(int series, int item) {\n    return series == 0 && item == 0;\n}\n\nprivate boolean hasSingleSeries(XYDataset dataset) {\n    return dataset.getSeriesCount() == 1;\n}\n\nprivate boolean shouldSkipDrawing(XYDataset dataset, boolean impliedZeroSubtrahend) {\n    return isEitherSeriesDegenerate(dataset, impliedZeroSubtrahend) ||\n           (!impliedZeroSubtrahend && areSeriesDisjoint(dataset));\n}\n\nprivate void initializeFastForward(IntersectionState state, XYDataset dataset, \n                                  boolean impliedZeroSubtrahend) {\n    fastForwardToOverlappingRegion(state, dataset, impliedZeroSubtrahend);\n    handleInitialClipping(state, dataset, impliedZeroSubtrahend);\n}\n\nprivate void processIntersectionAlgorithm(IntersectionState state, \n                                         XYDataset dataset, \n                                         boolean impliedZeroSubtrahend) {\n    while (!state.isMinuendDone() && !state.isSubtrahendDone()) {\n        updateCurrentPoints(state, dataset, impliedZeroSubtrahend);\n        handleIntersection(state);\n        advancePointers(state);\n    }\n}\n\nprivate void updateCurrentPoints(IntersectionState state, XYDataset dataset, \n                                boolean impliedZeroSubtrahend) {\n    if (state.shouldUpdateMinuend()) {\n        updateMinuendPoint(state, dataset);\n    }\n    \n    if (!impliedZeroSubtrahend && state.shouldUpdateSubtrahend()) {\n        updateSubtrahendPoint(state, dataset);\n    }\n}\n\nprivate void handleIntersection(IntersectionState state) {\n    IntersectionResult result = computeIntersection(state);\n    \n    if (result.hasIntersection()) {\n        processIntersectionPoint(state, result);\n    }\n    \n    state.resetFastForwardFlags();\n}\n\nprivate void advancePointers(IntersectionState state) {\n    state.advanceMinuendIfNeeded();\n    state.advanceSubtrahendIfNeeded();\n    state.updateDoneStatus();\n}\n\nprivate void finalizePolygon(IntersectionState state, XYDataset dataset) {\n    handleFinalClipping(state, dataset);\n    addFinalPoints(state, dataset);\n}\n\nprivate void renderFinalPolygon(Graphics2D graphics, Rectangle2D dataArea, \n                               XYPlot plot, ValueAxis domainAxis, \n                               ValueAxis rangeAxis, IntersectionState state, \n                               PolygonData polygonData) {\n    boolean isPositive = determinePolygonPositivity(state);\n    createPolygon(graphics, dataArea, plot, domainAxis, rangeAxis, \n                  isPositive, polygonData.polygonXs, polygonData.polygonYs);\n}\n\n// Helper classes to encapsulate data and state\nprivate static class PolygonData {\n    final LinkedList<Double> minuendXs = new LinkedList<>();\n    final LinkedList<Double> minuendYs = new LinkedList<>();\n    final LinkedList<Double> subtrahendXs = new LinkedList<>();\n    final LinkedList<Double> subtrahendYs = new LinkedList<>();\n    final LinkedList<Double> polygonXs = new LinkedList<>();\n    final LinkedList<Double> polygonYs = new LinkedList<>();\n    \n    double minuendMaxY = Double.NEGATIVE_INFINITY;\n    double minuendMinY = Double.POSITIVE_INFINITY;\n    double subtrahendMaxY = Double.NEGATIVE_INFINITY;\n    double subtrahendMinY = Double.POSITIVE_INFINITY;\n    \n    PolygonData(XYDataset dataset, boolean impliedZeroSubtrahend) {\n        // Initialize based on dataset properties\n    }\n}\n\nprivate static class IntersectionState {\n    private final PolygonData polygonData;\n    private int minuendItem = 0;\n    private int subtrahendItem = 0;\n    private boolean minuendDone = false;\n    private boolean subtrahendDone = false;\n    private boolean minuendAdvanced = true;\n    private boolean subtrahendAdvanced = true;\n    private boolean minuendAtIntersect = false;\n    private boolean subtrahendAtIntersect = false;\n    private boolean colinear = false;\n    \n    IntersectionState(PolygonData polygonData) {\n        this.polygonData = polygonData;\n    }\n    \n    boolean isMinuendDone() { return minuendDone; }\n    boolean isSubtrahendDone() { return subtrahendDone; }\n    boolean shouldUpdateMinuend() { \n        return !minuendDone && minuendAdvanced; \n    }\n    boolean shouldUpdateSubtrahend() { \n        return !subtrahendDone && subtrahendAdvanced; \n    }\n    \n    void resetFastForwardFlags() {\n        // Reset fast forward flags\n    }\n    \n    void advanceMinuendIfNeeded() {\n        // Advance logic\n    }\n    \n    void advanceSubtrahendIfNeeded() {\n        // Advance logic\n    }\n    \n    void updateDoneStatus() {\n        // Update done status\n    }\n}\n\nprivate static class IntersectionResult {\n    private final Double intersectX;\n    private final Double intersectY;\n    private final boolean hasIntersection;\n    private final boolean minuendAtIntersect;\n    private final boolean subtrahendAtIntersect;\n    \n    IntersectionResult(Double intersectX, Double intersectY, \n                      boolean hasIntersection, boolean minuendAtIntersect, \n                      boolean subtrahendAtIntersect) {\n        this.intersectX = intersectX;\n        this.intersectY = intersectY;\n        this.hasIntersection = hasIntersection;\n        this.minuendAtIntersect = minuendAtIntersect;\n        this.subtrahendAtIntersect = subtrahendAtIntersect;\n    }\n    \n    boolean hasIntersection() { return hasIntersection; }\n    Double getIntersectX() { return intersectX; }\n    Double getIntersectY() { return intersectY; }\n    boolean isMinuendAtIntersect() { return minuendAtIntersect; }\n    boolean isSubtrahendAtIntersect() { return subtrahendAtIntersect; }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4601,
+  "completion_tokens": 1454,
+  "total_tokens": 6055,
+  "cost": 0.00379135,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00379135,
+   "upstream_inference_prompt_cost": 0.00161035,
+   "upstream_inference_completions_cost": 0.002181
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

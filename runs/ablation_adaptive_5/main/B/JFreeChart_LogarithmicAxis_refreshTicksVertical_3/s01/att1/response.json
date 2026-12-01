@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EicuDcNHeluMDk4g4zmT0ZjflxC8H",
+ "object": "chat.completion",
+ "created": 1794304693,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "protected List refreshTicksVertical(Graphics2D g2,\n                                    Rectangle2D dataArea,\n                                    RectangleEdge edge) {\n    List ticks = new java.util.ArrayList();\n    double lowerBound = getVerticalTickLowerBound();\n    double upperBound = getRange().getUpperBound();\n\n    int startExponent = (int) Math.rint(switchedLog10(lowerBound));\n    int endExponent = (int) Math.rint(switchedLog10(upperBound));\n    startExponent = adjustVerticalStartExponent(\n            startExponent, endExponent, lowerBound);\n\n    boolean zeroTick = false;\n\n    for (int exponent = startExponent;\n         exponent <= endExponent;\n         exponent++) {\n\n        int tickCount = exponent == endExponent ? 1 : 10;\n\n        for (int index = 0; index < tickCount; index++) {\n            if (!this.smallLogFlag && zeroTick) {\n                index--;\n            }\n\n            double tickValue = calculateVerticalTickValue(exponent, index);\n            String tickLabel;\n\n            if (this.smallLogFlag) {\n                tickLabel = createSmallLogTickLabel(\n                        exponent, index, tickValue);\n            }\n            else {\n                TickLabelResult result = createTickLabel(\n                        exponent, index, tickValue, zeroTick,\n                        startExponent, endExponent);\n                tickValue = result.value;\n                tickLabel = result.label;\n                zeroTick = result.zeroTick;\n            }\n\n            if (tickValue > upperBound) {\n                return ticks;\n            }\n\n            if (tickValue >= lowerBound - SMALL_LOG_VALUE) {\n                ticks.add(createVerticalTick(tickValue, tickLabel, edge));\n            }\n        }\n    }\n\n    return ticks;\n}\n\nprivate double getVerticalTickLowerBound() {\n    double lowerBound = getRange().getLowerBound();\n    if (this.smallLogFlag && lowerBound < SMALL_LOG_VALUE) {\n        return SMALL_LOG_VALUE;\n    }\n    return lowerBound;\n}\n\nprivate int adjustVerticalStartExponent(int startExponent,\n                                        int endExponent,\n                                        double lowerBound) {\n    if (startExponent == endExponent\n            && startExponent > 0\n            && Math.pow(10.0, startExponent) > lowerBound) {\n        return startExponent - 1;\n    }\n    return startExponent;\n}\n\nprivate double calculateVerticalTickValue(int exponent, int index) {\n    if (this.smallLogFlag || exponent >= 0) {\n        double power = Math.pow(10.0, exponent);\n        return power + power * index;\n    }\n\n    double power = Math.pow(10.0, -exponent);\n    return -(power - Math.pow(10.0, -exponent - 1) * index);\n}\n\nprivate String createSmallLogTickLabel(int exponent,\n                                       int index,\n                                       double tickValue) {\n    if (index != 0) {\n        return \"\";\n    }\n    if (this.log10TickLabelsFlag) {\n        return \"10^\" + exponent;\n    }\n    if (this.expTickLabelsFlag) {\n        return \"1e\" + exponent;\n    }\n    if (exponent >= 0) {\n        return formatIntegerTickValue(tickValue);\n    }\n\n    this.numberFormatterObj.setMaximumFractionDigits(-exponent);\n    return this.numberFormatterObj.format(tickValue);\n}\n\nprivate TickLabelResult createTickLabel(int exponent,\n                                        int index,\n                                        double tickValue,\n                                        boolean zeroTick,\n                                        int startExponent,\n                                        int endExponent) {\n    if (index != 0) {\n        return new TickLabelResult(tickValue, \"\", false);\n    }\n\n    if (zeroTick) {\n        return new TickLabelResult(tickValue, \"\", false);\n    }\n\n    if (isZeroTick(exponent, tickValue, startExponent, endExponent)) {\n        return new TickLabelResult(0.0, \"0\", true);\n    }\n\n    return new TickLabelResult(\n            tickValue, createSignedLogTickLabel(exponent, tickValue), false);\n}\n\nprivate boolean isZeroTick(int exponent,\n                           double tickValue,\n                           int startExponent,\n                           int endExponent) {\n    return exponent > startExponent\n            && exponent < endExponent\n            && Math.abs(tickValue - 1.0) < 0.0001;\n}\n\nprivate String createSignedLogTickLabel(int exponent, double tickValue) {\n    String sign = exponent < 0 ? \"-\" : \"\";\n    int absoluteExponent = Math.abs(exponent);\n\n    if (this.log10TickLabelsFlag) {\n        return sign + \"10^\" + absoluteExponent;\n    }\n    if (this.expTickLabelsFlag) {\n        return sign + \"1e\" + absoluteExponent;\n    }\n    return formatIntegerTickValue(tickValue);\n}\n\nprivate String formatIntegerTickValue(double tickValue) {\n    NumberFormat format = getNumberFormatOverride();\n    if (format != null) {\n        return format.format(tickValue);\n    }\n    return Long.toString((long) Math.rint(tickValue));\n}\n\nprivate NumberTick createVerticalTick(double tickValue,\n                                      String tickLabel,\n                                      RectangleEdge edge) {\n    TextAnchor anchor;\n    double angle = 0.0;\n\n    if (isVerticalTickLabels()) {\n        anchor = TextAnchor.BOTTOM_CENTER;\n        angle = edge == RectangleEdge.LEFT\n                ? -Math.PI / 2.0\n                : Math.PI / 2.0;\n    }\n    else {\n        anchor = edge == RectangleEdge.LEFT\n                ? TextAnchor.CENTER_RIGHT\n                : TextAnchor.CENTER_LEFT;\n    }\n\n    return new NumberTick(new Double(tickValue), tickLabel,\n            anchor, anchor, angle);\n}\n\nprivate static final class TickLabelResult {\n\n    private final double value;\n    private final String label;\n    private final boolean zeroTick;\n\n    private TickLabelResult(double value,\n                            String label,\n                            boolean zeroTick) {\n        this.value = value;\n        this.label = label;\n        this.zeroTick = zeroTick;\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3432,
+  "completion_tokens": 1759,
+  "total_tokens": 5191,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 3429,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 512,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

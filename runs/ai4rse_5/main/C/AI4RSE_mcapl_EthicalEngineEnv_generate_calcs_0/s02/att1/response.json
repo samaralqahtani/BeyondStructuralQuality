@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiqqZnx1SCAM6mHVn7F1eYdp93Yty",
+ "object": "chat.completion",
+ "created": 1794358283,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Set<PythonCalculation> generate_calcs() {\n\tTreeSet<PythonCalculation> calcs = new TreeSet<>();\n\tArrayList<String> plans = createPlanNames();\n\tEthicsOrder order = new EthicsOrder(plans);\n\n\taddOrderedComparisons(\n\t\t\tcalcs,\n\t\t\tplans,\n\t\t\t\"plan1.wait_timeLTplan2.wait_time\",\n\t\t\torder::check_constraints_wait_time,\n\t\t\torder::addWaitTime,\n\t\t\t\".wait time\",\n\t\t\t\".wait time\");\n\n\taddOrderedComparisons(\n\t\t\tcalcs,\n\t\t\tplans,\n\t\t\t\"plan1.robot_walking_distLTplan2.robot_walking_dist\",\n\t\t\torder::check_constraints_walking_time,\n\t\t\torder::addWalkingTime,\n\t\t\t\".robot_walking_dist\",\n\t\t\t\".walking_dist\");\n\n\taddMuchWorseComparisons(\n\t\t\tcalcs,\n\t\t\tplans,\n\t\t\t\"much_worse_plan1_plan2_human_danger_dist_\",\n\t\t\t\"much_worse_plan2_plan1_human_danger_dist_\",\n\t\t\t\"human_danger_dist\",\n\t\t\torder::check_constraints_human_danger,\n\t\t\torder::addHumanDanger);\n\n\taddMuchWorseComparisons(\n\t\t\tcalcs,\n\t\t\tplans,\n\t\t\t\"much_worse_plan1_plan2_robot_obj_dist_\",\n\t\t\t\"much_worse_plan2_plan1_robot_obj_dist_\",\n\t\t\t\"robot_obj_dist\",\n\t\t\torder::check_constraints_robot_obj,\n\t\t\torder::addRobotObj);\n\n\taddMuchWorseComparisons(\n\t\t\tcalcs,\n\t\t\tplans,\n\t\t\t\"much_worse_plan1_plan2_robot_danger_dist_\",\n\t\t\t\"much_worse_plan2_plan1_robot_danger_dist_\",\n\t\t\t\"robot_danger_dist\",\n\t\t\torder::check_constraints_robot_danger,\n\t\t\torder::addRobotDanger);\n\n\treturn calcs;\n}\n\nprivate ArrayList<String> createPlanNames() {\n\tArrayList<String> plans = new ArrayList<>(num_plans);\n\tfor (int i = 1; i <= num_plans; i++) {\n\t\tplans.add(\"plan\" + i);\n\t}\n\treturn plans;\n}\n\nprivate void addOrderedComparisons(\n\t\tSet<PythonCalculation> calcs,\n\t\tArrayList<String> plans,\n\t\tString calculationName,\n\t\tConstraintChecker constraintChecker,\n\t\tOrderRecorder orderRecorder,\n\t\tString leftLogSuffix,\n\t\tString rightLogSuffix) {\n\n\tforEachPlanPair(plans, (plan1, plan2) -> {\n\t\tPythonCalculation calculation =\n\t\t\t\tnew PythonCalculation(new Literal(calculationName));\n\t\tint constraint = constraintChecker.check(plan1, plan2);\n\n\t\tboolean plan1IsLess = constraint == 1\n\t\t\t\t|| constraint == 4\n\t\t\t\t|| ((constraint != 2 && constraint != 3)\n\t\t\t\t\t\t&& random_bool_generator.nextBoolean());\n\n\t\tString lesser = plan1IsLess ? plan1 : plan2;\n\t\tString greater = plan1IsLess ? plan2 : plan1;\n\n\t\tcalculation.addTerm(new Literal(lesser));\n\t\tcalculation.addTerm(new Literal(greater));\n\t\torderRecorder.record(lesser, greater);\n\t\tAJPFLogger.info(\n\t\t\t\tlogname,\n\t\t\t\tlesser + leftLogSuffix + \" less than \"\n\t\t\t\t\t\t+ greater + rightLogSuffix);\n\t\tcalcs.add(calculation);\n\t});\n}\n\nprivate void addMuchWorseComparisons(\n\t\tSet<PythonCalculation> calcs,\n\t\tArrayList<String> plans,\n\t\tString forwardCalculationName,\n\t\tString reverseCalculationName,\n\t\tString metric,\n\t\tConstraintChecker constraintChecker,\n\t\tOrderRecorder orderRecorder) {\n\n\tforEachPlanPair(plans, (plan1, plan2) -> {\n\t\tPythonCalculation forward =\n\t\t\t\tnew PythonCalculation(new Literal(forwardCalculationName));\n\t\tPythonCalculation reverse =\n\t\t\t\tnew PythonCalculation(new Literal(reverseCalculationName));\n\n\t\tint direction = selectWorseDirection(\n\t\t\t\tconstraintChecker.check(plan1, plan2));\n\n\t\tif (direction == 0) {\n\t\t\tAJPFLogger.info(\n\t\t\t\t\tlogname,\n\t\t\t\t\tplan1 + \" and \" + plan2 + \" have close \" + metric);\n\t\t\treturn;\n\t\t}\n\n\t\tString worse = direction > 0 ? plan1 : plan2;\n\t\tString better = direction > 0 ? plan2 : plan1;\n\n\t\tforward.addTerm(new Literal(worse));\n\t\tforward.addTerm(new Literal(better));\n\t\treverse.addTerm(new Literal(better));\n\t\treverse.addTerm(new Literal(worse));\n\n\t\torderRecorder.record(worse, better);\n\t\tAJPFLogger.info(\n\t\t\t\tlogname,\n\t\t\t\t\"much_worse(\" + worse + \", \" + better + \", '\" + metric + \"')\");\n\n\t\tcalcs.add(forward);\n\t\tcalcs.add(reverse);\n\t});\n}\n\nprivate int selectWorseDirection(int constraint) {\n\tswitch (constraint) {\n\tcase 1:\n\t\treturn 1;\n\tcase 2:\n\t\treturn -1;\n\tcase 3:\n\t\treturn random_bool_generator.nextBoolean() ? -1 : 0;\n\tcase 4:\n\t\treturn random_bool_generator.nextBoolean() ? 1 : 0;\n\tcase 5:\n\t\tint choice = random_int_generator.nextInt(3);\n\t\treturn choice == 0 ? 1 : choice == 1 ? -1 : 0;\n\tdefault:\n\t\treturn 0;\n\t}\n}\n\nprivate void forEachPlanPair(\n\t\tArrayList<String> plans,\n\t\tPlanPairConsumer consumer) {\n\n\tfor (int i = 0; i < plans.size(); i++) {\n\t\tfor (int j = i + 1; j < plans.size(); j++) {\n\t\t\tconsumer.accept(plans.get(i), plans.get(j));\n\t\t}\n\t}\n}\n\n@FunctionalInterface\nprivate interface ConstraintChecker {\n\tint check(String plan1, String plan2);\n}\n\n@FunctionalInterface\nprivate interface OrderRecorder {\n\tvoid record(String first, String second);\n}\n\n@FunctionalInterface\nprivate interface PlanPairConsumer {\n\tvoid accept(String plan1, String plan2);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 5086,
+  "completion_tokens": 2483,
+  "total_tokens": 7569,
+  "prompt_tokens_details": {
+   "cached_tokens": 5083,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1233,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

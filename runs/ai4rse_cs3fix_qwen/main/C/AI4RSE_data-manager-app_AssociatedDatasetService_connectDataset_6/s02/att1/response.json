@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795276322-LcO5cy9KP8AkUM56UsuS",
+ "object": "chat.completion",
+ "created": 1795276322,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Result<AssociatedDatasetId, ConnectDatasetError> connectDataset(\n    ProjectId projectId,\n    SourceType sourceType,\n    String instanceId,\n    String externalHandleValue,\n    @Nullable ExperimentId experimentId,\n    String connectedByUserId) {\n\n  Objects.requireNonNull(projectId, \"projectId must not be null\");\n  Objects.requireNonNull(sourceType, \"sourceType must not be null\");\n  Objects.requireNonNull(externalHandleValue, \"externalHandleValue must not be null\");\n  Objects.requireNonNull(connectedByUserId, \"connectedByUserId must not be null\");\n\n  // Resolve instance configuration\n  InstanceConfig config = resolveInstanceConfigSafely(instanceId);\n  if (config == null) {\n    return Result.fromError(ConnectDatasetError.INSTANCE_NOT_FOUND);\n  }\n\n  // Resolve resource metadata\n  Optional<ResourceMetadata> metadata = resolveResourceMetadata(\n      externalHandleValue, config, connectedByUserId);\n  if (metadata.isEmpty()) {\n    return Result.fromError(ConnectDatasetError.RECORD_NOT_FOUND);\n  }\n\n  // Check for duplicate connection\n  if (isAlreadyConnected(projectId, metadata.get().pid())) {\n    return Result.fromError(ConnectDatasetError.ALREADY_CONNECTED);\n  }\n\n  // Create and persist dataset\n  return createAndPersistDataset(\n      projectId, sourceType, externalHandleValue, experimentId, \n      connectedByUserId, metadata.get());\n}\n\nprivate InstanceConfig resolveInstanceConfigSafely(String instanceId) {\n  try {\n    return resolveInstanceConfig(instanceId);\n  } catch (DatasetSourceNotFoundException e) {\n    log.error(\"Instance not found: %s\".formatted(instanceId));\n    return null;\n  }\n}\n\nprivate Optional<ResourceMetadata> resolveResourceMetadata(\n    String externalHandleValue, InstanceConfig config, String userId) {\n  \n  try {\n    return datasetSource.resolveMetadata(externalHandleValue, config, userId);\n  } catch (DatasetResolveException e) {\n    log.error(\"Failed to resolve metadata for record %s on instance %s\"\n        .formatted(externalHandleValue, config.id()), e);\n    return Optional.empty();\n  } catch (Exception e) {\n    log.error(\"Unexpected error resolving metadata for record %s on instance %s\"\n        .formatted(externalHandleValue, config.id()), e);\n    return Optional.empty();\n  }\n}\n\nprivate boolean isAlreadyConnected(ProjectId projectId, String pid) {\n  try {\n    return associatedDatasetRepository.isActiveConnectionPresent(projectId, pid);\n  } catch (Exception e) {\n    log.error(\"Duplicate-check query failed for project %s / PID %s\"\n        .formatted(projectId, pid), e);\n    // Treat persistence failure as connection failure\n    throw new RuntimeException(\"Persistence error during duplicate check\", e);\n  }\n}\n\nprivate Result<AssociatedDatasetId, ConnectDatasetError> createAndPersistDataset(\n    ProjectId projectId, SourceType sourceType, String externalHandleValue,\n    ExperimentId experimentId, String connectedByUserId, ResourceMetadata metadata) {\n\n  // Set up event collection\n  List<DomainEvent> domainEventsCache = new ArrayList<>();\n  var localDomainEventDispatcher = LocalDomainEventDispatcher.instance();\n  localDomainEventDispatcher.reset();\n  localDomainEventDispatcher.subscribe(\n      new ConnectedEventCollectorSubscriber(domainEventsCache));\n\n  // Create and save dataset\n  AssociatedDataset dataset;\n  try {\n    dataset = AssociatedDataset.connect(\n        projectId, sourceType, new ExternalHandle(externalHandleValue),\n        metadata, connectedByUserId, experimentId);\n    associatedDatasetRepository.save(dataset);\n  } catch (Exception e) {\n    log.error(\"Failed to create or persist associated dataset for project %s\".formatted(projectId), e);\n    return Result.fromError(ConnectDatasetError.CONNECT_FAILED);\n  }\n\n  // Dispatch events after successful persistence\n  dispatchDomainEvents(domainEventsCache, projectId);\n\n  log.info(\"Dataset %s connected to project %s by user %s\"\n      .formatted(dataset.id(), projectId, connectedByUserId));\n\n  return Result.fromValue(dataset.id());\n}\n\nprivate void dispatchDomainEvents(List<DomainEvent> events, ProjectId projectId) {\n  try {\n    events.forEach(domainEvent -> DomainEventDispatcher.instance().dispatch(domainEvent));\n  } catch (Exception e) {\n    log.warn(\"Event dispatch failed while forwarding domain event \"\n        + \"after dataset connection on project %s; the connection \".formatted(projectId)\n        + \"itself succeeded, but collaborators may not have been \"\n        + \"notified: %s\".formatted(e.getMessage()));\n  }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1222,
+  "completion_tokens": 924,
+  "total_tokens": 2146,
+  "cost": 0.0014417,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1200,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0014417,
+   "upstream_inference_prompt_cost": 5.57e-05,
+   "upstream_inference_completions_cost": 0.001386
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

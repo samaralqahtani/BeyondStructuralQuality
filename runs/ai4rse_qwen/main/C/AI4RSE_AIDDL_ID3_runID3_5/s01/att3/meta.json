@@ -1,0 +1,29 @@
+{
+ "att": 3,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 1601,
+ "completion_tokens": 886,
+ "seconds": 119.98,
+ "timestamp_utc": "2026-11-17T17:40:54.972414+00:00",
+ "request_sha": "bb6cf133f67be3c1",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 9.695582097836379,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 0.0,
+  "loc": 4.0,
+  "cc": 1,
+  "SR": 1.08,
+  "SQ_pre": 90.28944784228337,
+  "dsq_as_run": 9.710552157716634,
+  "dsq_per_system": 9.695582097836379
+ },
+ "gate": "FAIL",
+ "gate_reasons": [
+  "C4 does not parse: JavaSyntaxError: "
+ ],
+ "stage_failed": "completeness",
+ "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\nprivate Term runID3( ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values ) {\n    Map<Term, ListTerm> partitions = this.partition(examples, labelIdx, values.get(labelIdx));\n    \n    PartitionAnalysis analysis = analyzePartitions(partitions);\n    \n    // Base case: no attributes left or all examples have same label\n    if ( attributes.isEmpty() || analysis.maxCount == examples.size() ) {\n        return createLeafNode(analysis);\n    }\n\n    // Find the attribute with maximum information gain\n    AttributeGain bestAttribute = findBestAttribute(attributes, examples, labelIdx, values);\n\n    // Build the decision tree for the selected attribute\n    return buildDecisionTree(bestAttribute.argMax, examples, labelIdx, attributes, attNames, values, analysis.mostCommon, analysis.leftovers);\n}\n\nprivate static class PartitionAnalysis {\n    final int maxCount;\n    final Term mostCommon;\n    final Set<Term> leftovers;\n    \n    PartitionAnalysis(int maxCount, Term mostCommon, Set<Term> leftovers) {\n        this.maxCount = maxCount;\n        this.mostCommon = mostCommon;\n        this.leftovers = leftovers;\n    }\n}\n\nprivate static class AttributeGain {\n    final double maxGain;\n    final int argMax;\n    \n    AttributeGain(double maxGain, int argMax) {\n        this.maxGain = maxGain;\n        this.argMax = argMax;\n    }\n}\n\nprivate PartitionAnalysis analyzePartitions(Map<Term, ListTerm> partitions) {\n    int max = 0;\n    Term mostCommon = null;\n    Set<Term> leftovers = new LinkedHashSet<>();\n    \n    for (Map.Entry<Term, ListTerm> entry : partitions.entrySet()) {\n        int size = entry.getValue().size();\n        if (size > max) {\n            max = size;\n            mostCommon = entry.getKey();\n        }\n        if (size > 0) {\n            leftovers.add(entry.getKey());\n        }\n    }\n    \n    return new PartitionAnalysis(max, mostCommon, leftovers);\n}\n\nprivate Term createLeafNode(PartitionAnalysis analysis) {\n    if (includeAllLeafes && analysis.leftovers.size() > 1) {\n        return Term.set(analysis.leftovers);\n    }\n    return analysis.mostCommon;\n}\n\nprivate AttributeGain findBestAttribute(List<Integer> attributes, ListTerm examples, int labelIdx, List<List<Term>> values) {\n    double max_gain = -1.0;\n    int argMax = -1;\n    \n    for (Integer attIdx : attributes) {\n        double gain = information_gain(examples, attIdx, labelIdx, values.get(attIdx));\n        if (gain > max_gain) {\n            max_gain = gain;\n            argMax = attIdx;\n        }\n    }\n    \n    return new AttributeGain(max_gain, argMax);\n}\n\nprivate Term buildDecisionTree(int argMax, ListTerm examples, int labelIdx, List<Integer> attributes, \n                              List<Term> attNames, List<List<Term>> values, Term mostCommon, Set<Term> leftovers) {\n    List<TupleTerm> children = new ArrayList<>();\n    Map<Term, ListTerm> attPartitions = partition(examples, argMax, values.get(argMax));\n    \n    for (Term v : values.get(argMax)) {\n        Term condition = Term.tuple(Term.sym(\"=\"), attNames.get(argMax), v);\n        \n        if (attPartitions.get(v).size() == 0) {\n            // Empty partition - use most common value or all leftovers\n            Term leafValue = (includeAllLeafes && leftovers.size() > 1) ? \n                            Term.set(leftovers) : mostCommon;\n            children.add(Term.tuple(condition, leafValue));\n        } else {\n            // Recursive call with remaining attributes\n            List<Integer> newAtts = new ArrayList<>();\n            for (Integer idx : attributes) {\n                if (idx != argMax) {\n                    newAtts.add(idx);\n                }\n            }\n            Term subTree = runID3(attPartitions.get(v), labelIdx, newAtts, attNames, values);\n            children.add(Term.tuple(condition, subTree));\n        }\n    }\n    \n    return Term.list(children);\n}\n```"
+}

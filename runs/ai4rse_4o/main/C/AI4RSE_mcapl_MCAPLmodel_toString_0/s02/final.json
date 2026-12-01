@@ -1,0 +1,93 @@
+{
+ "case": "AI4RSE_mcapl_MCAPLmodel_toString_0",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 1695,
+   "completion_tokens": 1433,
+   "seconds": 9.77,
+   "timestamp_utc": "2026-11-05T22:23:40.889785+00:00",
+   "request_sha": "048527884f82f995",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": -2.798991978636863,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 3.0,
+    "loc": 16.0,
+    "cc": 45,
+    "SR": 10.32,
+    "SQ_pre": 80.60688950495856,
+    "dsq_as_run": 14.525624551662062,
+    "dsq_per_system": -2.798991978636863
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=45, CBO=3.0). Please improve further.\nPrevious attempt:\n```java\npublic String toString() {\n    setOutputFormatBasedOnConfig();\n\n    StringBuilder result = new StringBuilder();\n    switch (output) {\n        case Prism:\n            result.append(generatePrismModel());\n            break;\n        case Promela:\n            result.append(generatePromelaModel());\n            break;\n        case Default:\n            result.append(generateDefaultModel());\n            break;\n    }\n    return result.toString();\n}\n\nprivate void setOutputFormatBasedOnConfig() {\n    if (config.containsKey(\"ajpf.target_modelchecker\")) {\n        String targetChecker = config.getProperty(\"ajpf.target_modelchecker\");\n        if (\"spin\".equals(targetChecker)) {\n            output = OutputFormat.Promela;\n        } else if (\"prism\".equals(targetChecker)) {\n            output = OutputFormat.Prism;\n        }\n    }\n}\n\nprivate String generatePrismModel() {\n    StringBuilder prismModel = new StringBuilder();\n    prismModel.append(\"dtmc\\n\\nmodule jpfModel\\n\");\n    prismModel.append(\"state : [0 ..\").append(states_by_num.size() - 1).append(\"] init 0;\\n\");\n\n    higheststatenum = states_by_num.size() - 1;\n\n    if (!props.isEmpty()) {\n        appendPrismProperties(prismModel);\n    }\n\n    for (ModelState state : states_by_num.values()) {\n        appendPrismStateTransitions(prismModel, state);\n    }\n\n    prismModel.append(\"endmodule\");\n    return prismModel.toString();\n}\n\nprivate void appendPrismProperties(StringBuilder prismModel) {\n    ModelState init = states_by_num.get(0);\n    for (Proposition p : props) {\n        String pstring = convertPropForSpin(p.toString());\n        prismModel.append(pstring).append(\": bool init \")\n                .append(init.getProps().contains(p) ? \"true\" : \"false\").append(\";\\n\");\n    }\n}\n\nprivate void appendPrismStateTransitions(StringBuilder prismModel, ModelState state) {\n    int num = state.getNum();\n    Set<Integer> edges = model_edges.get(num);\n    if (edges != null) {\n        prismModel.append(\"[] state = \").append(num).append(\" -> \");\n        boolean initialEdge = true;\n        for (int to : edges) {\n            if (!initialEdge) {\n                prismModel.append(\" + \");\n            } else {\n                initialEdge = false;\n            }\n            prismModel.append(printEdge(num, to, output));\n            appendPrismEdgeProperties(prismModel, to);\n        }\n        prismModel.append(\";\\n\");\n    }\n}\n\nprivate void appendPrismEdgeProperties(StringBuilder prismModel, int to) {\n    ModelState toState = states_by_num.get(to);\n    for (Proposition p : props) {\n        String pstring = convertPropForSpin(p.toString());\n        prismModel.append(\" & (\").append(pstring).append(\"'= \")\n                .append(toState.getProps().contains(p) ? \"true\" : \"false\").append(\")\");\n    }\n}\n\nprivate String generatePromelaModel() {\n    StringBuilder promelaModel = new StringBuilder();\n    Map<Proposition, String> propStringMap = generatePromelaProperties(promelaModel);\n\n    promelaModel.append(\"active proctype JPFModel()\\n{\\n\");\n    for (ModelState state : states_by_num.values()) {\n        appendPromelaState(promelaModel, state, propStringMap);\n    }\n    promelaModel.append(\"}\");\n    return promelaModel.toString();\n}\n\nprivate Map<Proposition, String> generatePromelaProperties(StringBuilder promelaModel) {\n    Map<Proposition, String> propStringMap = new HashMap<>();\n    if (!props.isEmpty()) {\n        promelaModel.append(\"bool \");\n        int i = 1;\n        for (Proposition p : props) {\n            String pstring = convertPropForSpin(p.toString());\n            promelaModel.append(pstring);\n            if (i < props.size()) {\n                promelaModel.append(\", \");\n                i++;\n            }\n            propStringMap.put(p, pstring);\n        }\n        promelaModel.append(\"\\n\\n\");\n    }\n    return propStringMap;\n}\n\nprivate void appendPromelaState(StringBuilder promelaModel, ModelState state, Map<Proposition, String> propStringMap) {\n    int num = state.getNum();\n    promelaModel.append(num < 0 ? \"end_state\" + Math.abs(num) : \"state\" + num).append(\":\\n\");\n\n    for (Proposition p : props) {\n        String pstring = propStringMap.get(p);\n        promelaModel.append(\"\\t\").append(pstring).append(\" = \")\n                .append(state.getProps().contains(p) ? \"true\" : \"false\").append(\";\\n\");\n    }\n\n    Set<Integer> edges = model_edges.get(num);\n    if (edges != null) {\n        appendPromelaEdges(promelaModel, edges);\n    } else {\n        promelaModel.append(\"\\tprintf(\\\"end state\\\\n\\\");\\n\");\n    }\n}\n\nprivate void appendPromelaEdges(StringBuilder promelaModel, Set<Integer> edges) {\n    if (edges.size() > 1) {\n        promelaModel.append(\"\\tif\\n\");\n        for (int to : edges) {\n            promelaModel.append(\"\\t:: goto \").append(to < 0 ? \"end_state\" + Math.abs(to) : \"state\" + to).append(\";\\n\");\n        }\n        promelaModel.append(\"\\tfi;\\n\");\n    } else {\n        for (int to : edges) {\n            promelaModel.append(\"\\tgoto \").append(to < 0 ? \"end_state\" + Math.abs(to) : \"state\" + to).append(\";\\n\");\n        }\n    }\n}\n\nprivate String generateDefaultModel() {\n    StringBuilder defaultModel = new StringBuilder();\n    defaultModel.append(\"MODEL PRODUCED BY AJPF\\nModel States:\\n=============\\n\\n\");\n\n    for (ModelState state : states_by_num.values()) {\n        defaultModel.append(state.toVerboseString()).append(\"\\n\");\n        appendDefaultStateProperties(defaultModel, state);\n    }\n\n    defaultModel.append(\"\\nModel Edges:\\n=============\\n\\n\");\n    for (Map.Entry<Integer, Set<Integer>> entry : model_edges.entrySet()) {\n        int from = entry.getKey();\n        for (int to : entry.getValue()) {\n            defaultModel.append(printEdge(from, to, output));\n        }\n    }\n    return defaultModel.toString();\n}\n\nprivate void appendDefaultStateProperties(StringBuilder defaultModel, ModelState state) {\n    for (Proposition p : props) {\n        String pstring = p.toString();\n        defaultModel.append(\"\\t\").append(pstring).append(\" = \")\n                .append(state.getProps().contains(p) ? \"true\" : \"false\").append(\";\\n\");\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 3156,
+   "completion_tokens": 1395,
+   "seconds": 7.55,
+   "timestamp_utc": "2026-11-05T22:23:53.900465+00:00",
+   "request_sha": "443b07a7b68ecd20",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 5.002751928898348,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 3.0,
+    "loc": 18.0,
+    "cc": 29,
+    "SR": 10.36,
+    "SQ_pre": 80.60688950495856,
+    "dsq_as_run": 15.949022897507277,
+    "dsq_per_system": 5.002751928898348
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "FAIL",
+  "new_or_worse": {
+   "gwendolen.ajpf_tutorials.Tutorial3QuickTests": [
+    1,
+    0
+   ],
+   "gwendolen.ajpf_tutorials.Tutorial3_prismQuickTests": [
+    1,
+    0
+   ],
+   "gwendolen.uavs.prism.UAVsQuickTests": [
+    1,
+    0
+   ]
+  },
+  "flaky": {},
+  "tests": 255,
+  "evaluation": "module-tests",
+  "probe": "compile-only",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 15.949022897507277,
+  "dsq_per_system": 5.002751928898348,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": false
+ }
+}

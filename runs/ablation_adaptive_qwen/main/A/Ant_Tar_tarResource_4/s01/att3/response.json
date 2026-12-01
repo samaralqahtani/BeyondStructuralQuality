@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794618020-NDyFHoDqGqzzjF0dNKRG",
+ "object": "chat.completion",
+ "created": 1794618020,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void tarResource(Resource r, TarOutputStream tOut, String vPath,\n                           TarFileSet tarFileSet)\n    throws IOException\n{\n    if (!r.isExists()) {\n        return;\n    }\n\n    String effectivePath = determineEffectivePath(r, vPath, tarFileSet);\n    if (effectivePath == null || effectivePath.isEmpty()) {\n        return;\n    }\n\n    handleLongFileName(effectivePath);\n\n    TarEntry te = createTarEntry(r, effectivePath, tarFileSet);\n    setTarEntryPermissions(r, te, tarFileSet);\n\n    writeTarEntry(tOut, r, te);\n}\n\nprivate String determineEffectivePath(Resource r, String vPath, TarFileSet tarFileSet) {\n    if (tarFileSet == null) {\n        return r.isDirectory() && !vPath.endsWith(\"/\") ? vPath + \"/\" : vPath;\n    }\n\n    String effectivePath = vPath;\n    boolean preserveLeadingSlashes = tarFileSet.getPreserveLeadingSlashes();\n\n    String fullpath = tarFileSet.getFullpath(this.getProject());\n    if (fullpath.length() > 0) {\n        effectivePath = fullpath;\n    } else {\n        if (vPath.length() <= 0) {\n            return null;\n        }\n\n        String prefix = tarFileSet.getPrefix(this.getProject());\n        if (prefix.length() > 0 && !prefix.endsWith(\"/\")) {\n            prefix = prefix + \"/\";\n        }\n        effectivePath = prefix + vPath;\n    }\n\n    if (effectivePath.startsWith(\"/\") && !preserveLeadingSlashes) {\n        int length = effectivePath.length();\n        if (length <= 1) {\n            return null;\n        }\n        effectivePath = effectivePath.substring(1, length);\n    }\n\n    if (r.isDirectory() && !effectivePath.endsWith(\"/\")) {\n        effectivePath += \"/\";\n    }\n\n    return effectivePath;\n}\n\nprivate void handleLongFileName(String vPath) {\n    if (vPath.length() < TarConstants.NAMELEN) {\n        return;\n    }\n\n    if (longFileMode.isOmitMode()) {\n        log(\"Omitting: \" + vPath, Project.MSG_INFO);\n        throw new OmitFileException();\n    } else if (longFileMode.isWarnMode()) {\n        log(\"Entry: \" + vPath + \" longer than \"\n            + TarConstants.NAMELEN + \" characters.\",\n            Project.MSG_WARN);\n        if (!longWarningGiven) {\n            log(\"Resulting tar file can only be processed \"\n                + \"successfully by GNU compatible tar commands\",\n                Project.MSG_WARN);\n            longWarningGiven = true;\n        }\n    } else if (longFileMode.isFailMode()) {\n        throw new BuildException(\"Entry: \" + vPath\n                + \" longer than \" + TarConstants.NAMELEN\n                + \"characters.\", getLocation());\n    }\n}\n\nprivate TarEntry createTarEntry(Resource r, String effectivePath, TarFileSet tarFileSet) {\n    boolean preserveLeadingSlashes = tarFileSet != null && \n        tarFileSet.getPreserveLeadingSlashes();\n    TarEntry te = new TarEntry(effectivePath, preserveLeadingSlashes);\n    te.setModTime(r.getLastModified());\n    return te;\n}\n\nprivate void setTarEntryPermissions(Resource r, TarEntry te, TarFileSet tarFileSet) {\n    setBasePermissions(r, te);\n    setOverridePermissions(r, te, tarFileSet);\n    setUserAndGroupPermissions(te, tarFileSet);\n}\n\nprivate void setBasePermissions(Resource r, TarEntry te) {\n    if (r instanceof ArchiveResource) {\n        ArchiveResource ar = (ArchiveResource) r;\n        te.setMode(ar.getMode());\n        if (r instanceof TarResource) {\n            TarResource tr = (TarResource) r;\n            te.setUserName(tr.getUserName());\n            te.setUserId(tr.getUid());\n            te.setGroupName(tr.getGroup());\n            te.setGroupId(tr.getGid());\n        }\n    }\n}\n\nprivate void setOverridePermissions(Resource r, TarEntry te, TarFileSet tarFileSet) {\n    if (tarFileSet == null) {\n        return;\n    }\n\n    if (!r.isDirectory()) {\n        if (tarFileSet.hasFileModeBeenSet()) {\n            te.setMode(tarFileSet.getMode());\n        }\n    } else if (tarFileSet.hasDirModeBeenSet()) {\n        te.setMode(tarFileSet.getDirMode(this.getProject()));\n    }\n}\n\nprivate void setUserAndGroupPermissions(TarEntry te, TarFileSet tarFileSet) {\n    if (tarFileSet == null) {\n        return;\n    }\n\n    if (tarFileSet.hasUserNameBeenSet()) {\n        te.setUserName(tarFileSet.getUserName());\n    }\n    if (tarFileSet.hasGroupBeenSet()) {\n        te.setGroupName(tarFileSet.getGroup());\n    }\n    if (tarFileSet.hasUserIdBeenSet()) {\n        te.setUserId(tarFileSet.getUid());\n    }\n    if (tarFileSet.hasGroupIdBeenSet()) {\n        te.setGroupId(tarFileSet.getGid());\n    }\n}\n\nprivate void writeTarEntry(TarOutputStream tOut, Resource r, TarEntry te) \n    throws IOException \n{\n    InputStream in = null;\n    try {\n        tOut.putNextEntry(te);\n\n        if (!r.isDirectory()) {\n            in = r.getInputStream();\n            byte[] buffer = new byte[BUFFER_SIZE];\n            int count = 0;\n            do {\n                tOut.write(buffer, 0, count);\n                count = in.read(buffer, 0, buffer.length);\n            } while (count != -1);\n        }\n\n        tOut.closeEntry();\n    } finally {\n        FileUtils.close(in);\n    }\n}\n\nprivate static class OmitFileException extends RuntimeException {\n    private static final long serialVersionUID = 1L;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1030,
+  "completion_tokens": 1202,
+  "total_tokens": 2232,
+  "cost": 0.00185102,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1008,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00185102,
+   "upstream_inference_prompt_cost": 4.802e-05,
+   "upstream_inference_completions_cost": 0.001803
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh5rgn22DXLxDdQMdwtuuBWQbfIaz",
+ "object": "chat.completion",
+ "created": 1793939356,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate Div filterGridShowCase() {\n    var personDataBackend = createPersonDataBackend();\n    var lazyConfiguration = createLazyConfiguration(personDataBackend);\n    var contactInMemoryConfiguration = createInMemoryConfiguration();\n\n    var personGrid = createFilterGrid(\"Persons\", lazyConfiguration, personDataBackend);\n    var contactGrid = createFilterGrid(\"Contacts\", lazyConfiguration, personDataBackend);\n    var inMemoryPersonGrid = createInMemoryFilterGrid(\"In Memory Persons\", contactInMemoryConfiguration);\n\n    var tabSheet = createTabSheet(personGrid, contactGrid, inMemoryPersonGrid);\n\n    return new Div(tabSheet);\n}\n\nprivate PseudoDataBackend<Person, SimplePersonFilter> createPersonDataBackend() {\n    return new PseudoDataBackend<>(examples, personFilter -> personFilter::test);\n}\n\nprivate FilterGridConfigurations.Lazy<Person, SimplePersonFilter> createLazyConfiguration(\n        PseudoDataBackend<Person, SimplePersonFilter> personDataBackend) {\n    FetchCallback<Person, SimplePersonFilter> fetchCallback = query -> {\n        var filter = query.getFilter().orElse(new SimplePersonFilter(\"\"));\n        return personDataBackend.fetch(query.getOffset(), query.getLimit(), filter);\n    };\n\n    CountCallback<Person, SimplePersonFilter> countCallback = query -> {\n        var filter = query.getFilter().orElse(new SimplePersonFilter(\"\"));\n        return personDataBackend.count(filter);\n    };\n\n    return FilterGridConfigurations.lazy(fetchCallback, countCallback);\n}\n\nprivate FilterGridConfigurations.InMemory<Person, SimplePersonFilter> createInMemoryConfiguration() {\n    FilterTester<Person, SimplePersonFilter> nameContainsFilterTerm = (person, filter) -> filter.test(person);\n    return FilterGridConfigurations.inMemory(examples, nameContainsFilterTerm);\n}\n\nprivate FilterGridTab<Person> createFilterGrid(String tabName,\n                                               FilterGridConfigurations.Lazy<Person, SimplePersonFilter> configuration,\n                                               PseudoDataBackend<Person, SimplePersonFilter> personDataBackend) {\n    var grid = createGrid();\n    var filterGrid = FilterGrid.create(\n            Person.class,\n            SimplePersonFilter.class,\n            configuration.applyConfiguration(grid),\n            SimplePersonFilter::new,\n            SimplePersonFilter::new\n    );\n\n    filterGrid.addFilterUpdateListener(event -> log.info(\"Changed filter to \" + event.getUpdatedFilter()));\n    filterGrid.setSecondaryActionGroup(new Button(\"Edit\"), new Button(\"Delete\"));\n    filterGrid.itemDisplayLabel(\"person\");\n\n    return new FilterGridTab<>(tabName, filterGrid);\n}\n\nprivate FilterGridTab<Person> createInMemoryFilterGrid(String tabName,\n                                                       FilterGridConfigurations.InMemory<Person, SimplePersonFilter> configuration) {\n    var grid = createGrid();\n    var filterGrid = FilterGrid.create(\n            Person.class,\n            SimplePersonFilter.class,\n            configuration.applyConfiguration(grid),\n            SimplePersonFilter::new,\n            SimplePersonFilter::new\n    );\n\n    return new FilterGridTab<>(tabName, filterGrid);\n}\n\nprivate Grid<Person> createGrid() {\n    var grid = new Grid<Person>();\n    grid.addColumn(Person::firstName).setHeader(\"First Name\").setKey(\"firstName\");\n    grid.addColumn(Person::lastName).setHeader(\"Last Name\").setKey(\"lastName\");\n    grid.addColumn(Person::age).setHeader(\"Age\").setKey(\"age\");\n    return grid;\n}\n\nprivate FilterGridTabSheet createTabSheet(FilterGridTab<Person>... tabs) {\n    var tabSheet = new FilterGridTabSheet();\n    for (var tab : tabs) {\n        tabSheet.addTab(tab);\n    }\n\n    TabAction<FilterGridTab<Person>, Person> featureAction = tab -> log.info(\"feature for tab: \" + tab);\n    TabAction<FilterGridTab<Person>, Person> primaryAction = tab -> log.info(\"primary action for tab: \" + tab);\n\n    for (var tab : tabs) {\n        tabSheet.addFeatureAction(tab, featureAction);\n        tabSheet.addPrimaryAction(tab, primaryAction);\n    }\n\n    return tabSheet;\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 980,
+  "completion_tokens": 825,
+  "total_tokens": 1805,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

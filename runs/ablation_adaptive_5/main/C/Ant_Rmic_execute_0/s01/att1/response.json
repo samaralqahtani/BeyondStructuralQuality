@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiMstNy36gmwvSJW0dJ3nyoGsxxlf",
+ "object": "chat.completion",
+ "created": 1794243107,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void execute() throws BuildException {\n    try {\n        compileList.clear();\n\n        File outputDir = validateOutputDirectory();\n        RmicAdapter adapter = createRmicAdapter();\n\n        initializeAdapter(adapter);\n        populateCompileList(adapter);\n        compileClasses(adapter, outputDir);\n        moveGeneratedSources(adapter, outputDir);\n    } finally {\n        cleanup();\n    }\n}\n\nprivate File validateOutputDirectory() {\n    File outputDir = getOutputDir();\n\n    if (outputDir == null) {\n        throw new BuildException(ERROR_BASE_NOT_SET, getLocation());\n    }\n    if (!outputDir.exists()) {\n        throw new BuildException(ERROR_NO_BASE_EXISTS + outputDir,\n                                 getLocation());\n    }\n    if (!outputDir.isDirectory()) {\n        throw new BuildException(ERROR_NOT_A_DIR + outputDir, getLocation());\n    }\n\n    if (verify) {\n        log(\"Verify has been turned on.\", Project.MSG_VERBOSE);\n    }\n\n    return outputDir;\n}\n\nprivate RmicAdapter createRmicAdapter() {\n    if (nestedAdapter != null) {\n        return nestedAdapter;\n    }\n\n    return RmicAdapterFactory.getRmic(getCompiler(), this,\n                                      createCompilerClasspath());\n}\n\nprivate void initializeAdapter(RmicAdapter adapter) {\n    adapter.setRmic(this);\n\n    Path classpath = adapter.getClasspath();\n    loader = getProject().createClassLoader(classpath);\n}\n\nprivate void populateCompileList(RmicAdapter adapter) {\n    if (classname == null) {\n        scanIncludedClasses(adapter);\n    } else {\n        scanNamedClass(adapter);\n    }\n}\n\nprivate void scanIncludedClasses(RmicAdapter adapter) {\n    DirectoryScanner scanner = getDirectoryScanner(baseDir);\n    scanDir(baseDir, scanner.getIncludedFiles(), adapter.getMapper());\n}\n\nprivate void scanNamedClass(RmicAdapter adapter) {\n    String path = classname.replace('.', File.separatorChar) + \".class\";\n    File classFile = new File(baseDir, path);\n\n    if (classFile.isFile()) {\n        scanDir(baseDir, new String[] {path}, adapter.getMapper());\n    } else {\n        compileList.add(classname);\n    }\n}\n\nprivate void compileClasses(RmicAdapter adapter, File outputDir) {\n    int fileCount = compileList.size();\n    if (fileCount == 0) {\n        return;\n    }\n\n    logCompilation(fileCount, outputDir);\n    logFiles(fileCount);\n\n    if (!adapter.execute()) {\n        throw new BuildException(ERROR_RMIC_FAILED, getLocation());\n    }\n}\n\nprivate void logCompilation(int fileCount, File outputDir) {\n    String suffix = fileCount > 1 ? \"es\" : \"\";\n    log(\"RMI Compiling \" + fileCount + \" class\" + suffix + \" to \"\n        + outputDir, Project.MSG_INFO);\n}\n\nprivate void logFiles(int fileCount) {\n    if (!listFiles) {\n        return;\n    }\n\n    for (int i = 0; i < fileCount; i++) {\n        log(compileList.get(i).toString());\n    }\n}\n\nprivate void moveGeneratedSources(RmicAdapter adapter, File outputDir) {\n    if (!shouldMoveGeneratedSources(outputDir)) {\n        return;\n    }\n\n    if (idl) {\n        log(\"Cannot determine sourcefiles in idl mode, \",\n            Project.MSG_WARN);\n        log(\"sourcebase attribute will be ignored.\", Project.MSG_WARN);\n        return;\n    }\n\n    for (int i = 0; i < compileList.size(); i++) {\n        moveGeneratedFile(outputDir, sourceBase,\n                          (String) compileList.elementAt(i), adapter);\n    }\n}\n\nprivate boolean shouldMoveGeneratedSources(File outputDir) {\n    return sourceBase != null\n        && !outputDir.equals(sourceBase)\n        && !compileList.isEmpty();\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2296,
+  "completion_tokens": 950,
+  "total_tokens": 3246,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2293,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 168,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

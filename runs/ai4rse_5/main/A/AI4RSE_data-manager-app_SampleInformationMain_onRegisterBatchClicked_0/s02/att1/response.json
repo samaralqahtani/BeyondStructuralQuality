@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjDv68yMrtqlZJtlikXsv47p5Cz1H",
+ "object": "chat.completion",
+ "created": 1794446976,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private void onRegisterBatchClicked() {\n  ProjectId projectId = context.projectId().orElseThrow();\n  ExperimentId experimentId = context.experimentId().orElseThrow();\n\n  if (!hasExperimentalGroups(projectId, experimentId)) {\n    return;\n  }\n\n  RegisterSampleBatchDialog dialog = createRegisterSampleBatchDialog(projectId, experimentId);\n  configureDialogListeners(dialog, projectId, experimentId, UI.getCurrent());\n  dialog.open();\n}\n\nprivate boolean hasExperimentalGroups(ProjectId projectId, ExperimentId experimentId) {\n  return experimentInformationService.find(projectId.value(), experimentId)\n      .orElseThrow()\n      .getExperimentalGroups()\n      .isEmpty() == false;\n}\n\nprivate RegisterSampleBatchDialog createRegisterSampleBatchDialog(\n    ProjectId projectId,\n    ExperimentId experimentId) {\n\n  ProjectOverview projectOverview = projectInformationService.findOverview(projectId)\n      .orElseThrow();\n\n  return new RegisterSampleBatchDialog(\n      asyncProjectService,\n      messageFactory,\n      experimentId.value(),\n      projectId.value(),\n      projectOverview.projectCode(),\n      uploadConfiguration);\n}\n\nprivate void configureDialogListeners(\n    RegisterSampleBatchDialog dialog,\n    ProjectId projectId,\n    ExperimentId experimentId,\n    UI ui) {\n\n  dialog.addConfirmListener(event -> {\n    String batchName = event.batchName();\n    var sampleMetadata = new ArrayList<>(event.validatedSampleMetadata());\n\n    event.getSource().close();\n\n    var pendingToast = notificationFactory.pendingTaskToast(\n        \"task.in-progress\",\n        new Object[]{\"Sample registration for batch %s\".formatted(batchName)},\n        getLocale());\n\n    ui.access(pendingToast::open);\n\n    CompletableFuture<Void> registrationTask = sampleRegistrationServiceV2\n        .registerSamples(\n            sampleMetadata,\n            projectId,\n            batchName,\n            new ExperimentReference(experimentId.value()))\n        .orTimeout(5, TimeUnit.MINUTES);\n\n    registrationTask.whenComplete((ignored, failure) ->\n        ui.access(() -> {\n          pendingToast.close();\n\n          if (failure != null) {\n            displayRegistrationFailure(batchName, failure);\n            return;\n          }\n\n          setBatchAndSampleInformation();\n          displayRegistrationSuccess(batchName);\n        }));\n  });\n\n  dialog.addCancelListener(event ->\n      showCancelConfirmationDialog(event.getSource()));\n  dialog.setEscAction(() -> showCancelConfirmationDialog(dialog));\n}\n\nprivate void displayRegistrationFailure(String batchName, Throwable failure) {\n  notificationFactory.toast(\n      \"task.failed\",\n      new Object[]{\"Registration of batch '%s'\".formatted(batchName)},\n      getLocale())\n      .open();\n\n  log.error(\"Sample registration failed for batch '{}'\", batchName, failure);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 607,
+  "completion_tokens": 1221,
+  "total_tokens": 1828,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 659,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

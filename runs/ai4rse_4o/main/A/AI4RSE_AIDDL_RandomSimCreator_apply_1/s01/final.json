@@ -1,0 +1,98 @@
+{
+ "case": "AI4RSE_AIDDL_RandomSimCreator_apply_1",
+ "cond": "A",
+ "sample": 1,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 1015,
+   "completion_tokens": 1080,
+   "seconds": 5.44,
+   "timestamp_utc": "2026-11-06T02:20:13.775481+00:00",
+   "request_sha": "f1361bc82b8c33a4",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 2.3569705508768237,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 3.0,
+    "loc": 14.0,
+    "cc": 24,
+    "SR": 9.28,
+    "SQ_pre": 90.66236510935347,
+    "dsq_as_run": 6.479649098148727,
+    "dsq_per_system": 2.3569705508768237
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=24, CBO=3.0). Please improve further.\nPrevious attempt:\n```java\npublic Term apply(Term args) {\n    Random random = new Random();\n    int n = args.getIntValue();\n\n    Set<Term> actions = new LinkedHashSet<>();\n    List<List<Term>> choices = initializeChoices(n);\n    List<Term> stateTransitions = new ArrayList<>();\n\n    ComboIterator<Term> stateCombos = new ComboIterator<>(choices);\n    for (List<Term> combo : stateCombos) {\n        SetTerm currentState = createState(combo);\n        logVerboseState(currentState);\n\n        Set<Term> transitionsForState = generateTransitionsForState(random, n, currentState, actions, stateTransitions);\n        logVerboseTransitions(transitionsForState);\n    }\n\n    return createResult(stateTransitions, actions);\n}\n\nprivate List<List<Term>> initializeChoices(int n) {\n    List<List<Term>> choices = new ArrayList<>();\n    for (int i = 0; i < n; i++) {\n        List<Term> stateChoice = Arrays.asList(Term.sym(\"true\"), Term.sym(\"false\"));\n        choices.add(stateChoice);\n    }\n    return choices;\n}\n\nprivate SetTerm createState(List<Term> combo) {\n    Set<Term> stateSet = new HashSet<>();\n    for (int i = 1; i <= combo.size(); i++) {\n        stateSet.add(Term.keyVal(\n                Term.tuple(Term.sym(\"light\"), Term.integer(i)),\n                Term.bool(combo.get(i - 1).equals(Term.sym(\"true\")))\n        ));\n    }\n    return Term.set(stateSet);\n}\n\nprivate void logVerboseState(SetTerm state) {\n    if (verbose) {\n        Logger.msg(name, \"State: \" + state);\n        Logger.incDepth();\n    }\n}\n\nprivate Set<Term> generateTransitionsForState(Random random, int n, SetTerm currentState, Set<Term> actions, List<Term> stateTransitions) {\n    Set<Term> transitionsForState = new LinkedHashSet<>();\n    int numTransitions = random.nextInt(3) + 1;\n\n    for (int j = 0; j < numTransitions; j++) {\n        Set<Term> effectsSet = new LinkedHashSet<>();\n        Set<Term> nextState = new LinkedHashSet<>();\n\n        Set<Integer> changedIndices = generateChangedIndices(random, n);\n        createNextStateAndEffects(n, currentState, effectsSet, nextState, changedIndices);\n\n        if (isDuplicateOrEmptyTransition(effectsSet, transitionsForState)) {\n            j--;\n            continue;\n        }\n\n        Term actionName = createActionName(random, n);\n        actions.add(actionName);\n        stateTransitions.add(Term.keyVal(Term.tuple(actionName, currentState), Term.set(nextState)));\n\n        logVerboseAction(actionName, nextState);\n    }\n\n    return transitionsForState;\n}\n\nprivate Set<Integer> generateChangedIndices(Random random, int n) {\n    Set<Integer> changedIndices = new HashSet<>();\n    int numChanges = random.nextInt(2) + 1;\n    while (changedIndices.size() < numChanges) {\n        changedIndices.add(random.nextInt(n) + 1);\n    }\n    return changedIndices;\n}\n\nprivate void createNextStateAndEffects(int n, SetTerm currentState, Set<Term> effectsSet, Set<Term> nextState, Set<Integer> changedIndices) {\n    for (int i = 1; i <= n; i++) {\n        Term variable = Term.tuple(Term.sym(\"light\"), Term.integer(i));\n        boolean currentValue = currentState.get(variable).getBooleanValue();\n\n        if (changedIndices.contains(i)) {\n            boolean newValue = !currentValue;\n            effectsSet.add(Term.keyVal(variable, Term.bool(newValue)));\n            nextState.add(Term.keyVal(variable, Term.bool(newValue)));\n        } else {\n            nextState.add(Term.keyVal(variable, Term.bool(currentValue)));\n        }\n    }\n}\n\nprivate boolean isDuplicateOrEmptyTransition(Set<Term> effectsSet, Set<Term> transitionsForState) {\n    return effectsSet.isEmpty() || transitionsForState.contains(Term.set(effectsSet));\n}\n\nprivate Term createActionName(Random random, int n) {\n    return Term.tuple(Term.sym(\"push\"), Term.integer(random.nextInt(n) + 1));\n}\n\nprivate void logVerboseAction(Term actionName, Set<Term> nextState) {\n    if (verbose) {\n        Logger.msg(name, \"Action: \" + actionName);\n        Logger.msg(name, \"Next state: \" + nextState);\n    }\n}\n\nprivate void logVerboseTransitions(Set<Term> transitionsForState) {\n    if (verbose) {\n        Logger.decDepth();\n    }\n}\n\nprivate Term createResult(List<Term> stateTransitions, Set<Term> actions) {\n    if (verbose) {\n        Logger.msg(name, \"Transitions: \" + stateTransitions.size());\n        Logger.msg(name, \"Actions: \" + actions.size());\n    }\n\n    LockableList resultList = new LockableList();\n    resultList.add(Term.keyVal(TransKey, Term.list(stateTransitions)));\n    resultList.add(Term.keyVal(ActionsKey, Term.set(actions)));\n    return Term.list(resultList);\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 2123,
+   "completion_tokens": 1094,
+   "seconds": 4.94,
+   "timestamp_utc": "2026-11-06T02:20:21.122731+00:00",
+   "request_sha": "e3f3e3890e56d656",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 1.9284959492778881,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 4.0,
+    "loc": 7.0,
+    "cc": 25,
+    "SR": 10.14,
+    "SQ_pre": 90.66236510935347,
+    "dsq_as_run": 6.279142105249392,
+    "dsq_per_system": 1.9284959492778881
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=25, CBO=4.0). Please improve further.\nPrevious attempt:\n```java\npublic Term apply(Term args) {\n    Random random = new Random();\n    int n = args.getIntValue();\n\n    Set<Term> actions = new LinkedHashSet<>();\n    List<List<Term>> choices = initializeChoices(n);\n    List<Term> stateTransitions = new ArrayList<>();\n\n    ComboIterator<Term> stateCombos = new ComboIterator<>(choices);\n    processStateCombinations(stateCombos, random, n, actions, stateTransitions);\n\n    return createResult(stateTransitions, actions);\n}\n\nprivate List<List<Term>> initializeChoices(int n) {\n    List<List<Term>> choices = new ArrayList<>();\n    for (int i = 0; i < n; i++) {\n        choices.add(Arrays.asList(Term.sym(\"true\"), Term.sym(\"false\")));\n    }\n    return choices;\n}\n\nprivate void processStateCombinations(ComboIterator<Term> stateCombos, Random random, int n, Set<Term> actions, List<Term> stateTransitions) {\n    for (List<Term> combo : stateCombos) {\n        SetTerm currentState = createState(combo);\n        logVerboseState(currentState);\n\n        generateTransitionsForState(random, n, currentState, actions, stateTransitions);\n        logVerboseDepthDecrease();\n    }\n}\n\nprivate SetTerm createState(List<Term> combo) {\n    Set<Term> stateSet = new HashSet<>();\n    for (int i = 1; i <= combo.size(); i++) {\n        stateSet.add(Term.keyVal(\n                Term.tuple(Term.sym(\"light\"), Term.integer(i)),\n                Term.bool(combo.get(i - 1).equals(Term.sym(\"true\")))\n        ));\n    }\n    return Term.set(stateSet);\n}\n\nprivate void logVerboseState(SetTerm state) {\n    if (verbose) {\n        Logger.msg(name, \"State: \" + state);\n        Logger.incDepth();\n    }\n}\n\nprivate void generateTransitionsForState(Random random, int n, SetTerm currentState, Set<Term> actions, List<Term> stateTransitions) {\n    int numTransitions = random.nextInt(3) + 1;\n\n    for (int j = 0; j < numTransitions; j++) {\n        Set<Term> effectsSet = new LinkedHashSet<>();\n        Set<Term> nextState = new LinkedHashSet<>();\n\n        Set<Integer> changedIndices = generateChangedIndices(random, n);\n        createNextStateAndEffects(n, currentState, effectsSet, nextState, changedIndices);\n\n        if (isDuplicateOrEmptyTransition(effectsSet, stateTransitions)) {\n            j--;\n            continue;\n        }\n\n        Term actionName = createActionName(random, n);\n        actions.add(actionName);\n        stateTransitions.add(Term.keyVal(Term.tuple(actionName, currentState), Term.set(nextState)));\n\n        logVerboseAction(actionName, nextState);\n    }\n}\n\nprivate Set<Integer> generateChangedIndices(Random random, int n) {\n    Set<Integer> changedIndices = new HashSet<>();\n    int numChanges = random.nextInt(2) + 1;\n    while (changedIndices.size() < numChanges) {\n        changedIndices.add(random.nextInt(n) + 1);\n    }\n    return changedIndices;\n}\n\nprivate void createNextStateAndEffects(int n, SetTerm currentState, Set<Term> effectsSet, Set<Term> nextState, Set<Integer> changedIndices) {\n    for (int i = 1; i <= n; i++) {\n        Term variable = Term.tuple(Term.sym(\"light\"), Term.integer(i));\n        boolean currentValue = currentState.get(variable).getBooleanValue();\n\n        if (changedIndices.contains(i)) {\n            boolean newValue = !currentValue;\n            effectsSet.add(Term.keyVal(variable, Term.bool(newValue)));\n            nextState.add(Term.keyVal(variable, Term.bool(newValue)));\n        } else {\n            nextState.add(Term.keyVal(variable, Term.bool(currentValue)));\n        }\n    }\n}\n\nprivate boolean isDuplicateOrEmptyTransition(Set<Term> effectsSet, List<Term> stateTransitions) {\n    return effectsSet.isEmpty() || stateTransitions.stream()\n            .anyMatch(transition -> transition.getValue().equals(Term.set(effectsSet)));\n}\n\nprivate Term createActionName(Random random, int n) {\n    return Term.tuple(Term.sym(\"push\"), Term.integer(random.nextInt(n) + 1));\n}\n\nprivate void logVerboseAction(Term actionName, Set<Term> nextState) {\n    if (verbose) {\n        Logger.msg(name, \"Action: \" + actionName);\n        Logger.msg(name, \"Next state: \" + nextState);\n    }\n}\n\nprivate void logVerboseDepthDecrease() {\n    if (verbose) {\n        Logger.decDepth();\n    }\n}\n\nprivate Term createResult(List<Term> stateTransitions, Set<Term> actions) {\n    if (verbose) {\n        Logger.msg(name, \"Transitions: \" + stateTransitions.size());\n        Logger.msg(name, \"Actions: \" + actions.size());\n    }\n\n    LockableList resultList = new LockableList();\n    resultList.add(Term.keyVal(TransKey, Term.list(stateTransitions)));\n    resultList.add(Term.keyVal(ActionsKey, Term.set(actions)));\n    return Term.list(resultList);\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 2137,
+   "completion_tokens": 1043,
+   "seconds": 5.37,
+   "timestamp_utc": "2026-11-06T02:20:28.919350+00:00",
+   "request_sha": "bbf9af35b799ba12",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 3.7821149145558906,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 2.0,
+    "loc": 7.0,
+    "cc": 21,
+    "SR": 6.14,
+    "SQ_pre": 90.66236510935347,
+    "dsq_as_run": 7.153593235013702,
+    "dsq_per_system": 3.7821149145558906
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=21, CBO=2.0). Please improve further.\nPrevious attempt:\n```java\npublic Term apply(Term args) {\n    Random random = new Random();\n    int n = args.getIntValue();\n\n    Set<Term> actions = new LinkedHashSet<>();\n    List<List<Term>> choices = initializeChoices(n);\n    List<Term> stateTransitions = new ArrayList<>();\n\n    processStateCombinations(new ComboIterator<>(choices), random, n, actions, stateTransitions);\n\n    return buildResult(stateTransitions, actions);\n}\n\nprivate List<List<Term>> initializeChoices(int n) {\n    List<List<Term>> choices = new ArrayList<>();\n    for (int i = 0; i < n; i++) {\n        choices.add(Arrays.asList(Term.sym(\"true\"), Term.sym(\"false\")));\n    }\n    return choices;\n}\n\nprivate void processStateCombinations(ComboIterator<Term> stateCombos, Random random, int n, Set<Term> actions, List<Term> stateTransitions) {\n    for (List<Term> combo : stateCombos) {\n        SetTerm currentState = createState(combo);\n        logVerbose(() -> Logger.msg(name, \"State: \" + currentState), true);\n\n        generateTransitions(random, n, currentState, actions, stateTransitions);\n        logVerbose(Logger::decDepth, false);\n    }\n}\n\nprivate SetTerm createState(List<Term> combo) {\n    Set<Term> stateSet = new HashSet<>();\n    for (int i = 1; i <= combo.size(); i++) {\n        stateSet.add(Term.keyVal(\n                Term.tuple(Term.sym(\"light\"), Term.integer(i)),\n                Term.bool(combo.get(i - 1).equals(Term.sym(\"true\")))\n        ));\n    }\n    return Term.set(stateSet);\n}\n\nprivate void generateTransitions(Random random, int n, SetTerm currentState, Set<Term> actions, List<Term> stateTransitions) {\n    int numTransitions = random.nextInt(3) + 1;\n\n    for (int j = 0; j < numTransitions; j++) {\n        Set<Term> effectsSet = new LinkedHashSet<>();\n        Set<Term> nextState = new LinkedHashSet<>();\n\n        Set<Integer> changedIndices = generateChangedIndices(random, n);\n        populateNextStateAndEffects(n, currentState, effectsSet, nextState, changedIndices);\n\n        if (isInvalidTransition(effectsSet, stateTransitions)) {\n            j--;\n            continue;\n        }\n\n        Term actionName = createActionName(random, n);\n        actions.add(actionName);\n        stateTransitions.add(Term.keyVal(Term.tuple(actionName, currentState), Term.set(nextState)));\n\n        logVerbose(() -> {\n            Logger.msg(name, \"Action: \" + actionName);\n            Logger.msg(name, \"Next state: \" + nextState);\n        }, true);\n    }\n}\n\nprivate Set<Integer> generateChangedIndices(Random random, int n) {\n    Set<Integer> changedIndices = new HashSet<>();\n    int numChanges = random.nextInt(2) + 1;\n    while (changedIndices.size() < numChanges) {\n        changedIndices.add(random.nextInt(n) + 1);\n    }\n    return changedIndices;\n}\n\nprivate void populateNextStateAndEffects(int n, SetTerm currentState, Set<Term> effectsSet, Set<Term> nextState, Set<Integer> changedIndices) {\n    for (int i = 1; i <= n; i++) {\n        Term variable = Term.tuple(Term.sym(\"light\"), Term.integer(i));\n        boolean currentValue = currentState.get(variable).getBooleanValue();\n\n        if (changedIndices.contains(i)) {\n            boolean newValue = !currentValue;\n            effectsSet.add(Term.keyVal(variable, Term.bool(newValue)));\n            nextState.add(Term.keyVal(variable, Term.bool(newValue)));\n        } else {\n            nextState.add(Term.keyVal(variable, Term.bool(currentValue)));\n        }\n    }\n}\n\nprivate boolean isInvalidTransition(Set<Term> effectsSet, List<Term> stateTransitions) {\n    return effectsSet.isEmpty() || stateTransitions.stream()\n            .anyMatch(transition -> transition.getValue().equals(Term.set(effectsSet)));\n}\n\nprivate Term createActionName(Random random, int n) {\n    return Term.tuple(Term.sym(\"push\"), Term.integer(random.nextInt(n) + 1));\n}\n\nprivate Term buildResult(List<Term> stateTransitions, Set<Term> actions) {\n    logVerbose(() -> {\n        Logger.msg(name, \"Transitions: \" + stateTransitions.size());\n        Logger.msg(name, \"Actions: \" + actions.size());\n    }, true);\n\n    LockableList resultList = new LockableList();\n    resultList.add(Term.keyVal(TransKey, Term.list(stateTransitions)));\n    resultList.add(Term.keyVal(ActionsKey, Term.set(actions)));\n    return Term.list(resultList);\n}\n\nprivate void logVerbose(Runnable logAction, boolean increaseDepth) {\n    if (verbose) {\n        if (increaseDepth) Logger.incDepth();\n        logAction.run();\n    }\n}\n```"
+  }
+ ],
+ "eval": {
+  "behavioral": "COMPILE_ERROR",
+  "language_level": false,
+  "errors": "RandomSimCreator.java:46: error: cannot find symbol\n        choices.add(Arrays.asList(Term.sym(\"true\"), Term.sym(\"false\")));\n                    ^\n  symbol:   variable Arrays\nRandomSimCreator.java:46: error: cannot find symbol\n          choices.add(Arrays.asList(Term.sym(\"true\"), Term.sym(\"false\")));\n                      ^\n    symbol:   variable Arrays",
+  "evaluation": "compile-only",
+  "probe": "compile-only",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 7.153593235013702,
+  "dsq_per_system": 3.7821149145558906,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": false
+ }
+}

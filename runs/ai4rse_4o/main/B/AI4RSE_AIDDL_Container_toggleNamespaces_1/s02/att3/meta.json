@@ -1,0 +1,25 @@
+{
+ "att": 3,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 2155,
+ "completion_tokens": 801,
+ "seconds": 23.26,
+ "timestamp_utc": "2026-11-06T02:29:06.672637+00:00",
+ "request_sha": "bd47e598eb6a44cb",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 4.8117134714527765,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 2.0,
+  "loc": 4.0,
+  "cc": 16,
+  "SR": 5.08,
+  "SQ_pre": 90.96675632691836,
+  "dsq_as_run": 7.4327172811220805,
+  "dsq_per_system": 4.8117134714527765
+ },
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=16, CBO=2.0). Please improve further.\nPrevious attempt:\n```java\npublic void toggleNamespaces(boolean flag) {\n    Map<Term, Substitution> namespaceSubstitutions = prepareNamespaceSubstitutions(flag);\n    moduleList.forEach(module -> applyNamespaceSubstitutions(module, namespaceSubstitutions));\n}\n\nprivate Map<Term, Substitution> prepareNamespaceSubstitutions(boolean flag) {\n    Map<Term, Substitution> substitutions = new HashMap<>();\n    moduleList.forEach(module -> {\n        Substitution substitution = module.getNamespaceSubstitution();\n        substitutions.put(module.getName(), flag ? substitution : substitution.inverse());\n    });\n    return substitutions;\n}\n\nprivate void applyNamespaceSubstitutions(Module module, Map<Term, Substitution> namespaceSubstitutions) {\n    Collection<Entry> namespaces = collectNamespaces(module);\n    Substitution combinedSubstitution = new Substitution(true);\n\n    namespaces.forEach(namespace -> processNamespaceEntry(module, namespace, namespaceSubstitutions, combinedSubstitution));\n    module.substitute(combinedSubstitution);\n}\n\nprivate Collection<Entry> collectNamespaces(Module module) {\n    Collection<Entry> namespaces = new ArrayList<>();\n    namespaces.addAll(this.getMatchingEntries(module.getName(), Term.sym(\"#namespace\"), null));\n    namespaces.addAll(this.getMatchingEntries(module.getName(), Term.sym(\"#nms\"), null));\n    return namespaces;\n}\n\nprivate void processNamespaceEntry(Module module, Entry namespace, Map<Term, Substitution> namespaceSubstitutions, Substitution combinedSubstitution) {\n    Term namespaceTerm = namespace.getValue();\n\n    if (namespaceTerm instanceof TupleTerm) {\n        handleTupleNamespace(namespaceTerm, combinedSubstitution);\n    } else if (namespaceTerm instanceof SymbolicTerm) {\n        handleSymbolicNamespace(module, namespace, namespaceSubstitutions, combinedSubstitution);\n    } else {\n        handleGenericNamespace(namespace, combinedSubstitution);\n    }\n}\n\nprivate void handleTupleNamespace(Term namespaceTerm, Substitution combinedSubstitution) {\n    Term namespaceName = namespaceTerm.get(0);\n    Term namespaceTable = this.resolveReference(namespaceTerm.get(1).asRef());\n    Substitution substitution = createSubstitutionFromNamespaceTable(namespaceName, namespaceTable);\n\n    if (!combinedSubstitution.add(substitution)) {\n        throwNamespaceConflict(namespaceTerm, combinedSubstitution, substitution);\n    }\n}\n\nprivate Substitution createSubstitutionFromNamespaceTable(Term namespaceName, Term namespaceTable) {\n    Substitution substitution = new Substitution();\n    namespaceTable.asCollection().forEach(entry -> substitution.add(entry.get(namespaceName), entry.get(0)));\n    return substitution;\n}\n\nprivate void handleSymbolicNamespace(Module module, Entry namespace, Map<Term, Substitution> namespaceSubstitutions, Substitution combinedSubstitution) {\n    System.out.println(\"[Warning] Deprecated #nms/#namespace usage: \" + namespace + \". Use (reference to) set of key-values instead.\");\n    Term resolvedModuleName = this.resolveModuleAlias(module.getName(), namespace.getName());\n    Substitution substitution = namespaceSubstitutions.get(resolvedModuleName);\n\n    if (!combinedSubstitution.add(substitution)) {\n        throwNamespaceConflict(namespace, combinedSubstitution, substitution);\n    }\n}\n\nprivate void handleGenericNamespace(Entry namespace, Substitution combinedSubstitution) {\n    Term resolvedNamespaceTerm = namespace.getValue().resolve(this);\n    Substitution substitution = new Substitution(resolvedNamespaceTerm);\n\n    if (!combinedSubstitution.add(substitution)) {\n        throwNamespaceConflict(namespace, combinedSubstitution, substitution);\n    }\n}\n\nprivate void throwNamespaceConflict(Object namespace, Substitution combinedSubstitution, Substitution conflictingSubstitution) {\n    System.err.println(\"Namespace conflict detected:\");\n    System.err.println(\"Namespace: \" + namespace);\n    System.err.println(\"Current Substitution: \" + combinedSubstitution);\n    System.err.println(\"Conflicting Substitution: \" + conflictingSubstitution);\n    throw new IllegalStateException(\"Namespace conflict detected. Consider using #req instead of #namespace and use references.\");\n}\n```"
+}

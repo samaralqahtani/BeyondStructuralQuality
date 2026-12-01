@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiI2cYcWIwNkDdyyvbxgIa5IcgJ17",
+ "object": "chat.completion",
+ "created": 1794224490,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void drawVerticalItem(Graphics2D g2,\n                             Rectangle2D dataArea,\n                             PlotRenderingInfo info,\n                             XYPlot plot,\n                             ValueAxis domainAxis,\n                             ValueAxis rangeAxis,\n                             XYDataset dataset,\n                             int series,\n                             int item,\n                             CrosshairState crosshairState,\n                             int pass) {\n\n    EntityCollection entities = null;\n    if (info != null) {\n        entities = info.getOwner().getEntityCollection();\n    }\n\n    BoxAndWhiskerXYDataset boxData = (BoxAndWhiskerXYDataset) dataset;\n    RectangleEdge rangeAxisEdge = plot.getRangeAxisEdge();\n\n    Number xValue = boxData.getX(series, item);\n    Number maxRegularValue = boxData.getMaxRegularValue(series, item);\n    Number minRegularValue = boxData.getMinRegularValue(series, item);\n    Number medianValue = boxData.getMedianValue(series, item);\n    Number meanValue = boxData.getMeanValue(series, item);\n    Number q1Value = boxData.getQ1Value(series, item);\n    Number q3Value = boxData.getQ3Value(series, item);\n\n    double xx = domainAxis.valueToJava2D(\n            xValue.doubleValue(), dataArea, plot.getDomainAxisEdge());\n    double yyMax = rangeAxis.valueToJava2D(\n            maxRegularValue.doubleValue(), dataArea, rangeAxisEdge);\n    double yyMin = rangeAxis.valueToJava2D(\n            minRegularValue.doubleValue(), dataArea, rangeAxisEdge);\n    double yyMedian = rangeAxis.valueToJava2D(\n            medianValue.doubleValue(), dataArea, rangeAxisEdge);\n    double yyQ1 = rangeAxis.valueToJava2D(\n            q1Value.doubleValue(), dataArea, rangeAxisEdge);\n    double yyQ3 = rangeAxis.valueToJava2D(\n            q3Value.doubleValue(), dataArea, rangeAxisEdge);\n\n    double width = getBoxWidth();\n    if (width <= 0.0) {\n        double dataAreaWidth = dataArea.getWidth();\n        double calculatedWidth = dataAreaWidth\n                / boxData.getItemCount(series) * 4.5 / 7.0;\n        double maximumWidth = dataAreaWidth * 0.1;\n\n        if (calculatedWidth < 3.0) {\n            width = 3.0;\n        }\n        else if (calculatedWidth > maximumWidth) {\n            width = maximumWidth;\n        }\n        else {\n            width = calculatedWidth;\n        }\n    }\n\n    double halfWidth = width / 2.0;\n    double left = xx - halfWidth;\n    double right = xx + halfWidth;\n\n    g2.setPaint(getItemPaint(series, item));\n    g2.setStroke(getItemStroke(series, item));\n\n    g2.draw(new Line2D.Double(xx, yyMax, xx, yyQ3));\n    g2.draw(new Line2D.Double(left, yyMax, right, yyMax));\n    g2.draw(new Line2D.Double(xx, yyMin, xx, yyQ1));\n    g2.draw(new Line2D.Double(left, yyMin, right, yyMin));\n\n    double boxTop = Math.min(yyQ1, yyQ3);\n    Rectangle2D box = new Rectangle2D.Double(\n            left, boxTop, width, Math.abs(yyQ1 - yyQ3));\n\n    if (this.fillBox) {\n        g2.setPaint(lookupBoxPaint(series, item));\n        g2.fill(box);\n    }\n\n    g2.setStroke(getItemOutlineStroke(series, item));\n    g2.setPaint(getItemOutlinePaint(series, item));\n    g2.draw(box);\n\n    g2.setPaint(getArtifactPaint());\n    g2.draw(new Line2D.Double(left, yyMedian, right, yyMedian));\n\n    double averageRadius = 0.0;\n    double yyAverage = 0.0;\n    if (meanValue != null) {\n        averageRadius = width / 4.0;\n        yyAverage = rangeAxis.valueToJava2D(\n                meanValue.doubleValue(), dataArea, rangeAxisEdge);\n\n        if (yyAverage > dataArea.getMinY() - averageRadius\n                && yyAverage < dataArea.getMaxY() + averageRadius) {\n            Ellipse2D average = new Ellipse2D.Double(\n                    xx - averageRadius,\n                    yyAverage - averageRadius,\n                    averageRadius * 2.0,\n                    averageRadius * 2.0);\n            g2.fill(average);\n            g2.draw(average);\n        }\n    }\n\n    double outlierRadius = width / 3.0;\n    double maxRegular = maxRegularValue.doubleValue();\n    double minRegular = minRegularValue.doubleValue();\n    double maxOutlier = boxData.getMaxOutlier(series, item).doubleValue();\n    double minOutlier = boxData.getMinOutlier(series, item).doubleValue();\n\n    List outliers = new ArrayList();\n    OutlierListCollection outlierCollection = new OutlierListCollection();\n    List values = boxData.getOutliers(series, item);\n\n    for (int i = 0; i < values.size(); i++) {\n        double value = ((Number) values.get(i)).doubleValue();\n\n        if (value > maxOutlier) {\n            outlierCollection.setHighFarOut(true);\n        }\n        else if (value < minOutlier) {\n            outlierCollection.setLowFarOut(true);\n        }\n        else if (value > maxRegular || value < minRegular) {\n            double yyOutlier = rangeAxis.valueToJava2D(\n                    value, dataArea, rangeAxisEdge);\n            outliers.add(new Outlier(xx, yyOutlier, outlierRadius));\n        }\n    }\n\n    Collections.sort(outliers);\n    for (Iterator iterator = outliers.iterator(); iterator.hasNext();) {\n        outlierCollection.add((Outlier) iterator.next());\n    }\n\n    for (Iterator iterator = outlierCollection.iterator();\n            iterator.hasNext();) {\n        OutlierList outlierList = (OutlierList) iterator.next();\n        Point2D point = outlierList.getAveragedOutlier().getPoint();\n\n        if (outlierList.isMultiple()) {\n            drawMultipleEllipse(point, width, outlierRadius, g2);\n        }\n        else {\n            drawEllipse(point, outlierRadius, g2);\n        }\n    }\n\n    double upperAxisPosition = rangeAxis.valueToJava2D(\n            rangeAxis.getUpperBound(), dataArea, rangeAxisEdge)\n            + averageRadius;\n    double lowerAxisPosition = rangeAxis.valueToJava2D(\n            rangeAxis.getLowerBound(), dataArea, rangeAxisEdge)\n            - averageRadius;\n\n    if (outlierCollection.isHighFarOut()) {\n        drawHighFarOut(averageRadius, g2, xx, upperAxisPosition);\n    }\n    if (outlierCollection.isLowFarOut()) {\n        drawLowFarOut(averageRadius, g2, xx, lowerAxisPosition);\n    }\n\n    if (entities != null && box.intersects(dataArea)) {\n        addEntity(entities, box, dataset, series, item, xx, yyAverage);\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3780,
+  "completion_tokens": 1858,
+  "total_tokens": 5638,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 3777,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 349,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

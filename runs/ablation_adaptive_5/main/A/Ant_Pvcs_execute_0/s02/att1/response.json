@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EhgDstACezd72lRXn79mAo2LxLpYS",
+ "object": "chat.completion",
+ "created": 1794079116,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "/**\n * @exception org.apache.tools.ant.BuildException Something is stopping the build...\n */\npublic void execute() throws org.apache.tools.ant.BuildException {\n    validateRepository();\n\n    Commandline commandLine = createListCommand();\n    File listOutput = null;\n    File getInput = null;\n\n    try {\n        Random random = new Random(System.currentTimeMillis());\n        listOutput = createTemporaryFile(random);\n        getInput = createTemporaryFile(random);\n\n        executeListCommand(commandLine, listOutput);\n        processListOutput(listOutput, getInput);\n\n        configureGetCommand(commandLine, getInput);\n        executeGetCommand(commandLine);\n    } catch (IOException | ParseException e) {\n        throw createExecutionException(commandLine, e);\n    } finally {\n        deleteTemporaryFile(listOutput);\n        deleteTemporaryFile(getInput);\n    }\n}\n\nprivate void validateRepository() {\n    if (repository == null || repository.trim().isEmpty()) {\n        throw new BuildException(\"Required argument repository not specified\");\n    }\n}\n\nprivate Commandline createListCommand() {\n    Commandline commandLine = new Commandline();\n    commandLine.setExecutable(getExecutable(PCLI_EXE));\n\n    addArgument(commandLine, \"lvf\");\n    addArgument(commandLine, \"-z\");\n    addArgument(commandLine, \"-aw\");\n    addOptionalPrefixedArgument(commandLine, \"-sp\", getWorkspace());\n    addArgument(commandLine, \"-pr\" + getRepository());\n    addOptionalPrefixedArgument(commandLine, \"-id\", getUserId());\n    addProjects(commandLine);\n\n    return commandLine;\n}\n\nprivate void addProjects(Commandline commandLine) {\n    if (getPvcsproject() == null && getPvcsprojects().isEmpty()) {\n        pvcsProject = \"/\";\n    }\n\n    if (getPvcsproject() != null) {\n        addArgument(commandLine, getPvcsproject());\n    }\n\n    Enumeration<?> projects = getPvcsprojects().elements();\n    while (projects.hasMoreElements()) {\n        PvcsProject project = (PvcsProject) projects.nextElement();\n        String projectName = project.getName();\n\n        if (projectName == null || projectName.trim().isEmpty()) {\n            throw new BuildException(\n                \"name is a required attribute of pvcsproject\");\n        }\n\n        addArgument(commandLine, projectName);\n    }\n}\n\nprivate File createTemporaryFile(Random random) {\n    return new File(\"pvcs_ant_\" + random.nextLong() + \".log\");\n}\n\nprivate void executeListCommand(Commandline commandLine, File output)\n        throws IOException {\n    log(commandLine.describeCommand(), Project.MSG_VERBOSE);\n\n    int result;\n    try (FileOutputStream stream = new FileOutputStream(output)) {\n        result = runCmd(\n            commandLine,\n            new PumpStreamHandler(\n                stream,\n                new LogOutputStream(this, Project.MSG_WARN)));\n    }\n\n    if (Execute.isFailure(result) && !ignorerc) {\n        throw new BuildException(\n            \"Failed executing: \" + commandLine,\n            getLocation());\n    }\n\n    if (!output.exists()) {\n        throw new BuildException(\n            \"Communication between ant and pvcs failed. \"\n                + \"No output generated from executing PVCS commandline \"\n                + \"interface \\\"pcli\\\" and \\\"get\\\"\");\n    }\n}\n\nprivate void processListOutput(File listOutput, File getInput)\n        throws IOException, ParseException {\n    log(\"Creating folders\", Project.MSG_INFO);\n    createFolders(listOutput);\n\n    // Normalize PCLI output so the get command can process the paths.\n    massagePCLI(listOutput, getInput);\n}\n\nprivate void configureGetCommand(Commandline commandLine, File getInput) {\n    commandLine.clearArgs();\n    commandLine.setExecutable(getExecutable(GET_EXE));\n\n    addOptionalNonEmptyPrefixedArgument(commandLine, \"-c\", getConfig());\n    addArgument(commandLine, \"yes\".equals(getForce()) ? \"-Y\" : \"-N\");\n    addVersionSelectionArgument(commandLine);\n\n    if (updateOnly) {\n        addArgument(commandLine, \"-U\");\n    }\n\n    addArgument(commandLine, \"@\" + getInput.getAbsolutePath());\n}\n\nprivate void addVersionSelectionArgument(Commandline commandLine) {\n    if (getPromotiongroup() != null) {\n        addArgument(commandLine, \"-G\" + getPromotiongroup());\n    } else if (getLabel() != null) {\n        addArgument(commandLine, \"-v\" + getLabel());\n    } else if (getRevision() != null) {\n        addArgument(commandLine, \"-r\" + getRevision());\n    }\n}\n\nprivate void executeGetCommand(Commandline commandLine) throws IOException {\n    log(\"Getting files\", Project.MSG_INFO);\n    log(\"Executing \" + commandLine, Project.MSG_VERBOSE);\n\n    int result = runCmd(\n        commandLine,\n        new LogStreamHandler(this, Project.MSG_INFO, Project.MSG_WARN));\n\n    if (result != 0 && !ignorerc) {\n        throw new BuildException(\n            \"Failed executing: \" + commandLine\n                + \". Return code was \" + result,\n            getLocation());\n    }\n}\n\nprivate void addOptionalPrefixedArgument(\n        Commandline commandLine, String prefix, String value) {\n    if (value != null) {\n        addArgument(commandLine, prefix + value);\n    }\n}\n\nprivate void addOptionalNonEmptyPrefixedArgument(\n        Commandline commandLine, String prefix, String value) {\n    if (value != null && !value.isEmpty()) {\n        addArgument(commandLine, prefix + value);\n    }\n}\n\nprivate void addArgument(Commandline commandLine, String value) {\n    commandLine.createArgument().setValue(value);\n}\n\nprivate BuildException createExecutionException(\n        Commandline commandLine, Exception cause) {\n    String message = \"Failed executing: \" + commandLine\n        + \". Exception: \" + cause.getMessage();\n    return new BuildException(message, cause, getLocation());\n}\n\nprivate void deleteTemporaryFile(File file) {\n    if (file != null) {\n        file.delete();\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1262,
+  "completion_tokens": 1945,
+  "total_tokens": 3207,
+  "prompt_tokens_details": {
+   "cached_tokens": 1259,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 697,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

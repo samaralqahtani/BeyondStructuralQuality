@@ -1,0 +1,78 @@
+{
+ "case": "JFreeChart_DeviationRenderer_drawItem_12",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 2802,
+   "completion_tokens": 1125,
+   "seconds": 4.99,
+   "timestamp_utc": "2026-11-04T13:26:34.884560+00:00",
+   "request_sha": "e20a40aab1ab61c0",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 30.594018676210453,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 7.0,
+    "loc": 10.0,
+    "cc": 19,
+    "SR": 17.2,
+    "SQ_pre": 64.47447447447448,
+    "dsq_as_run": 30.594018676210453,
+    "dsq_per_system": 10.0450450450451
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nDeviationRenderer.java:343: error: incompatible types: Object cannot be converted to double[]\n    double[] coords = drState.lowerCoordinates.get(0);\n                                                  ^\nDeviationRenderer.java:347: error: incompatible types: Object cannot be converted to double[]\n        coords = drState.lowerCoordinates.get(i);\n                                             ^\nDeviationRenderer.java:352: error: incompatible types: Object cannot be converted to double[]\n        coords = drState.upperCoordinates.get(i);\n                                             ^\nNote: Some input files use or override a deprecated API.\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    if (!getItemVisible(series, item)) {\n        return;\n    }\n\n    if (pass == 0) {\n        handleShadingPass(g2, state, dataArea, plot, domainAxis, rangeAxis, dataset, series, item);\n    } else if (isLinePass(pass)) {\n        handleLinePass(state, g2, plot, dataset, pass, series, item, domainAxis, rangeAxis, dataArea);\n    } else if (isItemPass(pass)) {\n        handleItemPass(g2, info, plot, dataset, pass, series, item, domainAxis, dataArea, rangeAxis, crosshairState);\n    }\n}\n\nprivate void handleShadingPass(Graphics2D g2,\n                               XYItemRendererState state,\n                               Rectangle2D dataArea,\n                               XYPlot plot,\n                               ValueAxis domainAxis,\n                               ValueAxis rangeAxis,\n                               XYDataset dataset,\n                               int series,\n                               int item) {\n\n    IntervalXYDataset intervalDataset = (IntervalXYDataset) dataset;\n    State drState = (State) state;\n\n    double x = intervalDataset.getXValue(series, item);\n    double yLow = intervalDataset.getStartYValue(series, item);\n    double yHigh = intervalDataset.getEndYValue(series, item);\n\n    RectangleEdge xAxisLocation = plot.getDomainAxisEdge();\n    RectangleEdge yAxisLocation = plot.getRangeAxisEdge();\n\n    double xx = domainAxis.valueToJava2D(x, dataArea, xAxisLocation);\n    double yyLow = rangeAxis.valueToJava2D(yLow, dataArea, yAxisLocation);\n    double yyHigh = rangeAxis.valueToJava2D(yHigh, dataArea, yAxisLocation);\n\n    addCoordinatesToState(drState, plot.getOrientation(), xx, yyLow, yyHigh);\n\n    if (item == (dataset.getItemCount(series) - 1)) {\n        drawShadingArea(g2, drState, series, item);\n    }\n}\n\nprivate void addCoordinatesToState(State drState, PlotOrientation orientation, double xx, double yyLow, double yyHigh) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        drState.lowerCoordinates.add(new double[]{yyLow, xx});\n        drState.upperCoordinates.add(new double[]{yyHigh, xx});\n    } else if (orientation == PlotOrientation.VERTICAL) {\n        drState.lowerCoordinates.add(new double[]{xx, yyLow});\n        drState.upperCoordinates.add(new double[]{xx, yyHigh});\n    }\n}\n\nprivate void drawShadingArea(Graphics2D g2, State drState, int series, int item) {\n    Composite originalComposite = g2.getComposite();\n    g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, this.alpha));\n    g2.setPaint(getItemFillPaint(series, item));\n\n    GeneralPath area = createShadingPath(drState);\n    g2.fill(area);\n    g2.setComposite(originalComposite);\n\n    drState.lowerCoordinates.clear();\n    drState.upperCoordinates.clear();\n}\n\nprivate GeneralPath createShadingPath(State drState) {\n    GeneralPath area = new GeneralPath();\n    double[] coords = drState.lowerCoordinates.get(0);\n    area.moveTo((float) coords[0], (float) coords[1]);\n\n    for (int i = 1; i < drState.lowerCoordinates.size(); i++) {\n        coords = drState.lowerCoordinates.get(i);\n        area.lineTo((float) coords[0], (float) coords[1]);\n    }\n\n    for (int i = drState.upperCoordinates.size() - 1; i >= 0; i--) {\n        coords = drState.upperCoordinates.get(i);\n        area.lineTo((float) coords[0], (float) coords[1]);\n    }\n\n    area.closePath();\n    return area;\n}\n\nprivate void handleLinePass(XYItemRendererState state,\n                            Graphics2D g2,\n                            XYPlot plot,\n                            XYDataset dataset,\n                            int pass,\n                            int series,\n                            int item,\n                            ValueAxis domainAxis,\n                            ValueAxis rangeAxis,\n                            Rectangle2D dataArea) {\n\n    if (item == 0) {\n        State s = (State) state;\n        s.seriesPath.reset();\n        s.setLastPointGood(false);\n    }\n\n    if (getItemLineVisible(series, item)) {\n        drawPrimaryLineAsPath(state, g2, plot, dataset, pass, series, item, domainAxis, rangeAxis, dataArea);\n    }\n}\n\nprivate void handleItemPass(Graphics2D g2,\n                            PlotRenderingInfo info,\n                            XYPlot plot,\n                            XYDataset dataset,\n                            int pass,\n                            int series,\n                            int item,\n                            ValueAxis domainAxis,\n                            Rectangle2D dataArea,\n                            ValueAxis rangeAxis,\n                            CrosshairState crosshairState) {\n\n    EntityCollection entities = (info != null) ? info.getOwner().getEntityCollection() : null;\n\n    drawSecondaryPass(g2, plot, dataset, pass, series, item, domainAxis, dataArea, rangeAxis, crosshairState, entities);\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 4050,
+   "completion_tokens": 1134,
+   "seconds": 5.98,
+   "timestamp_utc": "2026-11-04T13:26:47.849029+00:00",
+   "request_sha": "bf7a7e0d5e59d63d",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 30.594018676210453,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 7.0,
+    "loc": 10.0,
+    "cc": 19,
+    "SR": 17.2,
+    "SQ_pre": 64.47447447447448,
+    "dsq_as_run": 30.594018676210453,
+    "dsq_per_system": 10.0450450450451
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 30.594018676210453,
+  "dsq_per_system": 10.0450450450451,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

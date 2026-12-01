@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794749840-VnR3MDHEq01g5kkqpRvy",
+ "object": "chat.completion",
+ "created": 1794749840,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawVerticalItem(Graphics2D g2,\n                                CategoryItemRendererState state,\n                                Rectangle2D dataArea,\n                                CategoryPlot plot,\n                                CategoryAxis domainAxis,\n                                ValueAxis rangeAxis,\n                                CategoryDataset dataset,\n                                int row,\n                                int column) {\n\n    Number dataValue = dataset.getValue(row, column);\n    if (dataValue == null) {\n        return;\n    }\n\n    BarDimensions dimensions = calculateBarDimensions(dataArea, plot, domainAxis, \n                                                     rangeAxis, dataset, row, column, dataValue);\n    \n    Rectangle2D bar = createBarRectangle(dimensions, state, row);\n    \n    drawBar(g2, bar, row, column);\n    drawBarOutline(g2, bar, state, row, column);\n    drawItemLabels(g2, dataArea, plot, rangeAxis, dataset, row, column, bar, dimensions);\n    collectEntities(state, dataset, row, column, bar);\n}\n\nprivate BarDimensions calculateBarDimensions(Rectangle2D dataArea, CategoryPlot plot,\n                                           CategoryAxis domainAxis, ValueAxis rangeAxis,\n                                           CategoryDataset dataset, int row, int column,\n                                           Number dataValue) {\n    double rectX = domainAxis.getCategoryMiddle(column, getColumnCount(),\n            dataArea, plot.getDomainAxisEdge()) - getState().getBarWidth() / 2.0;\n\n    double value = dataValue.doubleValue();\n    double base = 0.0;\n    double lclip = getLowerClip();\n    double uclip = getUpperClip();\n\n    ClipBounds clipBounds = calculateClipBounds(value, lclip, uclip);\n    if (clipBounds.shouldSkip) {\n        return null;\n    }\n    \n    base = clipBounds.base;\n    value = clipBounds.clippedValue;\n\n    RectangleEdge edge = plot.getRangeAxisEdge();\n    double transY1 = rangeAxis.valueToJava2D(base, dataArea, edge);\n    double transY2 = rangeAxis.valueToJava2D(value, dataArea, edge);\n    double rectY = Math.min(transY2, transY1);\n    double rectHeight = Math.abs(transY2 - transY1);\n\n    return new BarDimensions(rectX, rectY, getState().getBarWidth(), rectHeight, edge, base);\n}\n\nprivate ClipBounds calculateClipBounds(double value, double lclip, double uclip) {\n    if (uclip <= 0.0) {\n        if (value >= uclip) {\n            return new ClipBounds(true, 0, 0);\n        }\n        double base = uclip;\n        double clippedValue = value <= lclip ? lclip : value;\n        return new ClipBounds(false, base, clippedValue);\n    } else if (lclip <= 0.0) {\n        double clippedValue = value;\n        if (value >= uclip) {\n            clippedValue = uclip;\n        } else if (value <= lclip) {\n            clippedValue = lclip;\n        }\n        return new ClipBounds(false, 0, clippedValue);\n    } else {\n        if (value <= lclip) {\n            return new ClipBounds(true, 0, 0);\n        }\n        double base = getLowerClip();\n        double clippedValue = value >= uclip ? uclip : value;\n        return new ClipBounds(false, base, clippedValue);\n    }\n}\n\nprivate Rectangle2D createBarRectangle(BarDimensions dimensions, \n                                      CategoryItemRendererState state, int row) {\n    int seriesCount = getRowCount();\n    double rectWidth = calculateBarWidth(state, row);\n    double shift = calculateShift(seriesCount, rectWidth);\n    \n    double adjustedX = dimensions.x + ((seriesCount - 1 - row) * shift);\n    double adjustedWidth = rectWidth - (seriesCount - 1 - row) * shift * 2;\n    \n    return new Rectangle2D.Double(adjustedX, dimensions.y, adjustedWidth, dimensions.height);\n}\n\nprivate double calculateBarWidth(CategoryItemRendererState state, int row) {\n    double widthFactor = 1.0;\n    double seriesBarWidth = getSeriesBarWidth(row);\n    if (!Double.isNaN(seriesBarWidth)) {\n        widthFactor = seriesBarWidth;\n    }\n    return widthFactor * state.getBarWidth();\n}\n\nprivate double calculateShift(int seriesCount, double rectWidth) {\n    if (seriesCount > 1) {\n        return rectWidth * 0.20 / (seriesCount - 1);\n    }\n    return 0.0;\n}\n\nprivate void drawBar(Graphics2D g2, Rectangle2D bar, int row, int column) {\n    Paint itemPaint = getItemPaint(row, column);\n    GradientPaintTransformer t = getGradientPaintTransformer();\n    if (t != null && itemPaint instanceof GradientPaint) {\n        itemPaint = t.transform((GradientPaint) itemPaint, bar);\n    }\n    g2.setPaint(itemPaint);\n    g2.fill(bar);\n}\n\nprivate void drawBarOutline(Graphics2D g2, Rectangle2D bar, \n                           CategoryItemRendererState state, int row, int column) {\n    if (isDrawBarOutline() && state.getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {\n        Stroke stroke = getItemOutlineStroke(row, column);\n        Paint paint = getItemOutlinePaint(row, column);\n        if (stroke != null && paint != null) {\n            g2.setStroke(stroke);\n            g2.setPaint(paint);\n            g2.draw(bar);\n        }\n    }\n}\n\nprivate void drawItemLabels(Graphics2D g2, Rectangle2D dataArea, CategoryPlot plot,\n                           ValueAxis rangeAxis, CategoryDataset dataset, \n                           int row, int column, Rectangle2D bar, BarDimensions dimensions) {\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        double transX1 = rangeAxis.valueToJava2D(dimensions.base, dataArea, dimensions.edge);\n        double transX2 = rangeAxis.valueToJava2D(dimensions.base, dataArea, dimensions.edge);\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar, (transX1 > transX2));\n    }\n}\n\nprivate void collectEntities(CategoryItemRendererState state, CategoryDataset dataset,\n                            int row, int column, Rectangle2D bar) {\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n\nprivate static class BarDimensions {\n    final double x, y, width, height;\n    final RectangleEdge edge;\n    final double base;\n    \n    BarDimensions(double x, double y, double width, double height, \n                 RectangleEdge edge, double base) {\n        this.x = x;\n        this.y = y;\n        this.width = width;\n        this.height = height;\n        this.edge = edge;\n        this.base = base;\n    }\n}\n\nprivate static class ClipBounds {\n    final boolean shouldSkip;\n    final double base;\n    final double clippedValue;\n    \n    ClipBounds(boolean shouldSkip, double base, double clippedValue) {\n        this.shouldSkip = shouldSkip;\n        this.base = base;\n        this.clippedValue = clippedValue;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1071,
+  "completion_tokens": 1517,
+  "total_tokens": 2588,
+  "cost": 0.00232795,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1040,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00232795,
+   "upstream_inference_prompt_cost": 5.245e-05,
+   "upstream_inference_completions_cost": 0.0022755
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

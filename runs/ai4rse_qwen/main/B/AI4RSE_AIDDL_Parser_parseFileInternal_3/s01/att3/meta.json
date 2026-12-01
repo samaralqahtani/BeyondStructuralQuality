@@ -1,0 +1,25 @@
+{
+ "att": 3,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 1934,
+ "completion_tokens": 805,
+ "seconds": 4.62,
+ "timestamp_utc": "2026-11-17T16:19:59.556652+00:00",
+ "request_sha": "779f770b6455fadb",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 4.331684225132591,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 1.0,
+  "loc": 4.0,
+  "cc": 24,
+  "SR": 3.08,
+  "SQ_pre": 90.23455762272246,
+  "dsq_as_run": 7.709284407343006,
+  "dsq_per_system": 4.331684225132591
+ },
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=24, CBO=1.0). Please improve further.\nPrevious attempt:\n```java\npublic static Term parseFileInternal(String filename, Container db, FunctionRegistry freg) {\n    if (moduleFileMap.isEmpty()) {\n        loadAiddlPath();\n    }\n\n    try {\n        File file = locateFile(filename);\n        \n        if (!file.exists()) {\n            reportMissingFile(filename);\n            throw new FileNotFoundException(\"Could not find \" + filename + \" locally or in AIDDL_PATH (\" + System.getenv(\"AIDDL_PATH\") + \")\");\n        }\n\n        return processAndParseFile(file, db, freg);\n    } catch (ParseException e) {\n        handleParseException(filename, e);\n    } catch (IOException e) {\n        handleIOException(e);\n    }\n    \n    return null;\n}\n\nprivate static File locateFile(String filename) {\n    File file = new File(filename);\n    \n    if (file.exists()) {\n        return file;\n    }\n\n    List<String> searchPaths = buildSearchPaths();\n    \n    for (String path : searchPaths) {\n        file = new File(path, filename);\n        if (file.exists()) {\n            return file;\n        }\n    }\n    \n    return file;\n}\n\nprivate static List<String> buildSearchPaths() {\n    List<String> paths = new ArrayList<>();\n    paths.add(currentFolder);\n    \n    String aiddlPathStr = System.getenv(\"AIDDL_PATH\");\n    if (aiddlPathStr != null) {\n        String separator = getOsSeparator();\n        Collections.addAll(paths, aiddlPathStr.split(separator));\n    }\n    \n    return paths;\n}\n\nprivate static String getOsSeparator() {\n    String os = System.getProperty(\"os.name\").toLowerCase();\n    return os.contains(\"win\") ? \";\" : \":\";\n}\n\nprivate static Term processAndParseFile(File file, Container db, FunctionRegistry freg) \n        throws ParseException, IOException {\n    \n    String absolutePath = file.getAbsolutePath();\n    \n    // Skip if already parsed - commented out in original\n    // if (parsedFiles.contains(absolutePath)) {\n    //     if (verbose) {\n    //         System.out.println(\"Already parsed: \" + absolutePath);\n    //     }\n    //     return pathModuleMap.get(absolutePath);\n    // }\n    \n    parsedFiles.add(absolutePath);\n    \n    if (verbose) {\n        System.out.println(\"Parsing: \" + absolutePath);\n    }\n\n    String prevFolder = currentFolder;\n    currentFolder = file.getParent();\n    \n    try {\n        return parseFileContent(file, db, freg);\n    } finally {\n        currentFolder = prevFolder;\n    }\n}\n\nprivate static Term parseFileContent(File file, Container db, FunctionRegistry freg) \n        throws ParseException, IOException {\n    \n    String content = new String(Files.readAllBytes(Paths.get(file.toURI())));\n    InputStream inStream = new ByteArrayInputStream(content.getBytes());\n    \n    AIDDLParser aiddlParser = new AIDDLParser(inStream);\n    Term moduleName = aiddlParser.DomainDefinition(db, freg);\n    \n    registerModuleMappings(file, moduleName);\n    \n    if (open) {\n        throw new ParseException(\"Unclosed expression in: \" + file);\n    }\n    \n    return moduleName;\n}\n\nprivate static void registerModuleMappings(File file, Term moduleName) {\n    String parentPath = file.getAbsoluteFile().getParent() + \"/\";\n    String absolutePath = file.getAbsolutePath();\n    \n    Parser.modulePathMap.put(moduleName, parentPath);\n    Parser.moduleFileMap.put(moduleName, absolutePath);\n    Parser.pathModuleMap.put(absolutePath, moduleName);\n}\n\nprivate static void reportMissingFile(String filename) {\n    for (String fname : parsedFiles) {\n        System.err.println(fname);\n    }\n}\n\nprivate static void handleParseException(String filename, ParseException e) {\n    System.err.println(\"In file \" + filename);\n    e.printStackTrace();\n    System.exit(1);\n}\n\nprivate static void handleIOException(IOException e) {\n    e.printStackTrace();\n    System.exit(1);\n}\n```"
+}

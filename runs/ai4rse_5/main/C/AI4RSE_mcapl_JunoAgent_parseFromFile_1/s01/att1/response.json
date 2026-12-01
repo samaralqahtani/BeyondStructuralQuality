@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej6scHwFTHFspd8E3l3NXwGDOSTpz",
+ "object": "chat.completion",
+ "created": 1794419914,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void parseFromFile(String file) {\n    JSONParser parser = new JSONParser();\n    String absoluteFilename = MCAPLcontroller.getFilename(file);\n\n    try (FileReader reader = new FileReader(absoluteFilename)) {\n        JSONObject model = (JSONObject) parser.parse(reader);\n\n        JSONArraytoArrayListString((JSONArray) model.get(\"actions\"), actions);\n\n        loadOptional(model, \"utilities\", this::loadUtilities);\n        loadOptional(model, \"patients\", value ->\n                JSONArraytoArrayListString((JSONArray) value, patients));\n        loadOptional(model, \"consequences\", value ->\n                JSONArraytoArrayListString((JSONArray) value, consequences));\n        loadOptional(model, \"mechanisms\", this::loadMechanisms);\n        loadOptional(model, \"goalbase\", this::loadGoalbase);\n        loadOptional(model, \"affects\", this::loadAffects);\n        loadOptional(model, \"context_background\", this::loadContextBackground);\n        loadOptional(model, \"context_utilities\", this::loadContextUtilities);\n        loadOptional(model, \"context_affects\", this::loadContextAffects);\n        loadOptional(model, \"context_goals\", this::loadContextGoals);\n    } catch (Exception e) {\n        System.err.println(e.getMessage());\n    }\n}\n\nprivate void loadOptional(\n        JSONObject model,\n        String property,\n        OptionalModelLoader loader) {\n    try {\n        loader.load(model.get(property));\n    } catch (Exception ignored) {\n        // Optional or malformed entries do not prevent the rest of the model loading.\n    }\n}\n\nprivate void loadUtilities(Object value) {\n    JSONObjecttoHashDouble((JSONObject) value, utilities);\n    default_utilities = utilities;\n}\n\nprivate void loadMechanisms(Object value) {\n    JSONObject mechanismValues = (JSONObject) value;\n    if (mechanismValues == null) {\n        return;\n    }\n\n    for (Object key : mechanismValues.keySet()) {\n        mechanisms.put(\n                (String) key,\n                parseFormula((String) mechanismValues.get(key)));\n    }\n}\n\nprivate void loadGoalbase(Object value) {\n    JSONArraytoArrayListString((JSONArray) value, goalbase);\n    default_goals = goalbase;\n}\n\nprivate void loadAffects(Object value) {\n    JSONObject affectValues = (JSONObject) value;\n    if (affectValues != null) {\n        populateAffects(affectValues, affects);\n    }\n    default_affects = affects;\n}\n\nprivate void loadContextBackground(Object value) {\n    JSONObject backgroundValues = (JSONObject) value;\n    if (backgroundValues == null) {\n        return;\n    }\n\n    for (Object key : backgroundValues.keySet()) {\n        context_background.add(new Tuple<>(\n                parseFormula((String) key),\n                parseFormulaString((String) backgroundValues.get(key))));\n    }\n}\n\nprivate void loadContextUtilities(Object value) {\n    JSONObject utilityContexts = (JSONObject) value;\n    if (utilityContexts == null) {\n        return;\n    }\n\n    for (Object key : utilityContexts.keySet()) {\n        VerifyMap<String, Double> contextValues = new VerifyMap<>();\n        JSONObjecttoVerifyHashDouble(\n                (JSONObject) utilityContexts.get(key),\n                contextValues);\n        context_utilities.put(parseFormula((String) key), contextValues);\n    }\n}\n\nprivate void loadContextAffects(Object value) {\n    JSONObject affectContexts = (JSONObject) value;\n    if (affectContexts == null) {\n        return;\n    }\n\n    for (Object key : affectContexts.keySet()) {\n        VerifyMap<String, ArrayList<Tuple<String, String>>> contextValues =\n                new VerifyMap<>();\n        populateAffects((JSONObject) affectContexts.get(key), contextValues);\n        context_affects.put(parseFormula((String) key), contextValues);\n    }\n}\n\nprivate void loadContextGoals(Object value) {\n    JSONObject goalContexts = (JSONObject) value;\n    if (goalContexts == null) {\n        return;\n    }\n\n    for (Object key : goalContexts.keySet()) {\n        ArrayList<String> goals = new ArrayList<>();\n        JSONArraytoArrayListString((JSONArray) goalContexts.get(key), goals);\n        context_goals.put(parseFormula((String) key), goals);\n    }\n}\n\nprivate void populateAffects(\n        JSONObject affectValues,\n        Map<String, ArrayList<Tuple<String, String>>> destination) {\n    for (Object key : affectValues.keySet()) {\n        destination.put(\n                (String) key,\n                parseAffectTuples((JSONArray) affectValues.get(key)));\n    }\n}\n\nprivate ArrayList<Tuple<String, String>> parseAffectTuples(JSONArray values) {\n    ArrayList<Tuple<String, String>> tuples = new ArrayList<>();\n\n    for (Object value : values) {\n        JSONArray tuple = (JSONArray) value;\n        tuples.add(new Tuple<>(\n                (String) tuple.get(0),\n                (String) tuple.get(1)));\n    }\n\n    return tuples;\n}\n\nprivate Formula parseFormula(String value) {\n    return (Formula) new FormulaString(\"tmp\").fromString(value);\n}\n\nprivate FormulaString parseFormulaString(String value) {\n    return (FormulaString) new FormulaString(\"tmp\").fromString(value);\n}\n\n@FunctionalInterface\nprivate interface OptionalModelLoader {\n    void load(Object value) throws Exception;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3185,
+  "completion_tokens": 1486,
+  "total_tokens": 4671,
+  "prompt_tokens_details": {
+   "cached_tokens": 3182,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 400,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

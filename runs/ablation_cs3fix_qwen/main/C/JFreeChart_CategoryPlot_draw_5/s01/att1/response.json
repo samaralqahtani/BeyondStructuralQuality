@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795120348-0Kf8Dunnmnr4ttDc84L8",
+ "object": "chat.completion",
+ "created": 1795120348,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void draw(Graphics2D g2, Rectangle2D area, Point2D anchor,\n        PlotState parentState, PlotRenderingInfo state)\n{\n\n    // if the plot area is too small, just return...\n    if (area.getWidth() <= MINIMUM_WIDTH_TO_DRAW || \n        area.getHeight() <= MINIMUM_HEIGHT_TO_DRAW) {\n        return;\n    }\n\n    // record the plot area...\n    PlotRenderingInfo renderState = preparePlotState(area, state);\n\n    // adjust the drawing area for the plot insets (if any)...\n    RectangleInsets insets = getInsets();\n    insets.trim(area);\n\n    // calculate the data area...\n    AxisSpace space = calculateAxisSpace(g2, area);\n    Rectangle2D dataArea = space.shrink(area, null);\n    this.axisOffset.trim(dataArea);\n\n    renderState.setDataArea(dataArea);\n    createAndAddEntity((Rectangle2D) dataArea.clone(), renderState, null, null);\n\n    // draw background\n    drawPlotBackground(g2, dataArea);\n\n    Map axisStateMap = drawAxes(g2, area, dataArea, renderState);\n\n    // handle crosshair state\n    CategoryCrosshairState crosshairState = setupCrosshairState(anchor, dataArea);\n\n    // don't let anyone draw outside the data area\n    Shape savedClip = g2.getClip();\n    g2.clip(dataArea);\n\n    drawGridlines(g2, dataArea, axisStateMap, parentState);\n\n    drawMarkers(g2, dataArea, Layer.BACKGROUND);\n\n    // now render data items...\n    boolean foundData = renderData(g2, dataArea, renderState, crosshairState);\n\n    drawMarkers(g2, dataArea, Layer.FOREGROUND);\n\n    // draw the annotations (if any)...\n    drawAnnotations(g2, dataArea);\n\n    g2.setClip(savedClip);\n\n    if (!foundData) {\n        drawNoDataMessage(g2, dataArea);\n    }\n\n    updateCrosshairs(crosshairState, anchor, dataArea);\n\n    // draw an outline around the plot area...\n    drawPlotOutline(g2, dataArea);\n\n}\n\nprivate PlotRenderingInfo preparePlotState(Rectangle2D area, PlotRenderingInfo state) {\n    PlotRenderingInfo result = state;\n    if (result == null) {\n        result = new PlotRenderingInfo(null);\n    }\n    result.setPlotArea(area);\n    return result;\n}\n\nprivate void drawPlotBackground(Graphics2D g2, Rectangle2D dataArea) {\n    if (getRenderer() != null) {\n        getRenderer().drawBackground(g2, this, dataArea);\n    } else {\n        drawBackground(g2, dataArea);\n    }\n}\n\nprivate CategoryCrosshairState setupCrosshairState(Point2D anchor, Rectangle2D dataArea) {\n    CategoryCrosshairState crosshairState = new CategoryCrosshairState();\n    crosshairState.setCrosshairDistance(Double.POSITIVE_INFINITY);\n    crosshairState.setAnchor(anchor);\n\n    // specify the anchor X and Y coordinates in Java2D space\n    crosshairState.setAnchorX(Double.NaN);\n    crosshairState.setAnchorY(Double.NaN);\n    if (anchor != null) {\n        ValueAxis rangeAxis = getRangeAxis();\n        if (rangeAxis != null) {\n            double y;\n            if (getOrientation() == PlotOrientation.VERTICAL) {\n                y = rangeAxis.java2DToValue(anchor.getY(), dataArea,\n                        getRangeAxisEdge());\n            } else {\n                y = rangeAxis.java2DToValue(anchor.getX(), dataArea,\n                        getRangeAxisEdge());\n            }\n            crosshairState.setAnchorY(y);\n        }\n    }\n    crosshairState.setRowKey(getDomainCrosshairRowKey());\n    crosshairState.setColumnKey(getDomainCrosshairColumnKey());\n    crosshairState.setCrosshairY(getRangeCrosshairValue());\n    \n    return crosshairState;\n}\n\nprivate void drawGridlines(Graphics2D g2, Rectangle2D dataArea, Map axisStateMap, PlotState parentState) {\n    drawDomainGridlines(g2, dataArea);\n\n    AxisState rangeAxisState = (AxisState) axisStateMap.get(getRangeAxis());\n    if (rangeAxisState == null && parentState != null) {\n        rangeAxisState = (AxisState) parentState.getSharedAxisStates()\n                .get(getRangeAxis());\n    }\n    if (rangeAxisState != null) {\n        drawRangeGridlines(g2, dataArea, rangeAxisState.getTicks());\n        drawZeroRangeBaseline(g2, dataArea);\n    }\n}\n\nprivate void drawMarkers(Graphics2D g2, Rectangle2D dataArea, Layer layer) {\n    for (int i = 0; i < this.renderers.size(); i++) {\n        if (layer == Layer.BACKGROUND) {\n            drawDomainMarkers(g2, dataArea, i, Layer.BACKGROUND);\n        } else {\n            drawDomainMarkers(g2, dataArea, i, Layer.FOREGROUND);\n        }\n    }\n    for (int i = 0; i < this.renderers.size(); i++) {\n        if (layer == Layer.BACKGROUND) {\n            drawRangeMarkers(g2, dataArea, i, Layer.BACKGROUND);\n        } else {\n            drawRangeMarkers(g2, dataArea, i, Layer.FOREGROUND);\n        }\n    }\n}\n\nprivate boolean renderData(Graphics2D g2, Rectangle2D dataArea, \n        PlotRenderingInfo state, CategoryCrosshairState crosshairState) {\n    \n    boolean foundData = false;\n\n    // set up the alpha-transparency...\n    Composite originalComposite = g2.getComposite();\n    g2.setComposite(AlphaComposite.getInstance(\n            AlphaComposite.SRC_OVER, getForegroundAlpha()));\n\n    DatasetRenderingOrder order = getDatasetRenderingOrder();\n    if (order == DatasetRenderingOrder.FORWARD) {\n        for (int i = 0; i < this.datasets.size(); i++) {\n            foundData = render(g2, dataArea, i, state, crosshairState)\n                || foundData;\n        }\n    } else {  // DatasetRenderingOrder.REVERSE\n        for (int i = this.datasets.size() - 1; i >= 0; i--) {\n            foundData = render(g2, dataArea, i, state, crosshairState)\n                || foundData;\n        }\n    }\n    \n    g2.setComposite(originalComposite);\n    return foundData;\n}\n\nprivate void updateCrosshairs(CategoryCrosshairState crosshairState, \n        Point2D anchor, Rectangle2D dataArea) {\n        \n    int datasetIndex = crosshairState.getDatasetIndex();\n    setCrosshairDatasetIndex(datasetIndex, false);\n\n    // draw domain crosshair if required...\n    Comparable rowKey = crosshairState.getRowKey();\n    Comparable columnKey = crosshairState.getColumnKey();\n    setDomainCrosshairRowKey(rowKey, false);\n    setDomainCrosshairColumnKey(columnKey, false);\n    if (isDomainCrosshairVisible() && columnKey != null) {\n        Paint paint = getDomainCrosshairPaint();\n        Stroke stroke = getDomainCrosshairStroke();\n        drawDomainCrosshair(g2, dataArea, this.orientation,\n                datasetIndex, rowKey, columnKey, stroke, paint);\n    }\n\n    // draw range crosshair if required...\n    ValueAxis yAxis = getRangeAxisForDataset(datasetIndex);\n    RectangleEdge yAxisEdge = getRangeAxisEdge();\n    if (!this.rangeCrosshairLockedOnData && anchor != null) {\n        double yy;\n        if (getOrientation() == PlotOrientation.VERTICAL) {\n            yy = yAxis.java2DToValue(anchor.getY(), dataArea, yAxisEdge);\n        } else {\n            yy = yAxis.java2DToValue(anchor.getX(), dataArea, yAxisEdge);\n        }\n        crosshairState.setCrosshairY(yy);\n    }\n    setRangeCrosshairValue(crosshairState.getCrosshairY(), false);\n    if (isRangeCrosshairVisible()) {\n        double y = getRangeCrosshairValue();\n        Paint paint = getRangeCrosshairPaint();\n        Stroke stroke = getRangeCrosshairStroke();\n        drawRangeCrosshair(g2, dataArea, getOrientation(), y, yAxis,\n                stroke, paint);\n    }\n}\n\nprivate void drawPlotOutline(Graphics2D g2, Rectangle2D dataArea) {\n    if (isOutlineVisible()) {\n        if (getRenderer() != null) {\n            getRenderer().drawOutline(g2, this, dataArea);\n        } else {\n            drawOutline(g2, dataArea);\n        }\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3533,
+  "completion_tokens": 1773,
+  "total_tokens": 5306,
+  "cost": 0.00389605,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00389605,
+   "upstream_inference_prompt_cost": 0.00123655,
+   "upstream_inference_completions_cost": 0.0026595
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

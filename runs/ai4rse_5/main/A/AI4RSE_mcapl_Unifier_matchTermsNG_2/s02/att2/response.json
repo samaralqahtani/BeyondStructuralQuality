@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eis1f17c9KZ3bga6BZrMQqCTCtmVS",
+ "object": "chat.completion",
+ "created": 1794362815,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public boolean matchTermsNG(Term first, Term second) {\n    Term evaluatedSecond = evaluateArithmeticExpression(second);\n\n    if (first.isVar()) {\n        return matchFromFirstVariable((VarTerm) first, evaluatedSecond);\n    }\n    if (evaluatedSecond.isVar()) {\n        return matchSecondVariable(first, (VarTerm) evaluatedSecond);\n    }\n    if (!first.isPredicate() || !evaluatedSecond.isPredicate()) {\n        return first.equals(evaluatedSecond);\n    }\n\n    return matchPredicates((Predicate) first, (Predicate) evaluatedSecond);\n}\n\nprivate Term evaluateArithmeticExpression(Term term) {\n    if (!term.isArithExpr()) {\n        return term;\n    }\n\n    Term evaluated = (Term) term.clone();\n    evaluated.apply(this);\n    return evaluated;\n}\n\nprivate boolean matchFromFirstVariable(VarTerm first, Term second) {\n    if (second.isVar()) {\n        return matchVariables(first, (VarTerm) second);\n    }\n\n    Term value = getConcreteValue(first);\n    return value != null && value.equals(second);\n}\n\nprivate boolean matchVariables(VarTerm first, VarTerm second) {\n    Term firstValue = getConcreteValue(first);\n    Term secondValue = getConcreteValue(second);\n\n    if (firstValue != null) {\n        return secondValue != null && matchesNG(firstValue, secondValue);\n    }\n    if (secondValue != null) {\n        return matchesNG(first, secondValue);\n    }\n\n    clusterNamedVariables(first, second);\n    return true;\n}\n\nprivate boolean matchSecondVariable(Term first, VarTerm second) {\n    Term value = getConcreteValue(second);\n\n    if (value != null) {\n        return matchesNG(first, value);\n    }\n    return setVarValue(second, first);\n}\n\nprivate Term getConcreteValue(VarTerm variable) {\n    Term value = function.get(variable);\n    return value instanceof VarsCluster ? null : value;\n}\n\nprivate void clusterNamedVariables(VarTerm first, VarTerm second) {\n    if (first.isUnnamedVar() || second.isUnnamedVar()) {\n        return;\n    }\n\n    VarTerm firstClone = (VarTerm) first.clone();\n    VarTerm secondClone = (VarTerm) second.clone();\n    updateWithVarsCluster(new VarsCluster(firstClone, secondClone, this));\n}\n\nprivate boolean matchPredicates(Predicate first, Predicate second) {\n    return haveCompatibleNegation(first, second)\n            && haveCompatibleAnnotations(first, second)\n            && haveCompatibleSignature(first, second)\n            && matchPredicateTerms(first, second);\n}\n\nprivate boolean haveCompatibleNegation(Predicate first, Predicate second) {\n    return isNegated(first) == isNegated(second);\n}\n\nprivate boolean isNegated(Predicate predicate) {\n    return predicate.isLiteral() && ((Literal) predicate).negated();\n}\n\nprivate boolean haveCompatibleAnnotations(Predicate first, Predicate second) {\n    if (!first.hasAnnotation()) {\n        return true;\n    }\n\n    PredicatewAnnotation annotatedFirst = (PredicatewAnnotation) first;\n    if (!annotatedFirst.hasAnnot()) {\n        return true;\n    }\n    if (!second.hasAnnotation()) {\n        return false;\n    }\n\n    PredicatewAnnotation annotatedSecond = (PredicatewAnnotation) second;\n    return !annotatedSecond.hasAnnot()\n            || annotatedFirst.getAnnot()\n                    .compatibleAnnotations(annotatedSecond.getAnnot(), this);\n}\n\nprivate boolean haveCompatibleSignature(Predicate first, Predicate second) {\n    if ((first.getTerms() == null) != (second.getTerms() == null)) {\n        return false;\n    }\n    if (first.getTermsSize() != second.getTermsSize()) {\n        return false;\n    }\n\n    return first.getFunctor() == null\n            || first.getFunctor().equals(second.getFunctor());\n}\n\nprivate boolean matchPredicateTerms(Predicate first, Predicate second) {\n    return java.util.stream.IntStream.range(0, first.getTermsSize())\n            .allMatch(index ->\n                    matchesNG(first.getTerm(index), second.getTerm(index)));\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2423,
+  "completion_tokens": 2381,
+  "total_tokens": 4804,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2420,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1536,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,83 @@
+{
+ "case": "Ant_DirectoryScanner_checkIncludePatterns_0",
+ "cond": "C",
+ "sample": 1,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 2178,
+   "completion_tokens": 1090,
+   "seconds": 9.95,
+   "timestamp_utc": "2026-11-02T18:12:34.688213+00:00",
+   "request_sha": "944da69e87ec219c",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 45.40516952829603,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 2.0,
+    "loc": 5.0,
+    "cc": 46,
+    "SR": 6.1,
+    "SQ_pre": 42.266063348416296,
+    "dsq_as_run": 45.40516952829603,
+    "dsq_per_system": 27.355656108597273
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nDirectoryScanner.java:944: error: enhanced for loops are not supported in -source 1.4\n    for (TokenizedPattern includePattern : includePatterns) {\n                                         ^\n  (use -source 5 or higher to enable for-each loops)\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate void checkIncludePatterns() {\n    ensureNonPatternSetsReady();\n    Map newRoots = collectNewRoots();\n\n    if (shouldScanEverything(newRoots)) {\n        scandir(basedir, \"\", true);\n    } else {\n        scanMatchingDirectories(newRoots);\n    }\n}\n\nprivate Map collectNewRoots() {\n    Map newRoots = new HashMap();\n\n    for (TokenizedPattern includePattern : includePatterns) {\n        String pattern = includePattern.toString();\n        if (!shouldSkipPattern(pattern)) {\n            newRoots.put(includePattern.rtrimWildcardTokens(), pattern);\n        }\n    }\n\n    for (Iterator iter = includeNonPatterns.entrySet().iterator(); iter.hasNext(); ) {\n        Map.Entry entry = (Map.Entry) iter.next();\n        String pattern = (String) entry.getKey();\n        if (!shouldSkipPattern(pattern)) {\n            newRoots.put((TokenizedPath) entry.getValue(), pattern);\n        }\n    }\n\n    return newRoots;\n}\n\nprivate boolean shouldScanEverything(Map newRoots) {\n    return newRoots.containsKey(TokenizedPath.EMPTY_PATH) && basedir != null;\n}\n\nprivate void scanMatchingDirectories(Map newRoots) {\n    File canonBase = getCanonicalBaseDir();\n\n    for (Iterator it = newRoots.entrySet().iterator(); it.hasNext(); ) {\n        Map.Entry entry = (Map.Entry) it.next();\n        TokenizedPath currentPath = (TokenizedPath) entry.getKey();\n        String currentElement = currentPath.toString();\n\n        if (shouldSkipAbsolutePathCheck(currentElement)) {\n            continue;\n        }\n\n        File myFile = resolveFile(currentPath, currentElement);\n\n        if (myFile != null && myFile.exists()) {\n            handleExistingFile(entry, currentPath, currentElement, myFile, canonBase);\n        }\n    }\n}\n\nprivate File getCanonicalBaseDir() {\n    if (basedir == null) {\n        return null;\n    }\n    try {\n        return basedir.getCanonicalFile();\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    }\n}\n\nprivate boolean shouldSkipAbsolutePathCheck(String currentElement) {\n    return basedir == null && !FileUtils.isAbsolutePath(currentElement);\n}\n\nprivate File resolveFile(TokenizedPath currentPath, String currentElement) {\n    File myFile = new File(basedir, currentElement);\n\n    if (myFile.exists()) {\n        myFile = adjustFileCase(currentPath, currentElement, myFile);\n    } else if (!isCaseSensitive()) {\n        myFile = findFileIgnoringCase(currentPath);\n    }\n\n    return myFile;\n}\n\nprivate File adjustFileCase(TokenizedPath currentPath, String currentElement, File myFile) {\n    try {\n        String path = (basedir == null)\n            ? myFile.getCanonicalPath()\n            : FILE_UTILS.removeLeadingPath(basedir.getCanonicalFile(), myFile.getCanonicalFile());\n\n        if (!path.equals(currentElement) || ON_VMS) {\n            myFile = currentPath.findFile(basedir, true);\n            if (myFile != null && basedir != null) {\n                currentElement = FILE_UTILS.removeLeadingPath(basedir, myFile);\n                if (!currentPath.toString().equals(currentElement)) {\n                    currentPath = new TokenizedPath(currentElement);\n                }\n            }\n        }\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    }\n    return myFile;\n}\n\nprivate File findFileIgnoringCase(TokenizedPath currentPath) {\n    File file = currentPath.findFile(basedir, false);\n    if (file != null && file.exists()) {\n        String currentElement = (basedir == null)\n            ? file.getAbsolutePath()\n            : FILE_UTILS.removeLeadingPath(basedir, file);\n        currentPath = new TokenizedPath(currentElement);\n    }\n    return file;\n}\n\nprivate void handleExistingFile(Map.Entry entry, TokenizedPath currentPath, String currentElement, File myFile, File canonBase) {\n    if (!followSymlinks && currentPath.isSymlink(basedir)) {\n        handleSymlink(currentPath, myFile);\n    } else if (myFile.isDirectory()) {\n        handleDirectory(currentPath, currentElement, myFile);\n    } else {\n        handleFile(entry, currentPath, currentElement, myFile);\n    }\n}\n\nprivate void handleSymlink(TokenizedPath currentPath, File myFile) {\n    if (!isExcluded(currentPath)) {\n        notFollowedSymlinks.add(myFile.getAbsolutePath());\n    }\n}\n\nprivate void handleDirectory(TokenizedPath currentPath, String currentElement, File myFile) {\n    if (isIncluded(currentPath) && currentElement.length() > 0) {\n        accountForIncludedDir(currentPath, myFile, true);\n    } else {\n        scandir(myFile, currentPath, true);\n    }\n}\n\nprivate void handleFile(Map.Entry entry, TokenizedPath currentPath, String currentElement, File myFile) {\n    String originalPattern = (String) entry.getValue();\n    boolean included = isCaseSensitive()\n        ? originalPattern.equals(currentElement)\n        : originalPattern.equalsIgnoreCase(currentElement);\n\n    if (included) {\n        accountForIncludedFile(currentPath, myFile);\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4o-2024-11-20",
+   "finish_reason": "stop",
+   "prompt_tokens": 3339,
+   "completion_tokens": 1099,
+   "seconds": 5.33,
+   "timestamp_utc": "2026-11-02T18:12:44.996837+00:00",
+   "request_sha": "659c6bbcd744a5b1",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 45.40516952829603,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 2.0,
+    "loc": 5.0,
+    "cc": 46,
+    "SR": 6.1,
+    "SQ_pre": 42.266063348416296,
+    "dsq_as_run": 45.40516952829603,
+    "dsq_per_system": 27.355656108597273
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "FAIL",
+  "new_or_worse": {
+   "DirectoryScannerTest": [
+    3,
+    0
+   ]
+  },
+  "flaky": {},
+  "tests": 1637,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 45.40516952829603,
+  "dsq_per_system": 27.355656108597273,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": false
+ }
+}

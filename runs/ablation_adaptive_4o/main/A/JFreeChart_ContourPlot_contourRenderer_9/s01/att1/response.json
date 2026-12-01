@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgTrPnrvpJSbv890zx4Ilt5gl9IxI",
+ "object": "chat.completion",
+ "created": 1793793267,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void contourRenderer(Graphics2D g2, Rectangle2D dataArea, PlotRenderingInfo info, ContourPlot plot, ValueAxis horizontalAxis, ValueAxis verticalAxis, ColorBar colorBar, ContourDataset data, CrosshairState crosshairState) {\n    setupGraphics(g2);\n    EntityCollection entities = setupEntityCollection(info);\n\n    Number[] xNumber = data.getXValues();\n    Number[] yNumber = data.getYValues();\n    Number[] zNumber = data.getZValues();\n\n    double[] x = convertToDoubleArray(xNumber);\n    double[] y = convertToDoubleArray(yNumber);\n\n    int[] xIndex = data.indexX();\n    int[] indexX = data.getXIndices();\n    boolean vertInverted = isAxisInverted(verticalAxis);\n    boolean horizInverted = isAxisInverted(horizontalAxis);\n\n    processDataPoints(g2, dataArea, plot, horizontalAxis, verticalAxis, colorBar, data, crosshairState, entities, x, y, zNumber, xIndex, indexX, vertInverted, horizInverted);\n\n    restoreGraphics(g2);\n}\n\nprivate void setupGraphics(Graphics2D g2) {\n    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);\n}\n\nprivate EntityCollection setupEntityCollection(PlotRenderingInfo info) {\n    return (info != null) ? info.getOwner().getEntityCollection() : null;\n}\n\nprivate double[] convertToDoubleArray(Number[] numbers) {\n    return Arrays.stream(numbers).mapToDouble(Number::doubleValue).toArray();\n}\n\nprivate boolean isAxisInverted(ValueAxis axis) {\n    return (axis instanceof NumberAxis) && ((NumberAxis) axis).isInverted();\n}\n\nprivate void processDataPoints(Graphics2D g2, Rectangle2D dataArea, ContourPlot plot, ValueAxis horizontalAxis, ValueAxis verticalAxis, ColorBar colorBar, ContourDataset data, CrosshairState crosshairState, EntityCollection entities, double[] x, double[] y, Number[] zNumber, int[] xIndex, int[] indexX, boolean vertInverted, boolean horizInverted) {\n    Rectangle2D.Double rect = new Rectangle2D.Double();\n    int iMax = xIndex[xIndex.length - 1];\n\n    for (int k = 0; k < x.length; k++) {\n        int i = xIndex[k];\n        AxisTransformations transformations = calculateTransformations(horizontalAxis, verticalAxis, dataArea, x, y, xIndex, indexX, i, k, iMax, horizInverted, vertInverted);\n\n        rect.setRect(transformations.transX, transformations.transY, transformations.transDX, transformations.transDY);\n        fillRectangle(g2, colorBar, zNumber[k], rect);\n\n        if (entities != null) {\n            addEntity(entities, data, k, rect);\n        }\n\n        updateCrosshairState(plot, crosshairState, x[k], y[k], transformations.transX, transformations.transY);\n    }\n}\n\nprivate AxisTransformations calculateTransformations(ValueAxis horizontalAxis, ValueAxis verticalAxis, Rectangle2D dataArea, double[] x, double[] y, int[] xIndex, int[] indexX, int i, int k, int iMax, boolean horizInverted, boolean vertInverted) {\n    double transX = horizontalAxis.valueToJava2D(x[k], dataArea, RectangleEdge.BOTTOM);\n    double transDX = calculateDelta(horizontalAxis, dataArea, x, indexX, i, iMax, horizInverted, transX);\n\n    double transY = verticalAxis.valueToJava2D(y[k], dataArea, RectangleEdge.LEFT);\n    double transDY = calculateDelta(verticalAxis, dataArea, y, null, k, y.length - 1, vertInverted, transY);\n\n    return new AxisTransformations(transX, transY, transDX, transDY);\n}\n\nprivate double calculateDelta(ValueAxis axis, Rectangle2D dataArea, double[] values, int[] indexX, int i, int maxIndex, boolean inverted, double transValue) {\n    double transPrev = (i > 0) ? axis.valueToJava2D(values[indexX[i - 1]], dataArea, RectangleEdge.BOTTOM) : transValue;\n    double transNext = (i < maxIndex) ? axis.valueToJava2D(values[indexX[i + 1]], dataArea, RectangleEdge.BOTTOM) : transValue;\n\n    double deltaPrev = Math.abs(0.5 * (transValue - transPrev));\n    double deltaNext = Math.abs(0.5 * (transValue - transNext));\n\n    return inverted ? deltaPrev + deltaNext : deltaPrev + deltaNext;\n}\n\nprivate void fillRectangle(Graphics2D g2, ColorBar colorBar, Number zValue, Rectangle2D.Double rect) {\n    if (zValue != null) {\n        g2.setPaint(colorBar.getPaint(zValue.doubleValue()));\n    } else if (this.missingPaint != null) {\n        g2.setPaint(this.missingPaint);\n    }\n    g2.fill(rect);\n}\n\nprivate void addEntity(EntityCollection entities, ContourDataset data, int index, Rectangle2D.Double rect) {\n    String tooltip = (getToolTipGenerator() != null) ? this.toolTipGenerator.generateToolTip(data, index) : \"\";\n    ContourEntity entity = new ContourEntity((Rectangle2D.Double) rect.clone(), tooltip, null);\n    entity.setIndex(index);\n    entities.add(entity);\n}\n\nprivate void updateCrosshairState(ContourPlot plot, CrosshairState crosshairState, double x, double y, double transX, double transY) {\n    if (plot.isDomainCrosshairLockedOnData()) {\n        if (plot.isRangeCrosshairLockedOnData()) {\n            crosshairState.updateCrosshairPoint(x, y, transX, transY, PlotOrientation.VERTICAL);\n        } else {\n            crosshairState.updateCrosshairX(transX);\n        }\n    } else if (plot.isRangeCrosshairLockedOnData()) {\n        crosshairState.updateCrosshairY(transY);\n    }\n}\n\nprivate void restoreGraphics(Graphics2D g2) {\n    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);\n}\n\nprivate static class AxisTransformations {\n    double transX, transY, transDX, transDY;\n\n    AxisTransformations(double transX, double transY, double transDX, double transDY) {\n        this.transX = transX;\n        this.transY = transY;\n        this.transDX = transDX;\n        this.transDY = transDY;\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1817,
+  "completion_tokens": 1395,
+  "total_tokens": 3212,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_7cd4f1b2c2"
+}

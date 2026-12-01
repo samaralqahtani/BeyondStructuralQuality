@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgvbHhN8bjZdremp8duDv7ZhPLv7V",
+ "object": "chat.completion",
+ "created": 1793899899,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Set<Message> generate_messages(String AgName, Action act) {\n    TreeSet<Message> messages = new TreeSet<>();\n    if (agName.equals(\"ag1\") && change_message_ag1) {\n        handleAg1Messages(messages);\n        change_message_ag1 = false;\n    } else if (agName.equals(\"aglead\") && change_message_aglead) {\n        handleAgLeadMessages(messages);\n        change_message_aglead = false;\n    }\n    return messages;\n}\n\nprivate void handleAg1Messages(Set<Message> messages) {\n    boolean[] positionFlags = initializePositionFlags();\n    boolean[] formationFlags = initializeFormationFlags();\n\n    if (testing_movement) {\n        handlePositionRequests(positionFlags);\n        handleFormationRequests(formationFlags);\n    }\n\n    if (changing_formations) {\n        formationFlags[2] = random_bool_generator.nextBoolean(); // dropLine\n        AJPFLogger.info(logname, \"Random ag1 drop_formation(line): \" + formationFlags[2]);\n        formationFlags[3] = random_bool_generator.nextBoolean(); // dropSquare\n        AJPFLogger.info(logname, \"Random ag1 drop_formation(square): \" + formationFlags[3]);\n    }\n\n    addAg1Messages(messages, positionFlags, formationFlags);\n}\n\nprivate void handleAgLeadMessages(Set<Message> messages) {\n    boolean[] maintainFlags = new boolean[4];\n    boolean[] brokenFlags = new boolean[4];\n    boolean[] sendPosFlags = new boolean[4];\n\n    for (int i = 0; i < 4; i++) {\n        maintainFlags[i] = random_bool_generator.nextBoolean();\n        AJPFLogger.info(logname, \"Random aglead maintaining(ag\" + (i + 1) + \"): \" + maintainFlags[i]);\n    }\n\n    if (testing_thrusters) {\n        brokenFlags[0] = random_bool_generator.nextBoolean();\n        if (all_can_break) {\n            for (int i = 1; i < 4; i++) {\n                brokenFlags[i] = random_bool_generator.nextBoolean();\n            }\n        }\n    }\n\n    if (requesting_positions) {\n        for (int i = 0; i < 4; i++) {\n            sendPosFlags[i] = random_bool_generator.nextBoolean();\n            AJPFLogger.info(logname, \"Random aglead send_position(ag\" + (i + 1) + \"): \" + sendPosFlags[i]);\n        }\n    }\n\n    addAgLeadMessages(messages, maintainFlags, brokenFlags, sendPosFlags);\n}\n\nprivate boolean[] initializePositionFlags() {\n    return new boolean[9]; // [middle, left, right, topLeft, topRight, bottomLeft, bottomRight, none, reserved]\n}\n\nprivate boolean[] initializeFormationFlags() {\n    return new boolean[4]; // [startLine, startSquare, dropLine, dropSquare]\n}\n\nprivate void handlePositionRequests(boolean[] positionFlags) {\n    if (requesting_positions) {\n        if (formation_line) {\n            positionFlags[0] = random_bool_generator.nextBoolean(); // middle\n            AJPFLogger.info(logname, \"Random ag1 position(middle): \" + positionFlags[0]);\n            if (allpositions) {\n                positionFlags[1] = random_bool_generator.nextBoolean(); // left\n                AJPFLogger.info(logname, \"Random ag1 position(left): \" + positionFlags[1]);\n                positionFlags[2] = random_bool_generator.nextBoolean(); // right\n                AJPFLogger.info(logname, \"Random ag1 position(right): \" + positionFlags[2]);\n            }\n        }\n        if (formation_square) {\n            positionFlags[3] = random_bool_generator.nextBoolean(); // topLeft\n            if (allpositions) {\n                positionFlags[4] = random_bool_generator.nextBoolean(); // topRight\n                positionFlags[5] = random_bool_generator.nextBoolean(); // bottomLeft\n                positionFlags[6] = random_bool_generator.nextBoolean(); // bottomRight\n            }\n        }\n    }\n}\n\nprivate void handleFormationRequests(boolean[] formationFlags) {\n    if (requesting_formation) {\n        if (formation_line) {\n            formationFlags[0] = random_bool_generator.nextBoolean(); // startLine\n            AJPFLogger.info(logname, \"Random ag1 assume_formation(line): \" + formationFlags[0]);\n        }\n        if (formation_square) {\n            formationFlags[1] = random_bool_generator.nextBoolean(); // startSquare\n        }\n    }\n}\n\nprivate void addAg1Messages(Set<Message> messages, boolean[] positionFlags, boolean[] formationFlags) {\n    Literal[] positionLiterals = {middle_pos, left_pos, right_pos, topleft_pos, topright_pos, bottomleft_pos, bottomright_pos, none_pos};\n    Literal[] formationLiterals = {assuming_formation_line, assuming_formation_square, drop_line, drop_square};\n\n    for (int i = 0; i < positionFlags.length - 1; i++) { // Exclude reserved\n        if (positionFlags[i]) {\n            messages.add(new Message(1, \"aglead\", \"ag1\", positionLiterals[i]));\n        }\n    }\n\n    for (int i = 0; i < formationFlags.length; i++) {\n        if (formationFlags[i]) {\n            messages.add(new Message(i < 2 ? EASSAgent.PERFORM : 2, \"aglead\", \"ag1\", formationLiterals[i]));\n        }\n    }\n}\n\nprivate void addAgLeadMessages(Set<Message> messages, boolean[] maintainFlags, boolean[] brokenFlags, boolean[] sendPosFlags) {\n    Literal[] maintainLiterals = {ag1_maintaining, ag2_maintaining, ag3_maintaining, ag4_maintaining};\n    Literal[] brokenLiterals = {ag1_ab_broken, ag2_ab_broken, ag3_ab_broken, ag4_ab_broken};\n    Literal[] sendPosLiterals = {send_pos_ag1, send_pos_ag2, send_pos_ag3, send_pos_ag4};\n\n    for (int i = 0; i < 4; i++) {\n        if (maintainFlags[i]) {\n            messages.add(new Message(1, \"ag\" + (i + 1), \"aglead\", maintainLiterals[i]));\n        }\n        if (brokenFlags[i]) {\n            messages.add(new Message(1, \"ag\" + (i + 1), \"aglead\", brokenLiterals[i]));\n        }\n        if (sendPosFlags[i]) {\n            messages.add(new Message(2, \"ag\" + (i + 1), \"aglead\", sendPosLiterals[i]));\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4699,
+  "completion_tokens": 1406,
+  "total_tokens": 6105,
+  "prompt_tokens_details": {
+   "cached_tokens": 2944,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

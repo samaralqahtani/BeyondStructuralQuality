@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EhfFpmqByqp9rFbyvbmJNYj2kjWWi",
+ "object": "chat.completion",
+ "created": 1794075393,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void execute() throws BuildException {\n    File savedDir = dir;\n    String savedAntFile = antFile;\n    Vector localTargets = new VectorSet(targets);\n\n    try {\n        File buildFile = prepareProject(savedDir, localTargets);\n        configureProject(buildFile);\n        addDefaultTarget(localTargets);\n        validateTargetInvocation(localTargets);\n        addReferences();\n        executeTargets(localTargets);\n    } finally {\n        cleanup(savedDir, savedAntFile);\n    }\n}\n\nprivate File prepareProject(File savedDir, Vector localTargets)\n    throws BuildException {\n    getNewProject();\n    setProjectBaseDirectory(savedDir);\n    initializeProject();\n    configureNewProjectBaseDirectory(savedDir);\n    overrideProperties();\n\n    if (antFile == null) {\n        antFile = getDefaultBuildFile();\n    }\n\n    File buildFile = FILE_UTILS.resolveFile(dir, antFile);\n    antFile = buildFile.getAbsolutePath();\n\n    logInvocation(localTargets);\n    newProject.setUserProperty(MagicNames.ANT_FILE, antFile);\n    validateBuildFileInvocation(buildFile);\n\n    return buildFile;\n}\n\nprivate void setProjectBaseDirectory(File savedDir) {\n    if (dir == null && inheritAll) {\n        dir = getProject().getBaseDir();\n    }\n}\n\nprivate void configureNewProjectBaseDirectory(File savedDir) {\n    if (dir == null) {\n        dir = getProject().getBaseDir();\n        return;\n    }\n\n    if (!useNativeBasedir) {\n        newProject.setBaseDir(dir);\n        if (savedDir != null) {\n            newProject.setInheritedProperty(\n                MagicNames.PROJECT_BASEDIR, dir.getAbsolutePath());\n        }\n    }\n}\n\nprivate void logInvocation(Vector localTargets) {\n    String targetDescription = localTargets.size() > 0\n        ? localTargets.toString() : \"[default]\";\n\n    log(\"calling target(s) \" + targetDescription\n        + \" in build file \" + antFile, Project.MSG_VERBOSE);\n}\n\nprivate void validateBuildFileInvocation(File buildFile) {\n    String currentAntFile =\n        getProject().getProperty(MagicNames.ANT_FILE);\n\n    if (currentAntFile == null\n        || !buildFile.equals(getProject().resolveFile(currentAntFile))\n        || getOwningTarget() == null\n        || !getOwningTarget().getName().equals(\"\")) {\n        return;\n    }\n\n    if (getTaskName().equals(\"antcall\")) {\n        throw new BuildException(\n            \"antcall must not be used at the top level.\");\n    }\n\n    throw new BuildException(\n        getTaskName() + \" task at the top level must not invoke\"\n        + \" its own build file.\");\n}\n\nprivate void configureProject(File buildFile) {\n    try {\n        ProjectHelper.configureProject(newProject, buildFile);\n    } catch (BuildException ex) {\n        throw ProjectHelper.addLocationToBuildException(ex, getLocation());\n    }\n}\n\nprivate void addDefaultTarget(Vector localTargets) {\n    if (localTargets.size() != 0) {\n        return;\n    }\n\n    String defaultTarget = newProject.getDefaultTarget();\n    if (defaultTarget != null) {\n        localTargets.add(defaultTarget);\n    }\n}\n\nprivate void validateTargetInvocation(Vector localTargets) {\n    if (!isCurrentBuildFile() || getOwningTarget() == null) {\n        return;\n    }\n\n    String owningTargetName = getOwningTarget().getName();\n\n    if (localTargets.contains(owningTargetName)) {\n        throw new BuildException(\n            getTaskName() + \" task calling its own parent target.\");\n    }\n\n    if (containsTargetDependingOn(localTargets, owningTargetName)) {\n        throw new BuildException(\n            getTaskName() + \" task calling a target that depends on\"\n            + \" its parent target \\'\" + owningTargetName + \"\\'.\");\n    }\n}\n\nprivate boolean isCurrentBuildFile() {\n    return newProject.getProperty(MagicNames.ANT_FILE).equals(\n        getProject().getProperty(MagicNames.ANT_FILE));\n}\n\nprivate boolean containsTargetDependingOn(Vector localTargets,\n                                          String owningTargetName) {\n    for (Iterator iterator = localTargets.iterator(); iterator.hasNext();) {\n        Object targetName = iterator.next();\n        Target other =\n            (Target) getProject().getTargets().get(targetName);\n\n        if (other != null && other.dependsOn(owningTargetName)) {\n            return true;\n        }\n    }\n    return false;\n}\n\nprivate void executeTargets(Vector localTargets) {\n    if (!hasExecutableTargets(localTargets)) {\n        return;\n    }\n\n    BuildException failure = null;\n    try {\n        log(\"Entering \" + antFile + \"...\", Project.MSG_VERBOSE);\n        newProject.fireSubBuildStarted();\n        newProject.executeTargets(localTargets);\n    } catch (BuildException ex) {\n        failure = ProjectHelper.addLocationToBuildException(\n            ex, getLocation());\n        throw failure;\n    } finally {\n        log(\"Exiting \" + antFile + \".\", Project.MSG_VERBOSE);\n        newProject.fireSubBuildFinished(failure);\n    }\n}\n\nprivate boolean hasExecutableTargets(Vector localTargets) {\n    return localTargets.size() > 0\n        && (localTargets.size() != 1\n            || !\"\".equals(localTargets.get(0)));\n}\n\nprivate void cleanup(File savedDir, String savedAntFile) {\n    newProject = null;\n    clearPropertyProjects();\n    closeOutput();\n    dir = savedDir;\n    antFile = savedAntFile;\n}\n\nprivate void clearPropertyProjects() {\n    Enumeration enumeration = properties.elements();\n    while (enumeration.hasMoreElements()) {\n        Property property = (Property) enumeration.nextElement();\n        property.setProject(null);\n    }\n}\n\nprivate void closeOutput() {\n    if (output == null || out == null) {\n        return;\n    }\n\n    try {\n        out.close();\n    } catch (Exception ex) {\n        // Ignore cleanup failures.\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1951,
+  "completion_tokens": 1546,
+  "total_tokens": 3497,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1948,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 308,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

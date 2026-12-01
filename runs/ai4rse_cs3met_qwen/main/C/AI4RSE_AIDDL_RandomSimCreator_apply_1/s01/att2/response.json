@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795326445-a5SvtJlPYJGBkgmYWRA9",
+ "object": "chat.completion",
+ "created": 1795326445,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Term apply(Term args) {\n    Random random = new Random();\n    int lightCount = args.getIntValue();\n    \n    Set<Term> actions = new LinkedHashSet<>();\n    List<Term> stateTransitions = new ArrayList<>();\n    \n    StateProcessor processor = new StateProcessor(random, lightCount, actions, stateTransitions, verbose, name);\n    processor.processAllStates();\n    \n    if (verbose) {\n        Logger.msg(name, \"Transitions: \" + stateTransitions.size());\n        Logger.msg(name, \"Actions:\" + actions.size());\n    }\n\n    LockableList result = new LockableList();\n    result.add(Term.keyVal(TransKey, Term.list(stateTransitions)));\n    result.add(Term.keyVal(ActionsKey, Term.set(actions)));\n    return Term.list(result);\n}\n\nprivate static class StateProcessor {\n    private final Random random;\n    private final int lightCount;\n    private final Set<Term> actions;\n    private final List<Term> stateTransitions;\n    private final boolean verbose;\n    private final String name;\n    \n    StateProcessor(Random random, int lightCount, Set<Term> actions, List<Term> stateTransitions, \n                   boolean verbose, String name) {\n        this.random = random;\n        this.lightCount = lightCount;\n        this.actions = actions;\n        this.stateTransitions = stateTransitions;\n        this.verbose = verbose;\n        this.name = name;\n    }\n    \n    void processAllStates() {\n        ComboIterator<Term> stateCombinations = new ComboIterator<>(createStateChoices());\n        for (List<Term> combination : stateCombinations) {\n            processState(combination);\n        }\n    }\n    \n    private List<List<Term>> createStateChoices() {\n        List<List<Term>> choices = new ArrayList<>();\n        List<Term> booleanOptions = Arrays.asList(Term.sym(\"true\"), Term.sym(\"false\"));\n        \n        for (int i = 0; i < lightCount; i++) {\n            choices.add(booleanOptions);\n        }\n        return choices;\n    }\n    \n    private void processState(List<Term> combination) {\n        SetTerm currentState = buildStateFromCombination(combination);\n        \n        if (verbose) {\n            Logger.msg(name, \"State: \" + currentState);\n            Logger.incDepth();\n        }\n        \n        generateStateTransitions(currentState);\n        Logger.decDepth();\n    }\n    \n    private SetTerm buildStateFromCombination(List<Term> combination) {\n        Set<Term> stateElements = new HashSet<>();\n        for (int i = 0; i < combination.size(); i++) {\n            stateElements.add(Term.keyVal(\n                Term.tuple(Term.sym(\"light\"), Term.integer(i + 1)),\n                Term.bool(combination.get(i).equals(Term.sym(\"true\")))\n            ));\n        }\n        return Term.set(stateElements);\n    }\n    \n    private void generateStateTransitions(SetTerm currentState) {\n        Set<Term> generatedTransitions = new LinkedHashSet<>();\n        int transitionCount = random.nextInt(3) + 1;\n        \n        for (int i = 0; i < transitionCount; i++) {\n            TransitionResult result = createTransition(currentState, generatedTransitions);\n            if (!result.success) {\n                i--; // Retry this iteration\n            }\n        }\n    }\n    \n    private TransitionResult createTransition(SetTerm currentState, Set<Term> existingTransitions) {\n        Set<Integer> changedLights = selectRandomLights();\n        Set<Term> effects = new LinkedHashSet<>();\n        Set<Term> nextState = new LinkedHashSet<>();\n        \n        buildEffectsAndNextState(currentState, changedLights, effects, nextState);\n        \n        if (effects.isEmpty() || existingTransitions.contains(Term.set(effects))) {\n            return new TransitionResult(false, null, null);\n        }\n        \n        Term actionName = Term.tuple(Term.sym(\"push\"), Term.integer(random.nextInt(lightCount) + 1));\n        actions.add(actionName);\n        stateTransitions.add(Term.keyVal(Term.tuple(actionName, currentState), Term.set(nextState)));\n        \n        if (verbose) {\n            Logger.msg(name, \"Action: \" + actionName);\n            Logger.msg(name, \"Next state: \" + nextState);\n        }\n        \n        return new TransitionResult(true, effects, nextState);\n    }\n    \n    private Set<Integer> selectRandomLights() {\n        int changeCount = random.nextInt(2) + 1;\n        Set<Integer> selected = new HashSet<>();\n        do {\n            selected.add(random.nextInt(lightCount) + 1);\n        } while (selected.size() < changeCount);\n        return selected;\n    }\n    \n    private void buildEffectsAndNextState(SetTerm currentState, Set<Integer> changedLights, \n                                         Set<Term> effects, Set<Term> nextState) {\n        for (int lightIndex = 1; lightIndex <= lightCount; lightIndex++) {\n            Term lightVariable = Term.tuple(Term.sym(\"light\"), Term.integer(lightIndex));\n            Term currentValue = currentState.get(lightVariable);\n            \n            if (currentValue == null) continue;\n            \n            if (changedLights.contains(lightIndex)) {\n                Term newValue = Term.bool(!currentValue.getBooleanValue());\n                effects.add(Term.keyVal(lightVariable, newValue));\n                nextState.add(Term.keyVal(lightVariable, newValue));\n            } else {\n                nextState.add(Term.keyVal(lightVariable, currentValue));\n            }\n        }\n    }\n    \n    private static class TransitionResult {\n        final boolean success;\n        final Set<Term> effects;\n        final Set<Term> nextState;\n        \n        TransitionResult(boolean success, Set<Term> effects, Set<Term> nextState) {\n            this.success = success;\n            this.effects = effects;\n            this.nextState = nextState;\n        }\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2249,
+  "completion_tokens": 1192,
+  "total_tokens": 3441,
+  "cost": 0.00220315,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1200,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00220315,
+   "upstream_inference_prompt_cost": 0.00041515,
+   "upstream_inference_completions_cost": 0.001788
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

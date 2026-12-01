@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794729718-nhdKojgrHYTVgPB6IrZI",
+ "object": "chat.completion",
+ "created": 1794729718,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected final void addResources(FileSet fileset, Resource[] resources,\n                                  ZipOutputStream zOut)\n    throws IOException {\n\n    ResourceProcessor processor = new ResourceProcessor(fileset, resources, zOut);\n    processor.process();\n}\n\nprivate class ResourceProcessor {\n    private final FileSet fileset;\n    private final Resource[] resources;\n    private final ZipOutputStream zOut;\n    private String prefix = \"\";\n    private String fullpath = \"\";\n    private int dirMode = ArchiveFileSet.DEFAULT_DIR_MODE;\n    private int fileMode = ArchiveFileSet.DEFAULT_FILE_MODE;\n    private ArchiveFileSet zfs = null;\n    private ZipFile zf = null;\n\n    public ResourceProcessor(FileSet fileset, Resource[] resources, ZipOutputStream zOut) {\n        this.fileset = fileset;\n        this.resources = resources;\n        this.zOut = zOut;\n    }\n\n    public void process() throws IOException {\n        initializeAttributes();\n        validateAttributes();\n        processResources();\n    }\n\n    private void initializeAttributes() {\n        if (fileset instanceof ArchiveFileSet) {\n            zfs = (ArchiveFileSet) fileset;\n            prefix = zfs.getPrefix(getProject());\n            fullpath = zfs.getFullpath(getProject());\n            dirMode = zfs.getDirMode(getProject());\n            fileMode = zfs.getFileMode(getProject());\n        }\n    }\n\n    private void validateAttributes() {\n        if (prefix.length() > 0 && fullpath.length() > 0) {\n            throw new BuildException(\"Both prefix and fullpath attributes must\"\n                                     + \" not be set on the same fileset.\");\n        }\n\n        if (resources.length != 1 && fullpath.length() > 0) {\n            throw new BuildException(\"fullpath attribute may only be specified\"\n                                     + \" for filesets that specify a single\"\n                                     + \" file.\");\n        }\n    }\n\n    private void processResources() throws IOException {\n        try {\n            prepareProcessing();\n            for (int i = 0; i < resources.length; i++) {\n                processResource(resources[i]);\n            }\n        } finally {\n            cleanup();\n        }\n    }\n\n    private void prepareProcessing() throws IOException {\n        if (prefix.length() > 0) {\n            if (!prefix.endsWith(\"/\") && !prefix.endsWith(\"\\\\\")) {\n                prefix += \"/\";\n            }\n            addParentDirs(null, prefix, zOut, \"\", dirMode);\n        }\n        \n        if (zfs != null && zfs.getSrc(getProject()) != null && zfs instanceof ZipFileSet) {\n            zf = new ZipFile(zfs.getSrc(getProject()), encoding);\n        }\n    }\n\n    private void processResource(Resource resource) throws IOException {\n        String name = getResourceName(resource);\n        if (\"\".equals(name)) {\n            return;\n        }\n\n        if (resource.isDirectory()) {\n            processDirectoryResource(resource, name);\n        } else {\n            processFileResource(resource, name);\n        }\n    }\n\n    private String getResourceName(Resource resource) {\n        String name;\n        if (fullpath.length() > 0) {\n            name = fullpath;\n        } else {\n            name = resource.getName();\n        }\n        return name.replace(File.separatorChar, '/');\n    }\n\n    private void processDirectoryResource(Resource resource, String name) throws IOException {\n        if (doFilesonly) {\n            return;\n        }\n        int thisDirMode = zfs != null && zfs.hasDirModeBeenSet()\n            ? dirMode : getUnixMode(resource, zf, dirMode);\n        addDirectoryResource(resource, name, prefix, getFileBase(), zOut, dirMode, thisDirMode);\n    }\n\n    private void processFileResource(Resource resource, String name) throws IOException {\n        addParentDirs(getFileBase(), name, zOut, prefix, dirMode);\n        \n        if (isDealingWithFiles()) {\n            File f = FILE_UTILS.resolveFile(getFileBase(), resource.getName());\n            zipFile(f, zOut, prefix + name, fileMode);\n        } else {\n            int thisFileMode = zfs != null && zfs.hasFileModeBeenSet()\n                ? fileMode : getUnixMode(resource, zf, fileMode);\n            addResource(resource, name, prefix, zOut, thisFileMode, zf,\n                       zfs == null ? null : zfs.getSrc(getProject()));\n        }\n    }\n\n    private File getFileBase() {\n        return (zfs == null || zfs.getSrc(getProject()) == null) \n            ? fileset.getDir(getProject()) : null;\n    }\n\n    private boolean isDealingWithFiles() {\n        return zfs == null || zfs.getSrc(getProject()) == null;\n    }\n\n    private void cleanup() {\n        if (zf != null) {\n            try {\n                zf.close();\n            } catch (IOException e) {\n                // Ignore cleanup exceptions\n            }\n        }\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2617,
+  "completion_tokens": 1005,
+  "total_tokens": 3622,
+  "cost": 0.00161993,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 2592,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00161993,
+   "upstream_inference_prompt_cost": 0.00011243,
+   "upstream_inference_completions_cost": 0.0015075
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

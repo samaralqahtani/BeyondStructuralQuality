@@ -1,0 +1,78 @@
+{
+ "case": "JFreeChart_StackedBarRenderer3D_drawStackHorizontal_9",
+ "cond": "C",
+ "sample": 1,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 2469,
+   "completion_tokens": 1085,
+   "seconds": 22.88,
+   "timestamp_utc": "2026-10-22T11:51:20.120155+00:00",
+   "request_sha": "fd7159abb43d011b",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 27.245876012999304,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 1.0,
+    "loc": 11.0,
+    "cc": 23,
+    "SR": 5.22,
+    "SQ_pre": 66.72672672672672,
+    "dsq_as_run": 27.245876012999304,
+    "dsq_per_system": 13.823823823823915
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nStackedBarRenderer3D.java:468: error: cannot find symbol\n            itemLabelList.add(new Object[] {new Integer(series), faces[5].getBounds2D(), BooleanUtilities.valueOf(v0 < getBase())});\n                                                                                                                  ^\n  symbol:   variable v0\nStackedBarRenderer3D.java:476: error: cannot find symbol\n        return domainAxis.getCategoryMiddle(column, dataset.getColumnCount(), dataArea, plot.getDomainAxisEdge()) - state.getBarWidth() / 2.0;\n                                                    ^\n  symbol:   variable dataset\nPlease fix these problems.\nPrevious attempt:\n```java\nprotected void drawStackHorizontal(List values, Comparable category,\n            Graphics2D g2, CategoryItemRendererState state,\n            Rectangle2D dataArea, CategoryPlot plot,\n            CategoryAxis domainAxis, ValueAxis rangeAxis,\n            CategoryDataset dataset) {\n\n        int column = dataset.getColumnIndex(category);\n        double barX0 = calculateBarX0(domainAxis, dataArea, plot, state, column);\n        double barW = state.getBarWidth();\n\n        List itemLabelList = new ArrayList();\n\n        boolean inverted = rangeAxis.isInverted();\n        int blockCount = values.size() - 1;\n        for (int k = 0; k < blockCount; k++) {\n            int index = calculateIndex(inverted, blockCount, k);\n            int series = calculateSeries(values, index);\n            double vv0 = calculateValue(rangeAxis, dataArea, plot, values, index);\n            double vv1 = calculateValue(rangeAxis, dataArea, plot, values, index + 1);\n\n            Shape[] faces = createHorizontalBlock(barX0, barW, vv0, vv1, inverted);\n            Paint fillPaint = getItemPaint(series, column);\n            Paint fillPaintDark = getDarkerPaint(fillPaint);\n            boolean drawOutlines = isDrawBarOutline();\n            Paint outlinePaint = getOutlinePaint(drawOutlines, fillPaint, series, column, g2);\n            drawFaces(g2, faces, fillPaint, fillPaintDark, drawOutlines, outlinePaint);\n\n            itemLabelList.add(new Object[] {new Integer(series), faces[5].getBounds2D(), BooleanUtilities.valueOf(v0 < getBase())});\n            addEntity(state, dataset, series, column, faces);\n        }\n\n        drawItemLabels(itemLabelList, g2, dataset, plot, column);\n    }\n\n    private double calculateBarX0(CategoryAxis domainAxis, Rectangle2D dataArea, CategoryPlot plot, CategoryItemRendererState state, int column) {\n        return domainAxis.getCategoryMiddle(column, dataset.getColumnCount(), dataArea, plot.getDomainAxisEdge()) - state.getBarWidth() / 2.0;\n    }\n\n    private int calculateIndex(boolean inverted, int blockCount, int k) {\n        return inverted ? blockCount - k - 1 : k;\n    }\n\n    private int calculateSeries(List values, int index) {\n        Object[] prev = (Object[]) values.get(index);\n        Object[] curr = (Object[]) values.get(index + 1);\n        if (curr[0] == null) {\n            return -((Integer) prev[0]).intValue() - 1;\n        } else {\n            int series = ((Integer) curr[0]).intValue();\n            return series < 0 ? -((Integer) prev[0]).intValue() - 1 : series;\n        }\n    }\n\n    private double calculateValue(ValueAxis rangeAxis, Rectangle2D dataArea, CategoryPlot plot, List values, int index) {\n        double v = ((Double) ((Object[]) values.get(index))[1]).doubleValue();\n        return rangeAxis.valueToJava2D(v, dataArea, plot.getRangeAxisEdge());\n    }\n\n    private Paint getDarkerPaint(Paint fillPaint) {\n        return fillPaint instanceof Color ? ((Color) fillPaint).darker() : fillPaint;\n    }\n\n    private Paint getOutlinePaint(boolean drawOutlines, Paint fillPaint, int series, int column, Graphics2D g2) {\n        if (drawOutlines) {\n            g2.setStroke(getItemOutlineStroke(series, column));\n            return getItemOutlinePaint(series, column);\n        }\n        return fillPaint;\n    }\n\n    private void drawFaces(Graphics2D g2, Shape[] faces, Paint fillPaint, Paint fillPaintDark, boolean drawOutlines, Paint outlinePaint) {\n        for (int f = 0; f < 6; f++) {\n            g2.setPaint(f == 5 ? fillPaint : fillPaintDark);\n            g2.fill(faces[f]);\n            if (drawOutlines) {\n                g2.setPaint(outlinePaint);\n                g2.draw(faces[f]);\n            }\n        }\n    }\n\n    private void addEntity(CategoryItemRendererState state, CategoryDataset dataset, int series, int column, Shape[] faces) {\n        EntityCollection entities = state.getEntityCollection();\n        if (entities != null) {\n            addItemEntity(entities, dataset, series, column, faces[5]);\n        }\n    }\n\n    private void drawItemLabels(List itemLabelList, Graphics2D g2, CategoryDataset dataset, CategoryPlot plot, int column) {\n        for (int i = 0; i < itemLabelList.size(); i++) {\n            Object[] record = (Object[]) itemLabelList.get(i);\n            int series = ((Integer) record[0]).intValue();\n            Rectangle2D bar = (Rectangle2D) record[1];\n            boolean neg = ((Boolean) record[2]).booleanValue();\n            CategoryItemLabelGenerator generator = getItemLabelGenerator(series, column);\n            if (generator != null && isItemLabelVisible(series, column)) {\n                drawItemLabel(g2, dataset, series, column, plot, generator, bar, neg);\n            }\n        }\n    }\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 3689,
+   "completion_tokens": 1091,
+   "seconds": 23.31,
+   "timestamp_utc": "2026-10-22T11:51:50.715409+00:00",
+   "request_sha": "ec3a840cea866b95",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 27.245876012999304,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 5.0,
+    "loc": 3.0,
+    "cc": 23,
+    "SR": 11.06,
+    "SQ_pre": 66.72672672672672,
+    "dsq_as_run": 27.245876012999304,
+    "dsq_per_system": 9.439439439439525
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 27.245876012999304,
+  "dsq_per_system": 9.439439439439525,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

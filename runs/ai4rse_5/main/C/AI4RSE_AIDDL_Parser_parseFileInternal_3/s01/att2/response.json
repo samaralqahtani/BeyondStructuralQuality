@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9ih1BY5U4yRNXH1d1K4Kuu4kAO5",
+ "object": "chat.completion",
+ "created": 1794430831,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public static Term parseFileInternal(String filename, Container db, FunctionRegistry freg) {\n\tif (moduleFileMap.isEmpty()) {\n\t\tloadAiddlPath();\n\t}\n\n\tfinal String requestedFilename = filename;\n\tfinal String aiddlPath = System.getenv(\"AIDDL_PATH\");\n\n\ttry {\n\t\tjava.util.stream.Stream<File> localCandidates =\n\t\t\t\tjava.util.stream.Stream.of(\n\t\t\t\t\t\tnew File(requestedFilename),\n\t\t\t\t\t\tnew File(String.valueOf(currentFolder) + \"/\" + requestedFilename));\n\n\t\tjava.util.stream.Stream<File> pathCandidates =\n\t\t\t\tjava.util.Arrays.stream(\n\t\t\t\t\t\tjava.util.Objects.toString(aiddlPath, \"\")\n\t\t\t\t\t\t\t\t.split(java.util.regex.Pattern.quote(File.pathSeparator)))\n\t\t\t\t\t\t.map(path -> new File(path + \"/\" + requestedFilename));\n\n\t\tFile file = java.util.stream.Stream.concat(localCandidates, pathCandidates)\n\t\t\t\t.filter(File::exists)\n\t\t\t\t.findFirst()\n\t\t\t\t.orElseThrow(() -> {\n\t\t\t\t\tparsedFiles.forEach(System.err::println);\n\t\t\t\t\treturn new FileNotFoundException(\n\t\t\t\t\t\t\t\"Could not find \" + requestedFilename\n\t\t\t\t\t\t\t\t\t+ \" locally or in AIDDL_PATH (\" + aiddlPath + \")\");\n\t\t\t\t});\n\n\t\tfilename = file.getPath();\n\t\tparsedFiles.add(filename);\n\n\t\tif (verbose) {\n\t\t\tSystem.out.println(\"Parsing: \" + filename);\n\t\t}\n\n\t\tString content;\n\t\ttry (Scanner scanner = new Scanner(file)) {\n\t\t\tscanner.useDelimiter(\"\\\\Z\");\n\t\t\tcontent = scanner.next();\n\t\t}\n\n\t\tString previousFolder = currentFolder;\n\t\tcurrentFolder = file.getParent();\n\n\t\ttry {\n\t\t\tInputStream input = new ByteArrayInputStream(content.getBytes());\n\t\t\tAIDDLParser parser = new AIDDLParser(input);\n\t\t\tTerm moduleName = parser.DomainDefinition(db, freg);\n\n\t\t\tFile absoluteFile = file.getAbsoluteFile();\n\t\t\tmodulePathMap.put(moduleName, absoluteFile.getParent() + \"/\");\n\t\t\tmoduleFileMap.put(moduleName, absoluteFile.getPath());\n\t\t\tpathModuleMap.put(filename, moduleName);\n\n\t\t\tif (open) {\n\t\t\t\tthrow new ParseException(\"Unclosed expression in: \" + file);\n\t\t\t}\n\n\t\t\treturn moduleName;\n\t\t} finally {\n\t\t\tcurrentFolder = previousFolder;\n\t\t}\n\t} catch (ParseException e) {\n\t\tSystem.err.println(\"In file \" + filename);\n\t\te.printStackTrace();\n\t\tSystem.exit(1);\n\t} catch (FileNotFoundException e) {\n\t\te.printStackTrace();\n\t\tSystem.exit(1);\n\t}\n\n\treturn null;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1861,
+  "completion_tokens": 2387,
+  "total_tokens": 4248,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1858,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1843,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

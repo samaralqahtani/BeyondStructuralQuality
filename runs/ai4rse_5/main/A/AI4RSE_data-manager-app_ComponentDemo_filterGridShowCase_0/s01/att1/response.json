@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjE8HyQxB2OcNMhSkLjNmVupeIXoB",
+ "object": "chat.completion",
+ "created": 1794447793,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private Div filterGridShowCase() {\n  var backend = createPersonBackend();\n  var lazyConfiguration = FilterGridConfigurations.lazy(\n      createFetchCallback(backend),\n      createCountCallback(backend));\n\n  var personsTab = createPersonsTab(\n      lazyConfiguration.applyConfiguration(createPersonGrid()));\n\n  var contactsTab = createFilterTab(\n      \"Contacts\",\n      lazyConfiguration.applyConfiguration(createPersonGrid()));\n\n  var inMemoryConfiguration = FilterGridConfigurations.inMemory(\n      examples,\n      (person, filter) -> filter.test(person));\n\n  var inMemoryPersonsTab = createFilterTab(\n      \"In Memory Persons\",\n      inMemoryConfiguration.applyConfiguration(createPersonGrid()));\n\n  return new Div(createTabSheet(personsTab, contactsTab, inMemoryPersonsTab));\n}\n\nprivate PseudoDataBackend<Person, SimplePersonFilter> createPersonBackend() {\n  return new PseudoDataBackend<>(examples, filter -> filter::test);\n}\n\nprivate FetchCallback<Person, SimplePersonFilter> createFetchCallback(\n    PseudoDataBackend<Person, SimplePersonFilter> backend) {\n  return query -> {\n    var filter = query.getFilter().orElseGet(this::createEmptyFilter);\n    return backend.fetch(query.getOffset(), query.getLimit(), filter);\n  };\n}\n\nprivate CountCallback<Person, SimplePersonFilter> createCountCallback(\n    PseudoDataBackend<Person, SimplePersonFilter> backend) {\n  return query -> backend.count(\n      query.getFilter().orElseGet(this::createEmptyFilter));\n}\n\nprivate Grid<Person> createPersonGrid() {\n  var grid = new Grid<Person>();\n  grid.addColumn(Person::firstName)\n      .setHeader(\"First Name\")\n      .setKey(\"firstName\");\n  grid.addColumn(Person::lastName)\n      .setHeader(\"Last Name\")\n      .setKey(\"lastName\");\n  grid.addColumn(Person::age)\n      .setHeader(\"Age\")\n      .setKey(\"age\");\n  return grid;\n}\n\nprivate FilterGridTab<Person> createPersonsTab(Grid<Person> grid) {\n  var filterGrid = createFilterGrid(grid);\n  filterGrid.addFilterUpdateListener(\n      event -> log.info(\"Changed filter to {}\", event.getUpdatedFilter()));\n  filterGrid.setSecondaryActionGroup(\n      new Button(\"Edit\"),\n      new Button(\"Delete\"));\n  filterGrid.itemDisplayLabel(\"person\");\n\n  return new FilterGridTab<>(\"Persons\", filterGrid);\n}\n\nprivate FilterGridTab<Person> createFilterTab(String title, Grid<Person> grid) {\n  return new FilterGridTab<>(title, createFilterGrid(grid));\n}\n\nprivate FilterGrid<Person, SimplePersonFilter> createFilterGrid(Grid<Person> grid) {\n  return FilterGrid.create(\n      Person.class,\n      SimplePersonFilter.class,\n      grid,\n      this::createEmptyFilter,\n      (searchTerm, currentFilter) -> new SimplePersonFilter(searchTerm));\n}\n\nprivate SimplePersonFilter createEmptyFilter() {\n  return new SimplePersonFilter(\"\");\n}\n\nprivate FilterGridTabSheet createTabSheet(\n    FilterGridTab<Person> personsTab,\n    FilterGridTab<Person> contactsTab,\n    FilterGridTab<Person> inMemoryPersonsTab) {\n  var tabSheet = new FilterGridTabSheet();\n\n  tabSheet.addTab(personsTab);\n  tabSheet.addTab(contactsTab);\n  tabSheet.addTab(inMemoryPersonsTab);\n\n  TabAction<FilterGridTab<Person>, Person> featureAction =\n      tab -> log.info(\"feature for tab: {}\", tab);\n  TabAction<FilterGridTab<Person>, Person> primaryAction =\n      tab -> log.info(\"primary action for tab: {}\", tab);\n\n  addTabActions(tabSheet, personsTab, featureAction, primaryAction);\n  addTabActions(tabSheet, contactsTab, featureAction, primaryAction);\n  addTabActions(tabSheet, inMemoryPersonsTab, featureAction, primaryAction);\n\n  return tabSheet;\n}\n\nprivate void addTabActions(\n    FilterGridTabSheet tabSheet,\n    FilterGridTab<Person> tab,\n    TabAction<FilterGridTab<Person>, Person> featureAction,\n    TabAction<FilterGridTab<Person>, Person> primaryAction) {\n  tabSheet.addFeatureAction(tab, featureAction);\n  tabSheet.addPrimaryAction(tab, primaryAction);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 954,
+  "completion_tokens": 1898,
+  "total_tokens": 2852,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1024,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

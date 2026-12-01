@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EfOoBQ6o1eIwhN5mqtfOOFzkLMjVW",
+ "object": "chat.completion",
+ "created": 1793535519,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawSide(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back, Paint paint, Paint outlinePaint, Stroke outlineStroke, boolean drawFront, boolean drawBack) {\n    if (getDarkerSides() && paint instanceof Color) {\n        paint = ((Color) paint).darker();\n    }\n\n    double start = arc.getAngleStart();\n    double extent = arc.getAngleExtent();\n    double end = start + extent;\n\n    g2.setStroke(outlineStroke);\n\n    if (extent == 0.0) {\n        return; // No drawing needed for zero extent\n    }\n\n    boolean clockwise = extent < 0.0;\n    boolean startsAtFront = isAngleAtFront(start);\n    boolean endsAtFront = isAngleAtFront(end);\n    boolean startsAtBack = !startsAtFront;\n    boolean endsAtBack = !endsAtFront;\n    boolean wrapsAround = Math.abs(extent) > 180.0;\n\n    if (clockwise) {\n        handleClockwise(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, startsAtFront, endsAtFront, startsAtBack, endsAtBack, wrapsAround);\n    } else {\n        handleAnticlockwise(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, startsAtFront, endsAtFront, startsAtBack, endsAtBack, wrapsAround);\n    }\n}\n\nprivate void handleClockwise(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back, Paint paint, Paint outlinePaint, boolean drawFront, boolean drawBack, boolean startsAtFront, boolean endsAtFront, boolean startsAtBack, boolean endsAtBack, boolean wrapsAround) {\n    if (startsAtFront) {\n        if (endsAtFront) {\n            drawFrontOrWrapAround(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, wrapsAround, true);\n        } else {\n            drawFrontToBack(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack);\n        }\n    } else if (startsAtBack) {\n        if (endsAtBack) {\n            drawBackOrWrapAround(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, wrapsAround, true);\n        } else {\n            drawBackToFront(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack);\n        }\n    }\n}\n\nprivate void handleAnticlockwise(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back, Paint paint, Paint outlinePaint, boolean drawFront, boolean drawBack, boolean startsAtFront, boolean endsAtFront, boolean startsAtBack, boolean endsAtBack, boolean wrapsAround) {\n    if (startsAtFront) {\n        if (endsAtFront) {\n            drawFrontOrWrapAround(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, wrapsAround, false);\n        } else {\n            drawFrontToBack(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack);\n        }\n    } else if (startsAtBack) {\n        if (endsAtBack) {\n            drawBackOrWrapAround(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack, wrapsAround, false);\n        } else {\n            drawBackToFront(g2, plotArea, arc, front, back, paint, outlinePaint, drawFront, drawBack);\n        }\n    }\n}\n\nprivate void drawFrontOrWrapAround(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back, Paint paint, Paint outlinePaint, boolean drawFront, boolean drawBack, boolean wrapsAround, boolean clockwise) {\n    if (!wrapsAround) {\n        if (drawFront) {\n            Area side = createArea(plotArea, arc.getEndPoint().getX(), arc.getStartPoint().getX(), front);\n            fillAndDraw(g2, side, paint, outlinePaint);\n        }\n    } else {\n        Area side1 = createArea(plotArea, plotArea.getX(), arc.getStartPoint().getX(), front);\n        Area side2 = createArea(plotArea, arc.getEndPoint().getX(), plotArea.getMaxX(), front);\n\n        if (drawFront) {\n            fillAndDraw(g2, side1, paint, outlinePaint);\n            fillAndDraw(g2, side2, paint, outlinePaint);\n        }\n\n        if (drawBack) {\n            fillAndDraw(g2, back, paint, outlinePaint);\n        }\n    }\n}\n\nprivate void drawBackOrWrapAround(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back, Paint paint, Paint outlinePaint, boolean drawFront, boolean drawBack, boolean wrapsAround, boolean clockwise) {\n    if (!wrapsAround) {\n        if (drawBack) {\n            Area side = createArea(plotArea, arc.getStartPoint().getX(), arc.getEndPoint().getX(), back);\n            fillAndDraw(g2, side, paint, outlinePaint);\n        }\n    } else {\n        Area side1 = createArea(plotArea, arc.getStartPoint().getX(), plotArea.getMaxX(), back);\n        Area side2 = createArea(plotArea, plotArea.getX(), arc.getEndPoint().getX(), back);\n\n        if (drawBack) {\n            fillAndDraw(g2, side1, paint, outlinePaint);\n            fillAndDraw(g2, side2, paint, outlinePaint);\n        }\n\n        if (drawFront) {\n            fillAndDraw(g2, front, paint, outlinePaint);\n        }\n    }\n}\n\nprivate void drawFrontToBack(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back, Paint paint, Paint outlinePaint, boolean drawFront, boolean drawBack) {\n    if (drawBack) {\n        Area sideBack = createArea(plotArea, plotArea.getX(), arc.getEndPoint().getX(), back);\n        fillAndDraw(g2, sideBack, paint, outlinePaint);\n    }\n\n    if (drawFront) {\n        Area sideFront = createArea(plotArea, plotArea.getX(), arc.getStartPoint().getX(), front);\n        fillAndDraw(g2, sideFront, paint, outlinePaint);\n    }\n}\n\nprivate void drawBackToFront(Graphics2D g2, Rectangle2D plotArea, Arc2D arc, Area front, Area back, Paint paint, Paint outlinePaint, boolean drawFront, boolean drawBack) {\n    if (drawBack) {\n        Area sideBack = createArea(plotArea, arc.getStartPoint().getX(), plotArea.getMaxX(), back);\n        fillAndDraw(g2, sideBack, paint, outlinePaint);\n    }\n\n    if (drawFront) {\n        Area sideFront = createArea(plotArea, arc.getEndPoint().getX(), plotArea.getMaxX(), front);\n        fillAndDraw(g2, sideFront, paint, outlinePaint);\n    }\n}\n\nprivate Area createArea(Rectangle2D plotArea, double x1, double x2, Area intersectArea) {\n    Area side = new Area(new Rectangle2D.Double(x1, plotArea.getY(), x2 - x1, plotArea.getHeight()));\n    side.intersect(intersectArea);\n    return side;\n}\n\nprivate void fillAndDraw(Graphics2D g2, Area area, Paint fillPaint, Paint outlinePaint) {\n    g2.setPaint(fillPaint);\n    g2.fill(area);\n    g2.setPaint(outlinePaint);\n    g2.draw(area);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2605,
+  "completion_tokens": 1674,
+  "total_tokens": 4279,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_b2dbe7165f"
+}

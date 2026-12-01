@@ -1,0 +1,33 @@
+@Override
+public boolean equals(Object obj) {
+    if (this == obj) {
+        return true;
+    }
+    if (!(obj instanceof Axis)) {
+        return false;
+    }
+    Axis that = (Axis) obj;
+
+    return this.visible == that.visible &&
+           this.labelAngle == that.labelAngle &&
+           this.axisLineVisible == that.axisLineVisible &&
+           this.tickLabelsVisible == that.tickLabelsVisible &&
+           this.tickMarksVisible == that.tickMarksVisible &&
+           this.tickMarkInsideLength == that.tickMarkInsideLength &&
+           this.tickMarkOutsideLength == that.tickMarkOutsideLength &&
+           this.minorTickMarksVisible == that.minorTickMarksVisible &&
+           this.minorTickMarkInsideLength == that.minorTickMarkInsideLength &&
+           this.minorTickMarkOutsideLength == that.minorTickMarkOutsideLength &&
+           this.fixedDimension == that.fixedDimension &&
+           ObjectUtilities.equal(this.label, that.label) &&
+           ObjectUtilities.equal(this.labelFont, that.labelFont) &&
+           PaintUtilities.equal(this.labelPaint, that.labelPaint) &&
+           ObjectUtilities.equal(this.labelInsets, that.labelInsets) &&
+           ObjectUtilities.equal(this.axisLineStroke, that.axisLineStroke) &&
+           PaintUtilities.equal(this.axisLinePaint, that.axisLinePaint) &&
+           ObjectUtilities.equal(this.tickLabelFont, that.tickLabelFont) &&
+           PaintUtilities.equal(this.tickLabelPaint, that.tickLabelPaint) &&
+           ObjectUtilities.equal(this.tickLabelInsets, that.tickLabelInsets) &&
+           PaintUtilities.equal(this.tickMarkPaint, that.tickMarkPaint) &&
+           ObjectUtilities.equal(this.tickMarkStroke, that.tickMarkStroke);
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ei0wjUng5io2YtfdaXpBuU6pSD3yt",
+ "object": "chat.completion",
+ "created": 1794158777,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "/**\n * Does the business.\n *\n * @throws BuildException on error\n */\npublic void execute() throws BuildException {\n    validateTarFile();\n\n    Vector savedFileSets = (Vector) filesets.clone();\n    try {\n        addBaseDirectoryFileSet();\n        validateResourceCollections();\n\n        if (isUpToDate()) {\n            logUpToDate();\n            return;\n        }\n\n        createParentDirectory();\n        buildTar();\n    } finally {\n        filesets = savedFileSets;\n    }\n}\n\nprivate void validateTarFile() {\n    if (tarFile == null) {\n        throw new BuildException(\n            \"tarfile attribute must be set!\", getLocation());\n    }\n    if (tarFile.isDirectory()) {\n        throw new BuildException(\n            \"tarfile is a directory!\", getLocation());\n    }\n    if (tarFile.exists() && !tarFile.canWrite()) {\n        throw new BuildException(\n            \"Can not write to the specified tarfile!\", getLocation());\n    }\n}\n\nprivate void addBaseDirectoryFileSet() {\n    if (baseDir == null) {\n        return;\n    }\n    if (!baseDir.exists()) {\n        throw new BuildException(\n            \"basedir does not exist!\", getLocation());\n    }\n\n    TarFileSet mainFileSet = new TarFileSet(fileset);\n    mainFileSet.setDir(baseDir);\n    filesets.addElement(mainFileSet);\n}\n\nprivate void validateResourceCollections() {\n    if (filesets.isEmpty() && resourceCollections.isEmpty()) {\n        throw new BuildException(\n            \"You must supply either a basedir attribute or some nested \"\n                + \"resource collections.\",\n            getLocation());\n    }\n}\n\nprivate boolean isUpToDate() {\n    boolean upToDate = true;\n\n    for (Enumeration e = filesets.elements(); e.hasMoreElements();) {\n        upToDate &= check((TarFileSet) e.nextElement());\n    }\n    for (Enumeration e = resourceCollections.elements();\n         e.hasMoreElements();) {\n        upToDate &= check((ResourceCollection) e.nextElement());\n    }\n\n    return upToDate;\n}\n\nprivate void logUpToDate() {\n    log(\n        \"Nothing to do: \" + tarFile.getAbsolutePath() + \" is up to date.\",\n        Project.MSG_INFO);\n}\n\nprivate void createParentDirectory() {\n    File parent = tarFile.getParentFile();\n    if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {\n        throw new BuildException(\n            \"Failed to create missing parent directory for \" + tarFile);\n    }\n}\n\nprivate void buildTar() {\n    log(\"Building tar: \" + tarFile.getAbsolutePath(), Project.MSG_INFO);\n\n    TarOutputStream output = null;\n    try {\n        output = createTarOutputStream();\n        configureLongFileMode(output);\n        writeResources(output);\n    } catch (IOException exception) {\n        throw new BuildException(\n            \"Problem creating TAR: \" + exception.getMessage(),\n            exception,\n            getLocation());\n    } finally {\n        FileUtils.close(output);\n    }\n}\n\nprivate TarOutputStream createTarOutputStream() throws IOException {\n    TarOutputStream output = new TarOutputStream(\n        compression.compress(\n            new BufferedOutputStream(new FileOutputStream(tarFile))));\n    output.setDebug(true);\n    return output;\n}\n\nprivate void configureLongFileMode(TarOutputStream output) {\n    if (longFileMode.isTruncateMode()) {\n        output.setLongFileMode(TarOutputStream.LONGFILE_TRUNCATE);\n        return;\n    }\n    if (longFileMode.isFailMode() || longFileMode.isOmitMode()) {\n        output.setLongFileMode(TarOutputStream.LONGFILE_ERROR);\n        return;\n    }\n    output.setLongFileMode(TarOutputStream.LONGFILE_GNU);\n}\n\nprivate void writeResources(TarOutputStream output) throws IOException {\n    longWarningGiven = false;\n\n    for (Enumeration e = filesets.elements(); e.hasMoreElements();) {\n        tar((TarFileSet) e.nextElement(), output);\n    }\n    for (Enumeration e = resourceCollections.elements();\n         e.hasMoreElements();) {\n        tar((ResourceCollection) e.nextElement(), output);\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 837,
+  "completion_tokens": 1154,
+  "total_tokens": 1991,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 279,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

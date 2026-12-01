@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795119347-D2vVSZmRf7P8ih2VaGdQ",
+ "object": "chat.completion",
+ "created": 1795119347,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Rescales the axis to ensure that all data is visible.\n */\npublic void autoAdjustRange() {\n    Plot plot = getPlot();\n    if (plot == null) {\n        return;  // no plot, no data.\n    }\n\n    if (!(plot instanceof ValueAxisPlot)) {\n        return;\n    }\n\n    ValueAxisPlot vap = (ValueAxisPlot) plot;\n    Range r = vap.getDataRange(this);\n    \n    // Handle range calculation\n    Range effectiveRange = (r == null) ? getDefaultAutoRange() : r;\n    double lower = calculateLowerBound(effectiveRange, r);\n    double upper = calculateUpperBound(effectiveRange);\n    \n    // Apply margins\n    lower = applyLowerMargin(lower);\n    upper = applyUpperMargin(upper);\n    \n    // Adjust for minimum range size\n    adjustRangeForMinimumSize(lower, upper);\n}\n\nprivate double calculateLowerBound(Range effectiveRange, Range dataRange) {\n    double lower = effectiveRange.getLowerBound();\n    \n    if (dataRange != null && this.strictValuesFlag \n            && !this.allowNegativesFlag && lower <= 0.0) {\n        throw new RuntimeException(\"Values less than or equal to \"\n                + \"zero not allowed with logarithmic axis\");\n    }\n    \n    // Apply auto range logic\n    if (this.autoRangeNextLogFlag) {\n        lower = computeLogFloor(lower);\n    }\n    \n    // Handle small positive values when negatives not allowed\n    if (!this.allowNegativesFlag && lower >= 0.0 && lower < SMALL_LOG_VALUE) {\n        lower = effectiveRange.getLowerBound();\n    }\n    \n    return lower;\n}\n\nprivate double calculateUpperBound(Range effectiveRange) {\n    double upper = effectiveRange.getUpperBound();\n    \n    // Handle upper bound adjustment for small positive values\n    if (!this.allowNegativesFlag && upper < 1.0 && upper > 0.0) {\n        upper = roundUpToSignificantDigit(upper);\n    } else {\n        // Use log ceiling or ceiling based on flag\n        upper = (this.autoRangeNextLogFlag) ? computeLogCeil(upper) : Math.ceil(upper);\n    }\n    \n    return upper;\n}\n\nprivate double roundUpToSignificantDigit(double value) {\n    // Get negative exponent and convert to positive\n    double expVal = Math.log(value) / LOG10_VALUE;\n    expVal = Math.ceil(-expVal + 0.001);\n    expVal = Math.pow(10, expVal);\n    \n    // Multiply, round up, and divide for bound value\n    return (expVal > 0.0) ? Math.ceil(value * expVal) / expVal : Math.ceil(value);\n}\n\nprivate double applyLowerMargin(double lower) {\n    final double lowerMargin = getLowerMargin();\n    if (lower > 0.0 && lowerMargin > 0.0) {\n        final double logLower = Math.log(lower) / LOG10_VALUE;\n        double logAbs = Math.abs(logLower);\n        if (logAbs < 1.0) {\n            logAbs = 1.0;\n        }\n        lower = Math.pow(10, (logLower - (logAbs * lowerMargin)));\n    }\n    return lower;\n}\n\nprivate double applyUpperMargin(double upper) {\n    final double upperMargin = getUpperMargin();\n    if (upper > 0.0 && upperMargin > 0.0) {\n        final double logUpper = Math.log(upper) / LOG10_VALUE;\n        double logAbs = Math.abs(logUpper);\n        if (logAbs < 1.0) {\n            logAbs = 1.0;\n        }\n        upper = Math.pow(10, (logUpper + (logAbs * upperMargin)));\n    }\n    return upper;\n}\n\nprivate void adjustRangeForMinimumSize(double lower, double upper) {\n    double currentRange = upper - lower;\n    double minRange = getAutoRangeMinimumSize();\n    \n    if (currentRange < minRange) {\n        double center = (upper + lower) / 2.0;\n        upper = center + (minRange / 2.0);\n        lower = center - (minRange / 2.0);\n        \n        // Additional adjustment if still below minimum\n        if (upper - lower < minRange) {\n            double absUpper = Math.abs(upper);\n            double adjVal = (absUpper > SMALL_LOG_VALUE) ? absUpper / 100.0 : 0.01;\n            double newCenter = (upper + lower) / 2.0;\n            upper = newCenter + (adjVal / 2.0);\n            lower = newCenter - (adjVal / 2.0);\n        }\n    }\n    \n    setRange(new Range(lower, upper), false, false);\n    setupSmallLogFlag();\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3070,
+  "completion_tokens": 1021,
+  "total_tokens": 4091,
+  "cost": 0.002606,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.002606,
+   "upstream_inference_prompt_cost": 0.0010745,
+   "upstream_inference_completions_cost": 0.0015315
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

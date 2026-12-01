@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794886662-5NPdG1oYVTyAHZxOzJlv",
+ "object": "chat.completion",
+ "created": 1794886662,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n\tpublic String toString() {\n\t\t if (config.containsKey(\"ajpf.target_modelchecker\")) {\n\t\t\t if (config.getProperty(\"ajpf.target_modelchecker\").equals(\"spin\")) {\n\t\t\t \toutput = OutputFormat.Promela;\n\t\t\t } else if (config.getProperty(\"ajpf.target_modelchecker\").equals(\"prism\")) {\n\t\t\t\t output = OutputFormat.Prism;\n\t\t\t }\n\t\t }\n\n\t\tString s = \"\";\n\t\tswitch (output) {\n\t\t\tcase Prism:\t\n\t\t\t\ts += generatePrismModel();\n\t\t\t\tbreak;\n\t\t\t\n\t\t\tcase Promela:\n\t\t\t\ts += generatePromelaModel();\n\t\t\t\tbreak;\n\t\t\t\t\n\t\t\tcase Default:\n\t\t\t\ts += generateDefaultModel();\n\t\t}\n\t\treturn s;\n\t\t\n\t}\n\n\tprivate String generatePrismModel() {\n\t\tStringBuilder s = new StringBuilder();\n\t\ts.append(\"dtmc\\n\\n module jpfModel\\n\");\n\t\t\n\t\ts.append(\"state : [0 ..\").append(states_by_num.size() - 1).append(\"] init 0;\\n\");\n\t\t\n\t\thigheststatenum = states_by_num.size() - 1;\n\n\t\tif (!props.isEmpty()) {\n\t\t\tModelState init = states_by_num.get(0);\n\t\t\tfor (Proposition p: props) {\n\t\t\t\tString pstring = convertPropForSpin(p.toString());\n\t\t\t\tif (init.getProps().contains(p)) {\n\t\t\t\t\ts.append(pstring).append(\": bool init true;\\n\");\n\t\t\t\t} else {\n\t\t\t\t\ts.append(pstring).append(\": bool init false;\\n\");\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\t\n\t\t\n\t\tfor (ModelState state: states_by_num.values()) {\n\t\t\tint num = state.getNum();\n\t\t\t\n\t\t\tSet<Integer> edges = model_edges.get(num);\n\t\t\tif (edges != null) {\n\t\t\t\ts.append(\"[] state = \").append(num).append(\" -> \");\n\t\t\t\tboolean initialedge = true;\n\t\t\t\tfor (int to: edges) {\n\t\t\t\t\tif (! initialedge ) {\n\t\t\t\t\t\ts.append(\" + \");\n\t\t\t\t\t} else {\n\t\t\t\t\t\tinitialedge = false;\n\t\t\t\t\t}\n\t\t\t\t\ts.append(printEdge(num, to, output));\n\t\t\t\t\tfor (Proposition p: props) {\n\t\t\t\t\t\tModelState tostate = states_by_num.get(to);\n\t\t\t\t\t\tString pstring = convertPropForSpin(p.toString());\n\t\t\t\t\t\tif (tostate.getProps().contains(p)) {\n\t\t\t\t\t\t\ts.append(\" & (\").append(pstring).append(\"'= true)\");\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\ts.append(\" & (\").append(pstring).append(\"'= false)\");\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\ts.append(\";\\n\");\n\t\t\t}\n\t\t}\n\t\t\n\t\ts.append(\"endmodule\");\n\t\treturn s.toString();\n\t}\n\n\tprivate String generatePromelaModel() {\n\t\tStringBuilder s = new StringBuilder();\n\t\tHashMap<Proposition, String> propstringhash = new HashMap<Proposition, String>();\n\t\t\n\t\tif (!props.isEmpty()) {\n\t\t\ts.append(\"bool \");\n\t\t\tint i = 1;\n\t\t\tfor (Proposition p: props) {\n\t\t\t\tString pstring = convertPropForSpin(p.toString());\n\t\t\t\ts.append(pstring);\n\t\t\t\tif (i < props.size()) {\n\t\t\t\t\ts.append(\", \");\n\t\t\t\t\ti++;\n\t\t\t\t}\n\t\t\t\tpropstringhash.put(p, pstring);\n\t\t\t}\n\t\t\ts.append(\"\\n\\n\");\n\t\t}\n\t\t\t\t\t\t\n\t\ts.append(\"active proctype JPFModel()\\n\");\n\t\ts.append(\"{\\n\");\n\t\t\n\t\tfor (ModelState state: states_by_num.values()) {\n\t\t\tint num = state.getNum();\n\t\t\tif (num < 0) {\n\t\t\t\ts.append(\"end_state\").append(Math.abs(num));\n\t\t\t} else {\n\t\t\t\ts.append(\"state\").append(num);\n\t\t\t}\n\t\t\ts.append(\":\\n\");\n\t\t\t\n\t\t\tSet<Integer> edges = model_edges.get(num);\n\t\t\tfor (Proposition p: props) {\n\t\t\t\tString pstring = propstringhash.get(p);\n\t\t\t\ts.append(\"\\t\").append(pstring).append(\" = \");\n\t\t\t\tif (state.getProps().contains(p)) {\n\t\t\t\t\ts.append(\"true;\\n\");\n\t\t\t\t} else {\n\t\t\t\t\ts.append(\"false;\\n\");\n\t\t\t\t}\n\t\t\t}\n\t\t\t\n\t\t\tif (edges != null) {\n\t\t\t\tif (edges.size() > 1) {\n\t\t\t\t\ts.append(\"\\tif\\n\");\n\t\t\t\t\tfor (int to: edges) {\n\t\t\t\t\t\tif (to < 0) {\n\t\t\t\t\t\t\ts.append(\"\\t:: goto end_state\").append(Math.abs(to)).append(\";\\n\");\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\ts.append(\"\\t:: goto state\").append(to).append(\";\\n\");\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t\ts.append(\"\\tfi;\\n\");\n\t\t\t\t} else {\n\t\t\t\t\tfor (int to: edges) {\n\t\t\t\t\t\tif (to < 0) {\n\t\t\t\t\t\t\ts.append(\"\\tgoto end_state\").append(Math.abs(to)).append(\";\\n\");\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\ts.append(\"\\tgoto state\").append(to).append(\";\\n\");\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t} else {\n\t\t\t\ts.append(\"\\tprintf(\\\"end state\\\\n\\\");\\n\");\n\t\t\t}\n\t\t}\n\t\ts.append(\"}\");\n\t\treturn s.toString();\n\t}\n\n\tprivate String generateDefaultModel() {\n\t\tStringBuilder s = new StringBuilder();\n\t\ts.append(\"MODEL PRODUCED BY AJPF\\n\");\n\t\ts.append(\"Model States:\\n\");\n\t\ts.append(\"=============\\n\\n\");\n\t\tfor (ModelState state: states_by_num.values()) {\n\t\t\ts.append(state.toVerboseString()).append(\"\\n\");\n\t\t\tfor (Proposition p: props) {\n\t\t\t\tString pstring = p.toString();\n\t\t\t\ts.append(\"\\t\").append(pstring).append(\" = \");\n\t\t\t\tif (state.getProps().contains(p)) {\n\t\t\t\t\ts.append(\"true;\\n\");\n\t\t\t\t} else {\n\t\t\t\t\ts.append(\"false;\\n\");\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\n\t\ts.append(\"\\n\");\n\t\ts.append(\"Model Edges:\\n\");\n\t\ts.append(\"=============\\n\\n\");\n\t\tfor (int from : model_edges.keySet()) {\n\t\t\tfor (int to : model_edges.get(from)) {\n\t\t\t\ts.append(printEdge(from, to, output));\n\t\t\t}\n\t\t}\n\t\treturn s.toString();\n\t}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1676,
+  "completion_tokens": 1275,
+  "total_tokens": 2951,
+  "cost": 0.0024991,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0024991,
+   "upstream_inference_prompt_cost": 0.0005866,
+   "upstream_inference_completions_cost": 0.0019125
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

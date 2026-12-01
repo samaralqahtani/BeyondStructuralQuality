@@ -1,0 +1,125 @@
+public void drawItem(Graphics2D g2,
+                     CategoryItemRendererState state,
+                     Rectangle2D dataArea,
+                     CategoryPlot plot,
+                     CategoryAxis domainAxis,
+                     ValueAxis rangeAxis,
+                     CategoryDataset dataset,
+                     int row,
+                     int column,
+                     int pass) {
+
+    double previous = calculatePreviousValue(state, dataset, column);
+    double current = calculateCurrentValue(dataset, row, column, previous);
+    state.setSeriesRunningTotal(current);
+
+    PlotOrientation orientation = plot.getOrientation();
+    RectangleEdge rangeAxisLocation = plot.getRangeAxisEdge();
+
+    double j2dy0 = rangeAxis.valueToJava2D(previous, dataArea, rangeAxisLocation);
+    double j2dy1 = rangeAxis.valueToJava2D(current, dataArea, rangeAxisLocation);
+
+    double rectWidth = state.getBarWidth();
+    double rectHeight = calculateBarHeight(j2dy0, j2dy1);
+
+    Rectangle2D bar = createBarRectangle(orientation, domainAxis, dataset, row, column, dataArea, rectWidth, rectHeight, j2dy0, j2dy1);
+
+    Paint seriesPaint = determineBarPaint(column, dataset.getColumnCount(), current - previous);
+    seriesPaint = applyGradientPaintTransformer(seriesPaint, bar);
+
+    drawBar(g2, bar, seriesPaint);
+    drawBarOutline(g2, state, row, column, bar);
+
+    drawItemLabelIfVisible(g2, dataset, row, column, plot, bar, current - previous);
+
+    addEntityIfRequired(state, dataset, row, column, bar);
+}
+
+private double calculatePreviousValue(CategoryItemRendererState state, CategoryDataset dataset, int column) {
+    return (column == dataset.getColumnCount() - 1) ? 0.0 : state.getSeriesRunningTotal();
+}
+
+private double calculateCurrentValue(CategoryDataset dataset, int row, int column, double previous) {
+    Number n = dataset.getValue(row, column);
+    return (n != null) ? previous + n.doubleValue() : previous;
+}
+
+private double calculateBarHeight(double j2dy0, double j2dy1) {
+    if (j2dy1 < j2dy0) {
+        double temp = j2dy1;
+        j2dy1 = j2dy0;
+        j2dy0 = temp;
+    }
+    return Math.max(getMinimumBarLength(), Math.abs(j2dy1 - j2dy0));
+}
+
+private Rectangle2D createBarRectangle(PlotOrientation orientation, CategoryAxis domainAxis, CategoryDataset dataset, int row, int column,
+                                       Rectangle2D dataArea, double rectWidth, double rectHeight, double j2dy0, double j2dy1) {
+    double rectX = 0.0;
+    double rectY = 0.0;
+
+    Comparable seriesKey = dataset.getRowKey(row);
+    Comparable categoryKey = dataset.getColumnKey(column);
+
+    if (orientation == PlotOrientation.HORIZONTAL) {
+        rectY = domainAxis.getCategorySeriesMiddle(categoryKey, seriesKey, dataset, getItemMargin(), dataArea, RectangleEdge.LEFT);
+        rectX = j2dy0;
+        rectHeight = rectWidth;
+        rectY -= rectHeight / 2.0;
+        rectWidth = Math.max(getMinimumBarLength(), Math.abs(j2dy1 - j2dy0));
+    } else if (orientation == PlotOrientation.VERTICAL) {
+        rectX = domainAxis.getCategorySeriesMiddle(categoryKey, seriesKey, dataset, getItemMargin(), dataArea, RectangleEdge.TOP);
+        rectX -= rectWidth / 2.0;
+        rectY = j2dy0;
+    }
+
+    return new Rectangle2D.Double(rectX, rectY, rectWidth, rectHeight);
+}
+
+private Paint determineBarPaint(int column, int categoryCount, double valueDifference) {
+    if (column == 0) {
+        return getFirstBarPaint();
+    } else if (column == categoryCount - 1) {
+        return getLastBarPaint();
+    } else {
+        return (valueDifference < 0.0) ? getNegativeBarPaint() : getPositiveBarPaint();
+    }
+}
+
+private Paint applyGradientPaintTransformer(Paint paint, Rectangle2D bar) {
+    if (getGradientPaintTransformer() != null && paint instanceof GradientPaint) {
+        return getGradientPaintTransformer().transform((GradientPaint) paint, bar);
+    }
+    return paint;
+}
+
+private void drawBar(Graphics2D g2, Rectangle2D bar, Paint paint) {
+    g2.setPaint(paint);
+    g2.fill(bar);
+}
+
+private void drawBarOutline(Graphics2D g2, CategoryItemRendererState state, int row, int column, Rectangle2D bar) {
+    if (isDrawBarOutline() && state.getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {
+        Stroke stroke = getItemOutlineStroke(row, column);
+        Paint paint = getItemOutlinePaint(row, column);
+        if (stroke != null && paint != null) {
+            g2.setStroke(stroke);
+            g2.setPaint(paint);
+            g2.draw(bar);
+        }
+    }
+}
+
+private void drawItemLabelIfVisible(Graphics2D g2, CategoryDataset dataset, int row, int column, CategoryPlot plot, Rectangle2D bar, double valueDifference) {
+    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);
+    if (generator != null && isItemLabelVisible(row, column)) {
+        drawItemLabel(g2, dataset, row, column, plot, generator, bar, (valueDifference < 0.0));
+    }
+}
+
+private void addEntityIfRequired(CategoryItemRendererState state, CategoryDataset dataset, int row, int column, Rectangle2D bar) {
+    EntityCollection entities = state.getEntityCollection();
+    if (entities != null) {
+        addItemEntity(entities, dataset, row, column, bar);
+    }
+}

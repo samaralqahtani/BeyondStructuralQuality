@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej0NRDPbwMeBJEZ8Eb8QylfHRxQ8l",
+ "object": "chat.completion",
+ "created": 1794394917,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public boolean matchTerms(Term t1g, Term t2g) {\n    if (t2g.isGround()) {\n        return t1g.equals(t2g);\n    }\n\n    Term resolvedT2 = evaluateArithmeticExpression(t2g);\n\n    if (resolvedT2.isVar()) {\n        return matchVariable(t1g, (VarTerm) resolvedT2);\n    }\n\n    if (!t1g.isPredicate() || !resolvedT2.isPredicate()) {\n        return t1g.equals(resolvedT2);\n    }\n\n    if (!hasCompatibleNegation(t1g, resolvedT2)\n            || !hasCompatibleAnnotations(t1g, resolvedT2)) {\n        return false;\n    }\n\n    return matchPredicates((Predicate) t1g, (Predicate) resolvedT2);\n}\n\nprivate Term evaluateArithmeticExpression(Term term) {\n    if (!term.isArithExpr()) {\n        return term;\n    }\n\n    Term evaluated = (Term) term.clone();\n    evaluated.apply(this);\n    return evaluated;\n}\n\nprivate boolean matchVariable(Term term, VarTerm variable) {\n    Term value = function.get(variable);\n\n    if (value != null && !(value instanceof VarsCluster)) {\n        return matches(term, value);\n    }\n\n    return setVarValue(variable, term);\n}\n\nprivate boolean hasCompatibleNegation(Term first, Term second) {\n    boolean firstIsLiteral = first.isLiteral();\n    boolean secondIsLiteral = second.isLiteral();\n\n    if (firstIsLiteral && secondIsLiteral) {\n        return ((Literal) first).negated() == ((Literal) second).negated();\n    }\n\n    if (firstIsLiteral) {\n        return !((Literal) first).negated();\n    }\n\n    return !secondIsLiteral || !((Literal) second).negated();\n}\n\nprivate boolean hasCompatibleAnnotations(Term first, Term second) {\n    if (!first.hasAnnotation()) {\n        return true;\n    }\n\n    PredicatewAnnotation firstPredicate = (PredicatewAnnotation) first;\n    if (!firstPredicate.hasAnnot()) {\n        return true;\n    }\n\n    if (!second.hasAnnotation()) {\n        return false;\n    }\n\n    PredicatewAnnotation secondPredicate = (PredicatewAnnotation) second;\n    return !secondPredicate.hasAnnot()\n            || firstPredicate.getAnnot()\n                    .compatibleAnnotations(secondPredicate.getAnnot(), this);\n}\n\nprivate boolean matchPredicates(Predicate first, Predicate second) {\n    if (!haveCompatibleTerms(first, second)\n            || !haveCompatibleFunctors(first, second)) {\n        return false;\n    }\n\n    return matchPredicateTerms(first, second);\n}\n\nprivate boolean haveCompatibleTerms(Predicate first, Predicate second) {\n    boolean firstHasTerms = first.getTerms() != null;\n    boolean secondHasTerms = second.getTerms() != null;\n\n    return firstHasTerms == secondHasTerms\n            && first.getTermsSize() == second.getTermsSize();\n}\n\nprivate boolean haveCompatibleFunctors(Predicate first, Predicate second) {\n    return first.getFunctor() == null\n            || first.getFunctor().equals(second.getFunctor());\n}\n\nprivate boolean matchPredicateTerms(Predicate first, Predicate second) {\n    int termCount = first.getTermsSize();\n\n    // Do not use iterators; ListTermImpl requires indexed access here.\n    for (int i = 0; i < termCount; i++) {\n        if (!matches(first.getTerm(i), second.getTerm(i))) {\n            return false;\n        }\n    }\n\n    return true;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 920,
+  "completion_tokens": 876,
+  "total_tokens": 1796,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 152,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

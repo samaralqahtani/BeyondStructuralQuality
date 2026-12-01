@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjAik95cOXOQ1o8MtRE9Bt6o2UaVb",
+ "object": "chat.completion",
+ "created": 1794434678,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private Component buildCard(ConnectedDatasetView view) {\n  var card = createCard();\n  card.add(\n      buildHeaderRow(view),\n      buildTitleBlock(view),\n      buildMetaRow(view),\n      buildDetailTier(view));\n  return card;\n}\n\nprivate Div createCard() {\n  var card = new Div();\n  card.addClassNames(\"rounded-02\");\n  card.getStyle()\n      .set(\"display\", \"flex\")\n      .set(\"flex-direction\", \"column\")\n      .set(\"padding\", \"0\")\n      .set(\"overflow\", \"hidden\")\n      .set(\"background-color\", \"var(--lumo-base-color)\")\n      .set(\"border\", \"1px solid var(--lumo-contrast-20pct)\");\n  return card;\n}\n\nprivate Div buildHeaderRow(ConnectedDatasetView view) {\n  var headerRow = new Div();\n  headerRow.addClassNames(\"flex-horizontal\", \"items-center\", \"gap-03\");\n  headerRow.getStyle()\n      .set(\"padding\",\n          \"var(--lumo-space-m) var(--lumo-space-m) var(--lumo-space-s) var(--lumo-space-m)\")\n      .set(\"flex-wrap\", \"wrap\");\n\n  addTagIfPresent(headerRow, TagType.PROVIDER, view.resourceProvider());\n  headerRow.add(DataSetTagFactory.create(TagType.ACCESS_TYPE, view.isPublic()));\n  addTagIfPresent(headerRow, TagType.DATA_SET_TYPE, view.resourceType());\n  addAccessDetailIfPresent(headerRow, view.accessDetail());\n\n  headerRow.add(createHeaderSpacer());\n  addPublicationDateIfPresent(headerRow, view.publicationDate());\n  addRemoveButtonIfAllowed(headerRow, view.id());\n\n  return headerRow;\n}\n\nprivate void addTagIfPresent(Div container, TagType type, String value) {\n  if (hasText(value)) {\n    container.add(DataSetTagFactory.create(type, value));\n  }\n}\n\nprivate void addAccessDetailIfPresent(Div headerRow, String accessDetail) {\n  if (!hasText(accessDetail)) {\n    return;\n  }\n\n  var detailNote = new Span(accessDetail);\n  detailNote.addClassName(\"extra-small-body-text\");\n  detailNote.getStyle()\n      .set(\"color\", SECONDARY_COLOR)\n      .set(\"font-style\", \"italic\");\n  headerRow.add(detailNote);\n}\n\nprivate Div createHeaderSpacer() {\n  var spacer = new Div();\n  spacer.getStyle().set(\"flex-grow\", \"1\");\n  return spacer;\n}\n\nprivate void addPublicationDateIfPresent(Div headerRow, LocalDate publicationDate) {\n  if (publicationDate == null) {\n    return;\n  }\n\n  var date = new Span(\"Published: \" + publicationDate.format(DATE_FMT));\n  date.addClassName(\"extra-small-body-text\");\n  date.getStyle().set(\"color\", SECONDARY_COLOR);\n  headerRow.add(date);\n}\n\nprivate void addRemoveButtonIfAllowed(Div headerRow, Long datasetId) {\n  if (!writeAllowed) {\n    return;\n  }\n\n  var removeButton = new Button(VaadinIcon.TRASH.create());\n  removeButton.addThemeVariants(\n      ButtonVariant.LUMO_TERTIARY_INLINE,\n      ButtonVariant.LUMO_ERROR);\n  removeButton.getElement().setAttribute(\"title\", \"Remove dataset connection\");\n  removeButton.getElement().setAttribute(\"aria-label\", \"Remove dataset connection\");\n  removeButton.addClickListener(event -> fireRemoveDatasetClick(datasetId));\n  headerRow.add(removeButton);\n}\n\nprivate Div buildTitleBlock(ConnectedDatasetView view) {\n  var titleBlock = new Div();\n  titleBlock.getStyle()\n      .set(\"padding\", \"0 var(--lumo-space-m) var(--lumo-space-m) var(--lumo-space-m)\")\n      .set(\"min-width\", \"0\");\n\n  var title = new Span(view.title());\n  title.addClassNames(\"normal-body-text\");\n  title.getStyle()\n      .set(\"font-weight\", \"600\")\n      .set(\"line-height\", \"1.4\");\n\n  titleBlock.add(title);\n  return titleBlock;\n}\n\nprivate Div buildMetaRow(ConnectedDatasetView view) {\n  var metaRow = new Div();\n  metaRow.addClassNames(\"flex-horizontal\", \"items-center\", \"gap-03\");\n  metaRow.getStyle()\n      .set(\"padding\", \"0 var(--lumo-space-m) var(--lumo-space-m) var(--lumo-space-m)\")\n      .set(\"flex-wrap\", \"wrap\");\n\n  metaRow.add(createPidLink(view.pid()));\n  addVersionIfPresent(metaRow, view.version());\n  addAccessLinkIfPresent(metaRow, view.accessLink());\n\n  return metaRow;\n}\n\nprivate Anchor createPidLink(String pid) {\n  String href = pid.startsWith(\"http\") ? pid : \"https://doi.org/\" + pid;\n  var link = new Anchor(href, pid);\n  link.setTarget(AnchorTarget.BLANK);\n  link.addClassName(\"extra-small-body-text\");\n  return link;\n}\n\nprivate void addVersionIfPresent(Div metaRow, String version) {\n  if (!hasText(version)) {\n    return;\n  }\n\n  var versionText = new Span(\"v\" + version.replaceFirst(\"^v\", \"\"));\n  versionText.addClassName(\"extra-small-body-text\");\n  versionText.getStyle().set(\"color\", SECONDARY_COLOR);\n\n  addMetaSeparator(metaRow);\n  metaRow.add(versionText);\n}\n\nprivate void addAccessLinkIfPresent(Div metaRow, String accessLink) {\n  if (!hasText(accessLink)) {\n    return;\n  }\n\n  var link = new Anchor(accessLink, \"Access ↗\");\n  link.setTarget(AnchorTarget.BLANK);\n  link.addClassName(\"extra-small-body-text\");\n  link.getElement().setAttribute(\"title\", accessLink);\n\n  addMetaSeparator(metaRow);\n  metaRow.add(link);\n}\n\nprivate boolean hasText(String value) {\n  return value != null && !value.isBlank();\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1420,
+  "completion_tokens": 1438,
+  "total_tokens": 2858,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1417,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 193,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

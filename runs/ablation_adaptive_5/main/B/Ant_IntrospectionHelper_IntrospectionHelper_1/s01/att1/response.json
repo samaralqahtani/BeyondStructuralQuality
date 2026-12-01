@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EhhEhRpg8OVPymtj41SS14udhvElj",
+ "object": "chat.completion",
+ "created": 1794083011,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private IntrospectionHelper(final Class bean) {\n    this.bean = bean;\n\n    Method[] methods = bean.getMethods();\n    Method addTextMethod = null;\n\n    for (int i = 0; i < methods.length; i++) {\n        Method method = methods[i];\n\n        if (registerAddTypeMethod(method) || isIgnoredMethod(method)) {\n            continue;\n        }\n        if (isAddTextMethod(method)) {\n            addTextMethod = method;\n        } else if (registerAttributeSetter(method)) {\n            continue;\n        } else if (registerCreator(method)) {\n            continue;\n        } else if (registerNestedAdder(method, \"addConfigured\",\n                AddNestedCreator.ADD_CONFIGURED)) {\n            continue;\n        } else {\n            registerNestedAdder(method, \"add\", AddNestedCreator.ADD);\n        }\n    }\n\n    addText = addTextMethod;\n}\n\nprivate boolean registerAddTypeMethod(Method method) {\n    String name = method.getName();\n    Class[] parameterTypes = method.getParameterTypes();\n\n    if (parameterTypes.length == 1\n            && java.lang.Void.TYPE.equals(method.getReturnType())\n            && (\"add\".equals(name) || \"addConfigured\".equals(name))) {\n        insertAddTypeMethod(method);\n        return true;\n    }\n    return false;\n}\n\nprivate boolean isIgnoredMethod(Method method) {\n    String name = method.getName();\n    Class[] parameterTypes = method.getParameterTypes();\n\n    if (parameterTypes.length != 1) {\n        return false;\n    }\n\n    if (org.apache.tools.ant.ProjectComponent.class.isAssignableFrom(bean)\n            && isHiddenSetMethod(name, parameterTypes[0])) {\n        return true;\n    }\n\n    return isContainer()\n            && \"addTask\".equals(name)\n            && org.apache.tools.ant.Task.class.equals(parameterTypes[0]);\n}\n\nprivate boolean isAddTextMethod(Method method) {\n    Class[] parameterTypes = method.getParameterTypes();\n\n    return \"addText\".equals(method.getName())\n            && java.lang.Void.TYPE.equals(method.getReturnType())\n            && parameterTypes.length == 1\n            && java.lang.String.class.equals(parameterTypes[0]);\n}\n\nprivate boolean registerAttributeSetter(Method method) {\n    String name = method.getName();\n    Class[] parameterTypes = method.getParameterTypes();\n\n    if (!name.startsWith(\"set\")\n            || !java.lang.Void.TYPE.equals(method.getReturnType())\n            || parameterTypes.length != 1\n            || parameterTypes[0].isArray()) {\n        return false;\n    }\n\n    String propertyName = getPropertyName(name, \"set\");\n    Class parameterType = parameterTypes[0];\n    AttributeSetter current =\n            (AttributeSetter) attributeSetters.get(propertyName);\n\n    if (shouldReplaceAttributeSetter(current, parameterType)) {\n        AttributeSetter setter =\n                createAttributeSetter(method, parameterType, propertyName);\n        if (setter != null) {\n            attributeTypes.put(propertyName, parameterType);\n            attributeSetters.put(propertyName, setter);\n        }\n    }\n\n    return true;\n}\n\nprivate boolean shouldReplaceAttributeSetter(AttributeSetter current,\n                                             Class parameterType) {\n    if (current == null) {\n        return true;\n    }\n    if (java.lang.String.class.equals(parameterType)) {\n        return false;\n    }\n    return !java.io.File.class.equals(parameterType)\n            || (!Resource.class.equals(current.type)\n                && !FileProvider.class.equals(current.type));\n}\n\nprivate boolean registerCreator(Method method) {\n    String name = method.getName();\n    Class returnType = method.getReturnType();\n\n    if (!name.startsWith(\"create\")\n            || returnType.isArray()\n            || returnType.isPrimitive()\n            || method.getParameterTypes().length != 0) {\n        return false;\n    }\n\n    String propertyName = getPropertyName(name, \"create\");\n    if (nestedCreators.get(propertyName) == null) {\n        nestedTypes.put(propertyName, returnType);\n        nestedCreators.put(propertyName, new CreateNestedCreator(method));\n    }\n\n    return true;\n}\n\nprivate boolean registerNestedAdder(Method method, String prefix, int type) {\n    Class[] parameterTypes = method.getParameterTypes();\n\n    if (!method.getName().startsWith(prefix)\n            || !java.lang.Void.TYPE.equals(method.getReturnType())\n            || parameterTypes.length != 1\n            || java.lang.String.class.equals(parameterTypes[0])\n            || parameterTypes[0].isArray()\n            || parameterTypes[0].isPrimitive()) {\n        return false;\n    }\n\n    Class nestedType = parameterTypes[0];\n    String propertyName = getPropertyName(method.getName(), prefix);\n\n    if (type == AddNestedCreator.ADD\n            && nestedTypes.get(propertyName) != null) {\n        return true;\n    }\n\n    Constructor constructor = getNestedConstructor(nestedType);\n    if (constructor != null) {\n        nestedTypes.put(propertyName, nestedType);\n        nestedCreators.put(propertyName,\n                new AddNestedCreator(method, constructor, type));\n    }\n\n    return true;\n}\n\nprivate Constructor getNestedConstructor(Class nestedType) {\n    try {\n        return nestedType.getConstructor(new Class[] {});\n    } catch (NoSuchMethodException ex) {\n        try {\n            return nestedType.getConstructor(new Class[] {Project.class});\n        } catch (NoSuchMethodException ignored) {\n            return null;\n        }\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1983,
+  "completion_tokens": 1847,
+  "total_tokens": 3830,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1980,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 733,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

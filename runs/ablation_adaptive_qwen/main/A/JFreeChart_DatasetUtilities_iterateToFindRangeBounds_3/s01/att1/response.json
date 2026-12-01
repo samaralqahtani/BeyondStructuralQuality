@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794774261-EnnJKHWdaognRtCt1DCY",
+ "object": "chat.completion",
+ "created": 1794774261,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @since 1.0.13\n */\npublic static Range iterateToFindRangeBounds(CategoryDataset dataset,\n        List visibleSeriesKeys, boolean includeInterval) {\n\n    if (dataset == null) {\n        throw new IllegalArgumentException(\"Null 'dataset' argument.\");\n    }\n    if (visibleSeriesKeys == null) {\n        throw new IllegalArgumentException(\"Null 'visibleSeriesKeys' argument.\");\n    }\n\n    double minimum = Double.POSITIVE_INFINITY;\n    double maximum = Double.NEGATIVE_INFINITY;\n    int columnCount = dataset.getColumnCount();\n\n    if (includeInterval && dataset instanceof BoxAndWhiskerCategoryDataset) {\n        minimum = findBoxAndWhiskerMinimum((BoxAndWhiskerCategoryDataset) dataset, \n                                          visibleSeriesKeys, columnCount, minimum, maximum).getMin();\n        maximum = findBoxAndWhiskerMinimum((BoxAndWhiskerCategoryDataset) dataset, \n                                          visibleSeriesKeys, columnCount, minimum, maximum).getMax();\n    }\n    else if (includeInterval && dataset instanceof IntervalCategoryDataset) {\n        minimum = findIntervalMinimum((IntervalCategoryDataset) dataset, \n                                     visibleSeriesKeys, columnCount, minimum, maximum).getMin();\n        maximum = findIntervalMinimum((IntervalCategoryDataset) dataset, \n                                    visibleSeriesKeys, columnCount, minimum, maximum).getMax();\n    }\n    else if (includeInterval && dataset instanceof StatisticalCategoryDataset) {\n        minimum = findStatisticalMinimum((StatisticalCategoryDataset) dataset, \n                                        visibleSeriesKeys, columnCount, minimum, maximum).getMin();\n        maximum = findStatisticalMinimum((StatisticalCategoryDataset) dataset, \n                                       visibleSeriesKeys, columnCount, minimum, maximum).getMax();\n    }\n    else {\n        minimum = findStandardMinimum(dataset, visibleSeriesKeys, columnCount, minimum, maximum).getMin();\n        maximum = findStandardMinimum(dataset, visibleSeriesKeys, columnCount, minimum, maximum).getMax();\n    }\n\n    if (minimum == Double.POSITIVE_INFINITY) {\n        return null;\n    } else {\n        return new Range(minimum, maximum);\n    }\n}\n\nprivate static Range findBoxAndWhiskerMinimum(BoxAndWhiskerCategoryDataset dataset,\n        List visibleSeriesKeys, int columnCount, double initialMin, double initialMax) {\n    double minimum = initialMin;\n    double maximum = initialMax;\n    \n    for (Object seriesKeyObj : visibleSeriesKeys) {\n        Comparable seriesKey = (Comparable) seriesKeyObj;\n        int series = dataset.getRowIndex(seriesKey);\n        int itemCount = dataset.getColumnCount();\n        \n        for (int item = 0; item < itemCount; item++) {\n            Number lvalue = dataset.getMinRegularValue(series, item);\n            if (lvalue == null) {\n                lvalue = dataset.getValue(series, item);\n            }\n            Number uvalue = dataset.getMaxRegularValue(series, item);\n            if (uvalue == null) {\n                uvalue = dataset.getValue(series, item);\n            }\n            if (lvalue != null) {\n                minimum = Math.min(minimum, lvalue.doubleValue());\n            }\n            if (uvalue != null) {\n                maximum = Math.max(maximum, uvalue.doubleValue());\n            }\n        }\n    }\n    return new Range(minimum, maximum);\n}\n\nprivate static Range findIntervalMinimum(IntervalCategoryDataset dataset,\n        List visibleSeriesKeys, int columnCount, double initialMin, double initialMax) {\n    double minimum = initialMin;\n    double maximum = initialMax;\n    \n    for (Object seriesKeyObj : visibleSeriesKeys) {\n        Comparable seriesKey = (Comparable) seriesKeyObj;\n        int series = dataset.getRowIndex(seriesKey);\n        \n        for (int column = 0; column < columnCount; column++) {\n            Number lvalue = dataset.getStartValue(series, column);\n            Number uvalue = dataset.getEndValue(series, column);\n            \n            if (lvalue != null && !Double.isNaN(lvalue.doubleValue())) {\n                minimum = Math.min(minimum, lvalue.doubleValue());\n            }\n            if (uvalue != null && !Double.isNaN(uvalue.doubleValue())) {\n                maximum = Math.max(maximum, uvalue.doubleValue());\n            }\n        }\n    }\n    return new Range(minimum, maximum);\n}\n\nprivate static Range findStatisticalMinimum(StatisticalCategoryDataset dataset,\n        List visibleSeriesKeys, int columnCount, double initialMin, double initialMax) {\n    double minimum = initialMin;\n    double maximum = initialMax;\n    \n    for (Object seriesKeyObj : visibleSeriesKeys) {\n        Comparable seriesKey = (Comparable) seriesKeyObj;\n        int series = dataset.getRowIndex(seriesKey);\n        \n        for (int column = 0; column < columnCount; column++) {\n            Number meanN = dataset.getMeanValue(series, column);\n            if (meanN != null) {\n                double std = 0.0;\n                Number stdN = dataset.getStdDevValue(series, column);\n                if (stdN != null) {\n                    std = stdN.doubleValue();\n                    if (Double.isNaN(std)) {\n                        std = 0.0;\n                    }\n                }\n                double mean = meanN.doubleValue();\n                if (!Double.isNaN(mean)) {\n                    minimum = Math.min(minimum, mean - std);\n                    maximum = Math.max(maximum, mean + std);\n                }\n            }\n        }\n    }\n    return new Range(minimum, maximum);\n}\n\nprivate static Range findStandardMinimum(CategoryDataset dataset,\n        List visibleSeriesKeys, int columnCount, double initialMin, double initialMax) {\n    double minimum = initialMin;\n    double maximum = initialMax;\n    \n    for (Object seriesKeyObj : visibleSeriesKeys) {\n        Comparable seriesKey = (Comparable) seriesKeyObj;\n        int series = dataset.getRowIndex(seriesKey);\n        \n        for (int column = 0; column < columnCount; column++) {\n            Number value = dataset.getValue(series, column);\n            if (value != null) {\n                double v = value.doubleValue();\n                if (!Double.isNaN(v)) {\n                    minimum = Math.min(minimum, v);\n                    maximum = Math.max(maximum, v);\n                }\n            }\n        }\n    }\n    return new Range(minimum, maximum);\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1054,
+  "completion_tokens": 1301,
+  "total_tokens": 2355,
+  "cost": 0.0023204,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0023204,
+   "upstream_inference_prompt_cost": 0.0003689,
+   "upstream_inference_completions_cost": 0.0019515
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

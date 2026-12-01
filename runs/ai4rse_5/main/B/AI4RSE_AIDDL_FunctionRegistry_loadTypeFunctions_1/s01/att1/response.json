@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9bs1F7Q4FarnU9nxqlrEjpgvPB5",
+ "object": "chat.completion",
+ "created": 1794430408,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void loadTypeFunctions(Container container) {\n\tEvaluator evaluator = (Evaluator) getFunction(Uri.EVAL);\n\tList<Term> moduleNames = container.getModuleNames();\n\n\tfor (int i = moduleNames.size() - 1; i >= 0; i--) {\n\t\tloadTypeFunctionsFromModule(container, moduleNames.get(i), evaluator);\n\t}\n}\n\nprivate void loadTypeFunctionsFromModule(\n\t\tContainer container,\n\t\tTerm module,\n\t\tEvaluator evaluator) {\n\n\tlogTypeScanStarted(module);\n\ttry {\n\t\tCollection<Entry> entries = container.getMatchingEntries(\n\t\t\t\tmodule,\n\t\t\t\tTerm.sym(\"#type\"),\n\t\t\t\tTerm.anonymousVar());\n\n\t\tfor (Entry entry : entries) {\n\t\t\tregisterTypeFunction(module, entry, evaluator);\n\t\t}\n\t} finally {\n\t\tlogTypeScanFinished();\n\t}\n}\n\nprivate void registerTypeFunction(Term module, Entry entry, Evaluator evaluator) {\n\tTerm name = entry.getName();\n\tTerm typeDefinition = evaluateTypeDefinition(entry.getValue(), evaluator);\n\n\tif (name instanceof SymbolicTerm) {\n\t\tregisterSimpleType(module, name.asSym(), typeDefinition, evaluator);\n\t\treturn;\n\t}\n\n\tif (name instanceof TupleTerm) {\n\t\tregisterGenericType(module, name, typeDefinition, evaluator);\n\t\treturn;\n\t}\n\n\tthrow new IllegalArgumentException(\n\t\t\t\"#type entry name not symbolic or tuple: \" + name);\n}\n\nprivate Term evaluateTypeDefinition(Term definition, Evaluator evaluator) {\n\tevaluator.setEvalAllReferences(true);\n\ttry {\n\t\treturn evaluator.apply(definition);\n\t} finally {\n\t\tevaluator.setEvalAllReferences(false);\n\t}\n}\n\nprivate void registerSimpleType(\n\t\tTerm module,\n\t\tSymbolicTerm name,\n\t\tTerm typeDefinition,\n\t\tEvaluator evaluator) {\n\n\tSymbolicTerm typeUri = module.asSym().concat(name);\n\taddFunction(typeUri, new TypeChecker(typeDefinition, evaluator));\n\tlogRegisteredType(\"Registered type: \", typeUri);\n}\n\nprivate void registerGenericType(\n\t\tTerm module,\n\t\tTerm name,\n\t\tTerm typeDefinition,\n\t\tEvaluator evaluator) {\n\n\tSymbolicTerm baseUri = module.asSym().concat(name.get(0).asSym());\n\tTerm genericArguments = getGenericArguments(name);\n\n\tFunction typeChecker = new GenericTypeChecker(\n\t\t\tbaseUri,\n\t\t\tgenericArguments,\n\t\t\ttypeDefinition,\n\t\t\tevaluator,\n\t\t\tthis);\n\n\taddFunction(baseUri, typeChecker);\n\tlogRegisteredType(\"Registered generic type: \", baseUri);\n}\n\nprivate Term getGenericArguments(Term name) {\n\tLockableList arguments = new LockableList();\n\tfor (int i = 1; i < name.size(); i++) {\n\t\targuments.add(name.get(i));\n\t}\n\treturn arguments.size() == 1\n\t\t\t? arguments.get(0)\n\t\t\t: Term.tuple(arguments);\n}\n\nprivate void logTypeScanStarted(Term module) {\n\tif (verbose) {\n\t\tLogger.msg(\"FunReg\", \"Looking for types in module: \" + module);\n\t\tLogger.incDepth();\n\t}\n}\n\nprivate void logTypeScanFinished() {\n\tif (verbose) {\n\t\tLogger.decDepth();\n\t}\n}\n\nprivate void logRegisteredType(String message, Term typeUri) {\n\tif (verbose) {\n\t\tLogger.msg(\"FunReg\", message + typeUri);\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1083,
+  "completion_tokens": 806,
+  "total_tokens": 1889,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1080,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 120,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

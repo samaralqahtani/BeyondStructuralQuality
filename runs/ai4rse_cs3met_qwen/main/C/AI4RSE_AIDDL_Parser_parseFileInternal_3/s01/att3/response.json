@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795326019-tyECgeu7OCHQ5nctBpLI",
+ "object": "chat.completion",
+ "created": 1795326019,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic static Term parseFileInternal(String filename, Container db, FunctionRegistry freg) {\n    if (moduleFileMap.isEmpty()) {\n        loadAiddlPath();\n    }\n    \n    try {\n        File file = locateFile(filename);\n        if (!file.exists()) {\n            reportMissingFile(filename);\n        }\n        \n        return parseAndRegisterFile(file, db, freg);\n    } catch (Exception e) {\n        handleParsingError(e, filename);\n        return null;\n    }\n}\n\nprivate static File locateFile(String filename) throws IOException {\n    File file = new File(filename);\n    if (file.exists()) {\n        return file;\n    }\n    \n    return searchInPaths(filename);\n}\n\nprivate static File searchInPaths(String filename) throws IOException {\n    List<String> searchPaths = buildSearchPathList();\n    \n    for (String path : searchPaths) {\n        File candidate = new File(path, filename);\n        if (candidate.exists()) {\n            return candidate.getCanonicalFile();\n        }\n    }\n    \n    return new File(filename);\n}\n\nprivate static List<String> buildSearchPathList() {\n    List<String> paths = new ArrayList<>();\n    \n    if (currentFolder != null) {\n        paths.add(currentFolder);\n    }\n    \n    String aiddlPathEnv = System.getenv(\"AIDDL_PATH\");\n    if (aiddlPathEnv != null) {\n        String separator = getPathSeparator();\n        Collections.addAll(paths, aiddlPathEnv.split(separator));\n    }\n    \n    return paths;\n}\n\nprivate static String getPathSeparator() {\n    String osName = System.getProperty(\"os.name\", \"\").toLowerCase();\n    return osName.contains(\"win\") ? \";\" : \":\";\n}\n\nprivate static void reportMissingFile(String filename) throws FileNotFoundException {\n    for (String parsedFile : parsedFiles) {\n        System.err.println(parsedFile);\n    }\n    throw new FileNotFoundException(\n        \"Could not find \" + filename + \" locally or in AIDDL_PATH (\" + System.getenv(\"AIDDL_PATH\") + \")\"\n    );\n}\n\nprivate static Term parseAndRegisterFile(File file, Container db, FunctionRegistry freg) \n        throws IOException, ParseException {\n    String filePath = file.getCanonicalPath();\n    \n    // Track parsing\n    parsedFiles.add(filePath);\n    if (verbose) {\n        System.out.println(\"Parsing: \" + filePath);\n    }\n    \n    // Read and parse content\n    String content = readFileContent(file);\n    String previousFolder = currentFolder;\n    currentFolder = file.getParent();\n    \n    try {\n        Term moduleName = parseContent(content, db, freg);\n        registerModule(moduleName, file, filePath);\n        \n        if (open) {\n            throw new ParseException(\"Unclosed expression in: \" + file);\n        }\n        \n        return moduleName;\n    } finally {\n        currentFolder = previousFolder;\n    }\n}\n\nprivate static String readFileContent(File file) throws IOException {\n    return new String(Files.readAllBytes(Paths.get(file.toURI())));\n}\n\nprivate static Term parseContent(String content, Container db, FunctionRegistry freg) \n        throws ParseException {\n    try (InputStream inputStream = new ByteArrayInputStream(content.getBytes())) {\n        AIDDLParser parser = new AIDDLParser(inputStream);\n        return parser.DomainDefinition(db, freg);\n    } catch (IOException e) {\n        // This should never happen with ByteArrayInputStream\n        throw new RuntimeException(\"Unexpected IO error during parsing\", e);\n    }\n}\n\nprivate static void registerModule(Term moduleName, File file, String filePath) \n        throws IOException {\n    modulePathMap.put(moduleName, file.getAbsoluteFile().getParent() + \"/\");\n    moduleFileMap.put(moduleName, file.getAbsolutePath());\n    pathModuleMap.put(filePath, moduleName);\n}\n\nprivate static void handleParsingError(Exception e, String filename) {\n    System.err.println(\"In file \" + filename);\n    e.printStackTrace();\n    System.exit(1);\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1968,
+  "completion_tokens": 792,
+  "total_tokens": 2760,
+  "cost": 0.00151968,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1152,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00151968,
+   "upstream_inference_prompt_cost": 0.00033168,
+   "upstream_inference_completions_cost": 0.001188
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

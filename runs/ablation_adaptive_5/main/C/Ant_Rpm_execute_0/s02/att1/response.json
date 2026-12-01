@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ei5ew1Hs1D1ODNgO83jNFeM5KRYjO",
+ "object": "chat.completion",
+ "created": 1794176894,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void execute() throws BuildException {\n    Commandline commandline = createCommandline();\n    StreamConfiguration streams = new StreamConfiguration();\n\n    try {\n        ExecuteStreamHandler streamHandler = createStreamHandler(streams);\n        Execute execute = getExecute(commandline, streamHandler);\n\n        log(\"Building the RPM based on the \" + specFile + \" file\");\n        handleResult(commandline, execute.execute());\n    } catch (IOException e) {\n        throw new BuildException(e, getLocation());\n    } finally {\n        streams.close();\n    }\n}\n\nprivate Commandline createCommandline() {\n    Commandline commandline = new Commandline();\n    commandline.setExecutable(getRpmBuildCommand());\n\n    if (topDir != null) {\n        addArgument(commandline, \"--define\");\n        addArgument(commandline, \"_topdir \" + topDir);\n    }\n\n    commandline.createArgument().setLine(command);\n    addOptionalArgument(commandline, cleanBuildDir, \"--clean\");\n    addOptionalArgument(commandline, removeSpec, \"--rmspec\");\n    addOptionalArgument(commandline, removeSource, \"--rmsource\");\n    addArgument(commandline, \"SPECS/\" + specFile);\n\n    return commandline;\n}\n\nprivate String getRpmBuildCommand() {\n    if (rpmBuildCommand != null) {\n        return rpmBuildCommand;\n    }\n    return guessRpmBuildCommand();\n}\n\nprivate void addOptionalArgument(Commandline commandline,\n                                 boolean enabled,\n                                 String value) {\n    if (enabled) {\n        addArgument(commandline, value);\n    }\n}\n\nprivate void addArgument(Commandline commandline, String value) {\n    commandline.createArgument().setValue(value);\n}\n\nprivate ExecuteStreamHandler createStreamHandler(\n        StreamConfiguration streams) throws IOException {\n    if (output == null && error == null) {\n        return new LogStreamHandler(this, getOutputLogLevel(),\n                                    getErrorLogLevel());\n    }\n\n    streams.output = createStream(output, getOutputLogLevel());\n    streams.error = createStream(error, getErrorLogLevel());\n    return new PumpStreamHandler(streams.output, streams.error);\n}\n\nprivate OutputStream createStream(File file, int logLevel)\n        throws IOException {\n    if (file == null) {\n        return new LogOutputStream(this, logLevel);\n    }\n\n    return new PrintStream(\n        new BufferedOutputStream(new FileOutputStream(file)));\n}\n\nprivate int getOutputLogLevel() {\n    return quiet ? Project.MSG_DEBUG : Project.MSG_INFO;\n}\n\nprivate int getErrorLogLevel() {\n    return quiet ? Project.MSG_DEBUG : Project.MSG_WARN;\n}\n\nprivate void handleResult(Commandline commandline, int returnCode)\n        throws BuildException {\n    if (!Execute.isFailure(returnCode)) {\n        return;\n    }\n\n    String message = \"'\" + commandline.getExecutable()\n        + \"' failed with exit code \" + returnCode;\n\n    if (failOnError) {\n        throw new BuildException(message);\n    }\n\n    log(message, Project.MSG_ERR);\n}\n\nprivate static class StreamConfiguration {\n    private OutputStream output;\n    private OutputStream error;\n\n    private void close() {\n        FileUtils.close(output);\n        FileUtils.close(error);\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1500,
+  "completion_tokens": 1252,
+  "total_tokens": 2752,
+  "prompt_tokens_details": {
+   "cached_tokens": 1497,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 586,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

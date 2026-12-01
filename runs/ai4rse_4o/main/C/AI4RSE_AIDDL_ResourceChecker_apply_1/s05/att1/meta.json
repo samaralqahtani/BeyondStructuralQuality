@@ -1,0 +1,28 @@
+{
+ "att": 1,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 1096,
+ "completion_tokens": 979,
+ "seconds": 4.75,
+ "timestamp_utc": "2026-11-06T01:57:38.542157+00:00",
+ "request_sha": "1e7bd09c4fe387fe",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 2.615784473833031,
+ "metrics": {
+  "wmc": 4.0,
+  "cbo": 6.0,
+  "loc": 13.0,
+  "cc": 28,
+  "SR": 16.26,
+  "SQ_pre": 87.80641924706737,
+  "dsq_as_run": 8.075749167567523,
+  "dsq_per_system": 2.615784473833031
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=28, CBO=6.0). Please improve further.\nPrevious attempt:\n```java\npublic Term apply(Term args) {\n    CollectionTerm initialResources = args.get(0).asCollection();\n    ListTerm plan = args.get(1).asList();\n    Term constraints = args.get(2);\n    SetTerm operators = args.get(3).asSet();\n\n    Map<Term, LinkedList<NumericalTerm>> resourceProfile = initializeResourceProfile(initialResources, constraints);\n    boolean isConsistent = processPlan(plan, operators, resourceProfile, constraints);\n\n    if (verbose) {\n        logResourceProfile(initialResources, constraints, resourceProfile, isConsistent);\n    }\n\n    return Term.bool(isConsistent);\n}\n\nprivate Map<Term, LinkedList<NumericalTerm>> initializeResourceProfile(CollectionTerm initialResources, Term constraints) {\n    Map<Term, LinkedList<NumericalTerm>> resourceProfile = new HashMap<>();\n    for (Term resourceEntry : initialResources.asCollection()) {\n        if (verbose) {\n            Logger.msg(name, \"Setting initial resource state: \" + resourceEntry);\n        }\n        Term resource = resourceEntry.getKey();\n        LinkedList<NumericalTerm> profile = new LinkedList<>();\n        profile.add(resourceEntry.getValue().asNum());\n        resourceProfile.put(resource, profile);\n    }\n    return resourceProfile;\n}\n\nprivate boolean processPlan(ListTerm plan, SetTerm operators, Map<Term, LinkedList<NumericalTerm>> resourceProfile, Term constraints) {\n    int step = 0;\n    boolean isConsistent = true;\n\n    for (Term action : plan) {\n        step++;\n        for (Term operator : operators) {\n            if (applyOperator(action, operator, resourceProfile, constraints, step)) {\n                break;\n            }\n        }\n    }\n    return isConsistent;\n}\n\nprivate boolean applyOperator(Term action, Term operator, Map<Term, LinkedList<NumericalTerm>> resourceProfile, Term constraints, int step) {\n    Term operatorName = operator.get(PlanningTerm.Name);\n    Substitution substitution = operatorName.match(action);\n\n    if (substitution != null) {\n        Term substitutedOperator = operator.substitute(substitution);\n        updateResourceProfile(substitutedOperator, resourceProfile, constraints);\n        advanceUnusedResources(resourceProfile, step);\n        return true;\n    }\n    return false;\n}\n\nprivate void updateResourceProfile(Term operator, Map<Term, LinkedList<NumericalTerm>> resourceProfile, Term constraints) {\n    for (Term resourceUsage : operator.getOrDefault(Term.sym(\"resource\"), Term.set()).asCollection()) {\n        Term resource = resourceUsage.getKey();\n        Term change = resourceUsage.getValue();\n\n        if (!resourceProfile.containsKey(resource)) {\n            throw new IllegalArgumentException(\"Resource \" + resource + \" used in action:\\n\" + operator + \"\\nnot part of initial resource setting.\");\n        }\n\n        NumericalTerm current = resourceProfile.get(resource).getLast();\n        current = applyResourceChange(current, change);\n\n        NumericalTerm min = constraints.get(resource).get(Term.sym(\"min\")).asNum();\n        NumericalTerm max = constraints.get(resource).get(Term.sym(\"max\")).asNum();\n\n        if (current.greaterThan(max) || current.lessThan(min)) {\n            throw new IllegalStateException(\"Resource \" + resource + \" out of bounds: \" + current);\n        }\n\n        resourceProfile.get(resource).addLast(current);\n    }\n}\n\nprivate NumericalTerm applyResourceChange(NumericalTerm current, Term change) {\n    switch (change.get(0).toString()) {\n        case \"+\":\n            return current.add(change.get(1).asNum());\n        case \"-\":\n            return current.sub(change.get(1).asNum());\n        case \"=\":\n            return change.get(1).asNum();\n        default:\n            throw new IllegalArgumentException(\"Unsupported resource change \" + change + \". Use (= n), (+ n), or (- n).\");\n    }\n}\n\nprivate void advanceUnusedResources(Map<Term, LinkedList<NumericalTerm>> resourceProfile, int step) {\n    for (Term resource : resourceProfile.keySet()) {\n        LinkedList<NumericalTerm> profile = resourceProfile.get(resource);\n        if (profile.size() < step + 1) {\n            profile.add(profile.getLast());\n        }\n    }\n}\n\nprivate void logResourceProfile(CollectionTerm initialResources, Term constraints, Map<Term, LinkedList<NumericalTerm>> resourceProfile, boolean isConsistent) {\n    Logger.msg(name, \"Profile consistent? \" + isConsistent);\n    Logger.incDepth();\n    for (Term resourceEntry : initialResources) {\n        Term resource = resourceEntry.getKey();\n        Logger.msg(name, resource + \" \" + constraints.get(resource) + resourceProfile.get(resource));\n    }\n    Logger.decDepth();\n}\n```"
+}

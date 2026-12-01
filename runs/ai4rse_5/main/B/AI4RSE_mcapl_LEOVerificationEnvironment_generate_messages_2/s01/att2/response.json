@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiudGo9qfz4Svvb6jxwPBaddCT3aM",
+ "object": "chat.completion",
+ "created": 1794372834,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "@Override\npublic Set<Message> generate_messages(String AgName, Action act) {\n\tTreeSet<Message> messages = new TreeSet<Message>();\n\n\tif (\"ag1\".equals(agName) && change_message_ag1) {\n\t\tgenerateAg1Messages(messages);\n\t\tchange_message_ag1 = false;\n\t} else if (\"aglead\".equals(agName) && change_message_aglead) {\n\t\tgenerateLeaderMessages(messages);\n\t\tchange_message_aglead = false;\n\t}\n\n\treturn messages;\n}\n\nprivate void generateAg1Messages(Set<Message> messages) {\n\tboolean[] positions = generateAg1PositionFlags();\n\tboolean[] formations = generateAg1FormationFlags();\n\tboolean[] drops = generateFormationDropFlags();\n\n\taddMessages(\n\t\t\tmessages,\n\t\t\tpositions,\n\t\t\t1,\n\t\t\t\"aglead\",\n\t\t\t\"ag1\",\n\t\t\tnew Literal[] {\n\t\t\t\tmiddle_pos,\n\t\t\t\tleft_pos,\n\t\t\t\tright_pos,\n\t\t\t\ttopleft_pos,\n\t\t\t\ttopright_pos,\n\t\t\t\tbottomleft_pos,\n\t\t\t\tbottomright_pos\n\t\t\t});\n\n\taddMessageIf(\n\t\t\tmessages,\n\t\t\tformations[0],\n\t\t\tEASSAgent.PERFORM,\n\t\t\t\"aglead\",\n\t\t\t\"ag1\",\n\t\t\tassuming_formation_line);\n\taddMessageIf(\n\t\t\tmessages,\n\t\t\tformations[1],\n\t\t\t2,\n\t\t\t\"aglead\",\n\t\t\t\"ag1\",\n\t\t\tassuming_formation_square);\n\n\taddMessages(\n\t\t\tmessages,\n\t\t\tdrops,\n\t\t\t2,\n\t\t\t\"aglead\",\n\t\t\t\"ag1\",\n\t\t\tnew Literal[] { drop_line, drop_square });\n}\n\nprivate boolean[] generateAg1PositionFlags() {\n\tboolean[] positions = new boolean[7];\n\n\tif (!testing_movement || !requesting_positions) {\n\t\treturn positions;\n\t}\n\n\tif (formation_line) {\n\t\tpositions[0] = randomBoolean(\n\t\t\t\t\"Random ag1 position(middle): \");\n\t\tif (allpositions) {\n\t\t\tpositions[1] = randomBoolean(\n\t\t\t\t\t\"Random ag1 position(left): \");\n\t\t\tpositions[2] = randomBoolean(\n\t\t\t\t\t\"Random ag1 position(right): \");\n\t\t}\n\t}\n\n\tif (formation_square) {\n\t\tpositions[3] = random_bool_generator.nextBoolean();\n\t\tif (allpositions) {\n\t\t\tpositions[4] = random_bool_generator.nextBoolean();\n\t\t\tpositions[5] = random_bool_generator.nextBoolean();\n\t\t\tpositions[6] = random_bool_generator.nextBoolean();\n\t\t}\n\t}\n\n\treturn positions;\n}\n\nprivate boolean[] generateAg1FormationFlags() {\n\tboolean[] formations = new boolean[2];\n\n\tif (!testing_movement || !requesting_formation) {\n\t\treturn formations;\n\t}\n\n\tif (formation_line) {\n\t\tformations[0] = randomBoolean(\n\t\t\t\t\"Random ag1 assume_formation(line): \");\n\t}\n\tif (formation_square) {\n\t\tformations[1] = random_bool_generator.nextBoolean();\n\t}\n\n\treturn formations;\n}\n\nprivate boolean[] generateFormationDropFlags() {\n\tboolean[] drops = new boolean[2];\n\n\tif (changing_formations) {\n\t\tdrops[0] = randomBoolean(\n\t\t\t\t\"Random ag1 drop_formation(line): \");\n\t\tdrops[1] = randomBoolean(\n\t\t\t\t\"Random ag1 drop_formation(square): \");\n\t}\n\n\treturn drops;\n}\n\nprivate void generateLeaderMessages(Set<Message> messages) {\n\tboolean[] maintaining = generateMaintainingFlags();\n\tboolean[] broken = generateBrokenFlags();\n\tboolean[] sendPositions = generateSendPositionFlags();\n\n\taddLeaderMessages(\n\t\t\tmessages,\n\t\t\tmaintaining,\n\t\t\t1,\n\t\t\tnew Literal[] {\n\t\t\t\tag1_maintaining,\n\t\t\t\tag2_maintaining,\n\t\t\t\tag3_maintaining,\n\t\t\t\tag4_maintaining\n\t\t\t});\n\n\taddLeaderMessages(\n\t\t\tmessages,\n\t\t\tbroken,\n\t\t\t1,\n\t\t\tnew Literal[] {\n\t\t\t\tag1_ab_broken,\n\t\t\t\tag2_ab_broken,\n\t\t\t\tag3_ab_broken,\n\t\t\t\tag4_ab_broken\n\t\t\t});\n\n\taddLeaderMessages(\n\t\t\tmessages,\n\t\t\tsendPositions,\n\t\t\t2,\n\t\t\tnew Literal[] {\n\t\t\t\tsend_pos_ag1,\n\t\t\t\tsend_pos_ag2,\n\t\t\t\tsend_pos_ag3,\n\t\t\t\tsend_pos_ag4\n\t\t\t});\n}\n\nprivate boolean[] generateMaintainingFlags() {\n\tboolean[] maintaining = new boolean[4];\n\n\tfor (int i = 0; i < maintaining.length; i++) {\n\t\tmaintaining[i] = randomBoolean(\n\t\t\t\t\"Random aglead maintaining(ag\" + (i + 1) + \"): \");\n\t}\n\n\treturn maintaining;\n}\n\nprivate boolean[] generateBrokenFlags() {\n\tboolean[] broken = new boolean[4];\n\n\tif (!testing_thrusters) {\n\t\treturn broken;\n\t}\n\n\tbroken[0] = random_bool_generator.nextBoolean();\n\tif (all_can_break) {\n\t\tfor (int i = 1; i < broken.length; i++) {\n\t\t\tbroken[i] = random_bool_generator.nextBoolean();\n\t\t}\n\t}\n\n\treturn broken;\n}\n\nprivate boolean[] generateSendPositionFlags() {\n\tboolean[] sendPositions = new boolean[4];\n\n\tif (!requesting_positions) {\n\t\treturn sendPositions;\n\t}\n\n\tfor (int i = 0; i < sendPositions.length; i++) {\n\t\tsendPositions[i] = randomBoolean(\n\t\t\t\t\"Random ag1 send_position(ag\" + (i + 1) + \"): \");\n\t}\n\n\treturn sendPositions;\n}\n\nprivate boolean randomBoolean(String logMessage) {\n\tboolean value = random_bool_generator.nextBoolean();\n\tAJPFLogger.info(\n\t\t\t\"eass.verification.leo.LEOVerificationEnvironment\",\n\t\t\tlogMessage + value);\n\treturn value;\n}\n\nprivate void addMessages(\n\t\tSet<Message> messages,\n\t\tboolean[] selected,\n\t\tint performative,\n\t\tString sender,\n\t\tString receiver,\n\t\tLiteral[] contents) {\n\tfor (int i = 0; i < selected.length; i++) {\n\t\taddMessageIf(\n\t\t\t\tmessages,\n\t\t\t\tselected[i],\n\t\t\t\tperformative,\n\t\t\t\tsender,\n\t\t\t\treceiver,\n\t\t\t\tcontents[i]);\n\t}\n}\n\nprivate void addLeaderMessages(\n\t\tSet<Message> messages,\n\t\tboolean[] selected,\n\t\tint performative,\n\t\tLiteral[] contents) {\n\tfor (int i = 0; i < selected.length; i++) {\n\t\taddMessageIf(\n\t\t\t\tmessages,\n\t\t\t\tselected[i],\n\t\t\t\tperformative,\n\t\t\t\t\"ag\" + (i + 1),\n\t\t\t\t\"aglead\",\n\t\t\t\tcontents[i]);\n\t}\n}\n\nprivate void addMessageIf(\n\t\tSet<Message> messages,\n\t\tboolean selected,\n\t\tint performative,\n\t\tString sender,\n\t\tString receiver,\n\t\tLiteral content) {\n\tif (selected) {\n\t\tmessages.add(new Message(\n\t\t\t\tperformative,\n\t\t\t\tsender,\n\t\t\t\treceiver,\n\t\t\t\tcontent));\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3149,
+  "completion_tokens": 2386,
+  "total_tokens": 5535,
+  "prompt_tokens_details": {
+   "cached_tokens": 3146,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 946,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eg144ZVDxpphP2uuW4KePQL0YBcmQ",
+ "object": "chat.completion",
+ "created": 1793682576,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored code, updated to comply with Java 1.4 compatibility (removing multi-catch and ensuring backward compatibility):\n\n```java\npublic void execute() throws BuildException {\n    Vector savedTransaction = (Vector) transactions.clone();\n    String savedSqlCommand = sqlCommand;\n\n    sqlCommand = sqlCommand.trim();\n\n    try {\n        validateInputs();\n\n        if (resources != null) {\n            processResources();\n        }\n\n        createTransactionForCommand();\n\n        if (getConnection() == null) {\n            return; // Not a valid RDBMS\n        }\n\n        executeTransactions();\n        log(goodSql + \" of \" + totalSql + \" SQL statements executed successfully\");\n    } finally {\n        restoreOriginalState(savedTransaction, savedSqlCommand);\n    }\n}\n\nprivate void validateInputs() throws BuildException {\n    if (srcFile == null && sqlCommand.length() == 0 && resources == null && transactions.isEmpty()) {\n        throw new BuildException(\"Source file, resource collection, transactions, or SQL statement must be set!\", getLocation());\n    }\n\n    if (srcFile != null && !srcFile.isFile()) {\n        throw new BuildException(\"Source file \" + srcFile + \" is not a file!\", getLocation());\n    }\n}\n\nprivate void processResources() {\n    Iterator iter = resources.iterator();\n    while (iter.hasNext()) {\n        Resource resource = (Resource) iter.next();\n        Transaction transaction = createTransaction();\n        transaction.setSrcResource(resource);\n    }\n}\n\nprivate void createTransactionForCommand() {\n    Transaction transaction = createTransaction();\n    transaction.setSrc(srcFile);\n    transaction.addText(sqlCommand);\n}\n\nprivate void executeTransactions() throws BuildException {\n    PrintStream out = null;\n    try {\n        out = setupOutputStream();\n\n        for (Enumeration e = transactions.elements(); e.hasMoreElements();) {\n            Transaction transaction = (Transaction) e.nextElement();\n            transaction.runTransaction(out);\n\n            if (!isAutocommit()) {\n                log(\"Committing transaction\", Project.MSG_VERBOSE);\n                getConnection().commit();\n            }\n        }\n    } catch (IOException e) {\n        handleExecutionException(e);\n    } catch (SQLException e) {\n        handleExecutionException(e);\n    } finally {\n        cleanupResources(out);\n    }\n}\n\nprivate PrintStream setupOutputStream() throws IOException {\n    if (output == null) {\n        return KeepAliveOutputStream.wrapSystemOut();\n    }\n\n    log(\"Opening PrintStream to output Resource \" + output, Project.MSG_VERBOSE);\n    OutputStream os = getOutputStreamForResource();\n    return new PrintStream(new BufferedOutputStream(os));\n}\n\nprivate OutputStream getOutputStreamForResource() throws IOException {\n    FileProvider fileProvider = (FileProvider) output.as(FileProvider.class);\n    if (fileProvider != null) {\n        return new FileOutputStream(fileProvider.getFile(), append);\n    }\n\n    if (append) {\n        Appendable appendable = (Appendable) output.as(Appendable.class);\n        if (appendable != null) {\n            return appendable.getAppendOutputStream();\n        }\n    }\n\n    OutputStream os = output.getOutputStream();\n    if (append) {\n        log(\"Ignoring append=true for non-appendable resource \" + output, Project.MSG_WARN);\n    }\n    return os;\n}\n\nprivate void handleExecutionException(Exception e) throws BuildException {\n    closeQuietly();\n    setErrorProperty();\n\n    if (\"abort\".equals(onError)) {\n        throw new BuildException(e, getLocation());\n    }\n}\n\nprivate void cleanupResources(PrintStream out) {\n    FileUtils.close(out);\n\n    try {\n        if (getStatement() != null) {\n            getStatement().close();\n        }\n    } catch (SQLException ignored) {\n    }\n\n    try {\n        if (getConnection() != null) {\n            getConnection().close();\n        }\n    } catch (SQLException ignored) {\n    }\n}\n\nprivate void restoreOriginalState(Vector savedTransaction, String savedSqlCommand) {\n    transactions = savedTransaction;\n    sqlCommand = savedSqlCommand;\n}\n```\n\n### Key Changes:\n1. **Removed Multi-Catch**: Replaced `catch (IOException | SQLException e)` with separate `catch` blocks for `IOException` and `SQLException` to maintain Java 1.4 compatibility.\n2. **String Compatibility**: Replaced `isEmpty()` with `length() == 0` for checking empty strings, as `isEmpty()` is not available in Java 1.4.\n3. **Iterator Type Safety**: Explicitly cast `Iterator` and `Enumeration` elements to their respective types to comply with pre-generics Java.\n4. **General Refactoring**: Maintained the modular structure to improve readability and maintainability while ensuring compatibility with Java 1.4.\n\nThis version should now compile and work correctly with Java 1.4.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3144,
+  "completion_tokens": 992,
+  "total_tokens": 4136,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_7cd4f1b2c2"
+}

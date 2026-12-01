@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbbAEBVn7kuo5QTiEgFX2iDrUpxAH",
+ "object": "chat.completion",
+ "created": 1792629702,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here's the refactored code:\n\n```java\nprivate URLConnection openConnection(URL aSource) throws IOException {\n    URLConnection connection = setupConnection(aSource);\n    handleConnectionType(connection);\n    connectToRemoteSite(connection);\n    handleHttpConnection(connection, aSource);\n    return connection;\n}\n\nprivate URLConnection setupConnection(URL aSource) throws IOException {\n    URLConnection connection = aSource.openConnection();\n    if (hasTimestamp) {\n        connection.setIfModifiedSince(timestamp);\n    }\n    setCredentials(connection);\n    return connection;\n}\n\nprivate void setCredentials(URLConnection connection) {\n    if (uname != null || pword != null) {\n        String up = uname + \":\" + pword;\n        Base64Converter encoder = new Base64Converter();\n        String encoding = encoder.encode(up.getBytes());\n        connection.setRequestProperty(\"Authorization\", \"Basic \" + encoding);\n    }\n}\n\nprivate void handleConnectionType(URLConnection connection) {\n    if (connection instanceof HttpURLConnection) {\n        HttpURLConnection httpConnection = (HttpURLConnection) connection;\n        httpConnection.setInstanceFollowRedirects(false);\n        httpConnection.setUseCaches(httpUseCaches);\n    }\n}\n\nprivate void connectToRemoteSite(URLConnection connection) {\n    try {\n        connection.connect();\n    } catch (NullPointerException e) {\n        throw new BuildException(\"Failed to parse \" + source.toString(), e);\n    }\n}\n\nprivate void handleHttpConnection(URLConnection connection, URL aSource) throws IOException {\n    if (connection instanceof HttpURLConnection) {\n        HttpURLConnection httpConnection = (HttpURLConnection) connection;\n        handleMovedResponse(httpConnection, aSource);\n        handleNotModifiedResponse(httpConnection);\n        handleUnauthorizedResponse(httpConnection);\n    }\n}\n\nprivate void handleMovedResponse(HttpURLConnection httpConnection, URL aSource) throws IOException {\n    int responseCode = httpConnection.getResponseCode();\n    if (responseCode == HttpURLConnection.HTTP_MOVED_PERM || responseCode == HttpURLConnection.HTTP_MOVED_TEMP || responseCode == HttpURLConnection.HTTP_SEE_OTHER) {\n        String newLocation = httpConnection.getHeaderField(\"Location\");\n        String message = aSource + (responseCode == HttpURLConnection.HTTP_MOVED_PERM ? \" permanently\" : \"\") + \" moved to \" + newLocation;\n        log(message, logLevel);\n        URL newURL = new URL(aSource, newLocation);\n        if (!redirectionAllowed(aSource, newURL)) {\n            return null;\n        }\n        openConnection(newURL);\n    }\n}\n\nprivate void handleNotModifiedResponse(HttpURLConnection httpConnection) {\n    int responseCode = httpConnection.getResponseCode();\n    long lastModified = httpConnection.getLastModified();\n    if (responseCode == HttpURLConnection.HTTP_NOT_MODIFIED || (lastModified != 0 && hasTimestamp && timestamp >= lastModified)) {\n        log(\"Not modified - so not downloaded\", logLevel);\n        return null;\n    }\n}\n\nprivate void handleUnauthorizedResponse(HttpURLConnection httpConnection) {\n    int responseCode = httpConnection.getResponseCode();\n    if (responseCode == HttpURLConnection.HTTP_UNAUTHORIZED) {\n        String message = \"HTTP Authorization failure\";\n        if (ignoreErrors) {\n            log(message, logLevel);\n            return null;\n        } else {\n            throw new BuildException(message);\n        }\n    }\n}\n```\n\nThis refactoring breaks down the large `openConnection` method into smaller, more manageable methods. Each new method has a single responsibility, making the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 787,
+  "completion_tokens": 683,
+  "total_tokens": 1470,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

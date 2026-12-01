@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiMmEUjToMfPUNKTDPMbEO7dtd7hD",
+ "object": "chat.completion",
+ "created": 1794242694,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void scan() throws IllegalStateException {\n    if (!beginScan()) {\n        return;\n    }\n\n    File savedBase = basedir;\n    try {\n        synchronized (this) {\n            performScan();\n        }\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    } finally {\n        basedir = savedBase;\n        endScan();\n    }\n}\n\nprivate boolean beginScan() {\n    synchronized (scanLock) {\n        if (scanning) {\n            waitForCurrentScan();\n            if (illegal != null) {\n                throw illegal;\n            }\n            return false;\n        }\n\n        scanning = true;\n        return true;\n    }\n}\n\nprivate void waitForCurrentScan() {\n    while (scanning) {\n        try {\n            scanLock.wait();\n        } catch (InterruptedException ignored) {\n            // Preserve the existing behavior and continue waiting.\n        }\n    }\n}\n\nprivate void endScan() {\n    synchronized (scanLock) {\n        scanning = false;\n        scanLock.notifyAll();\n    }\n}\n\nprivate void performScan() throws IOException {\n    illegal = null;\n    clearResults();\n\n    boolean restoreIncludesToNull = includes == null;\n    boolean restoreExcludesToNull = excludes == null;\n\n    applyDefaultPatterns();\n\n    try {\n        excludeSymbolicLinkBaseDirectory();\n\n        if (!isBaseDirectoryScannable(restoreIncludesToNull)) {\n            return;\n        }\n\n        classifyBaseDirectory();\n        checkIncludePatterns();\n        clearCaches();\n    } finally {\n        if (restoreIncludesToNull) {\n            includes = null;\n        }\n        if (restoreExcludesToNull) {\n            excludes = null;\n        }\n    }\n}\n\nprivate void applyDefaultPatterns() {\n    if (includes == null) {\n        includes = new String[] {SelectorUtils.DEEP_TREE_MATCH};\n    }\n    if (excludes == null) {\n        excludes = new String[0];\n    }\n}\n\nprivate void excludeSymbolicLinkBaseDirectory() throws IOException {\n    if (basedir != null\n            && !followSymlinks\n            && SYMLINK_UTILS.isSymbolicLink(basedir)) {\n        notFollowedSymlinks.add(basedir.getAbsolutePath());\n        basedir = null;\n    }\n}\n\nprivate boolean isBaseDirectoryScannable(boolean includesWereNull) {\n    if (basedir == null) {\n        return !includesWereNull;\n    }\n\n    if (!basedir.exists()) {\n        if (!errorOnMissingDir) {\n            return false;\n        }\n        throw createIllegalStateException(\n            \"basedir \" + basedir + DOES_NOT_EXIST_POSTFIX\n        );\n    }\n\n    if (!basedir.isDirectory()) {\n        throw createIllegalStateException(\n            \"basedir \" + basedir + \" is not a directory.\"\n        );\n    }\n\n    return true;\n}\n\nprivate IllegalStateException createIllegalStateException(String message) {\n    illegal = new IllegalStateException(message);\n    return illegal;\n}\n\nprivate void classifyBaseDirectory() {\n    if (!isIncluded(TokenizedPath.EMPTY_PATH)) {\n        dirsNotIncluded.addElement(\"\");\n        return;\n    }\n\n    if (isExcluded(TokenizedPath.EMPTY_PATH)) {\n        dirsExcluded.addElement(\"\");\n        return;\n    }\n\n    if (isSelected(\"\", basedir)) {\n        dirsIncluded.addElement(\"\");\n    } else {\n        dirsDeselected.addElement(\"\");\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 657,
+  "completion_tokens": 1393,
+  "total_tokens": 2050,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 688,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

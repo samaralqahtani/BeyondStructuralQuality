@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej8JCe5JZayjZE9jJDXk1geWwnTBA",
+ "object": "chat.completion",
+ "created": 1794425406,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "@Override\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    Unifier result = new Unifier();\n\n    switch (act.getFunctor()) {\n        case \"move_to\":\n            moveTo(agName, act);\n            break;\n        case \"lift_rubble\":\n            liftRubble(agName);\n            break;\n        case \"drop\":\n            dropRubble(agName);\n            break;\n        default:\n            break;\n    }\n\n    super.executeAction(agName, act);\n    logWarningState();\n\n    return result;\n}\n\nprivate void moveTo(String agName, Action act) {\n    double x = ((NumberTerm) act.getTerm(0)).solve();\n    double y = ((NumberTerm) act.getTerm(1)).solve();\n\n    removePercept(agName, locationPredicate(\"at\", robot_x, robot_y));\n    addPercept(agName, locationPredicate(\"at\", x, y));\n\n    robot_x = x;\n    robot_y = y;\n\n    revealRubble(agName, rubble1_x, rubble1_y, robot_rubble1);\n    revealRubble(agName, rubble2_x, rubble2_y, robot_rubble2);\n    revealRubble(agName, rubble3_x, rubble3_y, robot_rubble3);\n\n    updateWarningState(agName);\n}\n\nprivate void revealRubble(\n        String agName, double rubbleX, double rubbleY, boolean isBeingCarried) {\n    if (isAt(rubbleX, rubbleY) && !isBeingCarried) {\n        addPercept(agName, locationPredicate(\"rubble\", rubbleX, rubbleY));\n    }\n}\n\nprivate void updateWarningState(String agName) {\n    if (isAt(siren_x, siren_y)) {\n        warning_message = true;\n        addPercept(agName, new Predicate(\"warning\"));\n    }\n\n    if (isAt(allclear_x, allclear_y)) {\n        nowarning_message = true;\n        removePercept(agName, new Predicate(\"warning\"));\n    }\n}\n\nprivate void liftRubble(String agName) {\n    if (robot_x == rubble1_x) {\n        if (robot_y == rubble1_y && !robot_rubble1) {\n            removePercept(\n                    agName, locationPredicate(\"rubble\", rubble1_x, rubble1_y));\n            addPercept(agName, holdingRubblePredicate());\n            robot_rubble1 = true;\n        }\n    } else if (robot_x == rubble2_x\n            && robot_y == rubble2_y\n            && !robot_rubble2) {\n        removePercept(\n                agName, locationPredicate(\"rubble\", rubble2_x, rubble2_y));\n        addPercept(agName, holdingRubblePredicate());\n        robot_rubble2 = true;\n    }\n}\n\nprivate void dropRubble(String agName) {\n    if (robot_rubble1) {\n        robot_rubble1 = false;\n        rubble1_x = robot_x;\n        rubble1_y = robot_y;\n        updateDroppedRubblePercepts(agName, rubble1_x, rubble1_y);\n    } else if (robot_rubble2) {\n        robot_rubble2 = false;\n        rubble2_x = robot_x;\n        rubble2_y = robot_y;\n        updateDroppedRubblePercepts(agName, rubble2_x, rubble2_y);\n    }\n}\n\nprivate void updateDroppedRubblePercepts(\n        String agName, double rubbleX, double rubbleY) {\n    removePercept(agName, holdingRubblePredicate());\n    addPercept(agName, locationPredicate(\"rubble\", rubbleX, rubbleY));\n}\n\nprivate boolean isAt(double x, double y) {\n    return robot_x == x && robot_y == y;\n}\n\nprivate Predicate locationPredicate(String functor, double x, double y) {\n    Predicate predicate = new Predicate(functor);\n    predicate.addTerm(new NumberTermImpl(x));\n    predicate.addTerm(new NumberTermImpl(y));\n    return predicate;\n}\n\nprivate Predicate holdingRubblePredicate() {\n    Predicate holding = new Predicate(\"holding\");\n    holding.addTerm(new Predicate(\"rubble\"));\n    return holding;\n}\n\nprivate void logWarningState() {\n    if (warning_message) {\n        AJPFLogger.info(logname, \"Warning is Sounding\");\n        warning_message = false;\n    }\n\n    if (nowarning_message) {\n        AJPFLogger.info(logname, \"Warning Ceases\");\n        nowarning_message = false;\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1416,
+  "completion_tokens": 1461,
+  "total_tokens": 2877,
+  "prompt_tokens_details": {
+   "cached_tokens": 1413,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 512,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbWEyRYnGULU0sLDpd9mx0U1LJfuZ",
+ "object": "chat.completion",
+ "created": 1792610776,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here's the refactored code:\n\n```java\npublic void execute() throws BuildException {\n    try {\n        compileList.clear();\n        File outputDir = validateOutputDir();\n        RmicAdapter adapter = setupAdapter();\n\n        if (classname == null) {\n            processFilesFromBaseDir(adapter);\n        } else {\n            processSpecificClass(adapter);\n        }\n\n        int fileCount = compileList.size();\n        if (fileCount > 0) {\n            logCompilationDetails(outputDir, fileCount);\n            executeCompilation(adapter);\n        }\n\n        if (null != sourceBase && !outputDir.equals(sourceBase) && fileCount > 0) {\n            handleGeneratedFiles(outputDir, fileCount, adapter);\n        }\n    } finally {\n        cleanup();\n    }\n}\n\nprivate File validateOutputDir() throws BuildException {\n    File outputDir = getOutputDir();\n    if (outputDir == null) {\n        throw new BuildException(ERROR_BASE_NOT_SET, getLocation());\n    }\n    if (!outputDir.exists()) {\n        throw new BuildException(ERROR_NO_BASE_EXISTS + outputDir, getLocation());\n    }\n    if (!outputDir.isDirectory()) {\n        throw new BuildException(ERROR_NOT_A_DIR + outputDir, getLocation());\n    }\n    return outputDir;\n}\n\nprivate RmicAdapter setupAdapter() {\n    RmicAdapter adapter = nestedAdapter != null ? nestedAdapter : RmicAdapterFactory.getRmic(getCompiler(), this, createCompilerClasspath());\n    adapter.setRmic(this);\n    Path classpath = adapter.getClasspath();\n    loader = getProject().createClassLoader(classpath);\n    return adapter;\n}\n\nprivate void processFilesFromBaseDir(RmicAdapter adapter) {\n    DirectoryScanner ds = this.getDirectoryScanner(baseDir);\n    String[] files = ds.getIncludedFiles();\n    scanDir(baseDir, files, adapter.getMapper());\n}\n\nprivate void processSpecificClass(RmicAdapter adapter) {\n    String path = classname.replace('.', File.separatorChar) + \".class\";\n    File f = new File(baseDir, path);\n    if (f.isFile()) {\n        scanDir(baseDir, new String[]{path}, adapter.getMapper());\n    } else {\n        compileList.add(classname);\n    }\n}\n\nprivate void logCompilationDetails(File outputDir, int fileCount) {\n    log(\"RMI Compiling \" + fileCount + \" class\" + (fileCount > 1 ? \"es\" : \"\") + \" to \" + outputDir, Project.MSG_INFO);\n    if (listFiles) {\n        for (int i = 0; i < fileCount; i++) {\n            log(compileList.get(i).toString());\n        }\n    }\n}\n\nprivate void executeCompilation(RmicAdapter adapter) throws BuildException {\n    if (!adapter.execute()) {\n        throw new BuildException(ERROR_RMIC_FAILED, getLocation());\n    }\n}\n\nprivate void handleGeneratedFiles(File outputDir, int fileCount, RmicAdapter adapter) {\n    if (idl) {\n        log(\"Cannot determine sourcefiles in idl mode, \", Project.MSG_WARN);\n        log(\"sourcebase attribute will be ignored.\", Project.MSG_WARN);\n    } else {\n        for (int j = 0; j < fileCount; j++) {\n            moveGeneratedFile(outputDir, sourceBase, (String) compileList.elementAt(j), adapter);\n        }\n    }\n}\n```\n\nThe original method was too long and complex, so I broke it down into several smaller methods. Each new method has a single responsibility, which makes the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 776,
+  "completion_tokens": 714,
+  "total_tokens": 1490,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

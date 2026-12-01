@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjE7iClYikZkT8guliXh2Xpe4ktan",
+ "object": "chat.completion",
+ "created": 1794447758,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private Div filterGridShowCase() {\n  var personDataBackend = createPersonDataBackend();\n  var lazyConfiguration = FilterGridConfigurations.lazy(\n      createFetchCallback(personDataBackend),\n      createCountCallback(personDataBackend));\n\n  var personGrid = createFilterGrid(lazyConfiguration::applyConfiguration);\n  configurePersonGrid(personGrid);\n\n  var contactGrid = createFilterGrid(lazyConfiguration::applyConfiguration);\n\n  var inMemoryConfiguration = FilterGridConfigurations.inMemory(\n      examples,\n      (person, filter) -> filter.test(person));\n  var inMemoryPersonGrid = createFilterGrid(inMemoryConfiguration::applyConfiguration);\n\n  var personsTab = new FilterGridTab<>(\"Persons\", personGrid);\n  var contactsTab = new FilterGridTab<>(\"Contacts\", contactGrid);\n  var inMemoryPersonsTab = new FilterGridTab<>(\"In Memory Persons\", inMemoryPersonGrid);\n\n  var tabSheet = new FilterGridTabSheet();\n  tabSheet.addTab(personsTab);\n  tabSheet.addTab(contactsTab);\n  tabSheet.addTab(inMemoryPersonsTab);\n\n  configureTabActions(tabSheet, personsTab, inMemoryPersonsTab);\n\n  return new Div(tabSheet);\n}\n\nprivate PseudoDataBackend<Person, SimplePersonFilter> createPersonDataBackend() {\n  return new PseudoDataBackend<>(examples, filter -> filter::test);\n}\n\nprivate FetchCallback<Person, SimplePersonFilter> createFetchCallback(\n    PseudoDataBackend<Person, SimplePersonFilter> backend) {\n  return query -> backend.fetch(\n      query.getOffset(),\n      query.getLimit(),\n      query.getFilter().orElseGet(this::emptyPersonFilter));\n}\n\nprivate CountCallback<Person, SimplePersonFilter> createCountCallback(\n    PseudoDataBackend<Person, SimplePersonFilter> backend) {\n  return query -> backend.count(\n      query.getFilter().orElseGet(this::emptyPersonFilter));\n}\n\nprivate FilterGrid<Person, SimplePersonFilter> createFilterGrid(\n    java.util.function.UnaryOperator<Grid<Person>> gridConfiguration) {\n  return FilterGrid.create(\n      Person.class,\n      SimplePersonFilter.class,\n      gridConfiguration.apply(createPersonGrid()),\n      this::emptyPersonFilter,\n      (searchTerm, currentFilter) -> new SimplePersonFilter(searchTerm));\n}\n\nprivate Grid<Person> createPersonGrid() {\n  var grid = new Grid<Person>();\n  grid.addColumn(Person::firstName)\n      .setHeader(\"First Name\")\n      .setKey(\"firstName\");\n  grid.addColumn(Person::lastName)\n      .setHeader(\"Last Name\")\n      .setKey(\"lastName\");\n  grid.addColumn(Person::age)\n      .setHeader(\"Age\")\n      .setKey(\"age\");\n  return grid;\n}\n\nprivate SimplePersonFilter emptyPersonFilter() {\n  return new SimplePersonFilter(\"\");\n}\n\nprivate void configurePersonGrid(\n    FilterGrid<Person, SimplePersonFilter> personGrid) {\n  personGrid.addFilterUpdateListener(event ->\n      log.info(\"Changed filter to \" + event.getUpdatedFilter()));\n  personGrid.setSecondaryActionGroup(\n      new Button(\"Edit\"),\n      new Button(\"Delete\"));\n  personGrid.itemDisplayLabel(\"person\");\n}\n\nprivate void configureTabActions(\n    FilterGridTabSheet tabSheet,\n    FilterGridTab<Person> personsTab,\n    FilterGridTab<Person> inMemoryPersonsTab) {\n  TabAction<FilterGridTab<Person>, Person> featureAction =\n      tab -> log.info(\"feature for tab: \" + tab);\n  TabAction<FilterGridTab<Person>, Person> primaryAction =\n      tab -> log.info(\"primary action for tab: \" + tab);\n\n  tabSheet.addFeatureAction(personsTab, featureAction);\n  tabSheet.addFeatureAction(inMemoryPersonsTab, featureAction);\n  tabSheet.addFeatureAction(personsTab, featureAction);\n\n  tabSheet.addPrimaryAction(personsTab, primaryAction);\n  tabSheet.addPrimaryAction(inMemoryPersonsTab, primaryAction);\n  tabSheet.addPrimaryAction(personsTab, primaryAction);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 979,
+  "completion_tokens": 2124,
+  "total_tokens": 3103,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1292,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

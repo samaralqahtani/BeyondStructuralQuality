@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795276110-M6DOd5ui8s974u3dgi5b",
+ "object": "chat.completion",
+ "created": 1795276110,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Term apply( Term args ) {\n    Random r = new Random();\n    int n = args.getIntValue();\n    \n    Set<Term> actions = new LinkedHashSet<>();\n    List<Term> state_transitions = new ArrayList<Term>();\n    \n    List<List<Term>> choices = createStateChoices(n);\n    ComboIterator<Term> stateCombos = new ComboIterator<>(choices);\n    \n    for ( List<Term> combo : stateCombos ) {\n        processStateCombination(combo, n, r, actions, state_transitions);\n    }\n    \n    logResults(actions, state_transitions);\n    \n    return createResult(actions, state_transitions);\n}\n\nprivate List<List<Term>> createStateChoices(int n) {\n    List<List<Term>> choices = new ArrayList<>();\n    for ( int i = 0 ; i < n ; i++ ) {\n        List<Term> stateChoice = new ArrayList<>();\n        stateChoice.add(Term.sym(\"true\"));\n        stateChoice.add(Term.sym(\"false\"));\n        choices.add(stateChoice);\n    }\n    return choices;\n}\n\nprivate void processStateCombination(List<Term> combo, int n, Random r, Set<Term> actions, List<Term> state_transitions) {\n    SetTerm s = createSetTermFromCombo(combo);\n    \n    if ( verbose ) {\n        Logger.msg(name, \"State: \" + s);\n        Logger.incDepth();\n    }\n    \n    generateTransitionsForState(s, n, r, actions, state_transitions);\n    Logger.decDepth();\n}\n\nprivate SetTerm createSetTermFromCombo(List<Term> combo) {\n    Set<Term> s_set = new HashSet<>();\n    for ( int i = 1 ; i <= combo.size() ; i++ ) {\n        s_set.add(\n                Term.keyVal(Term.tuple(Term.sym(\"light\"), Term.integer(i)),\n                        Term.bool(combo.get(i-1).equals(Term.sym(\"true\")))));\n    }\n    return Term.set(s_set);\n}\n\nprivate void generateTransitionsForState(SetTerm s, int n, Random r, Set<Term> actions, List<Term> state_transitions) {\n    Set<Term> transitions_for_s = new LinkedHashSet<>();\n    int transitionCount = r.nextInt(3) + 1;\n    \n    for ( int j = 0 ; j < transitionCount ; j++ ) {\n        TransitionData data = generateTransitionData(s, n, r);\n        \n        if (data.effects_set.isEmpty() || transitions_for_s.contains(Term.set(data.effects_set))) {\n            j--; // Retry this iteration\n            continue;\n        }\n        \n        Term actionName = Term.tuple(Term.sym(\"push\"), Term.integer(r.nextInt(n) + 1));\n        actions.add(actionName);\n        state_transitions.add(Term.keyVal(Term.tuple(actionName, s), Term.set(data.s_next)));\n        transitions_for_s.add(Term.set(data.effects_set));\n        \n        logTransitionDetails(actionName, data.s_next);\n    }\n}\n\nprivate TransitionData generateTransitionData(SetTerm s, int n, Random r) {\n    Set<Term> effects_set = new LinkedHashSet<>();\n    Set<Term> s_next = new LinkedHashSet<>();\n    \n    int numChanges = r.nextInt(2) + 1;\n    Set<Integer> used = generateUsedIndices(r, n, numChanges);\n    \n    createEffectsAndNextState(s, n, effects_set, s_next, used);\n    \n    return new TransitionData(effects_set, s_next);\n}\n\nprivate Set<Integer> generateUsedIndices(Random r, int n, int numChanges) {\n    Set<Integer> used = new HashSet<>();\n    do {\n        used.add(r.nextInt(n) + 1);\n    } while ( used.size() < numChanges ); \n    return used;\n}\n\nprivate void createEffectsAndNextState(SetTerm s, int n, Set<Term> effects_set, Set<Term> s_next, Set<Integer> used) {\n    for ( int i = 1 ; i <= n ; i++ ) {\n        Term variable = Term.tuple(Term.sym(\"light\"), Term.integer(i));\n        \n        if ( used.contains(i) ) {\n            Term newValue = Term.bool(!s.get(variable).getBooleanValue());\n            effects_set.add(Term.keyVal(variable, newValue));\n            s_next.add(Term.keyVal(variable, newValue));\n        } else {\n            s_next.add(Term.keyVal(variable, s.get(variable)));\n        }\n    }\n}\n\nprivate void logTransitionDetails(Term actionName, Set<Term> s_next) {\n    if ( verbose ) {\n        Logger.msg(name, \"Action: \" + actionName);\n        Logger.msg(name, \"Next state: \" + s_next);\n    }\n}\n\nprivate void logResults(Set<Term> actions, List<Term> state_transitions) {\n    if ( verbose ) {\n        Logger.msg(name, \"Transitions: \" + state_transitions.size());\n        Logger.msg(name, \"Actions: \" + actions.size());\n    }\n}\n\nprivate Term createResult(Set<Term> actions, List<Term> state_transitions) {\n    LockableList rList = new LockableList();\n    rList.add(Term.keyVal(TransKey, Term.list(state_transitions)));\n    rList.add(Term.keyVal(ActionsKey, Term.set(actions)));\n    return Term.list(rList);\n}\n\nprivate static class TransitionData {\n    final Set<Term> effects_set;\n    final Set<Term> s_next;\n    \n    TransitionData(Set<Term> effects_set, Set<Term> s_next) {\n        this.effects_set = effects_set;\n        this.s_next = s_next;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2316,
+  "completion_tokens": 1175,
+  "total_tokens": 3491,
+  "cost": 0.0022011,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1200,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0022011,
+   "upstream_inference_prompt_cost": 0.0004386,
+   "upstream_inference_completions_cost": 0.0017625
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

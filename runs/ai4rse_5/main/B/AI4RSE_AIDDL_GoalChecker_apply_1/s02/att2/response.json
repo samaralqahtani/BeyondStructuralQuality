@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9yZGAZatARjueY1E1kVVXMLhNBq",
+ "object": "chat.completion",
+ "created": 1794431815,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Term apply(Term args) {\n\tSetTerm goals = args.get(PlanningTerm.Goal).asSet();\n\tSetTerm signatures = args.get(PlanningTerm.Signatures).asSet();\n\tSet<Term> unsatisfiedGoals = new HashSet<>();\n\n\tfor (Term goal : goals) {\n\t\tcheckGoal(goal, signatures, unsatisfiedGoals);\n\t}\n\n\treturn Term.set(unsatisfiedGoals);\n}\n\nprivate void checkGoal(\n\t\tTerm goal,\n\t\tSetTerm signatures,\n\t\tSet<Term> unsatisfiedGoals) {\n\n\tlogStart(goal);\n\ttry {\n\t\tjava.util.Optional.ofNullable(findMatchingSignature(goal, signatures))\n\t\t\t.ifPresent(signature -> handleMatch(goal, signature, unsatisfiedGoals));\n\t} finally {\n\t\tlogEnd();\n\t}\n}\n\nprivate Term findMatchingSignature(Term goal, SetTerm signatures) {\n\treturn java.util.stream.StreamSupport\n\t\t.stream(signatures.asCollection().spliterator(), false)\n\t\t.map(signature -> matchSignature(signature, goal))\n\t\t.filter(java.util.Objects::nonNull)\n\t\t.findFirst()\n\t\t.orElse(null);\n}\n\nprivate Term matchSignature(Term signature, Term goal) {\n\tif (signature instanceof TupleTerm && goal instanceof TupleTerm) {\n\t\treturn checkTuple(signature, goal);\n\t}\n\tif (signature instanceof KeyValueTerm && goal instanceof KeyValueTerm) {\n\t\treturn checkKeyValuePair(signature, goal);\n\t}\n\treturn null;\n}\n\nprivate void handleMatch(\n\t\tTerm goal,\n\t\tTerm signature,\n\t\tSet<Term> unsatisfiedGoals) {\n\n\tjava.util.Optional<Term> query = java.util.Optional.of(signature)\n\t\t.filter(match -> !goal.equals(match))\n\t\t.map(match -> Term.tuple(goal, match));\n\n\tquery.ifPresent(unsatisfiedGoals::add);\n\tlogMatch(goal, signature, query.isPresent());\n}\n\nprivate void logStart(final Term goal) {\n\trunWhenVerbose(() -> {\n\t\tLogger.msg(name, \"Checking domain for: \" + goal);\n\t\tLogger.incDepth();\n\t});\n}\n\nprivate void logEnd() {\n\trunWhenVerbose(Logger::decDepth);\n}\n\nprivate void logMatch(final Term goal, final Term signature, final boolean inferenceNeeded) {\n\trunWhenVerbose(() -> Logger.msg(\n\t\tname,\n\t\tinferenceNeeded\n\t\t\t? \"need inference to get from \\\"\" + goal + \"\\\" to \\\"\" + signature + \"\\\"\"\n\t\t\t: \"nothing to do\"));\n}\n\nprivate void runWhenVerbose(Runnable action) {\n\tif (verbose >= 1) {\n\t\taction.run();\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1170,
+  "completion_tokens": 3618,
+  "total_tokens": 4788,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1167,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3072,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,78 @@
+{
+ "case": "JFreeChart_StackedXYAreaRenderer_drawItem_12",
+ "cond": "C",
+ "sample": 1,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 3611,
+   "completion_tokens": 2441,
+   "seconds": 16.02,
+   "timestamp_utc": "2026-11-13T11:38:25.841492+00:00",
+   "request_sha": "0f5e35a57eefc9c0",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 43.44831132502366,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 2.0,
+    "loc": 4.0,
+    "cc": 47,
+    "SR": 6.08,
+    "SQ_pre": 43.948948948948946,
+    "dsq_as_run": 43.44831132502366,
+    "dsq_per_system": 18.178178178178257
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nStackedXYAreaRenderer.java:462: error: cannot find symbol\n    updateCrosshair(crosshairState, plot, x1, y1, ph1, transX1, transY1, orientation);\n                                          ^\n  symbol:   variable x1\nStackedXYAreaRenderer.java:462: error: cannot find symbol\n    updateCrosshair(crosshairState, plot, x1, y1, ph1, transX1, transY1, orientation);\n                                              ^\n  symbol:   variable y1\nPlease fix these problems.\nPrevious attempt:\n```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    PlotOrientation orientation = plot.getOrientation();\n    StackedXYAreaRendererState areaState = (StackedXYAreaRendererState) state;\n    TableXYDataset tdataset = (TableXYDataset) dataset;\n    int itemCount = tdataset.getItemCount();\n\n    // Get the data point...\n    double x1 = dataset.getXValue(series, item);\n    double y1 = dataset.getYValue(series, item);\n    boolean nullPoint = Double.isNaN(y1);\n    if (nullPoint) {\n        y1 = 0.0;\n    }\n\n    // Get height adjustment based on stack and translate to Java2D values\n    double ph1 = getPreviousHeight(tdataset, series, item);\n    double transX1 = domainAxis.valueToJava2D(x1, dataArea, plot.getDomainAxisEdge());\n    double transY1 = rangeAxis.valueToJava2D(y1 + ph1, dataArea, plot.getRangeAxisEdge());\n\n    if (pass == 0) {\n        handleFirstPass(g2, plot, dataArea, areaState, dataset, series, item, \n                       tdataset, itemCount, orientation, transX1, transY1, ph1, \n                       domainAxis, rangeAxis, crosshairState);\n    } else if (pass == 1) {\n        handleSecondPass(g2, plot, state, dataset, series, item, orientation, \n                        transX1, transY1, nullPoint);\n    }\n}\n\nprivate void handleFirstPass(Graphics2D g2, XYPlot plot, Rectangle2D dataArea,\n                           StackedXYAreaRendererState areaState, XYDataset dataset,\n                           int series, int item, TableXYDataset tdataset, int itemCount,\n                           PlotOrientation orientation, double transX1, double transY1,\n                           double ph1, ValueAxis domainAxis, ValueAxis rangeAxis,\n                           CrosshairState crosshairState) {\n    \n    Paint seriesPaint = getItemPaint(series, item);\n    Stroke seriesStroke = getItemStroke(series, item);\n\n    if (item == 0) {\n        initializeSeriesArea(areaState, plot, dataArea, transX1, ph1, domainAxis, rangeAxis, orientation);\n    }\n\n    addPointToArea(areaState, transX1, transY1, orientation);\n\n    if (getPlotLines()) {\n        drawLineSegment(g2, plot, dataset, series, item, tdataset, dataArea, \n                       domainAxis, rangeAxis, areaState, transX1, transY1, orientation);\n    }\n\n    if (shouldCloseArea(getPlotArea(), item, itemCount)) {\n        closeAndFillArea(g2, plot, dataArea, areaState, series, seriesPaint, \n                        seriesStroke, transX1, ph1, domainAxis, rangeAxis, orientation);\n    }\n\n    updateCrosshair(crosshairState, plot, x1, y1, ph1, transX1, transY1, orientation);\n}\n\nprivate void initializeSeriesArea(StackedXYAreaRendererState areaState, XYPlot plot,\n                                Rectangle2D dataArea, double transX1, double ph1,\n                                ValueAxis domainAxis, ValueAxis rangeAxis,\n                                PlotOrientation orientation) {\n    areaState.setSeriesArea(new Polygon());\n    areaState.setLastSeriesPoints(areaState.getCurrentSeriesPoints());\n    areaState.setCurrentSeriesPoints(new Stack());\n\n    double transY2 = rangeAxis.valueToJava2D(ph1, dataArea, plot.getRangeAxisEdge());\n\n    if (orientation == PlotOrientation.VERTICAL) {\n        areaState.getSeriesArea().addPoint((int) transX1, (int) transY2);\n    } else if (orientation == PlotOrientation.HORIZONTAL) {\n        areaState.getSeriesArea().addPoint((int) transY2, (int) transX1);\n    }\n}\n\nprivate void addPointToArea(StackedXYAreaRendererState areaState, double transX1, \n                          double transY1, PlotOrientation orientation) {\n    if (orientation == PlotOrientation.VERTICAL) {\n        Point point = new Point((int) transX1, (int) transY1);\n        areaState.getSeriesArea().addPoint((int) point.getX(), (int) point.getY());\n        areaState.getCurrentSeriesPoints().push(point);\n    } else if (orientation == PlotOrientation.HORIZONTAL) {\n        areaState.getSeriesArea().addPoint((int) transY1, (int) transX1);\n    }\n}\n\nprivate void drawLineSegment(Graphics2D g2, XYPlot plot, XYDataset dataset, int series, \n                            int item, TableXYDataset tdataset, Rectangle2D dataArea,\n                            ValueAxis domainAxis, ValueAxis rangeAxis,\n                            StackedXYAreaRendererState areaState, double transX1, \n                            double transY1, PlotOrientation orientation) {\n    if (item > 0) {\n        double x0 = dataset.getXValue(series, item - 1);\n        double y0 = dataset.getYValue(series, item - 1);\n        double ph0 = getPreviousHeight(tdataset, series, item - 1);\n        double transX0 = domainAxis.valueToJava2D(x0, dataArea, plot.getDomainAxisEdge());\n        double transY0 = rangeAxis.valueToJava2D(y0 + ph0, dataArea, plot.getRangeAxisEdge());\n\n        if (orientation == PlotOrientation.VERTICAL) {\n            areaState.getLine().setLine(transX0, transY0, transX1, transY1);\n        } else if (orientation == PlotOrientation.HORIZONTAL) {\n            areaState.getLine().setLine(transY0, transX0, transY1, transX1);\n        }\n        g2.draw(areaState.getLine());\n    }\n}\n\nprivate boolean shouldCloseArea(boolean plotArea, int item, int itemCount) {\n    return plotArea && item > 0 && item == (itemCount - 1);\n}\n\nprivate void closeAndFillArea(Graphics2D g2, XYPlot plot, Rectangle2D dataArea,\n                            StackedXYAreaRendererState areaState, int series,\n                            Paint seriesPaint, Stroke seriesStroke,\n                            double transX1, double ph1, ValueAxis domainAxis,\n                            ValueAxis rangeAxis, PlotOrientation orientation) {\n    \n    double transY2 = rangeAxis.valueToJava2D(ph1, dataArea, plot.getRangeAxisEdge());\n\n    if (orientation == PlotOrientation.VERTICAL) {\n        areaState.getSeriesArea().addPoint((int) transX1, (int) transY2);\n    } else if (orientation == PlotOrientation.HORIZONTAL) {\n        areaState.getSeriesArea().addPoint((int) transY2, (int) transX1);\n    }\n\n    if (series != 0) {\n        Stack points = areaState.getLastSeriesPoints();\n        while (!points.empty()) {\n            Point point = (Point) points.pop();\n            areaState.getSeriesArea().addPoint((int) point.getX(), (int) point.getY());\n        }\n    }\n\n    g2.setPaint(seriesPaint);\n    g2.setStroke(seriesStroke);\n    g2.fill(areaState.getSeriesArea());\n\n    if (isOutline()) {\n        g2.setStroke(lookupSeriesOutlineStroke(series));\n        g2.setPaint(lookupSeriesOutlinePaint(series));\n        g2.draw(areaState.getSeriesArea());\n    }\n}\n\nprivate void updateCrosshair(CrosshairState crosshairState, XYPlot plot, \n                           double x1, double y1, double ph1, \n                           double transX1, double transY1, PlotOrientation orientation) {\n    int domainAxisIndex = plot.getDomainAxisIndex(plot.getDomainAxis());\n    int rangeAxisIndex = plot.getRangeAxisIndex(plot.getRangeAxis());\n    updateCrosshairValues(crosshairState, x1, ph1 + y1, domainAxisIndex,\n                         rangeAxisIndex, transX1, transY1, orientation);\n}\n\nprivate void handleSecondPass(Graphics2D g2, XYPlot plot, XYItemRendererState state,\n                            XYDataset dataset, int series, int item, \n                            PlotOrientation orientation, double transX1, \n                            double transY1, boolean nullPoint) {\n    \n    Shape shape = createShapeForPoint(g2, plot, series, item, orientation, \n                                     transX1, transY1, nullPoint);\n    \n    collectEntityInfo(state, dataset, series, item, shape, nullPoint);\n}\n\nprivate Shape createShapeForPoint(Graphics2D g2, XYPlot plot, int series, int item,\n                                PlotOrientation orientation, double transX1, \n                                double transY1, boolean nullPoint) {\n    \n    Shape shape = null;\n    \n    if (getPlotShapes()) {\n        shape = getItemShape(series, item);\n        if (orientation == PlotOrientation.VERTICAL) {\n            shape = ShapeUtilities.createTranslatedShape(shape, transX1, transY1);\n        } else if (orientation == PlotOrientation.HORIZONTAL) {\n            shape = ShapeUtilities.createTranslatedShape(shape, transY1, transX1);\n        }\n        \n        if (!nullPoint) {\n            applyShapePaintAndStroke(g2, series, item);\n            g2.draw(shape);\n        }\n    } else {\n        shape = createDefaultShape(orientation, transX1, transY1);\n    }\n    \n    return shape;\n}\n\nprivate void applyShapePaintAndStroke(Graphics2D g2, int series, int item) {\n    if (getShapePaint() != null) {\n        g2.setPaint(getShapePaint());\n    } else {\n        g2.setPaint(getItemPaint(series, item));\n    }\n    \n    if (getShapeStroke() != null) {\n        g2.setStroke(getShapeStroke());\n    } else {\n        g2.setStroke(getItemStroke(series, item));\n    }\n}\n\nprivate Shape createDefaultShape(PlotOrientation orientation, double transX1, double transY1) {\n    if (orientation == PlotOrientation.VERTICAL) {\n        return new Rectangle2D.Double(transX1 - 3, transY1 - 3, 6.0, 6.0);\n    } else if (orientation == PlotOrientation.HORIZONTAL) {\n        return new Rectangle2D.Double(transY1 - 3, transX1 - 3, 6.0, 6.0);\n    }\n    return null;\n}\n\nprivate void collectEntityInfo(XYItemRendererState state, XYDataset dataset, \n                              int series, int item, Shape shape, boolean nullPoint) {\n    \n    if (state.getInfo() != null) {\n        EntityCollection entities = state.getEntityCollection();\n        if (entities != null && shape != null && !nullPoint) {\n            String tip = generateToolTip(dataset, series, item);\n            String url = generateURL(dataset, series, item);\n            XYItemEntity entity = new XYItemEntity(shape, dataset, series, item, tip, url);\n            entities.add(entity);\n        }\n    }\n}\n\nprivate String generateToolTip(XYDataset dataset, int series, int item) {\n    XYToolTipGenerator generator = getToolTipGenerator(series, item);\n    return generator != null ? generator.generateToolTip(dataset, series, item) : null;\n}\n\nprivate String generateURL(XYDataset dataset, int series, int item) {\n    XYURLGenerator urlGenerator = getURLGenerator();\n    return urlGenerator != null ? urlGenerator.generateURL(dataset, series, item) : null;\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 6183,
+   "completion_tokens": 2457,
+   "seconds": 14.91,
+   "timestamp_utc": "2026-11-13T11:38:51.446566+00:00",
+   "request_sha": "54f93866eb8e6106",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 43.44831132502366,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 2.0,
+    "loc": 4.0,
+    "cc": 47,
+    "SR": 6.08,
+    "SQ_pre": 43.948948948948946,
+    "dsq_as_run": 43.44831132502366,
+    "dsq_per_system": 18.178178178178257
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 43.44831132502366,
+  "dsq_per_system": 18.178178178178257,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

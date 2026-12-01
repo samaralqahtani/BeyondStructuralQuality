@@ -1,0 +1,28 @@
+{
+ "att": 2,
+ "model_returned": "gpt-5.6-sol",
+ "finish_reason": "stop",
+ "prompt_tokens": 2378,
+ "completion_tokens": 3808,
+ "seconds": 45.4,
+ "timestamp_utc": "2026-11-11T20:36:06.783054+00:00",
+ "request_sha": "13ea9a844e014ec8",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 4.898838686263815,
+ "metrics": {
+  "wmc": 6.0,
+  "cbo": 11.0,
+  "loc": 70.0,
+  "cc": 2,
+  "SR": 29.4,
+  "SQ_pre": 87.80641924706737,
+  "dsq_as_run": 8.697820063434605,
+  "dsq_per_system": 4.898838686263815
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=2, CBO=11.0). Please improve further.\nPrevious attempt:\n```java\npublic Term apply(Term args) {\n\tCollectionTerm initialResources = args.get(0).asCollection();\n\tListTerm plan = args.get(1).asList();\n\tTerm constraints = args.get(2);\n\tSetTerm operators = args.get(3).asSet();\n\n\tfinal Term minimumKey = Term.sym(\"min\");\n\tfinal Term maximumKey = Term.sym(\"max\");\n\tfinal Term resourceKey = Term.sym(\"resource\");\n\tfinal Term addition = Term.sym(\"+\");\n\tfinal Term subtraction = Term.sym(\"-\");\n\tfinal Term assignment = Term.sym(\"=\");\n\n\tfinal Map<Term, LinkedList<NumericalTerm>> profiles = new HashMap<>();\n\tfinal Map<Term, NumericalTerm> minimumValues = new HashMap<>();\n\tfinal Map<Term, NumericalTerm> maximumValues = new HashMap<>();\n\n\tinitialResources.forEach(entry -> {\n\t\tif (verbose) {\n\t\t\tLogger.msg(name, \"Setting initial resource state: \" + entry);\n\t\t}\n\n\t\tTerm resource = entry.getKey();\n\t\tNumericalTerm initialValue = entry.getValue().asNum();\n\t\tLinkedList<NumericalTerm> profile = new LinkedList<>();\n\t\tprofile.add(initialValue);\n\t\tprofiles.put(resource, profile);\n\n\t\tTerm bounds = constraints.get(resource);\n\t\tminimumValues.put(resource, bounds.get(minimumKey).asNum());\n\t\tmaximumValues.put(resource, bounds.get(maximumKey).asNum());\n\t});\n\n\tfinal Map<Term, java.util.function.BinaryOperator<NumericalTerm>> changeOperations =\n\t\t\tnew HashMap<>();\n\tchangeOperations.put(addition, (current, value) -> current.add(value));\n\tchangeOperations.put(subtraction, (current, value) -> current.sub(value));\n\tchangeOperations.put(assignment, (current, value) -> value);\n\n\tfinal boolean[] consistent = { true };\n\n\tplan.forEach(action ->\n\t\tjava.util.stream.StreamSupport.stream(operators.spliterator(), false)\n\t\t\t.filter(operator ->\n\t\t\t\t\toperator.get(PlanningTerm.Name).match(action) != null)\n\t\t\t.map(operator ->\n\t\t\t\t\toperator.substitute(\n\t\t\t\t\t\t\toperator.get(PlanningTerm.Name).match(action)))\n\t\t\t.findFirst()\n\t\t\t.ifPresent(operator -> {\n\t\t\t\tprofiles.values().forEach(profile ->\n\t\t\t\t\t\tprofile.addLast(profile.getLast()));\n\n\t\t\t\toperator.getOrDefault(resourceKey, Term.set())\n\t\t\t\t\t\t.asCollection()\n\t\t\t\t\t\t.forEach(usage -> {\n\t\t\t\t\t\t\tTerm resource = usage.getKey();\n\t\t\t\t\t\t\tLinkedList<NumericalTerm> profile = profiles.get(resource);\n\n\t\t\t\t\t\t\tif (profile == null) {\n\t\t\t\t\t\t\t\tthrow new IllegalArgumentException(\n\t\t\t\t\t\t\t\t\t\t\"Resource \" + resource + \" used in action:\\n\"\n\t\t\t\t\t\t\t\t\t\t\t\t+ operator\n\t\t\t\t\t\t\t\t\t\t\t\t+ \"\\nnot part of initial resource setting.\");\n\t\t\t\t\t\t\t}\n\n\t\t\t\t\t\t\tTerm change = usage.getValue();\n\t\t\t\t\t\t\tjava.util.function.BinaryOperator<NumericalTerm> operation =\n\t\t\t\t\t\t\t\t\tchangeOperations.get(change.get(0));\n\n\t\t\t\t\t\t\tif (operation == null) {\n\t\t\t\t\t\t\t\tthrow new IllegalArgumentException(\n\t\t\t\t\t\t\t\t\t\t\"Unsupported resource change \" + change + \".\\n\"\n\t\t\t\t\t\t\t\t\t\t\t\t+ \"\\tUse (= n), (+ n), or (- n) to set, \"\n\t\t\t\t\t\t\t\t\t\t\t\t+ \"increase, or decrease current value \"\n\t\t\t\t\t\t\t\t\t\t\t\t+ \"to/by numerical n.\");\n\t\t\t\t\t\t\t}\n\n\t\t\t\t\t\t\tNumericalTerm current = operation.apply(\n\t\t\t\t\t\t\t\t\tprofile.getLast(),\n\t\t\t\t\t\t\t\t\tchange.get(1).asNum());\n\n\t\t\t\t\t\t\tprofile.removeLast();\n\t\t\t\t\t\t\tprofile.addLast(current);\n\n\t\t\t\t\t\t\tconsistent[0] &=\n\t\t\t\t\t\t\t\t\t!current.greaterThan(maximumValues.get(resource))\n\t\t\t\t\t\t\t\t\t& !current.lessThan(minimumValues.get(resource));\n\t\t\t\t\t\t});\n\t\t\t})\n\t);\n\n\tif (verbose) {\n\t\tLogger.msg(name, \"Profile consistent? \" + consistent[0]);\n\t\tLogger.incDepth();\n\t\ttry {\n\t\t\tinitialResources.forEach(entry -> {\n\t\t\t\tTerm resource = entry.getKey();\n\t\t\t\tLogger.msg(\n\t\t\t\t\t\tname,\n\t\t\t\t\t\tresource + \" \" + constraints.get(resource)\n\t\t\t\t\t\t\t\t+ profiles.get(resource));\n\t\t\t});\n\t\t} finally {\n\t\t\tLogger.decDepth();\n\t\t}\n\t}\n\n\treturn Term.bool(consistent[0]);\n}\n```"
+}

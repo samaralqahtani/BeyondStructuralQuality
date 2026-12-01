@@ -1,0 +1,28 @@
+{
+ "att": 2,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 2350,
+ "completion_tokens": 1092,
+ "seconds": 4.53,
+ "timestamp_utc": "2026-11-06T02:19:26.644259+00:00",
+ "request_sha": "fd4a588a4782aaa9",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 3.145393704569429,
+ "metrics": {
+  "wmc": 2.0,
+  "cbo": 2.0,
+  "loc": 6.0,
+  "cc": 24,
+  "SR": 6.12,
+  "SQ_pre": 90.66236510935347,
+  "dsq_as_run": 6.888322633519678,
+  "dsq_per_system": 3.145393704569429
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=24, CBO=2.0). Please improve further.\nPrevious attempt:\n```java\npublic Term apply(Term args) {\n    Random random = new Random();\n    int numStates = args.getIntValue();\n\n    Set<Term> actions = new LinkedHashSet<>();\n    List<List<Term>> stateChoices = generateStateChoices(numStates);\n    List<Term> stateTransitions = new ArrayList<>();\n\n    ComboIterator<Term> stateCombos = new ComboIterator<>(stateChoices);\n    processStateCombinations(random, numStates, actions, stateTransitions, stateCombos);\n\n    return createResult(stateTransitions, actions);\n}\n\nprivate List<List<Term>> generateStateChoices(int numStates) {\n    List<List<Term>> choices = new ArrayList<>();\n    for (int i = 0; i < numStates; i++) {\n        choices.add(List.of(Term.sym(\"true\"), Term.sym(\"false\")));\n    }\n    return choices;\n}\n\nprivate void processStateCombinations(Random random, int numStates, Set<Term> actions, List<Term> stateTransitions, ComboIterator<Term> stateCombos) {\n    for (List<Term> combo : stateCombos) {\n        SetTerm currentState = createState(combo);\n        logState(currentState);\n\n        generateTransitionsForState(random, numStates, currentState, actions, stateTransitions);\n    }\n}\n\nprivate SetTerm createState(List<Term> combo) {\n    Set<Term> stateSet = new HashSet<>();\n    for (int i = 1; i <= combo.size(); i++) {\n        stateSet.add(Term.keyVal(Term.tuple(Term.sym(\"light\"), Term.integer(i)),\n                Term.bool(combo.get(i - 1).equals(Term.sym(\"true\")))));\n    }\n    return Term.set(stateSet);\n}\n\nprivate void logState(SetTerm state) {\n    if (verbose) {\n        Logger.msg(name, \"State: \" + state);\n        Logger.incDepth();\n    }\n}\n\nprivate void generateTransitionsForState(Random random, int numStates, SetTerm currentState, Set<Term> actions, List<Term> stateTransitions) {\n    Set<Term> transitionsForState = new LinkedHashSet<>();\n    int numTransitions = random.nextInt(3) + 1;\n\n    for (int j = 0; j < numTransitions; j++) {\n        Set<Term> effectsSet = new LinkedHashSet<>();\n        Set<Term> nextState = new LinkedHashSet<>();\n\n        Set<Integer> changedVariables = selectChangedVariables(random, numStates);\n        updateStateAndEffects(numStates, currentState, effectsSet, nextState, changedVariables);\n\n        if (isDuplicateTransition(effectsSet, transitionsForState)) {\n            j--;\n            continue;\n        }\n\n        Term actionName = createActionName(random, numStates);\n        actions.add(actionName);\n        stateTransitions.add(Term.keyVal(Term.tuple(actionName, currentState), Term.set(nextState)));\n\n        logAction(actionName, nextState);\n    }\n\n    if (verbose) {\n        Logger.decDepth();\n    }\n}\n\nprivate Set<Integer> selectChangedVariables(Random random, int numStates) {\n    Set<Integer> changedVariables = new HashSet<>();\n    int numChanges = random.nextInt(2) + 1;\n    while (changedVariables.size() < numChanges) {\n        changedVariables.add(random.nextInt(numStates) + 1);\n    }\n    return changedVariables;\n}\n\nprivate void updateStateAndEffects(int numStates, SetTerm currentState, Set<Term> effectsSet, Set<Term> nextState, Set<Integer> changedVariables) {\n    for (int i = 1; i <= numStates; i++) {\n        Term variable = Term.tuple(Term.sym(\"light\"), Term.integer(i));\n        boolean currentValue = currentState.get(variable).getBooleanValue();\n\n        if (changedVariables.contains(i)) {\n            boolean newValue = !currentValue;\n            effectsSet.add(Term.keyVal(variable, Term.bool(newValue)));\n            nextState.add(Term.keyVal(variable, Term.bool(newValue)));\n        } else {\n            nextState.add(Term.keyVal(variable, Term.bool(currentValue)));\n        }\n    }\n}\n\nprivate boolean isDuplicateTransition(Set<Term> effectsSet, Set<Term> transitionsForState) {\n    return effectsSet.isEmpty() || !transitionsForState.add(Term.set(effectsSet));\n}\n\nprivate Term createActionName(Random random, int numStates) {\n    return Term.tuple(Term.sym(\"push\"), Term.integer(random.nextInt(numStates) + 1));\n}\n\nprivate void logAction(Term actionName, Set<Term> nextState) {\n    if (verbose) {\n        Logger.msg(name, \"Action: \" + actionName);\n        Logger.msg(name, \"Next state: \" + nextState);\n    }\n}\n\nprivate Term createResult(List<Term> stateTransitions, Set<Term> actions) {\n    if (verbose) {\n        Logger.msg(name, \"Transitions: \" + stateTransitions.size());\n        Logger.msg(name, \"Actions: \" + actions.size());\n    }\n\n    LockableList resultList = new LockableList();\n    resultList.add(Term.keyVal(TransKey, Term.list(stateTransitions)));\n    resultList.add(Term.keyVal(ActionsKey, Term.set(actions)));\n    return Term.list(resultList);\n}\n```"
+}

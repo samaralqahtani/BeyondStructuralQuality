@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjB1dGoqZX7YxZqHQPSiolHREKM5Y",
+ "object": "chat.completion",
+ "created": 1794435849,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private void onEditBatchClicked(EditBatchEvent event) {\n  ProjectId projectId = context.projectId().orElseThrow();\n  ExperimentId experimentId = context.experimentId().orElseThrow();\n\n  if (hasNoExperimentalGroups(projectId, experimentId)) {\n    return;\n  }\n\n  BatchId batchId = event.batchPreview().batchId();\n  EditSampleBatchDialog dialog = createEditBatchDialog(\n      projectId,\n      experimentId,\n      batchId,\n      event.batchPreview().batchLabel());\n\n  UI ui = UI.getCurrent();\n  ExperimentReference experimentReference = new ExperimentReference(experimentId.value());\n\n  dialog.addConfirmListener(confirmEvent -> {\n    String batchName = confirmEvent.batchName();\n    var sampleMetadata = new ArrayList<>(confirmEvent.validatedSampleMetadata());\n\n    confirmEvent.getSource().close();\n\n    var pendingToast = notificationFactory.pendingTaskToast(\n        \"task.in-progress\",\n        new Object[]{\"Update for batch %s\".formatted(batchName)},\n        getLocale());\n\n    ui.access(pendingToast::open);\n\n    CompletableFuture<Void> editTask = sampleRegistrationServiceV2.updateSamples(\n            sampleMetadata,\n            projectId,\n            batchId,\n            batchName,\n            false,\n            experimentReference)\n        .orTimeout(5, TimeUnit.MINUTES);\n\n    handleEditCompletion(\n        editTask,\n        ui,\n        () -> {\n          setBatchAndSampleInformation();\n          pendingToast.close();\n          displayUpdateSuccess(batchName);\n        },\n        () -> {\n          pendingToast.close();\n          notificationFactory.toast(\n                  \"task.failed\",\n                  new String[]{\"Update of batch '%s'\".formatted(batchName)},\n                  getLocale())\n              .open();\n        });\n  });\n\n  dialog.addCancelListener(cancelEvent ->\n      showCancelConfirmationDialog(cancelEvent.getSource()));\n  dialog.setEscAction(() -> showCancelConfirmationDialog(dialog));\n  dialog.open();\n}\n\nprivate boolean hasNoExperimentalGroups(ProjectId projectId, ExperimentId experimentId) {\n  return experimentInformationService.find(projectId.value(), experimentId)\n      .orElseThrow()\n      .getExperimentalGroups()\n      .isEmpty();\n}\n\nprivate EditSampleBatchDialog createEditBatchDialog(\n    ProjectId projectId,\n    ExperimentId experimentId,\n    BatchId batchId,\n    String batchLabel) {\n\n  ProjectOverview projectOverview = projectInformationService.findOverview(projectId)\n      .orElseThrow();\n\n  return new EditSampleBatchDialog(\n      asyncProjectService,\n      messageFactory,\n      batchId,\n      batchLabel,\n      experimentId.value(),\n      projectId.value(),\n      projectOverview.projectCode(),\n      sampleValidationService,\n      uploadConfiguration);\n}\n\nprivate void handleEditCompletion(\n    CompletableFuture<Void> editTask,\n    UI ui,\n    Runnable successAction,\n    Runnable failureAction) {\n\n  editTask.whenComplete((ignored, failure) -> {\n    if (failure == null) {\n      ui.access(successAction);\n      return;\n    }\n\n    log.error(\"Failed to update sample batch\", failure);\n    ui.access(failureAction);\n  });\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 666,
+  "completion_tokens": 1484,
+  "total_tokens": 2150,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 850,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

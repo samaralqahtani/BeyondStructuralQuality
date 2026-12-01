@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9gLHa9nkVKKuYFpElfKpcTAaTYd",
+ "object": "chat.completion",
+ "created": 1794430685,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Term apply(Term args) {\n    Term javaClass = args.get(JavaClass);\n    Term init = args.get(InitKey);\n    Term config = args.get(ConfigKey);\n\n    SymbolicTerm name = args.get(Name).asSym();\n    SymbolicTerm module = args.get(Module).asSym();\n\n    try {\n        Function function = createFunction(javaClass.toString());\n        configure(function, config);\n        initialize(function, init);\n\n        SymbolicTerm uri = createUri(name, module);\n        fReg.addFunction(uri, function);\n\n        return Term.fref(uri, fReg);\n    } catch (ReflectiveOperationException e) {\n        throw functionCreationException(javaClass, e);\n    }\n}\n\nprivate Function createFunction(String className)\n        throws ReflectiveOperationException {\n    Class<? extends Function> functionClass =\n            Class.forName(className).asSubclass(Function.class);\n\n    return functionClass.getConstructor().newInstance();\n}\n\nprivate void configure(Function function, Term config) {\n    if (config == null || !(function instanceof ConfigurableFunction)) {\n        return;\n    }\n\n    ConfigurableFunction configurable = (ConfigurableFunction) function;\n    configurable.configure(config.asCollection().getMap(), fReg);\n}\n\nprivate void initialize(Function function, Term init) {\n    if (init == null || !(function instanceof InitializableFunction)) {\n        return;\n    }\n\n    InitializableFunction initializable = (InitializableFunction) function;\n    initializable.initialize(init);\n}\n\nprivate SymbolicTerm createUri(SymbolicTerm name, SymbolicTerm module) {\n    return module == null ? name : name.concat(module);\n}\n\nprivate IllegalStateException functionCreationException(\n        Term javaClass, ReflectiveOperationException exception) {\n    Throwable cause = exception instanceof InvocationTargetException\n            ? ((InvocationTargetException) exception).getTargetException()\n            : exception;\n\n    return new IllegalStateException(\n            \"Unable to create function from class: \" + javaClass,\n            cause);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 554,
+  "completion_tokens": 755,
+  "total_tokens": 1309,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 345,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794747345-3FQEO6xDs1PBHENT6bSV",
+ "object": "chat.completion",
+ "created": 1794747345,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected List refreshTicksHorizontal(Graphics2D g2,\n                                      Rectangle2D dataArea,\n                                      RectangleEdge edge)\n{\n    List result = new java.util.ArrayList();\n    \n    prepareGraphicsContext(g2);\n    \n    if (isAutoTickUnitSelection()) {\n        selectAutoTickUnit(g2, dataArea, edge);\n    }\n    \n    TickCalculationContext context = createTickCalculationContext();\n    \n    initializeTickBounds(context);\n    \n    processTicks(result, context, dataArea, edge);\n    \n    restoreBoundMapping(context);\n    \n    return result;\n}\n\nprivate void prepareGraphicsContext(Graphics2D g2) {\n    Font tickLabelFont = getTickLabelFont();\n    g2.setFont(tickLabelFont);\n}\n\nprivate TickCalculationContext createTickCalculationContext() {\n    return new TickCalculationContext(\n        getTickUnit().getSize(),\n        getCycleBound(),\n        getRange().getUpperBound(),\n        this.boundMappedToLastCycle\n    );\n}\n\nprivate void initializeTickBounds(TickCalculationContext context) {\n    context.currentTickValue = Math.ceil(context.cycleBound / context.unit) * context.unit;\n    context.cycled = false;\n    this.boundMappedToLastCycle = false;\n    \n    if (context.upperValue == context.cycleBound) {\n        context.currentTickValue = calculateLowestVisibleTickValue();\n        context.cycled = true;\n        this.boundMappedToLastCycle = true;\n    }\n}\n\nprivate void processTicks(List result, TickCalculationContext context, \n                          Rectangle2D dataArea, RectangleEdge edge) {\n    CycleBoundTick lastTick = null;\n    float lastX = 0.0f;\n    \n    while (context.currentTickValue <= context.upperValue) {\n        boolean cycleNow = shouldCycleNow(context);\n        \n        double xx = valueToJava2D(context.currentTickValue, dataArea, edge);\n        String tickLabel = formatTickLabel(context.currentTickValue);\n        float x = (float) xx;\n        \n        TextAnchorInfo textAnchorInfo = calculateTextAnchors(edge, lastTick, lastX, x, context.currentTickValue, context.cycleBound);\n        \n        CycleBoundTick tick = new CycleBoundTick(\n            this.boundMappedToLastCycle,\n            new Double(context.currentTickValue), \n            tickLabel, \n            textAnchorInfo.anchor,\n            textAnchorInfo.rotationAnchor, \n            textAnchorInfo.angle\n        );\n        \n        handleCycleBoundTick(result, tick, context.currentTickValue, context.cycleBound);\n        \n        lastTick = tick;\n        lastX = x;\n        \n        result.add(tick);\n        \n        context.currentTickValue += context.unit;\n        \n        if (cycleNow) {\n            resetForCycle(context);\n        }\n    }\n}\n\nprivate boolean shouldCycleNow(TickCalculationContext context) {\n    return (context.currentTickValue + context.unit > context.upperValue) && !context.cycled;\n}\n\nprivate String formatTickLabel(double value) {\n    NumberFormat formatter = getNumberFormatOverride();\n    if (formatter != null) {\n        return formatter.format(value);\n    } else {\n        return getTickUnit().valueToString(value);\n    }\n}\n\nprivate TextAnchorInfo calculateTextAnchors(RectangleEdge edge, CycleBoundTick lastTick, \n                                           float lastX, float x, double currentTickValue, \n                                           double cycleBound) {\n    TextAnchorInfo info = new TextAnchorInfo();\n    \n    if (isVerticalTickLabels()) {\n        info.angle = (edge == RectangleEdge.TOP) ? Math.PI / 2.0 : -Math.PI / 2.0;\n        info.anchor = TextAnchor.CENTER_RIGHT;\n    } else {\n        if (edge == RectangleEdge.TOP) {\n            info.anchor = TextAnchor.BOTTOM_CENTER;\n        } else {\n            info.anchor = TextAnchor.TOP_CENTER;\n        }\n        info.angle = 0.0;\n    }\n    \n    info.rotationAnchor = info.anchor;\n    \n    // Handle overlapping ticks\n    if (shouldAdjustForOverlap(lastTick, lastX, x, currentTickValue, cycleBound)) {\n        adjustForTickOverlap(info, edge);\n        this.internalMarkerWhenTicksOverlap = true;\n    }\n    \n    return info;\n}\n\nprivate boolean shouldAdjustForOverlap(CycleBoundTick lastTick, float lastX, float x, \n                                      double currentTickValue, double cycleBound) {\n    return (lastTick != null) && (lastX == x) && (currentTickValue != cycleBound);\n}\n\nprivate void adjustForTickOverlap(TextAnchorInfo info, RectangleEdge edge) {\n    boolean isInverted = isInverted();\n    \n    if (isVerticalTickLabels()) {\n        info.anchor = isInverted ? TextAnchor.TOP_RIGHT : TextAnchor.BOTTOM_RIGHT;\n        info.rotationAnchor = isInverted ? TextAnchor.BOTTOM_RIGHT : TextAnchor.TOP_RIGHT;\n    } else {\n        if (edge == RectangleEdge.TOP) {\n            info.anchor = isInverted ? TextAnchor.BOTTOM_LEFT : TextAnchor.BOTTOM_RIGHT;\n            info.rotationAnchor = isInverted ? TextAnchor.BOTTOM_RIGHT : TextAnchor.BOTTOM_LEFT;\n        } else {\n            info.anchor = isInverted ? TextAnchor.TOP_LEFT : TextAnchor.TOP_RIGHT;\n            info.rotationAnchor = isInverted ? TextAnchor.TOP_RIGHT : TextAnchor.TOP_LEFT;\n        }\n    }\n}\n\nprivate void handleCycleBoundTick(List result, CycleBoundTick tick, \n                                 double currentTickValue, double cycleBound) {\n    if (currentTickValue == cycleBound) {\n        this.internalMarkerCycleBoundTick = tick;\n    }\n}\n\nprivate void resetForCycle(TickCalculationContext context) {\n    context.currentTickValue = calculateLowestVisibleTickValue();\n    context.upperValue = context.cycleBound;\n    context.cycled = true;\n    this.boundMappedToLastCycle = true;\n}\n\nprivate void restoreBoundMapping(TickCalculationContext context) {\n    this.boundMappedToLastCycle = context.originalBoundMapping;\n}\n\n// Helper classes to encapsulate state\nprivate static class TickCalculationContext {\n    final double unit;\n    final double cycleBound;\n    final double upperValue;\n    final boolean originalBoundMapping;\n    \n    double currentTickValue;\n    boolean cycled;\n    \n    TickCalculationContext(double unit, double cycleBound, double upperValue, boolean originalBoundMapping) {\n        this.unit = unit;\n        this.cycleBound = cycleBound;\n        this.upperValue = upperValue;\n        this.originalBoundMapping = originalBoundMapping;\n    }\n}\n\nprivate static class TextAnchorInfo {\n    TextAnchor anchor;\n    TextAnchor rotationAnchor;\n    double angle;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2942,
+  "completion_tokens": 1355,
+  "total_tokens": 4297,
+  "cost": 0.00215948,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 2912,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00215948,
+   "upstream_inference_prompt_cost": 0.00012698,
+   "upstream_inference_completions_cost": 0.0020325
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

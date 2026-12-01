@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794766623-pPesgFmfm3CCO5UdB9Bt",
+ "object": "chat.completion",
+ "created": 1794766623,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected List refreshTicksVertical(Graphics2D g2,\n                                    Rectangle2D dataArea,\n                                    RectangleEdge edge)\n{\n    List ticks = new java.util.ArrayList();\n    \n    double lowerBoundVal = getRange().getLowerBound();\n    if (this.smallLogFlag && lowerBoundVal < SMALL_LOG_VALUE) {\n        lowerBoundVal = SMALL_LOG_VALUE;\n    }\n    \n    double upperBoundVal = getRange().getUpperBound();\n    int iBegCount = (int) Math.rint(switchedLog10(lowerBoundVal));\n    int iEndCount = (int) Math.rint(switchedLog10(upperBoundVal));\n\n    if (shouldAdjustBounds(iBegCount, iEndCount, lowerBoundVal)) {\n        --iBegCount;\n    }\n\n    return generateTicks(iBegCount, iEndCount, lowerBoundVal, upperBoundVal, edge);\n}\n\nprivate boolean shouldAdjustBounds(int iBegCount, int iEndCount, double lowerBoundVal) {\n    return iBegCount == iEndCount && iBegCount > 0\n            && Math.pow(10, iBegCount) > lowerBoundVal;\n}\n\nprivate List generateTicks(int iBegCount, int iEndCount, \n                          double lowerBoundVal, double upperBoundVal, \n                          RectangleEdge edge) {\n    List ticks = new ArrayList();\n    boolean zeroTickFlag = false;\n    \n    for (int i = iBegCount; i <= iEndCount; i++) {\n        int jEndCount = (i == iEndCount) ? 1 : 10;\n        \n        for (int j = 0; j < jEndCount; j++) {\n            TickData tickData = createTickData(i, j, zeroTickFlag, lowerBoundVal, upperBoundVal);\n            \n            if (tickData.shouldExit) {\n                return ticks;\n            }\n            \n            if (tickData.tickVal >= lowerBoundVal - SMALL_LOG_VALUE) {\n                Tick tick = createTick(tickData, edge);\n                ticks.add(tick);\n            }\n            \n            zeroTickFlag = tickData.zeroTickFlag;\n        }\n    }\n    \n    return ticks;\n}\n\nprivate TickData createTickData(int i, int j, boolean zeroTickFlag, \n                               double lowerBoundVal, double upperBoundVal) {\n    TickData data = new TickData();\n    \n    if (this.smallLogFlag) {\n        data = createSmallLogTickData(i, j);\n    } else {\n        data = createRegularTickData(i, j, zeroTickFlag);\n    }\n    \n    data.shouldExit = data.tickVal > upperBoundVal;\n    return data;\n}\n\nprivate TickData createSmallLogTickData(int i, int j) {\n    TickData data = new TickData();\n    data.tickVal = Math.pow(10, i) + (Math.pow(10, i) * j);\n    \n    if (j == 0) {\n        data.tickLabel = createTickLabel(i, data.tickVal);\n    }\n    \n    return data;\n}\n\nprivate TickData createRegularTickData(int i, int j, boolean zeroTickFlag) {\n    TickData data = new TickData();\n    \n    if (zeroTickFlag) {\n        j--;\n    }\n    \n    data.tickVal = (i >= 0) ? Math.pow(10, i) + (Math.pow(10, i) * j)\n                   : -(Math.pow(10, -i) - (Math.pow(10, -i - 1) * j));\n                   \n    if (j == 0) {\n        if (!zeroTickFlag && shouldCreateZeroTick(data.tickVal, i)) {\n            data.tickVal = 0.0;\n            data.zeroTickFlag = true;\n            data.tickLabel = \"0\";\n        } else {\n            data.tickLabel = createTickLabel(i, data.tickVal);\n        }\n    }\n    \n    return data;\n}\n\nprivate boolean shouldCreateZeroTick(double tickVal, int i) {\n    return Math.abs(tickVal - 1.0) < 0.0001;\n}\n\nprivate String createTickLabel(int i, double tickVal) {\n    if (this.log10TickLabelsFlag) {\n        return createLog10Label(i);\n    } else if (this.expTickLabelsFlag) {\n        return createExpLabel(i);\n    } else {\n        return formatNormalLabel(tickVal, i);\n    }\n}\n\nprivate String createLog10Label(int i) {\n    return (((i < 0) ? \"-\" : \"\") + \"10^\" + Math.abs(i));\n}\n\nprivate String createExpLabel(int i) {\n    return (((i < 0) ? \"-\" : \"\") + \"1e\" + Math.abs(i));\n}\n\nprivate String formatNormalLabel(double tickVal, int i) {\n    NumberFormat format = getNumberFormatOverride();\n    if (format != null) {\n        return format.format(tickVal);\n    } else if (i >= 0) {\n        return Long.toString((long) Math.rint(tickVal));\n    } else {\n        this.numberFormatterObj.setMaximumFractionDigits(-i);\n        return this.numberFormatterObj.format(tickVal);\n    }\n}\n\nprivate Tick createTick(TickData data, RectangleEdge edge) {\n    TextAnchorInfo anchorInfo = getTextAnchorInfo(edge);\n    return new NumberTick(new Double(data.tickVal), data.tickLabel,\n                         anchorInfo.anchor, anchorInfo.rotationAnchor, \n                         anchorInfo.angle);\n}\n\nprivate TextAnchorInfo getTextAnchorInfo(RectangleEdge edge) {\n    TextAnchorInfo info = new TextAnchorInfo();\n    \n    if (isVerticalTickLabels()) {\n        info.anchor = TextAnchor.BOTTOM_CENTER;\n        info.rotationAnchor = TextAnchor.BOTTOM_CENTER;\n        info.angle = (edge == RectangleEdge.LEFT) ? -Math.PI / 2.0 : Math.PI / 2.0;\n    } else {\n        if (edge == RectangleEdge.LEFT) {\n            info.anchor = TextAnchor.CENTER_RIGHT;\n            info.rotationAnchor = TextAnchor.CENTER_RIGHT;\n        } else {\n            info.anchor = TextAnchor.CENTER_LEFT;\n            info.rotationAnchor = TextAnchor.CENTER_LEFT;\n        }\n    }\n    \n    return info;\n}\n\n// Helper classes to encapsulate data\nprivate static class TickData {\n    double tickVal = 0.0;\n    String tickLabel = \"\";\n    boolean zeroTickFlag = false;\n    boolean shouldExit = false;\n}\n\nprivate static class TextAnchorInfo {\n    TextAnchor anchor;\n    TextAnchor rotationAnchor;\n    double angle = 0.0;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1629,
+  "completion_tokens": 1382,
+  "total_tokens": 3011,
+  "cost": 0.00262827,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 48,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00262827,
+   "upstream_inference_prompt_cost": 0.00055527,
+   "upstream_inference_completions_cost": 0.002073
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

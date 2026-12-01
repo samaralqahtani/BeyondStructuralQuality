@@ -1,0 +1,29 @@
+{
+ "att": 1,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 2278,
+ "completion_tokens": 970,
+ "seconds": 7.86,
+ "timestamp_utc": "2026-11-14T00:26:08.060949+00:00",
+ "request_sha": "47441f01eace7b61",
+ "metric": "as_run",
+ "prompt_text": "corrected",
+ "dsq": 39.752036199095016,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 0.0,
+  "loc": 3.0,
+  "cc": 1,
+  "SR": 1.06,
+  "SQ_pre": 60.247963800904984,
+  "dsq_as_run": 39.752036199095016,
+  "dsq_per_system": 39.72126696832578
+ },
+ "gate": "FAIL",
+ "gate_reasons": [
+  "C4 does not parse: JavaSyntaxError: "
+ ],
+ "stage_failed": "completeness",
+ "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\nprivate void checkIncludePatterns() {\n    Hashtable newroots = createIncludePatternRoots();\n    \n    if (remotedir == null) {\n        initializeRemoteDirectory();\n    }\n    \n    AntFTPFile baseFTPFile = new AntFTPRootFile(ftp, remotedir);\n    rootPath = baseFTPFile.getAbsolutePath();\n    \n    if (shouldScanAllDirectories(newroots)) {\n        scandir(rootPath, \"\", true);\n    } else {\n        processIncludePatterns(newroots, baseFTPFile);\n    }\n}\n\nprivate Hashtable createIncludePatternRoots() {\n    Hashtable newroots = new Hashtable();\n    for (int icounter = 0; icounter < includes.length; icounter++) {\n        String newpattern = SelectorUtils.rtrimWildcardTokens(includes[icounter]);\n        newroots.put(newpattern, includes[icounter]);\n    }\n    return newroots;\n}\n\nprivate void initializeRemoteDirectory() {\n    try {\n        remotedir = ftp.printWorkingDirectory();\n    } catch (IOException e) {\n        throw new BuildException(\"could not read current ftp directory\", getLocation());\n    }\n}\n\nprivate boolean shouldScanAllDirectories(Hashtable newroots) {\n    return newroots.containsKey(\"\");\n}\n\nprivate void processIncludePatterns(Hashtable newroots, AntFTPFile baseFTPFile) {\n    Enumeration enum2 = newroots.keys();\n    while (enum2.hasMoreElements()) {\n        String currentelement = (String) enum2.nextElement();\n        String originalpattern = (String) newroots.get(currentelement);\n        \n        AntFTPFile myfile = new AntFTPFile(baseFTPFile, currentelement);\n        if (!myfile.exists()) {\n            continue;\n        }\n        \n        IncludePatternProcessor processor = new IncludePatternProcessor(myfile, originalpattern);\n        processor.processPattern();\n        \n        if (processor.shouldContinueProcessing()) {\n            handleFileOrDirectory(processor, myfile);\n        }\n    }\n}\n\nprivate class IncludePatternProcessor {\n    private AntFTPFile file;\n    private String originalPattern;\n    private boolean isOK = true;\n    private boolean traversesSymlinks = false;\n    private String path = null;\n    \n    public IncludePatternProcessor(AntFTPFile file, String originalPattern) {\n        this.file = file;\n        this.originalPattern = originalPattern;\n    }\n    \n    public void processPattern() {\n        forceRemoteSensitivityCheck();\n        if (remoteSensitivityChecked && remoteSystemCaseSensitive && isFollowSymlinks()) {\n            path = file.getFastRelativePath();\n        } else {\n            try {\n                path = file.getRelativePath();\n                traversesSymlinks = file.isTraverseSymlinks();\n            } catch (IOException be) {\n                throw new BuildException(be, getLocation());\n            } catch (BuildException be) {\n                isOK = false;\n            }\n        }\n    }\n    \n    public boolean shouldContinueProcessing() {\n        return isOK;\n    }\n    \n    public boolean shouldSkipDueToSymlinks() {\n        return !isFollowSymlinks() && traversesSymlinks;\n    }\n    \n    public String getProcessedPath() {\n        return path.replace(remoteFileSep.charAt(0), File.separatorChar);\n    }\n    \n    public String getOriginalPattern() {\n        return originalPattern;\n    }\n    \n    public AntFTPFile getFile() {\n        return file;\n    }\n}\n\nprivate void handleFileOrDirectory(IncludePatternProcessor processor, AntFTPFile myfile) {\n    String currentelement = processor.getProcessedPath();\n    \n    if (processor.shouldSkipDueToSymlinks()) {\n        return;\n    }\n    \n    if (myfile.isDirectory()) {\n        handleDirectory(currentelement, myfile);\n    } else {\n        handleFile(currentelement, processor.getOriginalPattern());\n    }\n}\n\nprivate void handleDirectory(String currentelement, AntFTPFile myfile) {\n    if (isIncluded(currentelement) && currentelement.length() > 0) {\n        accountForIncludedDir(currentelement, myfile, true);\n    } else {\n        currentelement = ensureEndsWithSeparator(currentelement);\n        scandir(myfile.getAbsolutePath(), currentelement, true);\n    }\n}\n\nprivate String ensureEndsWithSeparator(String path) {\n    if (path.length() > 0 && path.charAt(path.length() - 1) != File.separatorChar) {\n        return path + File.separatorChar;\n    }\n    return path;\n}\n\nprivate void handleFile(String currentelement, String originalpattern) {\n    if ((isCaseSensitive && originalpattern.equals(currentelement)) ||\n        (!isCaseSensitive && originalpattern.equalsIgnoreCase(currentelement))) {\n        accountForIncludedFile(currentelement);\n    }\n}\n```"
+}

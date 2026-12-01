@@ -1,0 +1,28 @@
+{
+ "att": 3,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 1947,
+ "completion_tokens": 899,
+ "seconds": 3.99,
+ "timestamp_utc": "2026-11-06T02:05:15.612923+00:00",
+ "request_sha": "bac78125b96b1b05",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 4.296086970444094,
+ "metrics": {
+  "wmc": 3.0,
+  "cbo": 2.0,
+  "loc": 7.0,
+  "cc": 26,
+  "SR": 7.14,
+  "SQ_pre": 88.82937333888373,
+  "dsq_as_run": 8.41082936589953,
+  "dsq_per_system": 4.296086970444094
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=26, CBO=2.0). Please improve further.\nPrevious attempt:\n```java\npublic String extract(Term G) {\n    StringBuilder graphBuilder = new StringBuilder(\"graph {\\n\");\n\n    Map<Term, Integer> nodeMap = new HashMap<>();\n    int nextFreeId = 0;\n\n    SetTerm weights = getOptionalSet(G, GraphTerm.Weights);\n    SetTerm labels = getOptionalSet(G, GraphTerm.Labels);\n    Term attributes = G.get(GraphTerm.Attributes);\n\n    nextFreeId = processNodes(G.get(GraphTerm.Nodes), graphBuilder, nodeMap, nextFreeId, attributes);\n    processEdges(G.get(GraphTerm.Edges), graphBuilder, nodeMap, weights, labels);\n\n    graphBuilder.append(\"}\");\n    return graphBuilder.toString();\n}\n\nprivate SetTerm getOptionalSet(Term G, Term key) {\n    return G.asTuple().containsKey(key) ? G.get(key).asSet() : null;\n}\n\nprivate int processNodes(Term nodes, StringBuilder graphBuilder, Map<Term, Integer> nodeMap, int nextFreeId, Term attributes) {\n    for (Term node : nodes.asCollection()) {\n        int nodeId = ++nextFreeId;\n        nodeMap.put(node, nodeId);\n\n        Term nodeAttributes = attributes != null ? attributes.get(node) : null;\n        String label = extractLabel(node, nodeAttributes);\n        String additionalAttributes = extractNodeAttributes(nodeAttributes);\n\n        graphBuilder.append(String.format(\"  n%d [label=\\\"%s\\\"%s];\\n\", nodeId, label, additionalAttributes));\n    }\n    return nextFreeId;\n}\n\nprivate String extractLabel(Term node, Term nodeAttributes) {\n    if (nodeAttributes != null && nodeAttributes.asCollection().containsKey(Term.sym(\"label\"))) {\n        Term labelTerm = nodeAttributes.get(Term.sym(\"label\"));\n        return labelTerm.equals(CommonTerm.NIL) ? \"\" : labelTerm.toString();\n    }\n    return node.toString();\n}\n\nprivate String extractNodeAttributes(Term nodeAttributes) {\n    if (nodeAttributes == null) return \"\";\n\n    StringBuilder attributesBuilder = new StringBuilder();\n\n    appendAttribute(attributesBuilder, nodeAttributes, \"pos\", pos -> {\n        Term position = pos.get(Term.sym(\"pos\"));\n        return String.format(\", pos=\\\"%d,%d!\\\"\", position.get(0).getIntValue(), position.get(1).getIntValue());\n    });\n\n    appendAttribute(attributesBuilder, nodeAttributes, \"shape\", shape -> {\n        return String.format(\", shape=\\\"%s\\\"\", shape.get(Term.sym(\"shape\")).toString());\n    });\n\n    return attributesBuilder.toString();\n}\n\nprivate void appendAttribute(StringBuilder builder, Term attributes, String key, java.util.function.Function<Term, String> extractor) {\n    if (attributes.asCollection().containsKey(Term.sym(key))) {\n        builder.append(extractor.apply(attributes));\n    }\n}\n\nprivate void processEdges(Term edges, StringBuilder graphBuilder, Map<Term, Integer> nodeMap, SetTerm weights, SetTerm labels) {\n    for (Term edge : edges.asCollection()) {\n        ListTerm edgeNodes = Term.list(edge.getSetCopy());\n        Term source = edgeNodes.get(0);\n        Term destination = edgeNodes.get(1);\n\n        String edgeConfig = extractEdgeConfig(edge, weights, labels);\n\n        graphBuilder.append(String.format(\"  n%d -- n%d%s;\\n\", nodeMap.get(source), nodeMap.get(destination), edgeConfig));\n    }\n}\n\nprivate String extractEdgeConfig(Term edge, SetTerm weights, SetTerm labels) {\n    StringBuilder configBuilder = new StringBuilder();\n\n    String weightLabel = extractEdgeAttribute(edge, weights);\n    String additionalLabel = extractEdgeAttribute(edge, labels);\n\n    if (!weightLabel.isEmpty() || !additionalLabel.isEmpty()) {\n        configBuilder.append(\"[label=\\\"\");\n        if (!weightLabel.isEmpty()) configBuilder.append(weightLabel);\n        if (!weightLabel.isEmpty() && !additionalLabel.isEmpty()) configBuilder.append(\", \");\n        if (!additionalLabel.isEmpty()) configBuilder.append(additionalLabel);\n        configBuilder.append(\"\\\"]\");\n    }\n\n    return configBuilder.toString();\n}\n\nprivate String extractEdgeAttribute(Term edge, SetTerm attributes) {\n    if (attributes != null) {\n        Term attribute = attributes.get(edge);\n        return attribute != null ? attribute.toString() : \"\";\n    }\n    return \"\";\n}\n```"
+}

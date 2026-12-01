@@ -1,0 +1,171 @@
+public Unifier executeAction(String agName, Action act) throws AILexception {
+    decidetostop(agName, act);
+    if (!act.getFunctor().equals("print")) {
+        lastAgent = agName;
+        lastAction = act;
+    }
+    Unifier u = new Unifier();
+
+    // Handle different action types
+    if (act instanceof SendAction) {
+        executeSendAction(agName, (SendAction) act);
+    } else if (act.getFunctor().equals("sum")) {
+        handleSumAction(act, u);
+    } else if (act.getFunctor().equals("minus")) {
+        handleMinusAction(act, u);
+    } else if (act.getFunctor().equals("div")) {
+        handleDivAction(act, u);
+    } else if (act.getFunctor().equals("times")) {
+        handleTimesAction(act, u);
+    } else if (act.getFunctor().equals("append")) {
+        handleAppendAction(act, u);
+    } else if (act.getFunctor().equals("toString")) {
+        handleToStringAction(act, u);
+    } else if (act.getFunctor().equals("print")) {
+        handlePrintAction(act);
+    } else if (act.getFunctor().equals("printstate") || act.getFunctor().equals("printagentstate")) {
+        handlePrintStateAction(agName, act);
+    }
+
+    // Log action execution
+    logActionExecution(agName, act);
+
+    // Monitor protocol violations
+    checkProtocolViolations(agName, act);
+
+    return u;
+}
+
+private void handleSumAction(Action act, Unifier u) {
+    NumberTerm x = (NumberTerm) act.getTerm(0);
+    NumberTerm y = (NumberTerm) act.getTerm(1);
+    VarTerm sum = (VarTerm) act.getTerm(2);
+    double d = x.solve() + y.solve();
+    NumberTermImpl z = new NumberTermImpl(d);
+    u.unifies(sum, z);
+}
+
+private void handleMinusAction(Action act, Unifier u) {
+    NumberTerm x = (NumberTerm) act.getTerm(0);
+    NumberTerm y = (NumberTerm) act.getTerm(1);
+    VarTerm sum = (VarTerm) act.getTerm(2);
+    double d = x.solve() - y.solve();
+    NumberTermImpl z = new NumberTermImpl(d);
+    u.unifies(sum, z);
+}
+
+private void handleDivAction(Action act, Unifier u) {
+    NumberTerm x = (NumberTerm) act.getTerm(0);
+    NumberTerm y = (NumberTerm) act.getTerm(1);
+    VarTerm sum = (VarTerm) act.getTerm(2);
+    double d = x.solve() / y.solve();
+    NumberTermImpl z = new NumberTermImpl(d);
+    u.unifies(sum, z);
+}
+
+private void handleTimesAction(Action act, Unifier u) {
+    NumberTerm x = (NumberTerm) act.getTerm(0);
+    NumberTerm y = (NumberTerm) act.getTerm(1);
+    VarTerm sum = (VarTerm) act.getTerm(2);
+    double d = x.solve() * y.solve();
+    NumberTermImpl z = new NumberTermImpl(d);
+    u.unifies(sum, z);
+}
+
+private void handleAppendAction(Action act, Unifier u) {
+    StringTerm x = (StringTerm) act.getTerm(0);
+    StringTerm y = (StringTerm) act.getTerm(1);
+    String append = x.getString() + y.getString();
+    VarTerm result = (VarTerm) act.getTerm(2);
+    StringTermImpl z = new StringTermImpl(append);
+    u.unifies(result, z);
+}
+
+private void handleToStringAction(Action act, Unifier u) {
+    Term x = act.getTerm(0);
+    String s = x.toString();
+    VarTerm result = (VarTerm) act.getTerm(1);
+    u.unifies(result, new StringTermImpl(s));
+}
+
+private void handlePrintAction(Action act) {
+    String s = buildPrintString(act);
+    System.out.println(s);
+    act.setLogLevel(AJPFLogger.FINER);
+}
+
+private String buildPrintString(Action act) {
+    StringBuilder sb = new StringBuilder();
+    for (Term t : act.getTerms()) {
+        if (t instanceof VarTerm) {
+            if (t.isGround()) {
+                Term tg = ((VarTerm) t).getValue();
+                if (tg instanceof StringTerm) {
+                    sb.append(((StringTerm) tg).getString());
+                } else {
+                    sb.append(tg.toString());
+                }
+            } else {
+                sb.append(t.toString());
+            }
+        } else if (t instanceof StringTerm) {
+            sb.append(((StringTerm) t).getString());
+        } else {
+            sb.append(t.toString());
+        }
+    }
+    return sb.toString();
+}
+
+private void handlePrintStateAction(String agName, Action act) {
+    System.out.println(agentmap.get(agName).toString());
+    act.setLogLevel(AJPFLogger.FINER);
+}
+
+private void logActionExecution(String agName, Action act) {
+    if (AJPFLogger.ltInfo(logname)) {
+        String message = agName + " done " + printAction(act);
+        switch (act.getLogLevel()) {
+            case AJPFLogger.INFO:
+                AJPFLogger.info(logname, message);
+                break;
+            case AJPFLogger.FINE:
+                AJPFLogger.fine(logname, message);
+                break;
+            case AJPFLogger.FINER:
+                AJPFLogger.finer(logname, message);
+                break;
+            case AJPFLogger.FINEST:
+                AJPFLogger.finest(logname, message);
+                break;
+            case AJPFLogger.SEVERE:
+                AJPFLogger.severe(logname, message);
+                break;
+            case AJPFLogger.WARNING:
+                AJPFLogger.warning(logname, message);
+                break;
+        }
+    }
+}
+
+private void checkProtocolViolations(String agName, Action act) {
+    if (this instanceof Monitorable && consistent) {
+        Monitorable monMe = (Monitorable) this;
+
+        if (act instanceof SendAction) {
+            Message m = ((SendAction) act).getMessage(agName);
+            if (!monitor.check("msg(" + m.getIlForce() + ", " + agName + ", " + m.getReceiver() + ", " + m.getPropCont() + ")")) {
+                monMe.manageProtocolViolation();
+            }
+        } else {
+            String event = "event(" + agName + ", " + act.toString() + ")";
+            if (!event.equals(lastEvent)) {
+                lastEvent = event;
+                if (!monitor.check(event)) {
+                    consistent = false;
+                    monMe.manageProtocolViolation();
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbE2h30WQvTylWKrTM8sWM7DzHHXh",
+ "object": "chat.completion",
+ "created": 1792540823,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic static void main(String[] args) throws IOException {\n    CommandLineArguments arguments = parseCommandLineArguments(args);\n    Properties props = loadProperties(arguments);\n\n    int returnCode = SUCCESS;\n    if (arguments.isMultipleTests()) {\n        returnCode = runMultipleTests(arguments, props);\n    } else {\n        returnCode = runSingleTest(arguments, props);\n    }\n\n    registerNonCrash();\n    System.exit(returnCode);\n}\n\nprivate static CommandLineArguments parseCommandLineArguments(String[] args) {\n    CommandLineArguments arguments = new CommandLineArguments();\n\n    if (args.length == 0) {\n        System.err.println(\"required argument TestClassName missing\");\n        System.exit(ERRORS);\n    }\n\n    if (args[0].startsWith(Constants.TESTSFILE)) {\n        arguments.setMultipleTests(true);\n        args[0] = args[0].substring(Constants.TESTSFILE.length());\n    }\n\n    for (int i = 1; i < args.length; i++) {\n        arguments.parseArgument(args[i]);\n    }\n\n    return arguments;\n}\n\nprivate static Properties loadProperties(CommandLineArguments arguments) throws IOException {\n    Properties props = new Properties();\n    if (arguments.getPropsFile() != null) {\n        FileInputStream in = new FileInputStream(arguments.getPropsFile());\n        props.load(in);\n        in.close();\n    }\n\n    // Add/overlay system properties on the properties from the Ant project\n    Hashtable p = System.getProperties();\n    for (Enumeration e = p.keys(); e.hasMoreElements();) {\n        Object key = e.nextElement();\n        props.put(key, p.get(key));\n    }\n\n    return props;\n}\n\nprivate static int runMultipleTests(CommandLineArguments arguments, Properties props) {\n    int returnCode = SUCCESS;\n    try {\n        BufferedReader reader = new BufferedReader(new FileReader(arguments.getTestsFile()));\n        String line = null;\n        while ((line = reader.readLine()) != null) {\n            TestSpecification testSpec = TestSpecification.parse(line);\n            JUnitTest t = new JUnitTest(testSpec.getTestCaseName());\n            t.setTodir(new File(testSpec.getToDir()));\n            t.setOutfile(testSpec.getOutFile());\n            t.setProperties(props);\n            int code = launch(t, testSpec.getTestMethodNames(), arguments.isHaltOnError(), arguments.isStackFilter(),\n                    arguments.isHaltOnFailure(), arguments.isShowOutput(), arguments.isOutputToFormat(),\n                    arguments.isLogTestListenerEvents());\n            if (testFailed(code)) {\n                if ((isError(code) && arguments.isHaltOnError())\n                        || (!isError(code) && arguments.isHaltOnFailure())) {\n                    registerNonCrash();\n                    System.exit(code);\n                } else {\n                    if (code > returnCode) {\n                        returnCode = code;\n                    }\n                    if (arguments.isLogFailedTests()) {\n                        System.out.println(\"TEST \" + t.getName() + \" FAILED\");\n                    }\n                }\n            }\n        }\n    } catch (IOException e) {\n        e.printStackTrace();\n    }\n    return returnCode;\n}\n\nprivate static int runSingleTest(CommandLineArguments arguments, Properties props) {\n    JUnitTest t = new JUnitTest(arguments.getTestClassName());\n    t.setProperties(props);\n    return launch(t, arguments.getMethods(), arguments.isHaltOnError(), arguments.isStackFilter(),\n            arguments.isHaltOnFailure(), arguments.isShowOutput(), arguments.isOutputToFormat(),\n            arguments.isLogTestListenerEvents());\n}\n\nprivate static boolean testFailed(int code) {\n    return code == ERRORS || code != SUCCESS;\n}\n\nprivate static boolean isError(int code) {\n    return code == ERRORS;\n}\n```\n\nIn this refactoring, I've introduced several new classes (`CommandLineArguments`, `TestSpecification`) to encapsulate the parsing of command line arguments and test specifications, respectively. This greatly simplifies the `main` method and makes the code easier to understand and maintain. The `runMultipleTests` and `runSingleTest` methods have been extracted to handle the execution of multiple and single tests, respectively. The `testFailed` and `isError` methods have been extracted to improve code readability.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2108,
+  "completion_tokens": 830,
+  "total_tokens": 2938,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

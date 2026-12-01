@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eg3WL76MX2q7kGrQKilHpx2E4hC8i",
+ "object": "chat.completion",
+ "created": 1793692017,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate void checkIncludePatterns() {\n    Hashtable<String, String> newRoots = extractRootPatterns();\n    initializeRemoteDirectory();\n\n    AntFTPFile baseFTPFile = new AntFTPRootFile(ftp, remotedir);\n    rootPath = baseFTPFile.getAbsolutePath();\n\n    if (newRoots.containsKey(\"\")) {\n        // Scan everything if root pattern is empty\n        scandir(rootPath, \"\", true);\n    } else {\n        scanMatchingDirectories(newRoots, baseFTPFile);\n    }\n}\n\nprivate Hashtable<String, String> extractRootPatterns() {\n    Hashtable<String, String> newRoots = new Hashtable<>();\n    for (String include : includes) {\n        String newPattern = SelectorUtils.rtrimWildcardTokens(include);\n        newRoots.put(newPattern, include);\n    }\n    return newRoots;\n}\n\nprivate void initializeRemoteDirectory() {\n    if (remotedir == null) {\n        try {\n            remotedir = ftp.printWorkingDirectory();\n        } catch (IOException e) {\n            throw new BuildException(\"Could not read current FTP directory\", getLocation());\n        }\n    }\n}\n\nprivate void scanMatchingDirectories(Hashtable<String, String> newRoots, AntFTPFile baseFTPFile) {\n    Enumeration<String> keys = newRoots.keys();\n\n    while (keys.hasMoreElements()) {\n        String currentElement = keys.nextElement();\n        String originalPattern = newRoots.get(currentElement);\n        AntFTPFile currentFile = new AntFTPFile(baseFTPFile, currentElement);\n\n        if (processFile(currentFile, currentElement, originalPattern)) {\n            continue;\n        }\n    }\n}\n\nprivate boolean processFile(AntFTPFile file, String currentElement, String originalPattern) {\n    boolean isValid = true;\n    boolean traversesSymlinks = false;\n    String path = null;\n\n    if (file.exists()) {\n        path = resolveFilePath(file);\n        if (path == null) {\n            return false;\n        }\n        traversesSymlinks = file.isTraverseSymlinks();\n    } else {\n        isValid = false;\n    }\n\n    if (isValid) {\n        currentElement = normalizePath(path);\n        if (!isFollowSymlinks() && traversesSymlinks) {\n            return true;\n        }\n        processDirectoryOrFile(file, currentElement, originalPattern);\n    }\n    return false;\n}\n\nprivate String resolveFilePath(AntFTPFile file) {\n    try {\n        forceRemoteSensitivityCheck();\n        if (remoteSensitivityChecked && remoteSystemCaseSensitive && isFollowSymlinks()) {\n            return file.getFastRelativePath();\n        } else {\n            return file.getRelativePath();\n        }\n    } catch (IOException | BuildException e) {\n        return null;\n    }\n}\n\nprivate String normalizePath(String path) {\n    return path.replace(remoteFileSep.charAt(0), File.separatorChar);\n}\n\nprivate void processDirectoryOrFile(AntFTPFile file, String currentElement, String originalPattern) {\n    if (file.isDirectory()) {\n        processDirectory(file, currentElement);\n    } else {\n        processFileMatch(currentElement, originalPattern);\n    }\n}\n\nprivate void processDirectory(AntFTPFile file, String currentElement) {\n    if (isIncluded(currentElement) && currentElement.length() > 0) {\n        accountForIncludedDir(currentElement, file, true);\n    } else {\n        if (currentElement.length() > 0 && currentElement.charAt(currentElement.length() - 1) != File.separatorChar) {\n            currentElement += File.separatorChar;\n        }\n        scandir(file.getAbsolutePath(), currentElement, true);\n    }\n}\n\nprivate void processFileMatch(String currentElement, String originalPattern) {\n    if (isCaseSensitive && originalPattern.equals(currentElement)) {\n        accountForIncludedFile(currentElement);\n    } else if (!isCaseSensitive && originalPattern.equalsIgnoreCase(currentElement)) {\n        accountForIncludedFile(currentElement);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 826,
+  "completion_tokens": 812,
+  "total_tokens": 1638,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

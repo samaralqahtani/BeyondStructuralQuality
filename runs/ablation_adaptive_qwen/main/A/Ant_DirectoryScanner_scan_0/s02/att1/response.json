@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794701060-l7Vsz7bX3GZGS119iUwy",
+ "object": "chat.completion",
+ "created": 1794701060,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @exception IllegalStateException if the base directory was set\n *            incorrectly (i.e. if it doesn't exist or isn't a directory).\n */\npublic void scan() throws IllegalStateException {\n    synchronized (scanLock) {\n        if (scanning) {\n            waitForCompletion();\n            if (illegal != null) {\n                throw illegal;\n            }\n            return;\n        }\n        scanning = true;\n    }\n    \n    File savedBase = basedir;\n    try {\n        performScan();\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    } finally {\n        cleanupScan(savedBase);\n    }\n}\n\nprivate void waitForCompletion() {\n    while (scanning) {\n        try {\n            scanLock.wait();\n        } catch (InterruptedException e) {\n            continue;\n        }\n    }\n}\n\nprivate void performScan() throws IOException {\n    synchronized (this) {\n        illegal = null;\n        clearResults();\n        setupDefaultPatterns();\n        \n        if (shouldSkipScan()) {\n            return;\n        }\n        \n        validateBaseDirectory();\n        scanRootDirectory();\n        checkIncludePatterns();\n        clearCaches();\n        restoreOriginalPatterns();\n    }\n}\n\nprivate void setupDefaultPatterns() {\n    boolean nullIncludes = (includes == null);\n    includes = nullIncludes \n        ? new String[] {SelectorUtils.DEEP_TREE_MATCH} \n        : includes;\n    boolean nullExcludes = (excludes == null);\n    excludes = nullExcludes ? new String[0] : excludes;\n}\n\nprivate boolean shouldSkipScan() {\n    if (basedir != null && !followSymlinks \n        && SYMLINK_UTILS.isSymbolicLink(basedir)) {\n        notFollowedSymlinks.add(basedir.getAbsolutePath());\n        basedir = null;\n    }\n\n    return basedir == null && includes.length > 0 && \n           includes[0].equals(SelectorUtils.DEEP_TREE_MATCH);\n}\n\nprivate void validateBaseDirectory() {\n    if (basedir == null) {\n        return;\n    }\n    \n    if (!basedir.exists()) {\n        if (errorOnMissingDir) {\n            illegal = new IllegalStateException(\"basedir \" + basedir \n                                                + DOES_NOT_EXIST_POSTFIX);\n        } else {\n            return; // Nothing to do - basedir does not exist\n        }\n    } else if (!basedir.isDirectory()) {\n        illegal = new IllegalStateException(\"basedir \" + basedir \n                                            + \" is not a directory.\");\n    }\n    \n    if (illegal != null) {\n        throw illegal;\n    }\n}\n\nprivate void scanRootDirectory() {\n    if (isIncluded(TokenizedPath.EMPTY_PATH)) {\n        if (!isExcluded(TokenizedPath.EMPTY_PATH)) {\n            if (isSelected(\"\", basedir)) {\n                dirsIncluded.addElement(\"\");\n            } else {\n                dirsDeselected.addElement(\"\");\n            }\n        } else {\n            dirsExcluded.addElement(\"\");\n        }\n    } else {\n        dirsNotIncluded.addElement(\"\");\n    }\n}\n\nprivate void restoreOriginalPatterns() {\n    boolean nullIncludes = (includes == null);\n    boolean nullExcludes = (excludes == null);\n    includes = nullIncludes ? null : includes;\n    excludes = nullExcludes ? null : excludes;\n}\n\nprivate void cleanupScan(File savedBase) {\n    basedir = savedBase;\n    synchronized (scanLock) {\n        scanning = false;\n        scanLock.notifyAll();\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 652,
+  "completion_tokens": 695,
+  "total_tokens": 1347,
+  "cost": 0.00107726,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 624,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00107726,
+   "upstream_inference_prompt_cost": 3.476e-05,
+   "upstream_inference_completions_cost": 0.0010425
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

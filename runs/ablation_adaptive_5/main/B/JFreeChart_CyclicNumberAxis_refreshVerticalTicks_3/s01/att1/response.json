@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiBDjpiU0yoVp65w1VNIN1kczbJg4",
+ "object": "chat.completion",
+ "created": 1794198271,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "protected List refreshVerticalTicks(Graphics2D g2,\n                                    Rectangle2D dataArea,\n                                    RectangleEdge edge) {\n    List result = new java.util.ArrayList();\n\n    g2.setFont(getTickLabelFont());\n    if (isAutoTickUnitSelection()) {\n        selectAutoTickUnit(g2, dataArea, edge);\n    }\n\n    double unit = getTickUnit().getSize();\n    double cycleBound = getCycleBound();\n    double currentTickValue = Math.ceil(cycleBound / unit) * unit;\n    double upperValue = getRange().getUpperBound();\n    boolean cycled = false;\n\n    boolean originalBoundMapping = this.boundMappedToLastCycle;\n    this.boundMappedToLastCycle = true;\n\n    try {\n        if (upperValue == cycleBound) {\n            currentTickValue = calculateLowestVisibleTickValue();\n            cycled = true;\n        }\n\n        NumberTick lastTick = null;\n        float lastY = 0.0f;\n\n        while (currentTickValue <= upperValue) {\n            boolean cycleAfterTick =\n                currentTickValue + unit > upperValue && !cycled;\n\n            float y = (float) valueToJava2D(\n                currentTickValue, dataArea, edge\n            );\n            boolean ticksOverlap = lastTick != null\n                && lastY == y\n                && currentTickValue != cycleBound;\n\n            TickLabelPosition position = createVerticalTickLabelPosition(\n                edge, ticksOverlap\n            );\n\n            if (ticksOverlap) {\n                replaceOverlappingTick(\n                    result, lastTick, position.previousTickAnchor\n                );\n            }\n\n            CycleBoundTick tick = new CycleBoundTick(\n                this.boundMappedToLastCycle,\n                new Double(currentTickValue),\n                formatTickLabel(currentTickValue),\n                position.anchor,\n                position.anchor,\n                position.angle\n            );\n\n            result.add(tick);\n            lastTick = tick;\n            lastY = y;\n\n            if (currentTickValue == cycleBound) {\n                this.internalMarkerCycleBoundTick = tick;\n            }\n\n            currentTickValue += unit;\n\n            if (cycleAfterTick) {\n                currentTickValue = calculateLowestVisibleTickValue();\n                upperValue = cycleBound;\n                cycled = true;\n                this.boundMappedToLastCycle = false;\n            }\n        }\n\n        return result;\n    }\n    finally {\n        this.boundMappedToLastCycle = originalBoundMapping;\n    }\n}\n\nprivate String formatTickLabel(double value) {\n    NumberFormat formatter = getNumberFormatOverride();\n    if (formatter != null) {\n        return formatter.format(value);\n    }\n    return getTickUnit().valueToString(value);\n}\n\nprivate void replaceOverlappingTick(List ticks,\n                                    NumberTick tick,\n                                    TextAnchor anchor) {\n    ticks.remove(ticks.size() - 1);\n    ticks.add(new CycleBoundTick(\n        this.boundMappedToLastCycle,\n        tick.getNumber(),\n        tick.getText(),\n        anchor,\n        anchor,\n        tick.getAngle()\n    ));\n    this.internalMarkerWhenTicksOverlap = true;\n}\n\nprivate TickLabelPosition createVerticalTickLabelPosition(\n        RectangleEdge edge, boolean ticksOverlap) {\n\n    if (!ticksOverlap) {\n        return createDefaultVerticalTickLabelPosition(edge);\n    }\n\n    if (isVerticalTickLabels()) {\n        return createRotatedOverlappingTickLabelPosition(edge);\n    }\n    return createHorizontalOverlappingTickLabelPosition(edge);\n}\n\nprivate TickLabelPosition createDefaultVerticalTickLabelPosition(\n        RectangleEdge edge) {\n\n    if (isVerticalTickLabels()) {\n        double angle = edge == RectangleEdge.LEFT\n            ? -Math.PI / 2.0 : Math.PI / 2.0;\n        return new TickLabelPosition(\n            TextAnchor.BOTTOM_CENTER, null, angle\n        );\n    }\n\n    TextAnchor anchor = edge == RectangleEdge.LEFT\n        ? TextAnchor.CENTER_RIGHT : TextAnchor.CENTER_LEFT;\n    return new TickLabelPosition(anchor, null, 0.0);\n}\n\nprivate TickLabelPosition createRotatedOverlappingTickLabelPosition(\n        RectangleEdge edge) {\n\n    boolean leftEdge = edge == RectangleEdge.LEFT;\n    boolean inverted = isInverted();\n    TextAnchor previousAnchor;\n    TextAnchor currentAnchor;\n\n    if (leftEdge) {\n        previousAnchor = inverted\n            ? TextAnchor.BOTTOM_LEFT : TextAnchor.BOTTOM_RIGHT;\n        currentAnchor = inverted\n            ? TextAnchor.BOTTOM_RIGHT : TextAnchor.BOTTOM_LEFT;\n    }\n    else {\n        previousAnchor = inverted\n            ? TextAnchor.BOTTOM_RIGHT : TextAnchor.BOTTOM_LEFT;\n        currentAnchor = inverted\n            ? TextAnchor.BOTTOM_LEFT : TextAnchor.BOTTOM_RIGHT;\n    }\n\n    double angle = leftEdge ? -Math.PI / 2.0 : Math.PI / 2.0;\n    return new TickLabelPosition(\n        currentAnchor, previousAnchor, angle\n    );\n}\n\nprivate TickLabelPosition createHorizontalOverlappingTickLabelPosition(\n        RectangleEdge edge) {\n\n    boolean leftEdge = edge == RectangleEdge.LEFT;\n    boolean inverted = isInverted();\n    TextAnchor previousAnchor;\n    TextAnchor currentAnchor;\n\n    if (leftEdge) {\n        previousAnchor = inverted\n            ? TextAnchor.BOTTOM_RIGHT : TextAnchor.TOP_RIGHT;\n        currentAnchor = inverted\n            ? TextAnchor.TOP_RIGHT : TextAnchor.BOTTOM_RIGHT;\n    }\n    else {\n        previousAnchor = inverted\n            ? TextAnchor.BOTTOM_LEFT : TextAnchor.TOP_LEFT;\n        currentAnchor = inverted\n            ? TextAnchor.TOP_LEFT : TextAnchor.BOTTOM_LEFT;\n    }\n\n    return new TickLabelPosition(\n        currentAnchor, previousAnchor, 0.0\n    );\n}\n\nprivate static final class TickLabelPosition {\n\n    private final TextAnchor anchor;\n    private final TextAnchor previousTickAnchor;\n    private final double angle;\n\n    private TickLabelPosition(TextAnchor anchor,\n                              TextAnchor previousTickAnchor,\n                              double angle) {\n        this.anchor = anchor;\n        this.previousTickAnchor = previousTickAnchor;\n        this.angle = angle;\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3102,
+  "completion_tokens": 1744,
+  "total_tokens": 4846,
+  "prompt_tokens_details": {
+   "cached_tokens": 3099,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 512,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

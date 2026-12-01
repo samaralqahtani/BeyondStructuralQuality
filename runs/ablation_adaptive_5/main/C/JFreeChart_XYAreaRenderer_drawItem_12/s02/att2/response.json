@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiCPRu7qn1Z5gRyorxTTlJk6B8id3",
+ "object": "chat.completion",
+ "created": 1794202841,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void drawItem(Graphics2D g2, XYItemRendererState state,\n        Rectangle2D dataArea, PlotRenderingInfo info, XYPlot plot,\n        ValueAxis domainAxis, ValueAxis rangeAxis, XYDataset dataset,\n        int series, int item, CrosshairState crosshairState, int pass) {\n\n    if (!getItemVisible(series, item)) {\n        return;\n    }\n\n    XYAreaRendererState areaState = (XYAreaRendererState) state;\n    PlotOrientation orientation = plot.getOrientation();\n    boolean vertical = orientation == PlotOrientation.VERTICAL;\n    int itemCount = dataset.getItemCount(series);\n\n    int previousItem = Math.max(item - 1, 0);\n    int nextItem = Math.min(item + 1, itemCount - 1);\n\n    double x0 = dataset.getXValue(series, previousItem);\n    double y0 = dataset.getYValue(series, previousItem);\n    double x1 = dataset.getXValue(series, item);\n    double y1 = dataset.getYValue(series, item);\n    double x2 = dataset.getXValue(series, nextItem);\n    double y2 = dataset.getYValue(series, nextItem);\n\n    if (Double.isNaN(y0)) {\n        y0 = 0.0;\n    }\n    if (Double.isNaN(y1)) {\n        y1 = 0.0;\n    }\n    if (Double.isNaN(y2)) {\n        y2 = 0.0;\n    }\n\n    double transX0 = domainAxis.valueToJava2D(\n            x0, dataArea, plot.getDomainAxisEdge());\n    double transY0 = rangeAxis.valueToJava2D(\n            y0, dataArea, plot.getRangeAxisEdge());\n    double transX1 = domainAxis.valueToJava2D(\n            x1, dataArea, plot.getDomainAxisEdge());\n    double transY1 = rangeAxis.valueToJava2D(\n            y1, dataArea, plot.getRangeAxisEdge());\n    double transX2 = domainAxis.valueToJava2D(\n            x2, dataArea, plot.getDomainAxisEdge());\n    double transY2 = rangeAxis.valueToJava2D(\n            y2, dataArea, plot.getRangeAxisEdge());\n    double transZero = rangeAxis.valueToJava2D(\n            0.0, dataArea, plot.getRangeAxisEdge());\n\n    double drawX0 = vertical ? transX0 : transY0;\n    double drawY0 = vertical ? transY0 : transX0;\n    double drawX1 = vertical ? transX1 : transY1;\n    double drawY1 = vertical ? transY1 : transX1;\n    double drawX2 = vertical ? transX2 : transY2;\n    double drawY2 = vertical ? transY2 : transX2;\n\n    double previousMidX = (drawX0 + drawX1) / 2.0;\n    double previousMidY = (drawY0 + drawY1) / 2.0;\n    double nextMidX = (drawX1 + drawX2) / 2.0;\n    double nextMidY = (drawY1 + drawY2) / 2.0;\n\n    Polygon hotspot = new Polygon();\n    if (vertical) {\n        hotspot.addPoint((int) previousMidX, (int) transZero);\n        hotspot.addPoint((int) previousMidX, (int) previousMidY);\n        hotspot.addPoint((int) drawX1, (int) drawY1);\n        hotspot.addPoint((int) nextMidX, (int) nextMidY);\n        hotspot.addPoint((int) nextMidX, (int) transZero);\n    }\n    else {\n        hotspot.addPoint((int) transZero, (int) previousMidY);\n        hotspot.addPoint((int) previousMidX, (int) previousMidY);\n        hotspot.addPoint((int) drawX1, (int) drawY1);\n        hotspot.addPoint((int) nextMidX, (int) nextMidY);\n        hotspot.addPoint((int) transZero, (int) nextMidY);\n    }\n\n    if (item == 0) {\n        areaState.area = new Polygon();\n        if (vertical) {\n            areaState.area.addPoint((int) drawX1, (int) transZero);\n        }\n        else {\n            areaState.area.addPoint((int) transZero, (int) drawY1);\n        }\n    }\n    areaState.area.addPoint((int) drawX1, (int) drawY1);\n\n    g2.setPaint(getItemPaint(series, item));\n    g2.setStroke(getItemStroke(series, item));\n\n    if (getPlotShapes()) {\n        Shape shape = getItemShape(series, item);\n        shape = ShapeUtilities.createTranslatedShape(\n                shape, drawX1, drawY1);\n        g2.draw(shape);\n    }\n\n    if (getPlotLines() && item > 0) {\n        areaState.line.setLine(drawX0, drawY0, drawX1, drawY1);\n        g2.draw(areaState.line);\n    }\n\n    boolean lastAreaItem = getPlotArea()\n            && item > 0 && item == itemCount - 1;\n    if (lastAreaItem) {\n        if (vertical) {\n            areaState.area.addPoint((int) drawX1, (int) transZero);\n        }\n        else {\n            areaState.area.addPoint((int) transZero, (int) drawY1);\n        }\n\n        g2.fill(areaState.area);\n\n        if (isOutline()) {\n            Stroke outlineStroke = lookupSeriesOutlineStroke(series);\n            Shape outline = areaState.area;\n\n            if (outlineStroke instanceof BasicStroke) {\n                BasicStroke basicStroke = (BasicStroke) outlineStroke;\n                if (basicStroke.getDashArray() != null) {\n                    Area clippedOutline = new Area(areaState.area);\n                    Rectangle2D clipBounds = new Rectangle2D.Double(\n                            dataArea.getX() - 5.0,\n                            dataArea.getY() - 5.0,\n                            dataArea.getWidth() + 10.0,\n                            dataArea.getHeight() + 10.0);\n                    clippedOutline.intersect(new Area(clipBounds));\n                    outline = clippedOutline;\n                }\n            }\n\n            g2.setStroke(outlineStroke);\n            g2.setPaint(lookupSeriesOutlinePaint(series));\n            g2.draw(outline);\n        }\n    }\n\n    updateCrosshairValues(\n            crosshairState, x1, y1,\n            plot.getDomainAxisIndex(domainAxis),\n            plot.getRangeAxisIndex(rangeAxis),\n            transX1, transY1, orientation);\n\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addEntity(entities, hotspot, dataset, series, item, 0.0, 0.0);\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 5594,
+  "completion_tokens": 2125,
+  "total_tokens": 7719,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 5591,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 659,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

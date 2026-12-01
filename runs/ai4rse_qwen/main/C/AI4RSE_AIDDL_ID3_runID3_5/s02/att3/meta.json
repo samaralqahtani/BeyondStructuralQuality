@@ -1,0 +1,29 @@
+{
+ "att": 3,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 2016,
+ "completion_tokens": 885,
+ "seconds": 60.98,
+ "timestamp_utc": "2026-11-17T17:47:10.062346+00:00",
+ "request_sha": "47a6813888c3de7a",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 8.158655950131788,
+ "metrics": {
+  "wmc": 3.0,
+  "cbo": 2.0,
+  "loc": 12.0,
+  "cc": 1,
+  "SR": 7.24,
+  "SQ_pre": 90.28944784228337,
+  "dsq_as_run": 9.169965012827205,
+  "dsq_per_system": 8.158655950131788
+ },
+ "gate": "FAIL",
+ "gate_reasons": [
+  "C4 does not parse: JavaSyntaxError: "
+ ],
+ "stage_failed": "completeness",
+ "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\nprivate Term runID3( ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values ) {\n\t\tMap<Term, ListTerm> partitions = this.partition(examples, labelIdx, values.get(labelIdx));\n\t\t\n\t\tLabelInfo labelInfo = analyzeLabels(partitions);\n\t\t\n\t\tif ( attributes.isEmpty() || labelInfo.maxCount == examples.size() ) {\n\t\t\treturn createLeafResult(labelInfo.leftovers, labelInfo.mostCommon);\n\t\t}\n\n\t\tint bestAttributeIndex = findBestAttribute(attributes, examples, labelIdx, values);\n\t\treturn buildDecisionTree(examples, labelIdx, attNames, values, bestAttributeIndex, labelInfo, attributes);\n\t}\n\t\n\tprivate static class LabelInfo {\n\t\tfinal int maxCount;\n\t\tfinal Term mostCommon;\n\t\tfinal Set<Term> leftovers;\n\t\t\n\t\tLabelInfo(int maxCount, Term mostCommon, Set<Term> leftovers) {\n\t\t\tthis.maxCount = maxCount;\n\t\t\tthis.mostCommon = mostCommon;\n\t\t\tthis.leftovers = leftovers;\n\t\t}\n\t}\n\t\n\tprivate LabelInfo analyzeLabels(Map<Term, ListTerm> partitions) {\n\t\tint maxCount = 0;\n\t\tTerm mostCommon = null;\n\t\tSet<Term> leftovers = new LinkedHashSet<>();\n\t\t\n\t\tfor (Map.Entry<Term, ListTerm> entry : partitions.entrySet()) {\n\t\t\tint size = entry.getValue().size();\n\t\t\tif (size > maxCount) {\n\t\t\t\tmaxCount = size;\n\t\t\t\tmostCommon = entry.getKey();\n\t\t\t}\n\t\t\tif (size > 0) {\n\t\t\t\tleftovers.add(entry.getKey());\n\t\t\t}\n\t\t}\n\t\treturn new LabelInfo(maxCount, mostCommon, leftovers);\n\t}\n\t\n\tprivate Term createLeafResult(Set<Term> leftovers, Term mostCommon) {\n\t\tif ( includeAllLeafes && leftovers.size() > 1 ) {\n\t\t\treturn Term.set(leftovers);\n\t\t}\n\t\treturn mostCommon;\n\t}\n\t\n\tprivate int findBestAttribute(List<Integer> attributes, ListTerm examples, int labelIdx, List<List<Term>> values) {\n\t\tdouble maxGain = -1.0;\n\t\tint bestIndex = -1;\n\t\t\n\t\tfor (Integer attributeIndex : attributes) {\n\t\t\tdouble gain = information_gain(examples, attributeIndex, labelIdx, values.get(attributeIndex));\n\t\t\tif (gain > maxGain) {\n\t\t\t\tmaxGain = gain;\n\t\t\t\tbestIndex = attributeIndex;\n\t\t\t}\n\t\t}\n\t\treturn bestIndex;\n\t}\n\t\n\tprivate Term buildDecisionTree(ListTerm examples, int labelIdx, List<Term> attNames, \n\t\t\tList<List<Term>> values, int bestAttributeIndex, LabelInfo labelInfo, List<Integer> attributes) {\n\t\tList<TupleTerm> children = new ArrayList<>();\n\t\tMap<Term, ListTerm> attributePartitions = partition(examples, bestAttributeIndex, values.get(bestAttributeIndex));\n\t\t\n\t\tfor (Term value : values.get(bestAttributeIndex)) {\n\t\t\tTerm condition = Term.tuple(Term.sym(\"=\"), attNames.get(bestAttributeIndex), value);\n\t\t\t\n\t\t\tif (attributePartitions.get(value).size() == 0) {\n\t\t\t\tchildren.add(createLeafNode(condition, labelInfo.leftovers, labelInfo.mostCommon));\n\t\t\t} else {\n\t\t\t\tList<Integer> remainingAttributes = filterOutAttribute(attributes, bestAttributeIndex);\n\t\t\t\tTerm subTree = runID3(attributePartitions.get(value), labelIdx, remainingAttributes, attNames, values);\n\t\t\t\tchildren.add(Term.tuple(condition, subTree));\n\t\t\t}\n\t\t}\n\t\treturn Term.list(children);\n\t}\n\t\n\tprivate List<Integer> filterOutAttribute(List<Integer> attributes, int excludeIndex) {\n\t\tList<Integer> result = new ArrayList<>();\n\t\tfor (Integer index : attributes) {\n\t\t\tif (index != excludeIndex) {\n\t\t\t\tresult.add(index);\n\t\t\t}\n\t\t}\n\t\treturn result;\n\t}\n\t\n\tprivate TupleTerm createLeafNode(Term condition, Set<Term> leftovers, Term mostCommon) {\n\t\tif (includeAllLeafes && leftovers.size() > 1) {\n\t\t\treturn Term.tuple(condition, Term.set(leftovers));\n\t\t} else {\n\t\t\treturn Term.tuple(condition, mostCommon);\t\n\t\t}\n\t}\n```"
+}

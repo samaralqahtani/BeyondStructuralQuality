@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej87CmeRnaYIYUBO0pkDG3mPFRD87",
+ "object": "chat.completion",
+ "created": 1794424662,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "@Override\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    String functor = act.getFunctor();\n\n    applyWhen(\"move_to\".equals(functor), () -> moveTo(agName, act));\n    applyWhen(\"lift_rubble\".equals(functor), () -> liftRubble(agName));\n    applyWhen(\"drop\".equals(functor), () -> dropRubble(agName));\n\n    super.executeAction(agName, act);\n    logWarningMessages();\n\n    return new Unifier();\n}\n\nprivate void moveTo(String agName, Action act) {\n    double x = ((NumberTerm) act.getTerm(0)).solve();\n    double y = ((NumberTerm) act.getTerm(1)).solve();\n\n    removePercept(agName, positionPredicate(\"at\", robot_x, robot_y));\n    addPercept(agName, positionPredicate(\"at\", x, y));\n\n    robot_x = x;\n    robot_y = y;\n\n    revealRubble(agName, rubble1_x, rubble1_y, robot_rubble1);\n    revealRubble(agName, rubble2_x, rubble2_y, robot_rubble2);\n    revealRubble(agName, rubble3_x, rubble3_y, robot_rubble3);\n\n    applyWhen(isRobotAt(siren_x, siren_y), () -> soundWarning(agName));\n    applyWhen(isRobotAt(allclear_x, allclear_y), () -> clearWarning(agName));\n}\n\nprivate void revealRubble(\n        String agName, double rubbleX, double rubbleY, boolean carried) {\n    applyWhen(\n            !carried & isRobotAt(rubbleX, rubbleY),\n            () -> addPercept(\n                    agName, positionPredicate(\"rubble\", rubbleX, rubbleY)));\n}\n\nprivate void soundWarning(String agName) {\n    warning_message = true;\n    addPercept(agName, new Predicate(\"warning\"));\n}\n\nprivate void clearWarning(String agName) {\n    nowarning_message = true;\n    removePercept(agName, new Predicate(\"warning\"));\n}\n\nprivate void liftRubble(String agName) {\n    boolean liftFirst =\n            isRobotAt(rubble1_x, rubble1_y) & !robot_rubble1;\n    boolean liftSecond =\n            robot_x != rubble1_x\n                    & isRobotAt(rubble2_x, rubble2_y)\n                    & !robot_rubble2;\n\n    applyWhen(liftFirst, () -> liftFirstRubble(agName));\n    applyWhen(liftSecond, () -> liftSecondRubble(agName));\n}\n\nprivate void liftFirstRubble(String agName) {\n    removePercept(\n            agName, positionPredicate(\"rubble\", rubble1_x, rubble1_y));\n    addPercept(agName, holdingRubblePredicate());\n    robot_rubble1 = true;\n}\n\nprivate void liftSecondRubble(String agName) {\n    removePercept(\n            agName, positionPredicate(\"rubble\", rubble2_x, rubble2_y));\n    addPercept(agName, holdingRubblePredicate());\n    robot_rubble2 = true;\n}\n\nprivate void dropRubble(String agName) {\n    boolean dropFirst = robot_rubble1;\n    boolean dropSecond = !dropFirst & robot_rubble2;\n\n    applyWhen(dropFirst, () -> dropFirstRubble(agName));\n    applyWhen(dropSecond, () -> dropSecondRubble(agName));\n}\n\nprivate void dropFirstRubble(String agName) {\n    robot_rubble1 = false;\n    rubble1_x = robot_x;\n    rubble1_y = robot_y;\n    updateDroppedRubblePercepts(agName, rubble1_x, rubble1_y);\n}\n\nprivate void dropSecondRubble(String agName) {\n    robot_rubble2 = false;\n    rubble2_x = robot_x;\n    rubble2_y = robot_y;\n    updateDroppedRubblePercepts(agName, rubble2_x, rubble2_y);\n}\n\nprivate void updateDroppedRubblePercepts(\n        String agName, double rubbleX, double rubbleY) {\n    removePercept(agName, holdingRubblePredicate());\n    addPercept(\n            agName, positionPredicate(\"rubble\", rubbleX, rubbleY));\n}\n\nprivate boolean isRobotAt(double x, double y) {\n    return robot_x == x & robot_y == y;\n}\n\nprivate Predicate positionPredicate(\n        String functor, double x, double y) {\n    Predicate predicate = new Predicate(functor);\n    predicate.addTerm(new NumberTermImpl(x));\n    predicate.addTerm(new NumberTermImpl(y));\n    return predicate;\n}\n\nprivate Predicate holdingRubblePredicate() {\n    Predicate holding = new Predicate(\"holding\");\n    holding.addTerm(new Predicate(\"rubble\"));\n    return holding;\n}\n\nprivate void logWarningMessages() {\n    applyWhen(warning_message, this::logWarningStarted);\n    applyWhen(nowarning_message, this::logWarningStopped);\n}\n\nprivate void logWarningStarted() {\n    AJPFLogger.info(logname, \"Warning is Sounding\");\n    warning_message = false;\n}\n\nprivate void logWarningStopped() {\n    AJPFLogger.info(logname, \"Warning Ceases\");\n    nowarning_message = false;\n}\n\nprivate void applyWhen(boolean condition, Runnable action) {\n    if (condition) {\n        action.run();\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2406,
+  "completion_tokens": 3051,
+  "total_tokens": 5457,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2403,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1914,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

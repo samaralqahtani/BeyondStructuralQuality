@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795306032-3wXoRO8gnPUQRVLAQQsU",
+ "object": "chat.completion",
+ "created": 1795306032,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Set<Message> generate_messages(String AgName, Action act) {\n    TreeSet<Message> messages = new TreeSet<Message>();\n    \n    if (agName.equals(\"ag1\")) {\n        handleAg1Messages(messages);\n    } else if (agName.equals(\"aglead\")) {\n        handleAgLeadMessages(messages);\n    }\n    \n    return messages;\n}\n\nprivate void handleAg1Messages(TreeSet<Message> messages) {\n    if (!change_message_ag1) {\n        return;\n    }\n    \n    try {\n        Ag1MessageState state = new Ag1MessageState();\n        \n        if (testing_movement) {\n            processMovementTesting(state);\n        }\n        \n        if (changing_formations) {\n            processFormationChanges(state);\n        }\n        \n        addAg1MessagesFromState(messages, state);\n    } finally {\n        change_message_ag1 = false;\n    }\n}\n\nprivate static class Ag1MessageState {\n    boolean sendStartLine = false;\n    boolean sendStartSquare = false;\n    boolean sendMiddle = false;\n    boolean sendLeft = false;\n    boolean sendRight = false;\n    boolean sendTopleft = false;\n    boolean sendTopright = false;\n    boolean sendBottomleft = false;\n    boolean sendBottomright = false;\n    boolean dropline = false;\n    boolean dropsquare = false;\n}\n\nprivate void processMovementTesting(Ag1MessageState state) {\n    if (requesting_positions) {\n        processPositionRequests(state);\n    }\n    if (requesting_formation) {\n        processFormationRequests(state);\n    }\n}\n\nprivate void processPositionRequests(Ag1MessageState state) {\n    if (formation_line) {\n        state.sendMiddle = random_bool_generator.nextBoolean();\n        AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \n                       \"Random ag1 position(middle): \" + state.sendMiddle);\n        if (allpositions) {\n            state.sendLeft = random_bool_generator.nextBoolean();\n            AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \n                           \"Random ag1 position(left): \" + state.sendLeft);\n            state.sendRight = random_bool_generator.nextBoolean();                            \n            AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \n                           \"Random ag1 position(right): \" + state.sendRight);\n        }\n    }\n    if (formation_square) {\n        state.sendTopleft = random_bool_generator.nextBoolean();\n        if (allpositions) {\n            state.sendTopright = random_bool_generator.nextBoolean();\n            state.sendBottomleft = random_bool_generator.nextBoolean();    \n            state.sendBottomright = random_bool_generator.nextBoolean();                            \n        }\n    }\n}\n\nprivate void processFormationRequests(Ag1MessageState state) {\n    if (formation_line) {\n        state.sendStartLine = random_bool_generator.nextBoolean();\n        AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \n                       \"Random ag1 assume_formation(line): \" + state.sendStartLine);\n    }\n    if (formation_square) {\n        state.sendStartSquare = random_bool_generator.nextBoolean();\n    }\n}\n\nprivate void processFormationChanges(Ag1MessageState state) {\n    state.dropline = random_bool_generator.nextBoolean();\n    AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \n                   \"Random ag1 drop_formation(line): \" + state.dropline);\n    state.dropsquare = random_bool_generator.nextBoolean();\n    AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \n                   \"Random ag1 drop_formation(square): \" + state.dropsquare);\n}\n\nprivate void addAg1MessagesFromState(TreeSet<Message> messages, Ag1MessageState state) {\n    if (state.sendStartLine) {\n        messages.add(new Message(EASSAgent.PERFORM, \"aglead\", \"ag1\", assuming_formation_line));\n    }\n    if (state.sendStartSquare) {\n        messages.add(new Message(2, \"aglead\", \"ag1\", assuming_formation_square));\n    }\n    if (state.sendMiddle) {\n        messages.add(new Message(1, \"aglead\", \"ag1\", middle_pos));\n    }\n    if (state.sendLeft) {\n        messages.add(new Message(1, \"aglead\", \"ag1\", left_pos));\n    }\n    if (state.sendRight) {\n        messages.add(new Message(1, \"aglead\", \"ag1\", right_pos));\n    }\n    if (state.sendTopleft) {\n        messages.add(new Message(1, \"aglead\", \"ag1\", topleft_pos));\n    }\n    if (state.sendTopright) {\n        messages.add(new Message(1, \"aglead\", \"ag1\", topright_pos));\n    }\n    if (state.sendBottomleft) {\n        messages.add(new Message(1, \"aglead\", \"ag1\", bottomleft_pos));\n    }\n    if (state.sendBottomright) {\n        messages.add(new Message(1, \"aglead\", \"ag1\", bottomright_pos));\n    }\n    if (state.dropline) {\n        messages.add(new Message(2, \"aglead\", \"ag1\", drop_line));\n    }\n    if (state.dropsquare) {\n        messages.add(new Message(2, \"aglead\", \"ag1\", drop_square));\n    }\n}\n\nprivate void handleAgLeadMessages(TreeSet<Message> messages) {\n    if (!change_message_aglead) {\n        return;\n    }\n    \n    try {\n        AgLeadMessageState state = new AgLeadMessageState();\n        \n        generateMaintenanceFlags(state);\n        if (testing_thrusters) {\n            generateBrokenFlags(state);\n        }\n        if (requesting_positions) {\n            generateSendPositionFlags(state);\n        }\n        \n        addAgLeadMessagesFromState(messages, state);\n    } finally {\n        change_message_aglead = false;\n    }\n}\n\nprivate static class AgLeadMessageState {\n    final boolean[] maintains = new boolean[4];\n    final boolean[] brokens = new boolean[4];\n    final boolean[] sendPositions = new boolean[4];\n}\n\nprivate void generateMaintenanceFlags(AgLeadMessageState state) {\n    for (int i = 0; i < 4; i++) {\n        state.maintains[i] = random_bool_generator.nextBoolean();\n        AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \n                       \"Random aglead maintaining(ag\" + (i+1) + \"): \" + state.maintains[i]);\n    }\n}\n\nprivate void generateBrokenFlags(AgLeadMessageState state) {\n    state.brokens[0] = random_bool_generator.nextBoolean();\n    if (all_can_break) {\n        for (int i = 1; i < 4; i++) {\n            state.brokens[i] = random_bool_generator.nextBoolean();\n        }\n    }\n}\n\nprivate void generateSendPositionFlags(AgLeadMessageState state) {\n    for (int i = 0; i < 4; i++) {\n        state.sendPositions[i] = random_bool_generator.nextBoolean();\n        AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \n                       \"Random ag1 send_position(ag\" + (i+1) + \"): \" + state.sendPositions[i]);\n    }\n}\n\nprivate void addAgLeadMessagesFromState(TreeSet<Message> messages, AgLeadMessageState state) {\n    Literal[] maintainingLiterals = {ag1_maintaining, ag2_maintaining, ag3_maintaining, ag4_maintaining};\n    Literal[] brokenLiterals = {ag1_ab_broken, ag2_ab_broken, ag3_ab_broken, ag4_ab_broken};\n    Literal[] sendPosLiterals = {send_pos_ag1, send_pos_ag2, send_pos_ag3, send_pos_ag4};\n    String[] agentNames = {\"ag1\", \"ag2\", \"ag3\", \"ag4\"};\n    \n    for (int i = 0; i < 4; i++) {\n        if (state.maintains[i]) {\n            messages.add(new Message(1, agentNames[i], \"aglead\", maintainingLiterals[i]));\n        }\n        \n        if (state.brokens[i]) {\n            messages.add(new Message(1, agentNames[i], \"aglead\", brokenLiterals[i]));\n        }\n        \n        if (state.sendPositions[i]) {\n            messages.add(new Message(2, agentNames[i], \"aglead\", sendPosLiterals[i]));\n        }\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4650,
+  "completion_tokens": 1777,
+  "total_tokens": 6427,
+  "cost": 0.00333076,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 3104,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00333076,
+   "upstream_inference_prompt_cost": 0.00066526,
+   "upstream_inference_completions_cost": 0.0026655
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

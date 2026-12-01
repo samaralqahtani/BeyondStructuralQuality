@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiMfZQlAaAZgj6tavf9FMdhJKHzC2",
+ "object": "chat.completion",
+ "created": 1794242281,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void scan() throws IllegalStateException {\n    if (!acquireScan()) {\n        return;\n    }\n\n    File savedBase = basedir;\n    try {\n        synchronized (this) {\n            performScan();\n        }\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    } finally {\n        basedir = savedBase;\n        releaseScan();\n    }\n}\n\nprivate boolean acquireScan() {\n    synchronized (scanLock) {\n        if (!scanning) {\n            scanning = true;\n            return true;\n        }\n\n        while (scanning) {\n            try {\n                scanLock.wait();\n            } catch (InterruptedException ignored) {\n                // Preserve the existing behavior of waiting for the scan.\n            }\n        }\n\n        if (illegal != null) {\n            throw illegal;\n        }\n        return false;\n    }\n}\n\nprivate void releaseScan() {\n    synchronized (scanLock) {\n        scanning = false;\n        scanLock.notifyAll();\n    }\n}\n\nprivate void performScan() throws IOException {\n    illegal = null;\n    clearResults();\n\n    boolean restoreNullIncludes = includes == null;\n    boolean restoreNullExcludes = excludes == null;\n\n    try {\n        initializePatterns(restoreNullIncludes, restoreNullExcludes);\n\n        if (!prepareBaseDirectory(restoreNullIncludes)) {\n            return;\n        }\n\n        classifyBaseDirectory();\n        checkIncludePatterns();\n        clearCaches();\n    } finally {\n        if (restoreNullIncludes) {\n            includes = null;\n        }\n        if (restoreNullExcludes) {\n            excludes = null;\n        }\n    }\n}\n\nprivate void initializePatterns(boolean nullIncludes, boolean nullExcludes) {\n    if (nullIncludes) {\n        includes = new String[] { SelectorUtils.DEEP_TREE_MATCH };\n    }\n    if (nullExcludes) {\n        excludes = new String[0];\n    }\n}\n\nprivate boolean prepareBaseDirectory(boolean nullIncludes) throws IOException {\n    excludeSymbolicBaseDirectory();\n\n    if (basedir == null) {\n        return !nullIncludes;\n    }\n\n    if (!basedir.exists()) {\n        if (!errorOnMissingDir) {\n            return false;\n        }\n        failScan(\"basedir \" + basedir + DOES_NOT_EXIST_POSTFIX);\n    }\n\n    if (!basedir.isDirectory()) {\n        failScan(\"basedir \" + basedir + \" is not a directory.\");\n    }\n\n    return true;\n}\n\nprivate void excludeSymbolicBaseDirectory() throws IOException {\n    if (basedir != null\n            && !followSymlinks\n            && SYMLINK_UTILS.isSymbolicLink(basedir)) {\n        notFollowedSymlinks.add(basedir.getAbsolutePath());\n        basedir = null;\n    }\n}\n\nprivate void failScan(String message) {\n    illegal = new IllegalStateException(message);\n    throw illegal;\n}\n\nprivate void classifyBaseDirectory() {\n    if (!isIncluded(TokenizedPath.EMPTY_PATH)) {\n        dirsNotIncluded.addElement(\"\");\n        return;\n    }\n\n    if (isExcluded(TokenizedPath.EMPTY_PATH)) {\n        dirsExcluded.addElement(\"\");\n        return;\n    }\n\n    if (isSelected(\"\", basedir)) {\n        dirsIncluded.addElement(\"\");\n    } else {\n        dirsDeselected.addElement(\"\");\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 657,
+  "completion_tokens": 1397,
+  "total_tokens": 2054,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 722,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh1KB6ExG0VV9g6375Fzsv2tsZGia",
+ "object": "chat.completion",
+ "created": 1793921903,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    decidetostop(agName, act);\n\n    if (!\"print\".equals(act.getFunctor())) {\n        lastAgent = agName;\n        lastAction = act;\n    }\n\n    Unifier unifier = new Unifier();\n\n    if (act instanceof SendAction) {\n        executeSendAction(agName, (SendAction) act);\n        return unifier;\n    }\n\n    handleActionByFunctor(agName, act, unifier);\n    logAction(agName, act);\n\n    if (this instanceof Monitorable && consistent) {\n        handleMonitorableAction(agName, act);\n    }\n\n    return unifier;\n}\n\nprivate void handleActionByFunctor(String agName, Action act, Unifier unifier) throws AILexception {\n    switch (act.getFunctor()) {\n        case \"sum\":\n        case \"minus\":\n        case \"div\":\n        case \"times\":\n            handleArithmeticAction(act, unifier);\n            break;\n\n        case \"append\":\n            handleAppendAction(act, unifier);\n            break;\n\n        case \"toString\":\n            handleToStringAction(act, unifier);\n            break;\n\n        case \"print\":\n            handlePrintAction(act);\n            break;\n\n        case \"printstate\":\n        case \"printagentstate\":\n            handlePrintStateAction(agName, act);\n            break;\n\n        default:\n            break;\n    }\n}\n\nprivate void handleArithmeticAction(Action act, Unifier unifier) throws AILexception {\n    NumberTerm x = (NumberTerm) act.getTerm(0);\n    NumberTerm y = (NumberTerm) act.getTerm(1);\n    VarTerm result = (VarTerm) act.getTerm(2);\n    double computedValue = computeArithmeticValue(act.getFunctor(), x, y);\n    unifier.unifies(result, new NumberTermImpl(computedValue));\n}\n\nprivate double computeArithmeticValue(String functor, NumberTerm x, NumberTerm y) throws AILexception {\n    switch (functor) {\n        case \"sum\":\n            return x.solve() + y.solve();\n        case \"minus\":\n            return x.solve() - y.solve();\n        case \"div\":\n            return x.solve() / y.solve();\n        case \"times\":\n            return x.solve() * y.solve();\n        default:\n            throw new AILexception(\"Unsupported arithmetic operation: \" + functor);\n    }\n}\n\nprivate void handleAppendAction(Action act, Unifier unifier) {\n    StringTerm x = (StringTerm) act.getTerm(0);\n    StringTerm y = (StringTerm) act.getTerm(1);\n    VarTerm result = (VarTerm) act.getTerm(2);\n\n    String appendedString = x.getString() + y.getString();\n    unifier.unifies(result, new StringTermImpl(appendedString));\n}\n\nprivate void handleToStringAction(Action act, Unifier unifier) {\n    Term x = act.getTerm(0);\n    VarTerm result = (VarTerm) act.getTerm(1);\n\n    unifier.unifies(result, new StringTermImpl(x.toString()));\n}\n\nprivate void handlePrintAction(Action act) {\n    StringBuilder output = new StringBuilder();\n\n    for (Term term : act.getTerms()) {\n        output.append(getTermString(term));\n    }\n\n    System.out.println(output);\n    act.setLogLevel(AJPFLogger.FINER);\n}\n\nprivate String getTermString(Term term) {\n    if (term instanceof VarTerm && term.isGround()) {\n        Term groundValue = ((VarTerm) term).getValue();\n        return groundValue instanceof StringTerm ? ((StringTerm) groundValue).getString() : groundValue.toString();\n    } else if (term instanceof StringTerm) {\n        return ((StringTerm) term).getString();\n    } else {\n        return term.toString();\n    }\n}\n\nprivate void handlePrintStateAction(String agName, Action act) {\n    System.out.println(agentmap.get(agName).toString());\n    act.setLogLevel(AJPFLogger.FINER);\n}\n\nprivate void logAction(String agName, Action act) {\n    if (AJPFLogger.ltInfo(logname)) {\n        String logMessage = agName + \" done \" + printAction(act);\n        logByLevel(act.getLogLevel(), logMessage);\n    }\n\n    if (act.getLogLevel() == AJPFLogger.SEVERE) {\n        AJPFLogger.severe(logname, agName + \" done \" + printAction(act));\n    } else if (act.getLogLevel() == AJPFLogger.WARNING) {\n        AJPFLogger.warning(logname, agName + \" done \" + printAction(act));\n    }\n}\n\nprivate void logByLevel(int logLevel, String message) {\n    switch (logLevel) {\n        case AJPFLogger.INFO:\n            AJPFLogger.info(logname, message);\n            break;\n        case AJPFLogger.FINE:\n            AJPFLogger.fine(logname, message);\n            break;\n        case AJPFLogger.FINER:\n            AJPFLogger.finer(logname, message);\n            break;\n        case AJPFLogger.FINEST:\n            AJPFLogger.finest(logname, message);\n            break;\n        default:\n            break;\n    }\n}\n\nprivate void handleMonitorableAction(String agName, Action act) {\n    Monitorable monitorable = (Monitorable) this;\n\n    if (act instanceof SendAction) {\n        handleMonitorableSendAction(agName, (SendAction) act, monitorable);\n    } else {\n        handleMonitorableEventAction(agName, act, monitorable);\n    }\n}\n\nprivate void handleMonitorableSendAction(String agName, SendAction act, Monitorable monitorable) {\n    Message message = act.getMessage(agName);\n    String monitorCheck = \"msg(\" + message.getIlForce() + \", \" + agName + \", \" + message.getReceiver() + \", \" + message.getPropCont() + \")\";\n    if (!monitor.check(monitorCheck)) {\n        monitorable.manageProtocolViolation();\n    }\n}\n\nprivate void handleMonitorableEventAction(String agName, Action act, Monitorable monitorable) {\n    String event = \"event(\" + agName + \", \" + act.toString() + \")\";\n    if (!event.equals(lastEvent)) {\n        lastEvent = event;\n        if (!monitor.check(event)) {\n            consistent = false;\n            monitorable.manageProtocolViolation();\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3396,
+  "completion_tokens": 1337,
+  "total_tokens": 4733,
+  "prompt_tokens_details": {
+   "cached_tokens": 2048,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

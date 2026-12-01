@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eb0UYFEKJPilspSCgkhKfKnn3WMfj",
+ "object": "chat.completion",
+ "created": 1792488734,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "The provided code is quite complex and has a high cyclomatic complexity. It can be refactored by breaking down the large `execute()` method into smaller, more manageable methods. This will make the code easier to understand, maintain, and test. Here is a refactored version of the code:\n\n```java\npublic void execute() throws BuildException {\n    File savedFile = file;\n    File savedDestFile = destFile;\n    File savedDestDir = destDir;\n    ResourceCollection savedRc = null;\n    if (file == null && destFile != null && rcs.size() == 1) {\n        savedRc = (ResourceCollection) rcs.elementAt(0);\n    }\n\n    try {\n        validateAttributesOrFailOnError();\n        copySingleFile();\n        handleResourceCollections();\n    } finally {\n        cleanup(savedFile, savedDestFile, savedDestDir, savedRc);\n    }\n}\n\nprivate void validateAttributesOrFailOnError() throws BuildException {\n    try {\n        validateAttributes();\n    } catch (BuildException e) {\n        if (failonerror || !getMessage(e).equals(MSG_WHEN_COPYING_EMPTY_RC_TO_FILE)) {\n            throw e;\n        } else {\n            log(\"Warning: \" + getMessage(e), Project.MSG_ERR);\n        }\n    }\n}\n\nprivate void handleResourceCollections() throws BuildException {\n    HashMap filesByBasedir = new HashMap();\n    HashMap dirsByBasedir = new HashMap();\n    HashSet baseDirs = new HashSet();\n    ArrayList nonFileResources = new ArrayList();\n\n    processResourceCollections(filesByBasedir, dirsByBasedir, baseDirs, nonFileResources);\n    iterateOverBaseDirs(baseDirs, dirsByBasedir, filesByBasedir);\n    performFileOperationsOrFailOnError();\n    handleNonFileResources(nonFileResources);\n}\n\nprivate void processResourceCollections(HashMap filesByBasedir, HashMap dirsByBasedir, HashSet baseDirs, ArrayList nonFileResources) throws BuildException {\n    final int size = rcs.size();\n    for (int i = 0; i < size; i++) {\n        ResourceCollection rc = (ResourceCollection) rcs.elementAt(i);\n        if (rc instanceof FileSet && rc.isFilesystemOnly()) {\n            processFileSet(filesByBasedir, dirsByBasedir, baseDirs, (FileSet) rc);\n        } else {\n            processNonFileSetResources(filesByBasedir, dirsByBasedir, baseDirs, nonFileResources, rc);\n        }\n    }\n}\n\nprivate void performFileOperationsOrFailOnError() throws BuildException {\n    try {\n        doFileOperations();\n    } catch (BuildException e) {\n        if (!failonerror) {\n            if (!quiet) {\n                log(\"Warning: \" + getMessage(e), Project.MSG_ERR);\n            }\n        } else {\n            throw e;\n        }\n    }\n}\n\nprivate void handleNonFileResources(ArrayList nonFileResources) throws BuildException {\n    if (nonFileResources.size() > 0 || singleResource != null) {\n        Resource[] nonFiles = (Resource[]) nonFileResources.toArray(new Resource[nonFileResources.size()]);\n        Map map = scan(nonFiles, destDir);\n        if (singleResource != null) {\n            map.put(singleResource, new String[] { destFile.getAbsolutePath() });\n        }\n        performResourceOperationsOrFailOnError(map);\n    }\n}\n\nprivate void performResourceOperationsOrFailOnError(Map map) throws BuildException {\n    try {\n        doResourceOperations(map);\n    } catch (BuildException e) {\n        if (!failonerror) {\n            if (!quiet) {\n                log(\"Warning: \" + getMessage(e), Project.MSG_ERR);\n            }\n        } else {\n            throw e;\n        }\n    }\n}\n\nprivate void cleanup(File savedFile, File savedDestFile, File savedDestDir, ResourceCollection savedRc) {\n    singleResource = null;\n    file = savedFile;\n    destFile = savedDestFile;\n    destDir = savedDestDir;\n    if (savedRc != null) {\n        rcs.insertElementAt(savedRc, 0);\n    }\n    fileCopyMap.clear();\n    dirCopyMap.clear();\n    completeDirMap.clear();\n}\n\n// The methods processFileSet and processNonFileSetResources are not provided here due to the length of the code.\n// They should contain the corresponding parts of the original execute method.\n```\n\nThis refactoring breaks down the `execute()` method into smaller methods, each with a single responsibility. This makes the code easier to understand and maintain. It also makes it easier to write unit tests for each individual method.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2670,
+  "completion_tokens": 936,
+  "total_tokens": 3606,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

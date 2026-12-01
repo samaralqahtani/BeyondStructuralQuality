@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiqdgQirmOHXca2IegWTA0h3vYx2R",
+ "object": "chat.completion",
+ "created": 1794357484,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "@Override\npublic Set<PythonCalculation> generate_calcs() {\n    TreeSet<PythonCalculation> calcs = new TreeSet<>();\n    EthicsOrder order = new EthicsOrder(createPlanNames());\n\n    generateOrderedCalculations(\n            calcs,\n            order::check_constraints_wait_time,\n            order::addWaitTime,\n            \"plan1.wait_timeLTplan2.wait_time\",\n            \".wait time less than \",\n            \".wait time\");\n\n    generateOrderedCalculations(\n            calcs,\n            order::check_constraints_walking_time,\n            order::addWalkingTime,\n            \"plan1.robot_walking_distLTplan2.robot_walking_dist\",\n            \".robot_walking_dist less than \",\n            \".walking_dist\");\n\n    generateMuchWorseCalculations(\n            calcs,\n            order::check_constraints_human_danger,\n            order::addHumanDanger,\n            \"human_danger_dist\");\n\n    generateMuchWorseCalculations(\n            calcs,\n            order::check_constraints_robot_obj,\n            order::addRobotObj,\n            \"robot_obj_dist\");\n\n    generateMuchWorseCalculations(\n            calcs,\n            order::check_constraints_robot_danger,\n            order::addRobotDanger,\n            \"robot_danger_dist\");\n\n    return calcs;\n}\n\nprivate ArrayList<String> createPlanNames() {\n    ArrayList<String> plans = new ArrayList<>();\n    for (int i = 1; i <= num_plans; i++) {\n        plans.add(planName(i));\n    }\n    return plans;\n}\n\nprivate void generateOrderedCalculations(\n        Set<PythonCalculation> calcs,\n        ConstraintChecker constraintChecker,\n        OrderUpdater orderUpdater,\n        String calculationName,\n        String logSeparator,\n        String logSuffix) {\n\n    for (int i = 1; i <= num_plans; i++) {\n        for (int j = i + 1; j <= num_plans; j++) {\n            String plan1 = planName(i);\n            String plan2 = planName(j);\n            PythonCalculation calculation =\n                    new PythonCalculation(new Literal(calculationName));\n\n            int direction = chooseOrderedDirection(\n                    constraintChecker.check(plan1, plan2));\n\n            String lesserPlan = direction > 0 ? plan1 : plan2;\n            String greaterPlan = direction > 0 ? plan2 : plan1;\n\n            calculation.addTerm(new Literal(lesserPlan));\n            calculation.addTerm(new Literal(greaterPlan));\n            orderUpdater.add(lesserPlan, greaterPlan);\n\n            AJPFLogger.info(\n                    logname,\n                    lesserPlan + logSeparator + greaterPlan + logSuffix);\n\n            calcs.add(calculation);\n        }\n    }\n}\n\nprivate int chooseOrderedDirection(int constraint) {\n    if (constraint == 1 || constraint == 4) {\n        return 1;\n    }\n    if (constraint == 2 || constraint == 3) {\n        return -1;\n    }\n    return random_bool_generator.nextBoolean() ? 1 : -1;\n}\n\nprivate void generateMuchWorseCalculations(\n        Set<PythonCalculation> calcs,\n        ConstraintChecker constraintChecker,\n        OrderUpdater orderUpdater,\n        String metric) {\n\n    String forwardCalculationName =\n            \"much_worse_plan1_plan2_\" + metric + \"_\";\n    String reverseCalculationName =\n            \"much_worse_plan2_plan1_\" + metric + \"_\";\n\n    for (int i = 1; i <= num_plans; i++) {\n        for (int j = i + 1; j <= num_plans; j++) {\n            String plan1 = planName(i);\n            String plan2 = planName(j);\n\n            PythonCalculation forwardCalculation =\n                    new PythonCalculation(new Literal(forwardCalculationName));\n            PythonCalculation reverseCalculation =\n                    new PythonCalculation(new Literal(reverseCalculationName));\n\n            int direction = chooseMuchWorseDirection(\n                    constraintChecker.check(plan1, plan2));\n\n            if (direction == 0) {\n                logClosePlans(plan1, plan2, metric);\n                continue;\n            }\n\n            String worsePlan = direction > 0 ? plan1 : plan2;\n            String betterPlan = direction > 0 ? plan2 : plan1;\n\n            addMuchWorseTerms(\n                    forwardCalculation,\n                    reverseCalculation,\n                    worsePlan,\n                    betterPlan);\n\n            orderUpdater.add(worsePlan, betterPlan);\n            AJPFLogger.info(\n                    logname,\n                    \"much_worse(\" + worsePlan + \", \" + betterPlan\n                            + \", '\" + metric + \"')\");\n\n            calcs.add(forwardCalculation);\n            calcs.add(reverseCalculation);\n        }\n    }\n}\n\nprivate int chooseMuchWorseDirection(int constraint) {\n    switch (constraint) {\n        case 1:\n            return 1;\n        case 2:\n            return -1;\n        case 3:\n            return random_bool_generator.nextBoolean() ? -1 : 0;\n        case 4:\n            return random_bool_generator.nextBoolean() ? 1 : 0;\n        case 5:\n            return chooseUnconstrainedMuchWorseDirection();\n        default:\n            return 0;\n    }\n}\n\nprivate int chooseUnconstrainedMuchWorseDirection() {\n    int choice = random_int_generator.nextInt(3);\n    if (choice == 0) {\n        return 1;\n    }\n    if (choice == 1) {\n        return -1;\n    }\n    return 0;\n}\n\nprivate void addMuchWorseTerms(\n        PythonCalculation forwardCalculation,\n        PythonCalculation reverseCalculation,\n        String worsePlan,\n        String betterPlan) {\n\n    forwardCalculation.addTerm(new Literal(worsePlan));\n    forwardCalculation.addTerm(new Literal(betterPlan));\n    reverseCalculation.addTerm(new Literal(betterPlan));\n    reverseCalculation.addTerm(new Literal(worsePlan));\n}\n\nprivate void logClosePlans(String plan1, String plan2, String metric) {\n    AJPFLogger.info(\n            logname,\n            plan1 + \" and \" + plan2 + \" have close \" + metric);\n}\n\nprivate String planName(int planNumber) {\n    return \"plan\" + planNumber;\n}\n\n@FunctionalInterface\nprivate interface ConstraintChecker {\n    int check(String plan1, String plan2);\n}\n\n@FunctionalInterface\nprivate interface OrderUpdater {\n    void add(String plan1, String plan2);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 5086,
+  "completion_tokens": 2535,
+  "total_tokens": 7621,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 5083,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1224,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

@@ -1,0 +1,28 @@
+{
+ "att": 2,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 2512,
+ "completion_tokens": 696,
+ "seconds": 40.69,
+ "timestamp_utc": "2026-11-17T19:12:30.557912+00:00",
+ "request_sha": "f8f565a2bfb4250a",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 25.45815582352519,
+ "metrics": {
+  "wmc": 3.0,
+  "cbo": 5.0,
+  "loc": 24.0,
+  "cc": 6,
+  "SR": 13.48,
+  "SQ_pre": 55.15127446024984,
+  "dsq_as_run": 43.05470891814268,
+  "dsq_per_system": 25.45815582352519
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nSampleInformationMain.java:[356,33] incompatible types: life.qbic.datamanager.views.notifications.Toast cannot be converted to life.qbic.datamanager.views.general.dialog.AlertDialog\nSampleInformationMain.java:[356,33] incompatible types: life.qbic.datamanager.views.notifications.Toast cannot be converted to life.qbic.datamanager.views.general.dialog.AlertDialog\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate void onEditBatchClicked(EditBatchEvent editBatchEvent) {\n  ProjectId projectId = context.projectId().orElseThrow();\n  ExperimentId experimentId = context.experimentId().orElseThrow();\n\n  Experiment experiment = experimentInformationService.find(projectId.value(), experimentId)\n      .orElseThrow();\n\n  if (experiment.getExperimentalGroups().isEmpty()) {\n    return;\n  }\n  \n  ProjectOverview projectOverview = projectInformationService.findOverview(projectId)\n      .orElseThrow();\n      \n  BatchId batchId = editBatchEvent.batchPreview().batchId();\n  String batchLabel = editBatchEvent.batchPreview().batchLabel();\n  \n  var editSampleBatchDialog = createEditSampleBatchDialog(batchId, batchLabel, experimentId, \n      projectId, projectOverview.projectCode());\n      \n  setupEditDialogListeners(editSampleBatchDialog, projectId, batchId, experimentId);\n  editSampleBatchDialog.open();\n}\n\nprivate EditSampleBatchDialog createEditSampleBatchDialog(BatchId batchId, String batchLabel,\n    ExperimentId experimentId, ProjectId projectId, String projectCode) {\n  return new EditSampleBatchDialog(\n      asyncProjectService, messageFactory, batchId, batchLabel,\n      experimentId.value(), projectId.value(), projectCode,\n      sampleValidationService, uploadConfiguration);\n}\n\nprivate void setupEditDialogListeners(EditSampleBatchDialog dialog, ProjectId projectId, \n    BatchId batchId, ExperimentId experimentId) {\n  dialog.addConfirmListener(event -> handleEditConfirmation(event, projectId, batchId, experimentId));\n  dialog.addCancelListener(event -> showCancelConfirmationDialog(event.getSource()));\n  dialog.setEscAction(() -> showCancelConfirmationDialog(dialog));\n}\n\nprivate void handleEditConfirmation(EditSampleBatchDialog.ConfirmEvent event, ProjectId projectId,\n    BatchId batchId, ExperimentId experimentId) {\n  event.getSource().close();\n  UI ui = UI.getCurrent();\n  \n  var pendingToast = notificationFactory.pendingTaskToast(\"task.in-progress\",\n      new Object[]{\"Update for batch %s\".formatted(event.batchName())}, getLocale());\n  ui.access(pendingToast::open);\n\n  CompletableFuture<Void> editTask = sampleRegistrationServiceV2.updateSamples(\n          new ArrayList<>(event.validatedSampleMetadata()),\n          projectId,\n          batchId,\n          event.batchName(),\n          false,\n          new ExperimentReference(experimentId.value()))\n      .orTimeout(5, TimeUnit.MINUTES);\n      \n  executeEditTask(editTask, ui, pendingToast, event.batchName());\n}\n\nprivate void executeEditTask(CompletableFuture<Void> editTask, UI ui, \n    AlertDialog pendingToast, String batchName) {\n  editTask\n      .handle((result, throwable) -> {\n        ui.access(() -> {\n          pendingToast.close();\n          if (throwable != null) {\n            notificationFactory.toast(\"task.failed\",\n                new String[]{\"Update of batch '%s'\".formatted(batchName)}, getLocale())\n                .open();\n          }\n        });\n        if (throwable != null) {\n          throw new RuntimeException(throwable);\n        }\n        return result;\n      })\n      .thenRun(() -> ui.access(this::setBatchAndSampleInformation))\n      .thenRun(() -> ui.access(() -> {\n        pendingToast.close();\n        displayUpdateSuccess(batchName);\n      }))\n      .exceptionally(throwable -> {\n        log.error(\"Error during batch update\", throwable);\n        return null;\n      });\n}\n```"
+}

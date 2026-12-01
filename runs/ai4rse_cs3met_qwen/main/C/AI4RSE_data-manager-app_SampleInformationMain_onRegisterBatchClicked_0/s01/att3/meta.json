@@ -1,0 +1,28 @@
+{
+ "att": 3,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 2292,
+ "completion_tokens": 700,
+ "seconds": 7.09,
+ "timestamp_utc": "2026-11-22T07:44:46.912094+00:00",
+ "request_sha": "b726a404d3b194f6",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 13.720124196692908,
+ "metrics": {
+  "wmc": 2.0,
+  "cbo": 6.0,
+  "loc": 12.0,
+  "cc": 10,
+  "SR": 14.24,
+  "SQ_pre": 62.347461910607265,
+  "dsq_as_run": 35.403090038844326,
+  "dsq_per_system": 13.720124196692908
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=10, CBO=6.0). Please improve further.\nPrevious attempt:\n```java\nprivate void onRegisterBatchClicked() {\n  ProjectId projectId = context.projectId().orElseThrow();\n  ExperimentId experimentId = context.experimentId().orElseThrow();\n\n  Experiment experiment = experimentInformationService.find(projectId.value(), experimentId)\n      .orElseThrow();\n\n  if (experiment.getExperimentalGroups().isEmpty()) {\n    return;\n  }\n  \n  ProjectOverview projectOverview = projectInformationService.findOverview(projectId)\n      .orElseThrow();\n      \n  RegisterSampleBatchDialog registerSampleBatchDialog = createRegisterSampleBatchDialog(\n      projectId, experimentId, projectOverview);\n      \n  setupDialogEventHandlers(registerSampleBatchDialog);\n  registerSampleBatchDialog.open();\n}\n\nprivate RegisterSampleBatchDialog createRegisterSampleBatchDialog(\n    ProjectId projectId, ExperimentId experimentId, ProjectOverview projectOverview) {\n  return new RegisterSampleBatchDialog(\n      asyncProjectService, messageFactory, experimentId.value(),\n      projectId.value(), projectOverview.projectCode(),\n      uploadConfiguration);\n}\n\nprivate void setupDialogEventHandlers(RegisterSampleBatchDialog dialog) {\n  dialog.addConfirmListener(event -> \n      handleBatchRegistrationConfirmation(event));\n  dialog.addCancelListener(\n      event -> showCancelConfirmationDialog(event.getSource()));\n  dialog.setEscAction(\n      () -> showCancelConfirmationDialog(dialog));\n}\n\nprivate void handleBatchRegistrationConfirmation(\n    RegisterSampleBatchDialog.RegisterSampleBatchEvent event) {\n  event.getSource().close();\n  \n  UI ui = UI.getCurrent();\n  var pendingToast = createPendingToast(ui, event.batchName());\n  ui.access(pendingToast::open);\n\n  CompletableFuture<Void> registrationTask = createRegistrationTask(event);\n      \n  registrationTask\n      .whenCompleteAsync((result, exception) -> \n          handleRegistrationOutcome(ui, pendingToast, event.batchName(), exception))\n      .thenRun(() -> ui.access(this::setBatchAndSampleInformation))\n      .thenRun(() -> ui.access(() -> {\n        pendingToast.close();\n        displayRegistrationSuccess(event.batchName());\n      }));\n}\n\nprivate life.qbic.datamanager.views.general.Toast createPendingToast(UI ui, String batchName) {\n  return notificationFactory.pendingTaskToast(\"task.in-progress\",\n      new Object[]{\"Sample registration for batch %s\".formatted(batchName)},\n      getLocale());\n}\n\nprivate CompletableFuture<Void> createRegistrationTask(\n    RegisterSampleBatchDialog.RegisterSampleBatchEvent event) {\n  ProjectId projectId = context.projectId().orElseThrow();\n  ExperimentId experimentId = context.experimentId().orElseThrow();\n  \n  return sampleRegistrationServiceV2\n      .registerSamples(\n          new ArrayList<>(event.validatedSampleMetadata()), \n          projectId, \n          event.batchName(),\n          new ExperimentReference(experimentId.value()))\n      .orTimeout(5, TimeUnit.MINUTES);\n}\n\nprivate void handleRegistrationOutcome(UI ui, \n    life.qbic.datamanager.views.general.Toast pendingToast, \n    String batchName, Throwable exception) {\n  if (exception != null) {\n    handleRegistrationFailure(ui, pendingToast, batchName, exception);\n  }\n}\n\nprivate void handleRegistrationFailure(UI ui, \n    life.qbic.datamanager.views.general.Toast pendingToast, \n    String batchName, Throwable exception) {\n  ui.access(() -> {\n    pendingToast.close();\n    notificationFactory.toast(\"task.failed\",\n        new Object[]{\"Registration of batch '%s'\".formatted(batchName)},\n        getLocale()).open();\n  });\n  log.error(\"Batch registration failed\", exception);\n}\n```"
+}

@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794694450-Shf8yCn1AnI3hb7giHe0",
+ "object": "chat.completion",
+ "created": 1794694450,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @see #setQuadrantOrigin(Point2D)\n * @see #setQuadrantPaint(int, Paint)\n */\nprotected void drawQuadrants(Graphics2D g2, Rectangle2D area)\n{\n    ValueAxis xAxis = getDomainAxis();\n    ValueAxis yAxis = getRangeAxis();\n    \n    if (xAxis == null || yAxis == null) {\n        return;\n    }\n    \n    double x = xAxis.getRange().constrain(this.quadrantOrigin.getX());\n    double y = yAxis.getRange().constrain(this.quadrantOrigin.getY());\n    \n    QuadrantDrawer drawer = new QuadrantDrawer(this, area, x, y, xAxis, yAxis);\n    \n    if (drawer.hasQuadrantsToDraw()) {\n        Composite originalComposite = g2.getComposite();\n        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, \n                getBackgroundAlpha()));\n        \n        for (int i = 0; i < 4; i++) {\n            if (this.quadrantPaint[i] != null) {\n                Rectangle2D quadRect = drawer.getQuadrantRectangle(i);\n                if (quadRect != null) {\n                    g2.setPaint(this.quadrantPaint[i]);\n                    g2.fill(quadRect);\n                }\n            }\n        }\n        \n        g2.setComposite(originalComposite);\n    }\n}\n\nprivate static class QuadrantDrawer {\n    private final XYPlot plot;\n    private final Rectangle2D area;\n    private final double x, y;\n    private final ValueAxis xAxis, yAxis;\n    private final double xx, yy, xxmin, xxmax, yymin, yymax;\n    private final boolean[] quadrantNeedsDrawing;\n    private final Rectangle2D[] rectangles;\n    \n    QuadrantDrawer(XYPlot plot, Rectangle2D area, double x, double y, \n                   ValueAxis xAxis, ValueAxis yAxis) {\n        this.plot = plot;\n        this.area = area;\n        this.x = x;\n        this.y = y;\n        this.xAxis = xAxis;\n        this.yAxis = yAxis;\n        \n        this.xx = xAxis.valueToJava2D(x, area, plot.getDomainAxisEdge());\n        this.yy = yAxis.valueToJava2D(y, area, plot.getRangeAxisEdge());\n        \n        double xmin = xAxis.getLowerBound();\n        double xmax = xAxis.getUpperBound();\n        double ymin = yAxis.getLowerBound();\n        double ymax = yAxis.getUpperBound();\n        \n        this.xxmin = xAxis.valueToJava2D(xmin, area, plot.getDomainAxisEdge());\n        this.xxmax = xAxis.valueToJava2D(xmax, area, plot.getDomainAxisEdge());\n        this.yymin = yAxis.valueToJava2D(ymin, area, plot.getRangeAxisEdge());\n        this.yymax = yAxis.valueToJava2D(ymax, area, plot.getRangeAxisEdge());\n        \n        this.quadrantNeedsDrawing = new boolean[4];\n        this.rectangles = new Rectangle2D[4];\n        \n        calculateQuadrants();\n    }\n    \n    private void calculateQuadrants() {\n        if (plot.quadrantPaint[0] != null) {\n            double xmin = xAxis.getLowerBound();\n            double ymax = yAxis.getUpperBound();\n            if (x > xmin && y < ymax) {\n                rectangles[0] = createQuadrantRectangle(\n                    Math.min(xxmin, xx), Math.min(yymax, yy),\n                    Math.abs(xx - xxmin), Math.abs(yy - yymax),\n                    Math.min(yymax, yy), Math.min(xxmin, xx),\n                    Math.abs(yy - yymax), Math.abs(xx - xxmin)\n                );\n                quadrantNeedsDrawing[0] = true;\n            }\n        }\n        \n        if (plot.quadrantPaint[1] != null) {\n            double xmax = xAxis.getUpperBound();\n            double ymax = yAxis.getUpperBound();\n            if (x < xmax && y < ymax) {\n                rectangles[1] = createQuadrantRectangle(\n                    Math.min(xx, xxmax), Math.min(yymax, yy),\n                    Math.abs(xx - xxmax), Math.abs(yy - yymax),\n                    Math.min(yymax, yy), Math.min(xxmax, xx),\n                    Math.abs(yy - yymax), Math.abs(xx - xxmax)\n                );\n                quadrantNeedsDrawing[1] = true;\n            }\n        }\n        \n        if (plot.quadrantPaint[2] != null) {\n            double xmin = xAxis.getLowerBound();\n            double ymin = yAxis.getLowerBound();\n            if (x > xmin && y > ymin) {\n                rectangles[2] = createQuadrantRectangle(\n                    Math.min(xxmin, xx), Math.min(yymin, yy),\n                    Math.abs(xx - xxmin), Math.abs(yy - yymin),\n                    Math.min(yymin, yy), Math.min(xxmin, xx),\n                    Math.abs(yy - yymin), Math.abs(xx - xxmin)\n                );\n                quadrantNeedsDrawing[2] = true;\n            }\n        }\n        \n        if (plot.quadrantPaint[3] != null) {\n            double xmax = xAxis.getUpperBound();\n            double ymin = yAxis.getLowerBound();\n            if (x < xmax && y > ymin) {\n                rectangles[3] = createQuadrantRectangle(\n                    Math.min(xx, xxmax), Math.min(yymin, yy),\n                    Math.abs(xx - xxmax), Math.abs(yy - yymin),\n                    Math.min(yymin, yy), Math.min(xxmax, xx),\n                    Math.abs(yy - yymin), Math.abs(xx - xxmax)\n                );\n                quadrantNeedsDrawing[3] = true;\n            }\n        }\n    }\n    \n    private Rectangle2D createQuadrantRectangle(double hX, double hY, double hW, double hH,\n                                               double vX, double vY, double vW, double vH) {\n        if (plot.orientation == PlotOrientation.HORIZONTAL) {\n            return new Rectangle2D.Double(vX, vY, vW, vH);\n        } else {\n            return new Rectangle2D.Double(hX, hY, hW, hH);\n        }\n    }\n    \n    boolean hasQuadrantsToDraw() {\n        return quadrantNeedsDrawing[0] || quadrantNeedsDrawing[1] || \n               quadrantNeedsDrawing[2] || quadrantNeedsDrawing[3];\n    }\n    \n    Rectangle2D getQuadrantRectangle(int index) {\n        return rectangles[index];\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2963,
+  "completion_tokens": 1349,
+  "total_tokens": 4312,
+  "cost": 0.00306055,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00306055,
+   "upstream_inference_prompt_cost": 0.00103705,
+   "upstream_inference_completions_cost": 0.0020235
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

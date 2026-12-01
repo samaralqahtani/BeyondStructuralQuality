@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EaxYFrSTzN3V2DNb8hEeQt0r3t1ay",
+ "object": "chat.completion",
+ "created": 1792477431,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "The refactored code is as follows:\n\n```java\nprotected void runExec(Execute exe) throws BuildException {\n    int totalFiles = 0;\n    int totalDirs = 0;\n    boolean haveExecuted = false;\n    try {\n        Vector<String> fileNames = new Vector<>();\n        Vector<File> baseDirs = new Vector<>();\n        for (AbstractFileSet fs : filesets) {\n            String currentType = checkType(fs);\n            File base = fs.getDir(getProject());\n            DirectoryScanner ds = fs.getDirectoryScanner(getProject());\n            totalFiles += processFiles(currentType, base, ds, fileNames, baseDirs);\n            totalDirs += processDirs(currentType, base, ds, fileNames, baseDirs);\n            if (fileNames.size() == 0 && skipEmpty) {\n                logSkippingFileset(currentType, ds, base);\n                continue;\n            }\n            if (!parallel) {\n                haveExecuted = executeNonParallel(exe, fileNames, baseDirs, haveExecuted);\n            }\n        }\n        if (resources != null) {\n            haveExecuted = processResources(exe, totalFiles, totalDirs, haveExecuted);\n        }\n        if (parallel && (fileNames.size() > 0 || !skipEmpty)) {\n            runParallel(exe, fileNames, baseDirs);\n            haveExecuted = true;\n        }\n        if (haveExecuted) {\n            logExecution(totalFiles, totalDirs);\n        }\n    } catch (IOException e) {\n        throw new BuildException(\"Execute failed: \" + e, e, getLocation());\n    } finally {\n        logFlush();\n        redirector.setAppendProperties(false);\n        redirector.setProperties();\n    }\n}\n\nprivate String checkType(AbstractFileSet fs) {\n    String currentType = type;\n    if (fs instanceof DirSet && !FileDirBoth.DIR.equals(type)) {\n        log(\"Found a nested dirset but type is \" + type + \". \"\n                + \"Temporarily switching to type=\\\"dir\\\" on the\"\n                + \" assumption that you really did mean\"\n                + \" <dirset> not <fileset>.\", Project.MSG_DEBUG);\n        currentType = FileDirBoth.DIR;\n    }\n    return currentType;\n}\n\nprivate int processFiles(String currentType, File base, DirectoryScanner ds, Vector<String> fileNames, Vector<File> baseDirs) {\n    int totalFiles = 0;\n    if (!FileDirBoth.DIR.equals(currentType)) {\n        String[] s = getFiles(base, ds);\n        for (String value : s) {\n            totalFiles++;\n            fileNames.addElement(value);\n            baseDirs.addElement(base);\n        }\n    }\n    return totalFiles;\n}\n\nprivate int processDirs(String currentType, File base, DirectoryScanner ds, Vector<String> fileNames, Vector<File> baseDirs) {\n    int totalDirs = 0;\n    if (!FileDirBoth.FILE.equals(currentType)) {\n        String[] s = getDirs(base, ds);\n        for (String value : s) {\n            totalDirs++;\n            fileNames.addElement(value);\n            baseDirs.addElement(base);\n        }\n    }\n    return totalDirs;\n}\n\nprivate boolean executeNonParallel(Execute exe, Vector<String> fileNames, Vector<File> baseDirs, boolean haveExecuted) throws IOException {\n    String[] s = new String[fileNames.size()];\n    fileNames.copyInto(s);\n    for (String value : s) {\n        String[] command = getCommandline(value, baseDirs.elementAt(fileNames.indexOf(value)));\n        log(Commandline.describeCommand(command), Project.MSG_VERBOSE);\n        exe.setCommandline(command);\n        if (redirectorElement != null) {\n            setupRedirector();\n            redirectorElement.configure(redirector, value);\n        }\n        if (redirectorElement != null || haveExecuted) {\n            exe.setStreamHandler(redirector.createHandler());\n        }\n        runExecute(exe);\n        haveExecuted = true;\n    }\n    fileNames.removeAllElements();\n    baseDirs.removeAllElements();\n    return haveExecuted;\n}\n\nprivate boolean processResources(Execute exe, int totalFiles, int totalDirs, boolean haveExecuted) throws IOException {\n    Iterator<Resource> iter = resources.iterator();\n    while (iter.hasNext()) {\n        Resource res = iter.next();\n        if (!res.isExists() && ignoreMissing) {\n            continue;\n        }\n        File base = null;\n        String name = res.getName();\n        FileProvider fp = res.as(FileProvider.class);\n        if (fp != null) {\n            FileResource fr = ResourceUtils.asFileResource(fp);\n            base = fr.getBaseDir();\n            if (base == null) {\n                name = fr.getFile().getAbsolutePath();\n            }\n        }\n        if (restrict(new String[]{name}, base).length == 0) {\n            continue;\n        }\n        if ((!res.isDirectory() || !res.isExists()) && !FileDirBoth.DIR.equals(type)) {\n            totalFiles++;\n        } else if (res.isDirectory() && !FileDirBoth.FILE.equals(type)) {\n            totalDirs++;\n        } else {\n            continue;\n        }\n        String[] command = getCommandline(name, base);\n        log(Commandline.describeCommand(command), Project.MSG_VERBOSE);\n        exe.setCommandline(command);\n        if (redirectorElement != null) {\n            setupRedirector();\n            redirectorElement.configure(redirector, name);\n        }\n        if (redirectorElement != null || haveExecuted) {\n            exe.setStreamHandler(redirector.createHandler());\n        }\n        runExecute(exe);\n        haveExecuted = true;\n    }\n    return haveExecuted;\n}\n\nprivate void logExecution(int totalFiles, int totalDirs) {\n    log(\"Applied \" + cmdl.getExecutable() + \" to \"\n            + totalFiles + \" file\"\n            + (totalFiles != 1 ? \"s\" : \"\") + \" and \"\n            + totalDirs + \" director\"\n            + (totalDirs != 1 ? \"ies\" : \"y\") + \".\",\n            verbose ? Project.MSG_INFO : Project.MSG_VERBOSE);\n}\n```\n\nThis refactoring reduces the complexity of the `runExec` method by extracting several parts of the method into their own methods. This makes the code easier to read and maintain. It also replaces the old-style for loops with enhanced for loops, which are more concise and less error-prone.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2675,
+  "completion_tokens": 1314,
+  "total_tokens": 3989,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

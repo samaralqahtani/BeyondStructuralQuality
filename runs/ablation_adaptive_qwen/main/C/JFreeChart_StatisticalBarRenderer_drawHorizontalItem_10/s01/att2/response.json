@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794755383-Ksxu2deW1gCaq1wrJRTZ",
+ "object": "chat.completion",
+ "created": 1794755383,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawHorizontalItem(Graphics2D g2,\n                                  CategoryItemRendererState state,\n                                  Rectangle2D dataArea,\n                                  CategoryPlot plot,\n                                  CategoryAxis domainAxis,\n                                  ValueAxis rangeAxis,\n                                  StatisticalCategoryDataset dataset,\n                                  int visibleRow,\n                                  int row,\n                                  int column) {\n\n    RectangleEdge xAxisLocation = plot.getDomainAxisEdge();\n    double rectY = domainAxis.getCategoryStart(column, getColumnCount(),\n            dataArea, xAxisLocation);\n\n    int seriesCount = state.getVisibleSeriesCount() >= 0\n            ? state.getVisibleSeriesCount() : getRowCount();\n    int categoryCount = getColumnCount();\n    if (seriesCount > 1) {\n        double seriesGap = dataArea.getHeight() * getItemMargin()\n                           / (categoryCount * (seriesCount - 1));\n        rectY = rectY + visibleRow * (state.getBarWidth() + seriesGap);\n    }\n    else {\n        rectY = rectY + visibleRow * state.getBarWidth();\n    }\n\n    Number meanValue = dataset.getMeanValue(row, column);\n    if (meanValue == null) {\n        return;\n    }\n\n    double[] clippedValues = calculateClippedValues(meanValue.doubleValue());\n    if (clippedValues == null) {\n        return;\n    }\n    \n    double base = clippedValues[0];\n    double value = clippedValues[1];\n\n    RectangleEdge yAxisLocation = plot.getRangeAxisEdge();\n    double transY1 = rangeAxis.valueToJava2D(base, dataArea, yAxisLocation);\n    double transY2 = rangeAxis.valueToJava2D(value, dataArea, yAxisLocation);\n    double rectX = Math.min(transY2, transY1);\n    double rectHeight = state.getBarWidth();\n    double rectWidth = Math.abs(transY2 - transY1);\n\n    Rectangle2D bar = new Rectangle2D.Double(rectX, rectY, rectWidth, rectHeight);\n    drawBar(g2, state, row, column, bar);\n\n    drawErrorIndicators(g2, state, dataArea, plot, rangeAxis, dataset, \n                       row, column, bar, meanValue, yAxisLocation);\n    \n    drawItemLabels(g2, state, plot, dataset, row, column, bar, meanValue);\n    \n    addItemEntities(state, dataset, row, column, bar);\n}\n\nprivate double[] calculateClippedValues(double value) {\n    double base = 0.0;\n    double lclip = getLowerClip();\n    double uclip = getUpperClip();\n\n    if (uclip <= 0.0) {\n        if (value >= uclip) {\n            return null;\n        }\n        base = uclip;\n        if (value <= lclip) {\n            value = lclip;\n        }\n    }\n    else if (lclip <= 0.0) {\n        if (value >= uclip) {\n            value = uclip;\n        }\n        else {\n            if (value <= lclip) {\n                value = lclip;\n            }\n        }\n    }\n    else {\n        if (value <= lclip) {\n            return null;\n        }\n        base = getLowerClip();\n        if (value >= uclip) {\n           value = uclip;\n        }\n    }\n    \n    return new double[]{base, value};\n}\n\nprivate void drawBar(Graphics2D g2, CategoryItemRendererState state,\n                     int row, int column, Rectangle2D bar) {\n    \n    Paint itemPaint = getItemPaint(row, column);\n    GradientPaintTransformer t = getGradientPaintTransformer();\n    if (t != null && itemPaint instanceof GradientPaint) {\n        itemPaint = t.transform((GradientPaint) itemPaint, bar);\n    }\n    g2.setPaint(itemPaint);\n    g2.fill(bar);\n\n    if (isDrawBarOutline()\n            && state.getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {\n        Stroke stroke = getItemOutlineStroke(row, column);\n        Paint paint = getItemOutlinePaint(row, column);\n        if (stroke != null && paint != null) {\n            g2.setStroke(stroke);\n            g2.setPaint(paint);\n            g2.draw(bar);\n        }\n    }\n}\n\nprivate void drawErrorIndicators(Graphics2D g2, CategoryItemRendererState state,\n                                Rectangle2D dataArea, CategoryPlot plot,\n                                ValueAxis rangeAxis,\n                                StatisticalCategoryDataset dataset,\n                                int row, int column, Rectangle2D bar,\n                                Number meanValue, RectangleEdge yAxisLocation) {\n    \n    Number n = dataset.getStdDevValue(row, column);\n    if (n != null) {\n        double valueDelta = n.doubleValue();\n        double highVal = rangeAxis.valueToJava2D(meanValue.doubleValue()\n                + valueDelta, dataArea, yAxisLocation);\n        double lowVal = rangeAxis.valueToJava2D(meanValue.doubleValue()\n                - valueDelta, dataArea, yAxisLocation);\n\n        Paint paint = this.errorIndicatorPaint != null ? \n                      this.errorIndicatorPaint : getItemOutlinePaint(row, column);\n        Stroke stroke = this.errorIndicatorStroke != null ? \n                        this.errorIndicatorStroke : getItemOutlineStroke(row, column);\n        \n        g2.setPaint(paint);\n        g2.setStroke(stroke);\n        \n        double rectY = bar.getY();\n        double rectHeight = bar.getHeight();\n        \n        Line2D line = new Line2D.Double(lowVal, rectY + rectHeight / 2.0d,\n                                       highVal, rectY + rectHeight / 2.0d);\n        g2.draw(line);\n        line = new Line2D.Double(highVal, rectY + rectHeight * 0.25,\n                                highVal, rectY + rectHeight * 0.75);\n        g2.draw(line);\n        line = new Line2D.Double(lowVal, rectY + rectHeight * 0.25,\n                                lowVal, rectY + rectHeight * 0.75);\n        g2.draw(line);\n    }\n}\n\nprivate void drawItemLabels(Graphics2D g2, CategoryItemRendererState state,\n                           CategoryPlot plot,\n                           StatisticalCategoryDataset dataset,\n                           int row, int column, Rectangle2D bar, Number meanValue) {\n    \n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar,\n                (meanValue.doubleValue() < 0.0));\n    }\n}\n\nprivate void addItemEntities(CategoryItemRendererState state,\n                            CategoryDataset dataset,\n                            int row, int column, Rectangle2D bar) {\n    \n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4894,
+  "completion_tokens": 1421,
+  "total_tokens": 6315,
+  "cost": 0.00289208,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 3072,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00289208,
+   "upstream_inference_prompt_cost": 0.00076058,
+   "upstream_inference_completions_cost": 0.0021315
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

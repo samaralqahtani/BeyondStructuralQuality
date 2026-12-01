@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9cm1x8uhv4L8FGf4Ez4wpU2o0nA",
+ "object": "chat.completion",
+ "created": 1794430464,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void loadTypeFunctions(Container container) {\n\tEvaluator evaluator = (Evaluator) getFunction(Uri.EVAL);\n\tList<Term> modules = new ArrayList<Term>(container.getModuleNames());\n\tCollections.reverse(modules);\n\n\tmodules.forEach(module -> {\n\t\tif (verbose) {\n\t\t\tLogger.msg(\"FunReg\", \"Looking for types in module: \" + module);\n\t\t\tLogger.incDepth();\n\t\t}\n\n\t\ttry {\n\t\t\tSymbolicTerm moduleUri = module.asSym();\n\t\t\tCollection<Entry> entries = container.getMatchingEntries(\n\t\t\t\t\tmodule, Term.sym(\"#type\"), Term.anonymousVar());\n\n\t\t\tentries.forEach(entry -> {\n\t\t\t\tTerm name = entry.getName();\n\t\t\t\tTerm definition = evaluateTypeDefinition(entry.getValue(), evaluator);\n\t\t\t\tSymbolicTerm typeUri;\n\t\t\t\tFunction typeFunction;\n\t\t\t\tString typeDescription;\n\n\t\t\t\tif (name instanceof SymbolicTerm) {\n\t\t\t\t\ttypeUri = moduleUri.concat(name.asSym());\n\t\t\t\t\ttypeFunction = new TypeChecker(definition, evaluator);\n\t\t\t\t\ttypeDescription = \"Registered type: \";\n\t\t\t\t} else if (name instanceof TupleTerm) {\n\t\t\t\t\ttypeUri = moduleUri.concat(name.get(0).asSym());\n\t\t\t\t\ttypeFunction = new GenericTypeChecker(\n\t\t\t\t\t\t\ttypeUri,\n\t\t\t\t\t\t\tgetGenericArguments(name),\n\t\t\t\t\t\t\tdefinition,\n\t\t\t\t\t\t\tevaluator,\n\t\t\t\t\t\t\tthis);\n\t\t\t\t\ttypeDescription = \"Registered generic type: \";\n\t\t\t\t} else {\n\t\t\t\t\tthrow new IllegalArgumentException(\n\t\t\t\t\t\t\t\"#type entry name not symbolic or tuple: \" + name);\n\t\t\t\t}\n\n\t\t\t\taddFunction(typeUri, typeFunction);\n\t\t\t\tif (verbose) {\n\t\t\t\t\tLogger.msg(\"FunReg\", typeDescription + typeUri);\n\t\t\t\t}\n\t\t\t});\n\t\t} finally {\n\t\t\tif (verbose) {\n\t\t\t\tLogger.decDepth();\n\t\t\t}\n\t\t}\n\t});\n}\n\nprivate Term evaluateTypeDefinition(Term definition, Evaluator evaluator) {\n\tevaluator.setEvalAllReferences(true);\n\ttry {\n\t\treturn evaluator.apply(definition);\n\t} finally {\n\t\tevaluator.setEvalAllReferences(false);\n\t}\n}\n\nprivate Term getGenericArguments(Term name) {\n\tLockableList arguments = new LockableList();\n\tjava.util.stream.IntStream.range(1, name.size())\n\t\t\t.forEach(index -> arguments.add(name.get(index)));\n\n\treturn arguments.size() == 1\n\t\t\t? arguments.get(0)\n\t\t\t: Term.tuple(arguments);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1744,
+  "completion_tokens": 2397,
+  "total_tokens": 4141,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1741,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1883,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

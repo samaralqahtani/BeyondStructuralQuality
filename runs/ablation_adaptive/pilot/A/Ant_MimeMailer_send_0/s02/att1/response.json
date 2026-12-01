@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EayEbyPiitRq1vqGUu9c4c1G5h7o9",
+ "object": "chat.completion",
+ "created": 1792480057,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here's the refactored code:\n\n```java\npublic void send() {\n    try {\n        Session session = createSession();\n        MimeMessage msg = createMessage(session);\n        sendEmail(session, msg);\n    } catch (MessagingException | IOException e) {\n        throw new BuildException(GENERIC_ERROR, e);\n    }\n}\n\nprivate Session createSession() {\n    Properties props = createProperties();\n    Authenticator auth = createAuthenticator();\n    return Session.getInstance(props, auth);\n}\n\nprivate Properties createProperties() {\n    Properties props = new Properties();\n    props.put(\"mail.smtp.host\", host);\n    props.put(\"mail.smtp.port\", String.valueOf(port));\n    if (SSL) {\n        addSSLProvider();\n        props.put(\"mail.smtp.socketFactory.class\", SSL_FACTORY);\n        props.put(\"mail.smtp.socketFactory.fallback\", \"false\");\n        if (isPortExplicitlySpecified()) {\n            props.put(\"mail.smtp.socketFactory.port\", String.valueOf(port));\n        }\n    }\n    if (user != null || password != null) {\n        props.put(\"mail.smtp.auth\", \"true\");\n    }\n    if (isStartTLSEnabled()) {\n        props.put(\"mail.smtp.starttls.enable\", \"true\");\n    }\n    return props;\n}\n\nprivate void addSSLProvider() {\n    try {\n        Provider p = (Provider) Class.forName(\"com.sun.net.ssl.internal.ssl.Provider\").newInstance();\n        Security.addProvider(p);\n    } catch (Exception e) {\n        throw new BuildException(\"could not instantiate ssl security provider, check that you have JSSE in your classpath\");\n    }\n}\n\nprivate Authenticator createAuthenticator() {\n    if (user != null || password != null) {\n        return new SimpleAuthenticator(user, password);\n    }\n    return null;\n}\n\nprivate MimeMessage createMessage(Session session) throws MessagingException, IOException {\n    MimeMessage msg = new MimeMessage(session);\n    setSender(msg);\n    setRecipients(msg);\n    setCharset(msg);\n    setSubject(msg);\n    setDate(msg);\n    setHeaders(msg);\n    setContent(msg);\n    return msg;\n}\n\nprivate void setSender(MimeMessage msg) throws MessagingException {\n    if (from.getName() == null) {\n        msg.setFrom(new InternetAddress(from.getAddress()));\n    } else {\n        msg.setFrom(new InternetAddress(from.getAddress(), from.getName()));\n    }\n}\n\nprivate void setRecipients(MimeMessage msg) throws MessagingException {\n    msg.setReplyTo(internetAddresses(replyToList));\n    msg.setRecipients(Message.RecipientType.TO, internetAddresses(toList));\n    msg.setRecipients(Message.RecipientType.CC, internetAddresses(ccList));\n    msg.setRecipients(Message.RecipientType.BCC, internetAddresses(bccList));\n}\n\nprivate void setCharset(MimeMessage msg) throws MessagingException, IOException {\n    String charset = getCharset();\n    StringDataSource sds = new StringDataSource();\n    sds.setContentType(message.getMimeType());\n    sds.setCharset(charset);\n    PrintStream out = new PrintStream(sds.getOutputStream());\n    message.print(out);\n    out.close();\n    MimeBodyPart textbody = new MimeBodyPart();\n    textbody.setDataHandler(new DataHandler(sds));\n    attachments.addBodyPart(textbody);\n}\n\nprivate String getCharset() {\n    String charset = parseCharSetFromMimeType(message.getMimeType());\n    if (charset == null) {\n        charset = message.getCharset();\n        if (charset == null) {\n            charset = DEFAULT_CHARSET;\n            message.setCharset(charset);\n        }\n    }\n    return charset;\n}\n\nprivate void setSubject(MimeMessage msg) throws MessagingException {\n    if (subject != null) {\n        msg.setSubject(subject, getCharset());\n    }\n}\n\nprivate void setDate(MimeMessage msg) throws MessagingException {\n    msg.addHeader(\"Date\", getDate());\n}\n\nprivate void setHeaders(MimeMessage msg) throws MessagingException {\n    if (headers != null) {\n        for (Header h : headers) {\n            msg.addHeader(h.getName(), h.getValue());\n        }\n    }\n}\n\nprivate void setContent(MimeMessage msg) throws MessagingException {\n    MimeMultipart attachments = new MimeMultipart();\n    for (File file : files) {\n        MimeBodyPart body = new MimeBodyPart();\n        if (!file.exists() || !file.canRead()) {\n            throw new BuildException(\"File \\\"\" + file.getAbsolutePath() + \"\\\" does not exist or is not readable.\");\n        }\n        FileDataSource fileData = new FileDataSource(file);\n        DataHandler fileDataHandler = new DataHandler(fileData);\n        body.setDataHandler(fileDataHandler);\n        body.setFileName(file.getName());\n        attachments.addBodyPart(body);\n    }\n    msg.setContent(attachments);\n}\n\nprivate void sendEmail(Session session, MimeMessage msg) throws MessagingException {\n    try {\n        Transport transport = session.getTransport(SSL ? \"smtps\" : \"smtp\");\n        transport.connect(host, user, password);\n        transport.sendMessage(msg, msg.getAllRecipients());\n    } catch (SendFailedException sfe) {\n        handleSendFailedException(sfe);\n    }\n}\n\nprivate void handleSendFailedException(SendFailedException sfe) {\n    if (!shouldIgnoreInvalidRecipients()) {\n        throw new BuildException(GENERIC_ERROR, sfe);\n    } else if (sfe.getValidSentAddresses() == null || sfe.getValidSentAddresses().length == 0) {\n        throw new BuildException(\"Couldn't reach any recipient\", sfe);\n    } else {\n        handleInvalidAddresses(sfe);\n    }\n}\n\nprivate void handleInvalidAddresses(SendFailedException sfe) {\n    Address[] invalid = sfe.getInvalidAddresses();\n    if (invalid == null) {\n        invalid = new Address[0];\n    }\n    for (Address address : invalid) {\n        didntReach(address, \"invalid\", sfe);\n    }\n    Address[] validUnsent = sfe.getValidUnsentAddresses();\n    if (validUnsent == null) {\n        validUnsent = new Address[0];\n    }\n    for (Address address : validUnsent) {\n        didntReach(address, \"valid\", sfe);\n    }\n}\n```\n\nThis refactoring breaks down the large `send` method into smaller, more manageable methods. Each method has a single responsibility, making the code easier to read, understand, and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1262,
+  "completion_tokens": 1294,
+  "total_tokens": 2556,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

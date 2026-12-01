@@ -1,0 +1,63 @@
+private void buildDesignSection(ProjectOverview projectInformation, Project project) {
+    Button editButton = createEditButton(project);
+    configureProjectDesignSectionHeader(editButton);
+    SectionContent content = createProjectDesignContent(projectInformation, project);
+    projectDesignSection.setContent(content);
+}
+
+private Button createEditButton(Project project) {
+    Button editButton = new Button("Edit");
+    editButton.addClickListener(listener -> openEditDesignDialog(project));
+    return editButton;
+}
+
+private void openEditDesignDialog(Project project) {
+    ProjectDesignForm form = new ProjectDesignForm();
+    form.setContent(convertToInfo(project));
+    AppDialog dialog = createEditDesignDialog(form, form);
+    dialog.registerCancelAction(dialog::close);
+    dialog.registerConfirmAction(() -> {
+        dialog.close();
+        submitRequest(new ProjectUpdateRequest(project.getId().value(), form.getProjectDesign()));
+    });
+    dialog.open();
+    add(dialog);
+}
+
+private void configureProjectDesignSectionHeader(Button editButton) {
+    SectionHeader header = new SectionHeader(
+        new SectionTitle("Project Design"),
+        new ActionBar(editButton)
+    );
+    projectDesignSection.setHeader(header);
+}
+
+private SectionContent createProjectDesignContent(ProjectOverview projectInformation, Project project) {
+    SectionContent content = new SectionContent();
+    content.add(createProjectIdAndTitle(projectInformation));
+    content.add(createObjectiveDetails(project));
+    return content;
+}
+
+private Component createProjectIdAndTitle(ProjectOverview projectInformation) {
+    return new SimpleParagraph("%s - %s".formatted(
+        projectInformation.projectCode(),
+        projectInformation.projectTitle()
+    ));
+}
+
+private Component createObjectiveDetails(Project project) {
+    Details details = new Details();
+    details.setSummary(Heading.withIconAndText(VaadinIcon.MODAL_LIST.create(), "Objective"));
+    details.add(new SimpleParagraph(project.getProjectIntent().objective().objective()));
+
+    CollapsibleDetails collapsibleDetails = new CollapsibleDetails(details);
+    collapsibleDetails.collapse();
+    collapsibleDetails.addClassNames(
+        "background-color-grey", "padding-left-05", "padding-right-05",
+        "line-height-01", "max-width-55rem", "text-justify", "border",
+        "border-color-none", "rounded-03"
+    );
+
+    return collapsibleDetails;
+}

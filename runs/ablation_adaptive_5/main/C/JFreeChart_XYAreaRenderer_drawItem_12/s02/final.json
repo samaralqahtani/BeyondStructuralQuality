@@ -1,0 +1,79 @@
+{
+ "case": "JFreeChart_XYAreaRenderer_drawItem_12",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 3816,
+   "completion_tokens": 2171,
+   "seconds": 17.3,
+   "timestamp_utc": "2026-11-09T05:40:36.898857+00:00",
+   "request_sha": "657851bbf1449b24",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 43.09309309309309,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 0.0,
+    "loc": 6.0,
+    "cc": 1,
+    "SR": 1.12,
+    "SQ_pre": 56.90690690690691,
+    "dsq_as_run": 43.09309309309309,
+    "dsq_per_system": 43.01801801801811
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\npublic void drawItem(Graphics2D g2, XYItemRendererState state,\n        Rectangle2D dataArea, PlotRenderingInfo info, XYPlot plot,\n        ValueAxis domainAxis, ValueAxis rangeAxis, XYDataset dataset,\n        int series, int item, CrosshairState crosshairState, int pass) {\n\n    if (!getItemVisible(series, item)) {\n        return;\n    }\n\n    XYAreaRendererState areaState = (XYAreaRendererState) state;\n    PlotOrientation orientation = plot.getOrientation();\n    int itemCount = dataset.getItemCount(series);\n\n    ItemPoint current = createItemPoint(dataset, series, item, dataArea,\n            plot, domainAxis, rangeAxis);\n    ItemPoint previous = createItemPoint(dataset, series,\n            Math.max(item - 1, 0), dataArea, plot, domainAxis, rangeAxis);\n    ItemPoint next = createItemPoint(dataset, series,\n            Math.min(item + 1, itemCount - 1), dataArea, plot, domainAxis,\n            rangeAxis);\n\n    double transZero = rangeAxis.valueToJava2D(0.0, dataArea,\n            plot.getRangeAxisEdge());\n    Polygon hotspot = createHotspot(previous, current, next, transZero,\n            orientation);\n\n    updateArea(areaState, current, transZero, orientation, item);\n\n    g2.setPaint(getItemPaint(series, item));\n    g2.setStroke(getItemStroke(series, item));\n\n    drawItemShape(g2, current, orientation, series, item);\n    drawItemLine(g2, areaState, previous, current, orientation, item);\n\n    if (getPlotArea() && item > 0 && item == itemCount - 1) {\n        closeArea(areaState.area, current, transZero, orientation);\n        g2.fill(areaState.area);\n\n        if (isOutline()) {\n            drawAreaOutline(g2, areaState.area, dataArea, series);\n        }\n    }\n\n    updateCrosshairValues(crosshairState, current.x, current.y,\n            plot.getDomainAxisIndex(domainAxis),\n            plot.getRangeAxisIndex(rangeAxis),\n            current.transX, current.transY, orientation);\n\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null && hotspot != null) {\n        addEntity(entities, hotspot, dataset, series, item, 0.0, 0.0);\n    }\n}\n\nprivate ItemPoint createItemPoint(XYDataset dataset, int series, int item,\n        Rectangle2D dataArea, XYPlot plot, ValueAxis domainAxis,\n        ValueAxis rangeAxis) {\n\n    double x = dataset.getXValue(series, item);\n    double y = dataset.getYValue(series, item);\n    if (Double.isNaN(y)) {\n        y = 0.0;\n    }\n\n    double transX = domainAxis.valueToJava2D(x, dataArea,\n            plot.getDomainAxisEdge());\n    double transY = rangeAxis.valueToJava2D(y, dataArea,\n            plot.getRangeAxisEdge());\n\n    return new ItemPoint(x, y, transX, transY);\n}\n\nprivate Polygon createHotspot(ItemPoint previous, ItemPoint current,\n        ItemPoint next, double transZero, PlotOrientation orientation) {\n\n    double previousMidX = midpoint(previous.transX, current.transX);\n    double previousMidY = midpoint(previous.transY, current.transY);\n    double nextMidX = midpoint(current.transX, next.transX);\n    double nextMidY = midpoint(current.transY, next.transY);\n\n    Polygon hotspot = new Polygon();\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        hotspot.addPoint((int) transZero, (int) previousMidX);\n        hotspot.addPoint((int) previousMidY, (int) previousMidX);\n        hotspot.addPoint((int) current.transY, (int) current.transX);\n        hotspot.addPoint((int) nextMidY, (int) nextMidX);\n        hotspot.addPoint((int) transZero, (int) nextMidX);\n    }\n    else if (orientation == PlotOrientation.VERTICAL) {\n        hotspot.addPoint((int) previousMidX, (int) transZero);\n        hotspot.addPoint((int) previousMidX, (int) previousMidY);\n        hotspot.addPoint((int) current.transX, (int) current.transY);\n        hotspot.addPoint((int) nextMidX, (int) nextMidY);\n        hotspot.addPoint((int) nextMidX, (int) transZero);\n    }\n    else {\n        return null;\n    }\n    return hotspot;\n}\n\nprivate double midpoint(double first, double second) {\n    return (first + second) / 2.0;\n}\n\nprivate void updateArea(XYAreaRendererState state, ItemPoint point,\n        double transZero, PlotOrientation orientation, int item) {\n\n    if (item == 0) {\n        state.area = new Polygon();\n        addAreaPoint(state.area, point.transX, transZero, orientation);\n    }\n    addAreaPoint(state.area, point.transX, point.transY, orientation);\n}\n\nprivate void closeArea(Polygon area, ItemPoint point, double transZero,\n        PlotOrientation orientation) {\n\n    addAreaPoint(area, point.transX, transZero, orientation);\n}\n\nprivate void addAreaPoint(Polygon area, double transX, double transY,\n        PlotOrientation orientation) {\n\n    if (orientation == PlotOrientation.VERTICAL) {\n        area.addPoint((int) transX, (int) transY);\n    }\n    else if (orientation == PlotOrientation.HORIZONTAL) {\n        area.addPoint((int) transY, (int) transX);\n    }\n}\n\nprivate void drawItemShape(Graphics2D g2, ItemPoint point,\n        PlotOrientation orientation, int series, int item) {\n\n    if (!getPlotShapes()) {\n        return;\n    }\n\n    Shape shape = getItemShape(series, item);\n    if (orientation == PlotOrientation.VERTICAL) {\n        shape = ShapeUtilities.createTranslatedShape(shape,\n                point.transX, point.transY);\n    }\n    else if (orientation == PlotOrientation.HORIZONTAL) {\n        shape = ShapeUtilities.createTranslatedShape(shape,\n                point.transY, point.transX);\n    }\n    g2.draw(shape);\n}\n\nprivate void drawItemLine(Graphics2D g2, XYAreaRendererState state,\n        ItemPoint previous, ItemPoint current, PlotOrientation orientation,\n        int item) {\n\n    if (!getPlotLines() || item == 0) {\n        return;\n    }\n\n    if (orientation == PlotOrientation.VERTICAL) {\n        state.line.setLine(previous.transX, previous.transY,\n                current.transX, current.transY);\n    }\n    else if (orientation == PlotOrientation.HORIZONTAL) {\n        state.line.setLine(previous.transY, previous.transX,\n                current.transY, current.transX);\n    }\n    g2.draw(state.line);\n}\n\nprivate void drawAreaOutline(Graphics2D g2, Polygon polygon,\n        Rectangle2D dataArea, int series) {\n\n    Stroke outlineStroke = lookupSeriesOutlineStroke(series);\n    Shape outline = createClippedOutline(polygon, dataArea, outlineStroke);\n\n    g2.setStroke(outlineStroke);\n    g2.setPaint(lookupSeriesOutlinePaint(series));\n    g2.draw(outline);\n}\n\nprivate Shape createClippedOutline(Polygon polygon, Rectangle2D dataArea,\n        Stroke outlineStroke) {\n\n    if (!(outlineStroke instanceof BasicStroke)) {\n        return polygon;\n    }\n\n    BasicStroke basicStroke = (BasicStroke) outlineStroke;\n    if (basicStroke.getDashArray() == null) {\n        return polygon;\n    }\n\n    Area outline = new Area(polygon);\n    Area clip = new Area(new Rectangle2D.Double(\n            dataArea.getX() - 5.0,\n            dataArea.getY() - 5.0,\n            dataArea.getWidth() + 10.0,\n            dataArea.getHeight() + 10.0));\n    outline.intersect(clip);\n    return outline;\n}\n\nprivate static class ItemPoint {\n\n    private final double x;\n    private final double y;\n    private final double transX;\n    private final double transY;\n\n    ItemPoint(double x, double y, double transX, double transY) {\n        this.x = x;\n        this.y = y;\n        this.transX = transX;\n        this.transY = transY;\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 5594,
+   "completion_tokens": 2125,
+   "seconds": 18.16,
+   "timestamp_utc": "2026-11-09T05:40:58.206870+00:00",
+   "request_sha": "a67c690abe184907",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 28.226203915959985,
+   "metrics": {
+    "wmc": 26.0,
+    "cbo": 16.0,
+    "loc": 110.0,
+    "cc": 23,
+    "SR": 60.2,
+    "SQ_pre": 56.90690690690691,
+    "dsq_as_run": 28.226203915959985,
+    "dsq_per_system": -17.632632632632635
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 28.226203915959985,
+  "dsq_per_system": -17.632632632632635,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": true
+ }
+}

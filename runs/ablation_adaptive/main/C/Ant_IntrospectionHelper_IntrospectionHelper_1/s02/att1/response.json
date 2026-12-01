@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eb2PeMFwlB8GNOu1715hBXHMRlOi2",
+ "object": "chat.completion",
+ "created": 1792496118,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate IntrospectionHelper(final Class bean) {\n    this.bean = bean;\n    Method[] methods = bean.getMethods();\n    Method addTextMethod = null;\n    for (Method m : methods) {\n        final String name = m.getName();\n        Class returnType = m.getReturnType();\n        Class[] args = m.getParameterTypes();\n        if (isAddConfiguredMethod(name, returnType, args)) {\n            insertAddTypeMethod(m);\n        } else if (isHiddenSetMethod(name, args)) {\n            continue;\n        } else if (isAddTaskMethod(name, args)) {\n            continue;\n        } else if (isAddTextMethod(name, returnType, args)) {\n            addTextMethod = m;\n        } else if (isSetMethod(name, returnType, args)) {\n            handleSetMethod(m, args);\n        } else if (isCreateMethod(name, returnType, args)) {\n            handleCreateMethod(m, returnType);\n        } else if (isAddConfiguredMethod(name, returnType, args)) {\n            handleAddConfiguredMethod(m, args);\n        } else if (isAddMethod(name, returnType, args)) {\n            handleAddMethod(m, args);\n        }\n    }\n    addText = addTextMethod;\n}\n\nprivate boolean isAddConfiguredMethod(String name, Class returnType, Class[] args) {\n    return args.length == 1 && java.lang.Void.TYPE.equals(returnType)\n            && (\"add\".equals(name) || \"addConfigured\".equals(name));\n}\n\nprivate boolean isHiddenSetMethod(String name, Class[] args) {\n    return org.apache.tools.ant.ProjectComponent.class.isAssignableFrom(bean)\n            && args.length == 1 && isHiddenSetMethod(name, args[0]);\n}\n\nprivate boolean isAddTaskMethod(String name, Class[] args) {\n    return isContainer() && args.length == 1 && \"addTask\".equals(name)\n            && org.apache.tools.ant.Task.class.equals(args[0]);\n}\n\nprivate boolean isAddTextMethod(String name, Class returnType, Class[] args) {\n    return \"addText\".equals(name) && java.lang.Void.TYPE.equals(returnType)\n            && args.length == 1 && java.lang.String.class.equals(args[0]);\n}\n\nprivate boolean isSetMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"set\") && java.lang.Void.TYPE.equals(returnType)\n            && args.length == 1 && !args[0].isArray();\n}\n\nprivate boolean isCreateMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"create\") && !returnType.isArray()\n            && !returnType.isPrimitive() && args.length == 0;\n}\n\nprivate boolean isAddConfiguredMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"addConfigured\")\n            && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n            && !java.lang.String.class.equals(args[0])\n            && !args[0].isArray() && !args[0].isPrimitive();\n}\n\nprivate boolean isAddMethod(String name, Class returnType, Class[] args) {\n    return name.startsWith(\"add\")\n            && java.lang.Void.TYPE.equals(returnType) && args.length == 1\n            && !java.lang.String.class.equals(args[0])\n            && !args[0].isArray() && !args[0].isPrimitive();\n}\n\nprivate void handleSetMethod(Method m, Class[] args) {\n    String propName = getPropertyName(m.getName(), \"set\");\n    AttributeSetter as = (AttributeSetter) attributeSetters.get(propName);\n    if (as != null) {\n        if (java.lang.String.class.equals(args[0])) {\n            return;\n        }\n        if (java.io.File.class.equals(args[0])) {\n            if (Resource.class.equals(as.type) || FileProvider.class.equals(as.type)) {\n                return;\n            }\n        }\n    }\n    as = createAttributeSetter(m, args[0], propName);\n    if (as != null) {\n        attributeTypes.put(propName, args[0]);\n        attributeSetters.put(propName, as);\n    }\n}\n\nprivate void handleCreateMethod(Method m, Class returnType) {\n    String propName = getPropertyName(m.getName(), \"create\");\n    if (nestedCreators.get(propName) == null) {\n        nestedTypes.put(propName, returnType);\n        nestedCreators.put(propName, new CreateNestedCreator(m));\n    }\n}\n\nprivate void handleAddConfiguredMethod(Method m, Class[] args) {\n    try {\n        Constructor constructor = getConstructor(args[0]);\n        String propName = getPropertyName(m.getName(), \"addConfigured\");\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(m, constructor, AddNestedCreator.ADD_CONFIGURED));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n\nprivate void handleAddMethod(Method m, Class[] args) {\n    try {\n        Constructor constructor = getConstructor(args[0]);\n        String propName = getPropertyName(m.getName(), \"add\");\n        if (nestedTypes.get(propName) != null) {\n            return;\n        }\n        nestedTypes.put(propName, args[0]);\n        nestedCreators.put(propName, new AddNestedCreator(m, constructor, AddNestedCreator.ADD));\n    } catch (NoSuchMethodException nse) {\n        // ignore\n    }\n}\n\nprivate Constructor getConstructor(Class arg) throws NoSuchMethodException {\n    try {\n        return arg.getConstructor(new Class[] {});\n    } catch (NoSuchMethodException ex) {\n        return arg.getConstructor(new Class[] {Project.class});\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1960,
+  "completion_tokens": 1158,
+  "total_tokens": 3118,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

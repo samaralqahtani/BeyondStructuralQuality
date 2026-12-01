@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh47db9IHrGT9MiodT7aKgbe3dhWD",
+ "object": "chat.completion",
+ "created": 1793932657,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate Component buildCard(ConnectedDatasetView view) {\n    var card = createCardContainer();\n    card.add(buildHeaderRow(view));\n    card.add(buildTitleBlock(view));\n    card.add(buildMetaRow(view));\n    card.add(buildDetailTier(view));\n    return card;\n}\n\nprivate Div createCardContainer() {\n    var card = new Div();\n    card.addClassNames(\"rounded-02\");\n    card.getStyle().set(\"display\", \"flex\");\n    card.getStyle().set(\"flex-direction\", \"column\");\n    card.getStyle().set(\"padding\", \"0\");\n    card.getStyle().set(\"overflow\", \"hidden\");\n    card.getStyle().set(\"background-color\", \"var(--lumo-base-color)\");\n    card.getStyle().set(\"border\", \"1px solid var(--lumo-contrast-20pct)\");\n    return card;\n}\n\nprivate Div buildHeaderRow(ConnectedDatasetView view) {\n    var headerRow = createHeaderRowContainer();\n    addProviderTag(view, headerRow);\n    addAccessBadge(view, headerRow);\n    addResourceTypeBadge(view, headerRow);\n    addAccessDetail(view, headerRow);\n    addSpacer(headerRow);\n    addPublicationDate(view, headerRow);\n    addRemoveButton(view, headerRow);\n    return headerRow;\n}\n\nprivate Div createHeaderRowContainer() {\n    var headerRow = new Div();\n    headerRow.addClassNames(\"flex-horizontal\", \"items-center\", \"gap-03\");\n    headerRow.getStyle().set(\"padding\", \"var(--lumo-space-m) var(--lumo-space-m) var(--lumo-space-s) var(--lumo-space-m)\");\n    headerRow.getStyle().set(\"flex-wrap\", \"wrap\");\n    return headerRow;\n}\n\nprivate void addProviderTag(ConnectedDatasetView view, Div headerRow) {\n    String provider = view.resourceProvider();\n    if (isNonEmpty(provider)) {\n        headerRow.add(DataSetTagFactory.create(TagType.PROVIDER, provider));\n    }\n}\n\nprivate void addAccessBadge(ConnectedDatasetView view, Div headerRow) {\n    headerRow.add(DataSetTagFactory.create(TagType.ACCESS_TYPE, view.isPublic()));\n}\n\nprivate void addResourceTypeBadge(ConnectedDatasetView view, Div headerRow) {\n    String resourceType = view.resourceType();\n    if (isNonEmpty(resourceType)) {\n        headerRow.add(DataSetTagFactory.create(TagType.DATA_SET_TYPE, resourceType));\n    }\n}\n\nprivate void addAccessDetail(ConnectedDatasetView view, Div headerRow) {\n    String accessDetail = view.accessDetail();\n    if (isNonEmpty(accessDetail)) {\n        var detailNote = new Span(accessDetail);\n        detailNote.addClassName(\"extra-small-body-text\");\n        detailNote.getStyle().set(\"color\", SECONDARY_COLOR);\n        detailNote.getStyle().set(\"font-style\", \"italic\");\n        headerRow.add(detailNote);\n    }\n}\n\nprivate void addSpacer(Div headerRow) {\n    var spacer = new Div();\n    spacer.getStyle().set(\"flex-grow\", \"1\");\n    headerRow.add(spacer);\n}\n\nprivate void addPublicationDate(ConnectedDatasetView view, Div headerRow) {\n    LocalDate pubDate = view.publicationDate();\n    if (pubDate != null) {\n        var dateSpan = new Span(\"Published: \" + pubDate.format(DATE_FMT));\n        dateSpan.addClassName(\"extra-small-body-text\");\n        dateSpan.getStyle().set(\"color\", SECONDARY_COLOR);\n        headerRow.add(dateSpan);\n    }\n}\n\nprivate void addRemoveButton(ConnectedDatasetView view, Div headerRow) {\n    if (writeAllowed) {\n        var removeButton = new Button(VaadinIcon.TRASH.create());\n        removeButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_ERROR);\n        removeButton.getElement().setAttribute(\"title\", \"Remove dataset connection\");\n        removeButton.getElement().setAttribute(\"aria-label\", \"Remove dataset connection\");\n        removeButton.addClickListener(e -> fireRemoveDatasetClick(view.id()));\n        headerRow.add(removeButton);\n    }\n}\n\nprivate Div buildTitleBlock(ConnectedDatasetView view) {\n    var titleBlock = new Div();\n    titleBlock.getStyle().set(\"padding\", \"0 var(--lumo-space-m) var(--lumo-space-m) var(--lumo-space-m)\");\n    titleBlock.getStyle().set(\"min-width\", \"0\");\n\n    var titleSpan = new Span(view.title());\n    titleSpan.addClassNames(\"normal-body-text\");\n    titleSpan.getStyle().set(\"font-weight\", \"600\");\n    titleSpan.getStyle().set(\"line-height\", \"1.4\");\n    titleBlock.add(titleSpan);\n\n    return titleBlock;\n}\n\nprivate Div buildMetaRow(ConnectedDatasetView view) {\n    var metaRow = createMetaRowContainer();\n    addPidLink(view, metaRow);\n    addVersion(view, metaRow);\n    addAccessLink(view, metaRow);\n    return metaRow;\n}\n\nprivate Div createMetaRowContainer() {\n    var metaRow = new Div();\n    metaRow.addClassNames(\"flex-horizontal\", \"items-center\", \"gap-03\");\n    metaRow.getStyle().set(\"padding\", \"0 var(--lumo-space-m) var(--lumo-space-m) var(--lumo-space-m)\");\n    metaRow.getStyle().set(\"flex-wrap\", \"wrap\");\n    return metaRow;\n}\n\nprivate void addPidLink(ConnectedDatasetView view, Div metaRow) {\n    String pidHref = view.pid().startsWith(\"http\") ? view.pid() : \"https://doi.org/\" + view.pid();\n    var pidLink = new Anchor(pidHref, view.pid());\n    pidLink.setTarget(AnchorTarget.BLANK);\n    pidLink.addClassName(\"extra-small-body-text\");\n    metaRow.add(pidLink);\n}\n\nprivate void addVersion(ConnectedDatasetView view, Div metaRow) {\n    String version = view.version();\n    if (isNonEmpty(version)) {\n        String display = \"v\" + version.replaceFirst(\"^v\", \"\");\n        var versionSpan = new Span(display);\n        versionSpan.addClassName(\"extra-small-body-text\");\n        versionSpan.getStyle().set(\"color\", SECONDARY_COLOR);\n        addMetaSeparator(metaRow);\n        metaRow.add(versionSpan);\n    }\n}\n\nprivate void addAccessLink(ConnectedDatasetView view, Div metaRow) {\n    String accessLink = view.accessLink();\n    if (isNonEmpty(accessLink)) {\n        addMetaSeparator(metaRow);\n        var accessAnchor = new Anchor(accessLink, \"Access ↗\");\n        accessAnchor.setTarget(AnchorTarget.BLANK);\n        accessAnchor.addClassName(\"extra-small-body-text\");\n        accessAnchor.getElement().setAttribute(\"title\", accessLink);\n        metaRow.add(accessAnchor);\n    }\n}\n\nprivate boolean isNonEmpty(String value) {\n    return value != null && !value.isBlank();\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1447,
+  "completion_tokens": 1434,
+  "total_tokens": 2881,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_1b0710665f"
+}

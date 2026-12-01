@@ -1,0 +1,80 @@
+{
+ "case": "AI4RSE_data-manager-app_SampleInformationMain_onRegisterBatchClicked_0",
+ "cond": "C",
+ "sample": 3,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1693,
+   "completion_tokens": 691,
+   "seconds": 8.96,
+   "timestamp_utc": "2026-11-21T18:12:34.893093+00:00",
+   "request_sha": "1643aa368489d436",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 37.6048812188606,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 0.0,
+    "loc": 3.0,
+    "cc": 1,
+    "SR": 1.06,
+    "SQ_pre": 62.347461910607265,
+    "dsq_as_run": 37.652538089392735,
+    "dsq_per_system": 37.6048812188606
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nSampleInformationMain.java:[517,18] class life.qbic.datamanager.views.projects.project.samples.SampleInformationMain.HandledException is already defined in class life.qbic.datamanager.views.projects.project.samples.SampleInformationMain\nEditSampleBatchDialog.java:[63,8] duplicate class: life.qbic.datamanager.views.projects.project.samples.registration.batch.EditSampleBatchDialog\nRegisterSampleBatchDialog.java:[55,8] duplicate class: life.qbic.datamanager.views.projects.project.samples.registration.batch.RegisterSampleBatchDialog\nSampleUploadDisplay.java:[19,1] duplicate class: life.qbic.datamanager.views.projects.project.samples.registration.batch.SampleUploadDisplay\nSampleInformationMain.java:[214,60] incompatible types: life.qbic.datamanager.views.notifications.Toast cannot be converted to life.qbic.datamanager.views.general.dialog.AlertDialog\nSampleInformationMain.java:[517,18] class life.qbic.datamanager.views.projects.project.samples.SampleInformationMain.HandledException is already defined in class life.qbic.datamanager.views.projects.project.samples.SampleInformationMain\nEditSampleBatchDialog.java:[63,8] duplicate class: life.qbic.datamanager.views.projects.project.samples.registration.batch.EditSampleBatchDialog\nRegisterSampleBatchDialog.java:[55,8] duplicate class: life.qbic.datamanager.views.projects.project.samples.registration.batch.RegisterSampleBatchDialog\nSampleUploadDisplay.java:[19,1] duplicate class: life.qbic.datamanager.views.projects.project.samples.registration.batch.SampleUploadDisplay\nSampleInformationMain.java:[214,60] incompatible types: life.qbic.datamanager.views.notifications.Toast cannot be converted to life.qbic.datamanager.views.general.dialog.AlertDialog\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate void onRegisterBatchClicked() {\n    ProjectId projectId = context.projectId().orElseThrow();\n    ExperimentId experimentId = context.experimentId().orElseThrow();\n\n    Experiment experiment = experimentInformationService.find(projectId.value(), experimentId)\n        .orElseThrow();\n\n    if (experiment.getExperimentalGroups().isEmpty()) {\n      return;\n    }\n    \n    ProjectOverview projectOverview = projectInformationService.findOverview(projectId)\n        .orElseThrow();\n        \n    RegisterSampleBatchDialog registerSampleBatchDialog = createRegisterSampleBatchDialog(\n        projectId, experimentId, projectOverview);\n    \n    setupDialogEventHandlers(registerSampleBatchDialog, projectId, experimentId);\n    registerSampleBatchDialog.open();\n}\n\nprivate RegisterSampleBatchDialog createRegisterSampleBatchDialog(ProjectId projectId, \n        ExperimentId experimentId, ProjectOverview projectOverview) {\n    return new RegisterSampleBatchDialog(\n        asyncProjectService, messageFactory, experimentId.value(),\n        projectId.value(), projectOverview.projectCode(), uploadConfiguration);\n}\n\nprivate void setupDialogEventHandlers(RegisterSampleBatchDialog dialog, ProjectId projectId, \n        ExperimentId experimentId) {\n    UI ui = UI.getCurrent();\n    \n    dialog.addConfirmListener(event -> handleBatchRegistrationConfirmation(\n        event, ui, projectId, experimentId));\n    dialog.addCancelListener(event -> showCancelConfirmationDialog(event.getSource()));\n    dialog.setEscAction(() -> showCancelConfirmationDialog(dialog));\n}\n\nprivate void handleBatchRegistrationConfirmation(RegisterSampleBatchDialog.ConfirmEvent event, \n        UI ui, ProjectId projectId, ExperimentId experimentId) {\n    \n    event.getSource().close();\n    \n    var pendingToast = notificationFactory.pendingTaskToast(\"task.in-progress\",\n        new Object[]{\"Sample registration for batch %s\".formatted(event.batchName())},\n        getLocale());\n    ui.access(pendingToast::open);\n\n    CompletableFuture<Void> registrationTask = sampleRegistrationServiceV2\n        .registerSamples(new ArrayList<>(event.validatedSampleMetadata()), \n                        projectId, event.batchName(),\n                        new ExperimentReference(experimentId.value()))\n        .orTimeout(5, TimeUnit.MINUTES);\n        \n    handleRegistrationTaskCompletion(registrationTask, ui, pendingToast, event.batchName());\n}\n\nprivate void handleRegistrationTaskCompletion(CompletableFuture<Void> registrationTask, \n        UI ui, AlertDialog pendingToast, String batchName) {\n    try {\n        registrationTask\n            .exceptionally(e -> handleRegistrationException(e, ui, pendingToast, batchName))\n            .thenRun(() -> ui.access(this::setBatchAndSampleInformation))\n            .thenRun(() -> ui.access(() -> {\n                pendingToast.close();\n                displayRegistrationSuccess(batchName);\n            }))\n            .exceptionally(e -> rethrowExceptionAsHandled(e));\n    } catch (HandledException e) {\n        log.error(e.getMessage(), e);\n    }\n}\n\nprivate Void handleRegistrationException(Throwable e, UI ui, AlertDialog pendingToast, \n        String batchName) {\n    ui.access(() -> {\n        pendingToast.close();\n        notificationFactory.toast(\"task.failed\",\n            new Object[]{\"Registration of batch '%s'\".formatted(batchName)},\n            getLocale()).open();\n    });\n    throw new HandledException(e);\n}\n\nprivate Void rethrowExceptionAsHandled(Throwable e) {\n    throw new HandledException(e);\n}\n\nprivate static class HandledException extends RuntimeException {\n    public HandledException(Throwable cause) {\n        super(cause);\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 2755,
+   "completion_tokens": 592,
+   "seconds": 6.06,
+   "timestamp_utc": "2026-11-21T18:12:55.287641+00:00",
+   "request_sha": "53124926b44c97fc",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 17.356487833056562,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 6.0,
+    "loc": 12.0,
+    "cc": 6,
+    "SR": 14.24,
+    "SQ_pre": 62.347461910607265,
+    "dsq_as_run": 35.76023289598719,
+    "dsq_per_system": 17.356487833056562
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 43,
+  "evaluation": "module-tests",
+  "probe": "compile-only",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 35.76023289598719,
+  "dsq_per_system": 17.356487833056562,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "att": 1,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 963,
+ "completion_tokens": 880,
+ "seconds": 9.54,
+ "timestamp_utc": "2026-11-22T07:50:17.126379+00:00",
+ "request_sha": "3d5206f32b99384d",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 21.781356054588805,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 4.0,
+  "loc": 9.0,
+  "cc": 7,
+  "SR": 9.18,
+  "SQ_pre": 63.04209690230342,
+  "dsq_as_run": 35.630707154871466,
+  "dsq_per_system": 21.781356054588805
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": false,
+ "stage_failed": "compilation",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=7, CBO=4.0). Please improve further.\nPrevious attempt:\n```java\nprivate Div filterGridShowCase() {\n    var personDataBackend = createPersonDataBackend();\n    \n    var gridConfigurations = createGridConfigurations(personDataBackend);\n    \n    var filterTabs = createFilterTabs(gridConfigurations);\n    \n    var tabSheet = new FilterGridTabSheet();\n    filterTabs.forEach(tabSheet::addTab);\n    \n    setupTabActions(tabSheet);\n    \n    return new Div(tabSheet);\n}\n\nprivate PseudoDataBackend<Person, SimplePersonFilter> createPersonDataBackend() {\n    FilterTester<Person, SimplePersonFilter> nameContainsFilterTerm = (person, filter) ->\n        filter.test(person);\n        \n    return new PseudoDataBackend<>(examples, personFilter -> (personFilter::test));\n}\n\nprivate Map<String, GridConfiguration> createGridConfigurations(PseudoDataBackend<Person, SimplePersonFilter> personDataBackend) {\n    var configurations = new HashMap<String, GridConfiguration>();\n    \n    // Lazy configuration\n    FetchCallback<Person, SimplePersonFilter> contactFetchCallback = query -> {\n        var filter = query.getFilter().orElse(new SimplePersonFilter(\"\"));\n        var offset = query.getOffset();\n        var limit = query.getLimit();\n        return personDataBackend.fetch(offset, limit, filter);\n    };\n    \n    CountCallback<Person, SimplePersonFilter> contactCountCallback = query -> {\n        var filter = query.getFilter().orElse(new SimplePersonFilter(\"\"));\n        return personDataBackend.count(filter);\n    };\n    \n    configurations.put(\"lazy\", FilterGridConfigurations.lazy(contactFetchCallback, contactCountCallback));\n    \n    // In-memory configuration\n    FilterTester<Person, SimplePersonFilter> nameContainsFilterTerm = (person, filter) ->\n        filter.test(person);\n    configurations.put(\"inMemory\", FilterGridConfigurations.inMemory(examples, nameContainsFilterTerm));\n    \n    return configurations;\n}\n\nprivate List<FilterGridTab<Person>> createFilterTabs(Map<String, GridConfiguration> configurations) {\n    var tabs = new ArrayList<FilterGridTab<Person>>();\n    \n    // Persons tab\n    var gridPerson = createGrid();\n    var personGrid = createFilterGrid(configurations.get(\"lazy\"), gridPerson);\n    personGrid.addFilterUpdateListener(\n        event -> log.info(\"Changed filter to \" + event.getUpdatedFilter()));\n    personGrid.setSecondaryActionGroup(new Button(\"Edit\"), new Button(\"Delete\"));\n    personGrid.itemDisplayLabel(\"person\");\n    tabs.add(new FilterGridTab<>(\"Persons\", personGrid));\n    \n    // Contacts tab\n    var gridContact = createGrid();\n    var contactGrid = createFilterGrid(configurations.get(\"lazy\"), gridContact);\n    tabs.add(new FilterGridTab<>(\"Contacts\", contactGrid));\n    \n    // In Memory Persons tab\n    var gridMemoryPerson = createGrid();\n    var inMemoryPersonGrid = createFilterGrid(configurations.get(\"inMemory\"), gridMemoryPerson);\n    tabs.add(new FilterGridTab<>(\"In Memory Persons\", inMemoryPersonGrid));\n    \n    return tabs;\n}\n\nprivate Grid<Person> createGrid() {\n    var grid = new Grid<Person>();\n    grid.addColumn(Person::firstName).setHeader(\"First Name\").setKey(\"firstName\");\n    grid.addColumn(Person::lastName).setHeader(\"Last Name\").setKey(\"lastName\");\n    grid.addColumn(Person::age).setHeader(\"Age\").setKey(\"age\");\n    return grid;\n}\n\nprivate FilterGrid<Person, SimplePersonFilter> createFilterGrid(\n        GridConfiguration configuration, \n        Grid<Person> grid) {\n    return FilterGrid.create(\n        Person.class,\n        SimplePersonFilter.class,\n        configuration.applyConfiguration(grid),\n        () -> new SimplePersonFilter(\"\"),\n        (searchTerm, filter) -> new SimplePersonFilter(searchTerm)\n    );\n}\n\nprivate void setupTabActions(FilterGridTabSheet tabSheet) {\n    TabAction<FilterGridTab<Person>, Person> featureAction = tab -> log.info(\n        \"feature for tab: \" + tab);\n    TabAction<FilterGridTab<Person>, Person> primaryAction = tab -> log.info(\n        \"primary action for tab: \" + tab);\n\n    // Note: Original code had some duplicate addAction calls which have been simplified\n    tabSheet.getTabs().forEach(tab -> {\n        tabSheet.addFeatureAction(tab, featureAction);\n        tabSheet.addPrimaryAction(tab, primaryAction);\n    });\n}\n```"
+}

@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794604957-Um5xl8XW4zctZ55ywMDQ",
+ "object": "chat.completion",
+ "created": 1794604957,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate void spinThreads() throws BuildException {\n    final int numTasks = nestedTasks.size();\n    TaskRunnable[] runnables = createRunnables(nestedTasks);\n    stillRunning = true;\n    timedOut = false;\n    boolean interrupted = false;\n\n    final int maxRunning = Math.min(numTasks, numThreads);\n    TaskRunnable[] running = new TaskRunnable[maxRunning];\n\n    TaskRunnable[] daemons = createDaemonRunnables();\n    \n    synchronized (semaphore) {\n        // Memory synchronization block\n    }\n\n    Thread timeoutThread = null;\n    synchronized (semaphore) {\n        // Start daemon threads\n        startDaemonThreads(daemons);\n        \n        // Start initial batch of threads\n        startInitialThreads(runnables, running, maxRunning);\n        \n        // Start timeout thread if needed\n        timeoutThread = startTimeoutThreadIfNeeded();\n\n        try {\n            // Process remaining threads\n            processRemainingThreads(runnables, running, maxRunning, numTasks);\n            \n            // Wait for all threads to finish\n            waitForAllThreadsToFinish(running, maxRunning);\n        } catch (InterruptedException ie) {\n            interrupted = true;\n        }\n\n        if (!timedOut && !failOnAny) {\n            killAll(running);\n        }\n    }\n\n    handleExecutionResults(interrupted);\n    \n    // Process exceptions\n    processAndThrowExceptions(daemons, runnables);\n}\n\nprivate TaskRunnable[] createRunnables(Vector tasks) {\n    TaskRunnable[] runnables = new TaskRunnable[tasks.size()];\n    int threadNumber = 0;\n    for (Enumeration e = tasks.elements(); e.hasMoreElements(); threadNumber++) {\n        Task nestedTask = (Task) e.nextElement();\n        runnables[threadNumber] = new TaskRunnable(nestedTask);\n    }\n    return runnables;\n}\n\nprivate TaskRunnable[] createDaemonRunnables() {\n    if (daemonTasks != null && daemonTasks.tasks.size() != 0) {\n        return new TaskRunnable[daemonTasks.tasks.size()];\n    }\n    return null;\n}\n\nprivate Thread startTimeoutThreadIfNeeded() {\n    if (timeout != 0) {\n        Thread timeoutThread = new Thread() {\n            public synchronized void run() {\n                try {\n                    wait(timeout);\n                    synchronized (semaphore) {\n                        stillRunning = false;\n                        timedOut = true;\n                        semaphore.notifyAll();\n                    }\n                } catch (InterruptedException e) {\n                    // ignore\n                }\n            }\n        };\n        timeoutThread.start();\n        return timeoutThread;\n    }\n    return null;\n}\n\nprivate void startDaemonThreads(TaskRunnable[] daemons) {\n    if (daemons != null) {\n        ThreadGroup group = new ThreadGroup(\"parallel\");\n        for (int i = 0; i < daemons.length; ++i) {\n            daemons[i] = new TaskRunnable((Task) daemonTasks.tasks.get(i));\n            Thread daemonThread = new Thread(group, daemons[i]);\n            daemonThread.setDaemon(true);\n            daemonThread.start();\n        }\n    }\n}\n\nprivate void startInitialThreads(TaskRunnable[] runnables, TaskRunnable[] running, int maxRunning) {\n    ThreadGroup group = new ThreadGroup(\"parallel\");\n    for (int i = 0; i < maxRunning; ++i) {\n        running[i] = runnables[i];\n        Thread thread = new Thread(group, running[i]);\n        thread.start();\n    }\n}\n\nprivate void processRemainingThreads(TaskRunnable[] runnables, TaskRunnable[] running, \n                                   int maxRunning, int numTasks) throws InterruptedException {\n    int threadNumber = maxRunning;\n    outer: while (threadNumber < numTasks && stillRunning) {\n        for (int i = 0; i < maxRunning; i++) {\n            if (running[i] == null || running[i].isFinished()) {\n                running[i] = runnables[threadNumber++];\n                Thread thread = new Thread(new ThreadGroup(\"parallel\"), running[i]);\n                thread.start();\n                continue outer;\n            }\n        }\n        semaphore.wait();\n    }\n}\n\nprivate void waitForAllThreadsToFinish(TaskRunnable[] running, int maxRunning) throws InterruptedException {\n    outer: while (stillRunning) {\n        for (int i = 0; i < maxRunning; ++i) {\n            if (running[i] != null && !running[i].isFinished()) {\n                semaphore.wait();\n                continue outer;\n            }\n        }\n        stillRunning = false;\n    }\n}\n\nprivate void handleExecutionResults(boolean interrupted) {\n    if (interrupted) {\n        throw new BuildException(\"Parallel execution interrupted.\");\n    }\n    if (timedOut) {\n        throw new BuildException(\"Parallel execution timed out\");\n    }\n}\n\nprivate void processAndThrowExceptions(TaskRunnable[] daemons, TaskRunnable[] runnables) {\n    exceptionMessage = new StringBuffer();\n    numExceptions = 0;\n    firstException = null;\n    firstLocation = Location.UNKNOWN_LOCATION;\n    \n    processExceptions(daemons);\n    processExceptions(runnables);\n\n    if (numExceptions == 1) {\n        if (firstException instanceof BuildException) {\n            throw (BuildException) firstException;\n        } else {\n            throw new BuildException(firstException);\n        }\n    } else if (numExceptions > 1) {\n        throw new BuildException(exceptionMessage.toString(), firstLocation);\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2887,
+  "completion_tokens": 1101,
+  "total_tokens": 3988,
+  "cost": 0.00213619,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1696,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00213619,
+   "upstream_inference_prompt_cost": 0.00048469,
+   "upstream_inference_completions_cost": 0.0016515
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

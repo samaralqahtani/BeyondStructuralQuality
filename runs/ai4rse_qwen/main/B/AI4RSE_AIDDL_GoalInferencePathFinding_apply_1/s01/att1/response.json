@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794931016-CvqyhmF34i63JcgGtZzy",
+ "object": "chat.completion",
+ "created": 1794931016,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Term apply(Term args) {\n    SetTerm g = args.get(PlanningTerm.Goal).asSet();\n    SetTerm Q = args.get(Term.sym(\"query\")).asSet();\n    TupleTerm O = args.get(Term.sym(\"ontology\")).asTuple();\n    \n    SetTerm new_goals = g;\n    boolean sat = true;\n    Set<Term> inferredGoals = new HashSet<>();\n    \n    for (Term q : Q) {\n        if (verbose >= 1) {\n            Logger.msg(name, \"Query: \" + q);\n            Logger.incDepth();\n        }\n        \n        QueryResult queryResult = processQuery(q, O);\n        if (!queryResult.isReachable()) {\n            if (verbose >= 1) Logger.msg(name, \"Goal unreachable: \" + queryResult.getOriginalGoal());\n            sat = false;\n            if (verbose >= 1) Logger.decDepth();\n            continue;\n        }\n        \n        Term result = queryResult.getResult();\n        if (verbose >= 1) {\n            Logger.decDepth();\n            Logger.msg(name, \"Usable goal: \" + result);\n        }\n        \n        if (result != null) {\n            inferredGoals.add(result);\n            new_goals = (SetTerm) new_goals.remove(queryResult.getOriginalGoal()).add(result);\n        }\n    }\n    \n    if (verbose >= 1) {\n        Logger.msg(name, \"New set of goals: \" + new_goals);\n    }\n    \n    LockableList rList = new LockableList();\n    rList.add(Term.keyVal(LogicTerm.SAT, Term.bool(sat)));\n    rList.add(Term.keyVal(PlanningTerm.Goal, new_goals));\n    return Term.list(rList);\n}\n\nprivate QueryResult processQuery(Term q, TupleTerm ontology) {\n    Term goal = q.get(0);\n    Term sig = q.get(1);\n    \n    boolean isKeyValuePair = (goal instanceof KeyValueTerm);\n    TupleTerm t_goal = isKeyValuePair ? goal.getKey().asTuple() : goal.asTuple();\n    TupleTerm t_sig = isKeyValuePair ? sig.getKey().asTuple() : sig.asTuple();\n    \n    List<Term> tupleResult = new ArrayList<>();\n    for (int i = 0; i < t_goal.size(); i++) {\n        Term inferred = infer(t_goal.get(i), t_sig.get(i), ontology);\n        if (inferred == null) {\n            return new QueryResult(false, goal, null);\n        }\n        tupleResult.add(inferred);\n    }\n    \n    if (isKeyValuePair) {\n        Term valueResult = infer(goal.getValue(), sig.getValue(), ontology);\n        if (valueResult == null) {\n            return new QueryResult(false, goal, null);\n        }\n        tupleResult.add(valueResult);\n        return new QueryResult(true, goal, Term.keyVal(Term.tuple(tupleResult.subList(0, tupleResult.size() - 1)), valueResult));\n    } else {\n        return new QueryResult(true, goal, Term.tuple(tupleResult));\n    }\n}\n\nprivate static class QueryResult {\n    private final boolean reachable;\n    private final Term originalGoal;\n    private final Term result;\n    \n    public QueryResult(boolean reachable, Term originalGoal, Term result) {\n        this.reachable = reachable;\n        this.originalGoal = originalGoal;\n        this.result = result;\n    }\n    \n    public boolean isReachable() { return reachable; }\n    public Term getOriginalGoal() { return originalGoal; }\n    public Term getResult() { return result; }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1017,
+  "completion_tokens": 727,
+  "total_tokens": 1744,
+  "cost": 0.00113893,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 992,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00113893,
+   "upstream_inference_prompt_cost": 4.843e-05,
+   "upstream_inference_completions_cost": 0.0010905
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

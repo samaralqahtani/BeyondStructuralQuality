@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbQ9vkBP1TYFSLv5j8kQZHxITY0lq",
+ "object": "chat.completion",
+ "created": 1792587399,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored version of the method. I have extracted the repeated code into separate methods to reduce complexity and improve maintainability.\n\n```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    double x = dataset.getXValue(series, item);\n    if (!domainAxis.getRange().contains(x)) {\n        return;    // the x value is not within the axis range\n    }\n    double xx = domainAxis.valueToJava2D(x, dataArea, plot.getDomainAxisEdge());\n\n    // setup for collecting optional entity info...\n    Shape entityArea = null;\n    EntityCollection entities = null;\n    if (info != null) {\n        entities = info.getOwner().getEntityCollection();\n    }\n\n    PlotOrientation orientation = plot.getOrientation();\n    RectangleEdge location = plot.getRangeAxisEdge();\n\n    Paint itemPaint = getItemPaint(series, item);\n    Stroke itemStroke = getItemStroke(series, item);\n    g2.setPaint(itemPaint);\n    g2.setStroke(itemStroke);\n\n    if (dataset instanceof OHLCDataset) {\n        OHLCDataset hld = (OHLCDataset) dataset;\n        entityArea = drawOHLC(g2, dataArea, plot, domainAxis, rangeAxis, hld, series, item, xx, orientation, location, itemPaint);\n    } else {\n        drawLine(g2, dataArea, plot, domainAxis, rangeAxis, dataset, series, item, xx, orientation, location);\n    }\n\n    if (entities != null) {\n        addEntity(entities, entityArea, dataset, series, item, 0.0, 0.0);\n    }\n}\n\nprivate Shape drawOHLC(Graphics2D g2, Rectangle2D dataArea, XYPlot plot, ValueAxis domainAxis, ValueAxis rangeAxis, OHLCDataset hld, int series, int item, double xx, PlotOrientation orientation, RectangleEdge location, Paint itemPaint) {\n    double yHigh = hld.getHighValue(series, item);\n    double yLow = hld.getLowValue(series, item);\n    Shape entityArea = null;\n    if (!Double.isNaN(yHigh) && !Double.isNaN(yLow)) {\n        double yyHigh = rangeAxis.valueToJava2D(yHigh, dataArea, location);\n        double yyLow = rangeAxis.valueToJava2D(yLow, dataArea, location);\n        entityArea = drawHighLow(g2, xx, orientation, location, yyHigh, yyLow);\n    }\n\n    double delta = getTickLength();\n    if (domainAxis.isInverted()) {\n        delta = -delta;\n    }\n    if (getDrawOpenTicks()) {\n        drawOpenTicks(g2, dataArea, plot, domainAxis, rangeAxis, hld, series, item, xx, orientation, location, itemPaint, delta);\n    }\n\n    if (getDrawCloseTicks()) {\n        drawCloseTicks(g2, dataArea, plot, domainAxis, rangeAxis, hld, series, item, xx, orientation, location, itemPaint, delta);\n    }\n    return entityArea;\n}\n\nprivate void drawLine(Graphics2D g2, Rectangle2D dataArea, XYPlot plot, ValueAxis domainAxis, ValueAxis rangeAxis, XYDataset dataset, int series, int item, double xx, PlotOrientation orientation, RectangleEdge location) {\n    if (item > 0) {\n        double x0 = dataset.getXValue(series, item - 1);\n        double y0 = dataset.getYValue(series, item - 1);\n        double y = dataset.getYValue(series, item);\n        if (Double.isNaN(x0) || Double.isNaN(y0) || Double.isNaN(y)) {\n            return;\n        }\n        double xx0 = domainAxis.valueToJava2D(x0, dataArea, plot.getDomainAxisEdge());\n        double yy0 = rangeAxis.valueToJava2D(y0, dataArea, location);\n        double yy = rangeAxis.valueToJava2D(y, dataArea, location);\n        if (orientation == PlotOrientation.HORIZONTAL) {\n            g2.draw(new Line2D.Double(yy0, xx0, yy, xx));\n        } else if (orientation == PlotOrientation.VERTICAL) {\n            g2.draw(new Line2D.Double(xx0, yy0, xx, yy));\n        }\n    }\n}\n\nprivate Shape drawHighLow(Graphics2D g2, double xx, PlotOrientation orientation, RectangleEdge location, double yyHigh, double yyLow) {\n    Shape entityArea;\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        g2.draw(new Line2D.Double(yyLow, xx, yyHigh, xx));\n        entityArea = new Rectangle2D.Double(Math.min(yyLow, yyHigh), xx - 1.0, Math.abs(yyHigh - yyLow), 2.0);\n    } else if (orientation == PlotOrientation.VERTICAL) {\n        g2.draw(new Line2D.Double(xx, yyLow, xx, yyHigh));\n        entityArea = new Rectangle2D.Double(xx - 1.0, Math.min(yyLow, yyHigh), 2.0, Math.abs(yyHigh - yyLow));\n    }\n    return entityArea;\n}\n\nprivate void drawOpenTicks(Graphics2D g2, Rectangle2D dataArea, XYPlot plot, ValueAxis domainAxis, ValueAxis rangeAxis, OHLCDataset hld, int series, int item, double xx, PlotOrientation orientation, RectangleEdge location, Paint itemPaint, double delta) {\n    double yOpen = hld.getOpenValue(series, item);\n    if (!Double.isNaN(yOpen)) {\n        double yyOpen = rangeAxis.valueToJava2D(yOpen, dataArea, location);\n        if (this.openTickPaint != null) {\n            g2.setPaint(this.openTickPaint);\n        } else {\n            g2.setPaint(itemPaint);\n        }\n        if (orientation == PlotOrientation.HORIZONTAL) {\n            g2.draw(new Line2D.Double(yyOpen, xx + delta, yyOpen, xx));\n        } else if (orientation == PlotOrientation.VERTICAL) {\n            g2.draw(new Line2D.Double(xx - delta, yyOpen, xx, yyOpen));\n        }\n    }\n}\n\nprivate void drawCloseTicks(Graphics2D g2, Rectangle2D dataArea, XYPlot plot, ValueAxis domainAxis, ValueAxis rangeAxis, OHLCDataset hld, int series, int item, double xx, PlotOrientation orientation, RectangleEdge location, Paint itemPaint, double delta) {\n    double yClose = hld.getCloseValue(series, item);\n    if (!Double.isNaN(yClose)) {\n        double yyClose = rangeAxis.valueToJava2D(yClose, dataArea, location);\n        if (this.closeTickPaint != null) {\n            g2.setPaint(this.closeTickPaint);\n        } else {\n            g2.setPaint(itemPaint);\n        }\n        if (orientation == PlotOrientation.HORIZONTAL) {\n            g2.draw(new Line2D.Double(yyClose, xx, yyClose, xx - delta));\n        } else if (orientation == PlotOrientation.VERTICAL) {\n            g2.draw(new Line2D.Double(xx, yyClose, xx + delta, yyClose));\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3029,
+  "completion_tokens": 1562,
+  "total_tokens": 4591,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

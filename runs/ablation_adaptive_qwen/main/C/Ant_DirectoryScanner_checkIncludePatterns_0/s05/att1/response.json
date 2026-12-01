@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794535033-RcdoKkJo0Ii3rhiuJHjL",
+ "object": "chat.completion",
+ "created": 1794535033,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * order to avoid scanning everything under base dir.\n * @since Ant 1.6\n */\nprivate void checkIncludePatterns() {\n    ensureNonPatternSetsReady();\n    Map newroots = buildNewRootsMap();\n    \n    if (shouldScanEverything(newroots)) {\n        scandir(basedir, \"\", true);\n    } else {\n        scanSpecificDirectories(newroots);\n    }\n}\n\nprivate Map buildNewRootsMap() {\n    Map newroots = new HashMap();\n    \n    // Add include patterns without wildcard tokens\n    for (int i = 0; i < includePatterns.length; i++) {\n        String pattern = includePatterns[i].toString();\n        if (!shouldSkipPattern(pattern)) {\n            newroots.put(includePatterns[i].rtrimWildcardTokens(), pattern);\n        }\n    }\n    \n    // Add non-pattern entries\n    for (Iterator iter = includeNonPatterns.entrySet().iterator(); iter.hasNext(); ) {\n        Map.Entry entry = (Map.Entry) iter.next();\n        String pattern = (String) entry.getKey();\n        if (!shouldSkipPattern(pattern)) {\n            newroots.put((TokenizedPath) entry.getValue(), pattern);\n        }\n    }\n    \n    return newroots;\n}\n\nprivate boolean shouldScanEverything(Map newroots) {\n    return newroots.containsKey(TokenizedPath.EMPTY_PATH) && basedir != null;\n}\n\nprivate void scanSpecificDirectories(Map newroots) {\n    File canonBase = getCanonicalBaseDir();\n    \n    Iterator it = newroots.entrySet().iterator();\n    while (it.hasNext()) {\n        Map.Entry entry = (Map.Entry) it.next();\n        ScanEntry scanEntry = new ScanEntry(entry, canonBase);\n        \n        if (shouldSkipEntry(scanEntry)) {\n            continue;\n        }\n        \n        processScanEntry(scanEntry);\n    }\n}\n\nprivate File getCanonicalBaseDir() {\n    if (basedir == null) {\n        return null;\n    }\n    \n    try {\n        return basedir.getCanonicalFile();\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    }\n}\n\nprivate boolean shouldSkipEntry(ScanEntry scanEntry) {\n    return basedir == null && !FileUtils.isAbsolutePath(scanEntry.currentElement);\n}\n\nprivate void processScanEntry(ScanEntry scanEntry) {\n    File myfile = resolveFile(scanEntry);\n    \n    if (myfile != null && myfile.exists()) {\n        handleExistingFile(scanEntry, myfile);\n    }\n}\n\nprivate File resolveFile(ScanEntry scanEntry) {\n    File myfile = new File(basedir, scanEntry.currentElement);\n    \n    if (myfile.exists()) {\n        myfile = adjustForCaseSensitivity(scanEntry, myfile);\n    }\n    \n    if ((myfile == null || !myfile.exists()) && !isCaseSensitive()) {\n        myfile = findCaseInsensitiveMatch(scanEntry);\n    }\n    \n    return myfile;\n}\n\nprivate File adjustForCaseSensitivity(ScanEntry scanEntry, File myfile) {\n    try {\n        String path = getCurrentPath(scanEntry, myfile);\n        if (!path.equals(scanEntry.currentElement) || ON_VMS) {\n            myfile = scanEntry.currentPath.findFile(basedir, true);\n            if (myfile != null && basedir != null) {\n                updateScanEntryForFoundFile(scanEntry, myfile);\n            }\n        }\n    } catch (IOException ex) {\n        throw new BuildException(ex);\n    }\n    return myfile;\n}\n\nprivate String getCurrentPath(ScanEntry scanEntry, File myfile) throws IOException {\n    return (basedir == null) \n        ? myfile.getCanonicalPath()\n        : FILE_UTILS.removeLeadingPath(scanEntry.canonBase, myfile.getCanonicalFile());\n}\n\nprivate void updateScanEntryForFoundFile(ScanEntry scanEntry, File myfile) {\n    String newPath = FILE_UTILS.removeLeadingPath(basedir, myfile);\n    if (!scanEntry.currentPath.toString().equals(newPath)) {\n        scanEntry.currentPath = new TokenizedPath(newPath);\n        scanEntry.currentElement = newPath;\n    }\n}\n\nprivate File findCaseInsensitiveMatch(ScanEntry scanEntry) {\n    File f = scanEntry.currentPath.findFile(basedir, false);\n    if (f != null && f.exists()) {\n        scanEntry.currentElement = (basedir == null)\n            ? f.getAbsolutePath()\n            : FILE_UTILS.removeLeadingPath(basedir, f);\n        return f;\n    }\n    return null;\n}\n\nprivate void handleExistingFile(ScanEntry scanEntry, File myfile) {\n    if (!followSymlinks && scanEntry.currentPath.isSymlink(basedir)) {\n        handleSymlink(scanEntry, myfile);\n        return;\n    }\n    \n    if (myfile.isDirectory()) {\n        handleDirectory(scanEntry, myfile);\n    } else {\n        handleFile(scanEntry, myfile);\n    }\n}\n\nprivate void handleSymlink(ScanEntry scanEntry, File myfile) {\n    if (!isExcluded(scanEntry.currentPath)) {\n        notFollowedSymlinks.add(myfile.getAbsolutePath());\n    }\n}\n\nprivate void handleDirectory(ScanEntry scanEntry, File myfile) {\n    if (isIncluded(scanEntry.currentPath) && scanEntry.currentElement.length() > 0) {\n        accountForIncludedDir(scanEntry.currentPath, myfile, true);\n    } else {\n        scandir(myfile, scanEntry.currentPath, true);\n    }\n}\n\nprivate void handleFile(ScanEntry scanEntry, File myfile) {\n    String originalPattern = (String) scanEntry.entry.getValue();\n    boolean included = isCaseSensitive()\n        ? originalPattern.equals(scanEntry.currentElement)\n        : originalPattern.equalsIgnoreCase(scanEntry.currentElement);\n        \n    if (included) {\n        accountForIncludedFile(scanEntry.currentPath, myfile);\n    }\n}\n\nprivate static class ScanEntry {\n    Map.Entry entry;\n    TokenizedPath currentPath;\n    String currentElement;\n    File canonBase;\n    \n    ScanEntry(Map.Entry entry, File canonBase) {\n        this.entry = entry;\n        this.currentPath = (TokenizedPath) entry.getKey();\n        this.currentElement = this.currentPath.toString();\n        this.canonBase = canonBase;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2148,
+  "completion_tokens": 1251,
+  "total_tokens": 3399,
+  "cost": 0.0026283,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0026283,
+   "upstream_inference_prompt_cost": 0.0007518,
+   "upstream_inference_completions_cost": 0.0018765
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

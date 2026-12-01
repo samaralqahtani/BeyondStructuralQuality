@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794930774-8YaCDkxRQO7L0bulqVul",
+ "object": "chat.completion",
+ "created": 1794930774,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Term apply(Term args) {\n    SetTerm g = args.get(PlanningTerm.Goal).asSet();\n    SetTerm Q = args.get(Term.sym(\"query\")).asSet();\n    Term KB = args.get(Term.sym(\"kb\"));\n    \n    SetTerm newGoals = g;\n    boolean sat = true;\n    Set<Term> inferredGoals = new HashSet<>();\n    \n    for (Term q : Q) {\n        QueryResult result = processQuery(q, KB, verbose, name);\n        if (!result.isReachable()) {\n            sat = false;\n        }\n        \n        if (result.getResult() != null) {\n            inferredGoals.add(result.getResult());\n            newGoals = (SetTerm) newGoals.remove(result.getOriginalGoal()).add(result.getResult());\n        }\n    }\n    \n    if (verbose >= 1) {\n        Logger.msg(name, \"New set of goals: \" + newGoals);\n    }\n    \n    return createResult(sat, newGoals);\n}\n\nprivate QueryResult processQuery(Term q, Term KB, int verbose, String name) {\n    if (verbose >= 1) {\n        Logger.msg(name, \"Query: \" + q);\n        Logger.incDepth();\n    }\n    \n    Term goal = q.get(0);\n    Term sig = q.get(1);\n    \n    boolean isKeyValuePair = (goal instanceof KeyValueTerm);\n    TupleTerm tGoal = extractTuple(goal, isKeyValuePair);\n    TupleTerm tSig = extractTuple(sig, isKeyValuePair);\n    \n    List<Term> tupleResult = new ArrayList<>();\n    boolean goalReachable = inferTupleElements(tGoal, tSig, KB, tupleResult, verbose, name);\n    \n    Term result = null;\n    if (goalReachable) {\n        result = buildResult(goal, tupleResult, isKeyValuePair, KB, sig, verbose, name);\n        if (result == null) {\n            goalReachable = false;\n        }\n    }\n    \n    if (verbose >= 1) {\n        Logger.decDepth();\n        Logger.msg(name, \"Usable goal: \" + result);\n    }\n    \n    return new QueryResult(goal, result, goalReachable);\n}\n\nprivate TupleTerm extractTuple(Term term, boolean isKeyValuePair) {\n    if (isKeyValuePair) {\n        return term.getKey().asTuple();\n    } else {\n        return term.asTuple();\n    }\n}\n\nprivate boolean inferTupleElements(TupleTerm tGoal, TupleTerm tSig, Term KB, \n                                  List<Term> tupleResult, int verbose, String name) {\n    for (int i = 0; i < tGoal.size(); i++) {\n        Term r = infer(tGoal.get(i), tSig.get(i), KB);\n        if (r != null) {\n            tupleResult.add(r);\n        } else {\n            if (verbose >= 1) {\n                Logger.msg(name, \"Goal unreachable: \" + tGoal);\n            }\n            return false;\n        }\n    }\n    return true;\n}\n\nprivate Term buildResult(Term goal, List<Term> tupleResult, boolean isKeyValuePair,\n                        Term KB, Term sig, int verbose, String name) {\n    if (isKeyValuePair) {\n        Term r = infer(goal.getValue(), sig.getValue(), KB);\n        if (r != null) {\n            tupleResult.add(r);\n            return Term.keyVal(Term.tuple(tupleResult), r);\n        } else {\n            if (verbose >= 1) {\n                Logger.msg(name, \"Goal unreachable: \" + goal);\n            }\n            return null;\n        }\n    } else {\n        return Term.tuple(tupleResult);\n    }\n}\n\nprivate Term createResult(boolean sat, SetTerm newGoals) {\n    LockableList rList = new LockableList();\n    rList.add(Term.keyVal(LogicTerm.SAT, Term.bool(sat)));\n    rList.add(Term.keyVal(PlanningTerm.Goal, newGoals));\n    return Term.list(rList);\n}\n\nprivate static class QueryResult {\n    private final Term originalGoal;\n    private final Term result;\n    private final boolean reachable;\n    \n    public QueryResult(Term originalGoal, Term result, boolean reachable) {\n        this.originalGoal = originalGoal;\n        this.result = result;\n        this.reachable = reachable;\n    }\n    \n    public Term getOriginalGoal() { return originalGoal; }\n    public Term getResult() { return result; }\n    public boolean isReachable() { return reachable; }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 718,
+  "completion_tokens": 916,
+  "total_tokens": 1634,
+  "cost": 0.0016253,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0016253,
+   "upstream_inference_prompt_cost": 0.0002513,
+   "upstream_inference_completions_cost": 0.001374
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

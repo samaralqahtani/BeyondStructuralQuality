@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbkqxyJPSZTpUGV4ZeoyFNsUs8CPG",
+ "object": "chat.completion",
+ "created": 1792666947,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     CategoryItemRendererState state,\n                     Rectangle2D dataArea,\n                     CategoryPlot plot,\n                     CategoryAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     CategoryDataset dataset,\n                     int row,\n                     int column,\n                     int pass) {\n\n    Number dataValue = dataset.getValue(row, column);\n    if (dataValue == null) {\n        return;\n    }\n\n    double value = dataValue.doubleValue();\n    Rectangle2D adjusted = adjustRectangle(dataArea);\n    PlotOrientation orientation = plot.getOrientation();\n\n    double barW0 = calculateBarW0(plot, orientation, adjusted, domainAxis, state, row, column);\n    double[] barL0L1 = calculateBarL0L1(value);\n    if (barL0L1 == null) {\n        return;\n    }\n\n    double[] transL = calculateTransL(barL0L1, adjusted, plot, rangeAxis);\n    Rectangle2D bar = drawBar(orientation, transL, barW0, state);\n\n    Paint itemPaint = getItemPaint(row, column);\n    g2.setPaint(itemPaint);\n    g2.fill(bar);\n\n    double[] x = calculateX(bar);\n    double[] y = calculateY(bar);\n\n    draw3DBar(g2, itemPaint, barLength, x, y);\n    drawBarOutline(g2, row, column, bar, bar3dRight, bar3dTop);\n    drawItemLabel(g2, dataset, row, column, plot, bar, value);\n    addItemEntity(state, dataset, row, column, x, y);\n}\n\nprivate Rectangle2D adjustRectangle(Rectangle2D dataArea) {\n    return new Rectangle2D.Double(dataArea.getX(),\n            dataArea.getY() + getYOffset(),\n            dataArea.getWidth() - getXOffset(),\n            dataArea.getHeight() - getYOffset());\n}\n\nprivate double[] calculateTransL(double[] barL0L1, Rectangle2D adjusted, CategoryPlot plot, ValueAxis rangeAxis) {\n    RectangleEdge edge = plot.getRangeAxisEdge();\n    double transL0 = rangeAxis.valueToJava2D(barL0L1[0], adjusted, edge);\n    double transL1 = rangeAxis.valueToJava2D(barL0L1[1], adjusted, edge);\n    return new double[]{Math.min(transL0, transL1), Math.abs(transL1 - transL0)};\n}\n\nprivate Rectangle2D drawBar(PlotOrientation orientation, double[] transL, double barW0, CategoryItemRendererState state) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return new Rectangle2D.Double(transL[0], barW0, transL[1], state.getBarWidth());\n    } else {\n        return new Rectangle2D.Double(barW0, transL[0], state.getBarWidth(), transL[1]);\n    }\n}\n\nprivate double[] calculateX(Rectangle2D bar) {\n    double x0 = bar.getMinX();\n    double x1 = x0 + getXOffset();\n    double x2 = bar.getMaxX();\n    double x3 = x2 + getXOffset();\n    return new double[]{x0, x1, x2, x3};\n}\n\nprivate double[] calculateY(Rectangle2D bar) {\n    double y0 = bar.getMinY() - getYOffset();\n    double y1 = bar.getMinY();\n    double y2 = bar.getMaxY() - getYOffset();\n    double y3 = bar.getMaxY();\n    return new double[]{y0, y1, y2, y3};\n}\n\nprivate void draw3DBar(Graphics2D g2, Paint itemPaint, double barLength, double[] x, double[] y) {\n    if (barLength > 0.0) {\n        GeneralPath bar3dRight = create3DBarRight(x, y);\n        if (itemPaint instanceof Color) {\n            g2.setPaint(((Color) itemPaint).darker());\n        }\n        g2.fill(bar3dRight);\n    }\n\n    GeneralPath bar3dTop = create3DBarTop(x, y);\n    g2.fill(bar3dTop);\n}\n\nprivate GeneralPath create3DBarRight(double[] x, double[] y) {\n    GeneralPath bar3dRight = new GeneralPath();\n    bar3dRight.moveTo((float) x[2], (float) y[3]);\n    bar3dRight.lineTo((float) x[2], (float) y[1]);\n    bar3dRight.lineTo((float) x[3], (float) y[0]);\n    bar3dRight.lineTo((float) x[3], (float) y[2]);\n    bar3dRight.closePath();\n    return bar3dRight;\n}\n\nprivate GeneralPath create3DBarTop(double[] x, double[] y) {\n    GeneralPath bar3dTop = new GeneralPath();\n    bar3dTop.moveTo((float) x[0], (float) y[1]);\n    bar3dTop.lineTo((float) x[1], (float) y[0]);\n    bar3dTop.lineTo((float) x[3], (float) y[0]);\n    bar3dTop.lineTo((float) x[2], (float) y[1]);\n    bar3dTop.closePath();\n    return bar3dTop;\n}\n\nprivate void drawBarOutline(Graphics2D g2, int row, int column, Rectangle2D bar, GeneralPath bar3dRight, GeneralPath bar3dTop) {\n    if (isDrawBarOutline() && state.getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {\n        g2.setStroke(getItemOutlineStroke(row, column));\n        g2.setPaint(getItemOutlinePaint(row, column));\n        g2.draw(bar);\n        if (bar3dRight != null) {\n            g2.draw(bar3dRight);\n        }\n        if (bar3dTop != null) {\n            g2.draw(bar3dTop);\n        }\n    }\n}\n\nprivate void drawItemLabel(Graphics2D g2, CategoryDataset dataset, int row, int column, CategoryPlot plot, Rectangle2D bar, double value) {\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar, (value < 0.0));\n    }\n}\n\nprivate void addItemEntity(CategoryItemRendererState state, CategoryDataset dataset, int row, int column, double[] x, double[] y) {\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        GeneralPath barOutline = createBarOutline(x, y);\n        addItemEntity(entities, dataset, row, column, barOutline);\n    }\n}\n\nprivate GeneralPath createBarOutline(double[] x, double[] y) {\n    GeneralPath barOutline = new GeneralPath();\n    barOutline.moveTo((float) x[0], (float) y[3]);\n    barOutline.lineTo((float) x[0], (float) y[1]);\n    barOutline.lineTo((float) x[1], (float) y[0]);\n    barOutline.lineTo((float) x[3], (float) y[0]);\n    barOutline.lineTo((float) x[3], (float) y[2]);\n    barOutline.lineTo((float) x[2], (float) y[3]);\n    barOutline.closePath();\n    return barOutline;\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1158,
+  "completion_tokens": 1567,
+  "total_tokens": 2725,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

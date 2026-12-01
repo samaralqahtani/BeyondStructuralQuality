@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9RQyCVekhPSI6iL0o4C1BZVhOI3",
+ "object": "chat.completion",
+ "created": 1794429760,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public Term apply(Term args) {\n\tSetTerm goals = args.get(PlanningTerm.Goal).asSet();\n\tSetTerm queries = args.get(Term.sym(\"query\")).asSet();\n\tTupleTerm ontology = args.get(Term.sym(\"ontology\")).asTuple();\n\n\tSetTerm updatedGoals = goals;\n\tboolean satisfiable = true;\n\n\tfor (Term query : queries) {\n\t\tif (verbose >= 1) {\n\t\t\tLogger.msg(name, \"Query: \" + query);\n\t\t\tLogger.incDepth();\n\t\t}\n\n\t\tTerm goal = query.get(0);\n\t\tTerm inferredGoal = inferGoal(goal, query.get(1), ontology);\n\n\t\tif (inferredGoal == null) {\n\t\t\tsatisfiable = false;\n\t\t} else {\n\t\t\tupdatedGoals = (SetTerm) updatedGoals.remove(goal).add(inferredGoal);\n\t\t}\n\n\t\tif (verbose >= 1) {\n\t\t\tif (inferredGoal == null) {\n\t\t\t\tLogger.msg(name, \"Goal unreachable: \" + goal);\n\t\t\t}\n\t\t\tLogger.decDepth();\n\t\t\tLogger.msg(name, \"Usable goal: \" + inferredGoal);\n\t\t}\n\t}\n\n\tif (verbose >= 1) {\n\t\tLogger.msg(name, \"New set of goals: \" + updatedGoals);\n\t}\n\n\tLockableList result = new LockableList();\n\tresult.add(Term.keyVal(LogicTerm.SAT, Term.bool(satisfiable)));\n\tresult.add(Term.keyVal(PlanningTerm.Goal, updatedGoals));\n\treturn Term.list(result);\n}\n\nprivate Term inferGoal(Term goal, Term signature, TupleTerm ontology) {\n\tboolean keyValueGoal = goal instanceof KeyValueTerm;\n\tTerm tupleGoal = goal;\n\tTerm tupleSignature = signature;\n\n\tif (keyValueGoal) {\n\t\ttupleGoal = goal.getKey();\n\t\ttupleSignature = signature.getKey();\n\t}\n\n\tTupleTerm goalElements = tupleGoal.asTuple();\n\tTupleTerm signatureElements = tupleSignature.asTuple();\n\tList<Term> inferredElements = new ArrayList<>();\n\n\tfor (int i = 0; i < goalElements.size(); i++) {\n\t\tTerm inferredElement = infer(\n\t\t\t\tgoalElements.get(i),\n\t\t\t\tsignatureElements.get(i),\n\t\t\t\tontology);\n\n\t\tif (inferredElement == null) {\n\t\t\treturn null;\n\t\t}\n\t\tinferredElements.add(inferredElement);\n\t}\n\n\tTerm inferredTuple = Term.tuple(inferredElements);\n\tif (!keyValueGoal) {\n\t\treturn inferredTuple;\n\t}\n\n\tTerm inferredValue = infer(goal.getValue(), signature.getValue(), ontology);\n\tif (inferredValue == null) {\n\t\treturn null;\n\t}\n\n\treturn Term.keyVal(inferredTuple, inferredValue);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1725,
+  "completion_tokens": 2627,
+  "total_tokens": 4352,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1722,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2048,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

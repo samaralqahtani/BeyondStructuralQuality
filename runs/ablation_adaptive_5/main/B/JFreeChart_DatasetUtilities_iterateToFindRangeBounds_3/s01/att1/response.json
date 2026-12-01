@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eif5DnFeFYkCnSaAUMFDmwEixXc18",
+ "object": "chat.completion",
+ "created": 1794313063,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public static Range iterateToFindRangeBounds(CategoryDataset dataset,\n        List visibleSeriesKeys, boolean includeInterval) {\n\n    if (dataset == null) {\n        throw new IllegalArgumentException(\"Null 'dataset' argument.\");\n    }\n    if (visibleSeriesKeys == null) {\n        throw new IllegalArgumentException(\n                \"Null 'visibleSeriesKeys' argument.\");\n    }\n\n    double[] bounds;\n    if (includeInterval\n            && dataset instanceof BoxAndWhiskerCategoryDataset) {\n        bounds = findBoxAndWhiskerBounds(\n                dataset, (BoxAndWhiskerCategoryDataset) dataset,\n                visibleSeriesKeys);\n    }\n    else if (includeInterval\n            && dataset instanceof IntervalCategoryDataset) {\n        bounds = findIntervalBounds(\n                dataset, (IntervalCategoryDataset) dataset,\n                visibleSeriesKeys);\n    }\n    else if (includeInterval\n            && dataset instanceof StatisticalCategoryDataset) {\n        bounds = findStatisticalBounds(\n                dataset, (StatisticalCategoryDataset) dataset,\n                visibleSeriesKeys);\n    }\n    else {\n        bounds = findCategoryBounds(dataset, visibleSeriesKeys);\n    }\n\n    return createRange(bounds);\n}\n\nprivate static double[] findBoxAndWhiskerBounds(\n        CategoryDataset dataset, BoxAndWhiskerCategoryDataset boxDataset,\n        List visibleSeriesKeys) {\n\n    double[] bounds = createEmptyBounds();\n    Iterator iterator = visibleSeriesKeys.iterator();\n    while (iterator.hasNext()) {\n        Comparable seriesKey = (Comparable) iterator.next();\n        int series = dataset.getRowIndex(seriesKey);\n        for (int column = 0; column < dataset.getColumnCount(); column++) {\n            Number lower = boxDataset.getMinRegularValue(series, column);\n            if (lower == null) {\n                lower = boxDataset.getValue(series, column);\n            }\n\n            Number upper = boxDataset.getMaxRegularValue(series, column);\n            if (upper == null) {\n                upper = boxDataset.getValue(series, column);\n            }\n\n            updateBounds(bounds, lower, upper, false);\n        }\n    }\n    return bounds;\n}\n\nprivate static double[] findIntervalBounds(\n        CategoryDataset dataset, IntervalCategoryDataset intervalDataset,\n        List visibleSeriesKeys) {\n\n    double[] bounds = createEmptyBounds();\n    Iterator iterator = visibleSeriesKeys.iterator();\n    while (iterator.hasNext()) {\n        Comparable seriesKey = (Comparable) iterator.next();\n        int series = dataset.getRowIndex(seriesKey);\n        for (int column = 0; column < dataset.getColumnCount(); column++) {\n            updateBounds(bounds,\n                    intervalDataset.getStartValue(series, column),\n                    intervalDataset.getEndValue(series, column), true);\n        }\n    }\n    return bounds;\n}\n\nprivate static double[] findStatisticalBounds(\n        CategoryDataset dataset,\n        StatisticalCategoryDataset statisticalDataset,\n        List visibleSeriesKeys) {\n\n    double[] bounds = createEmptyBounds();\n    Iterator iterator = visibleSeriesKeys.iterator();\n    while (iterator.hasNext()) {\n        Comparable seriesKey = (Comparable) iterator.next();\n        int series = dataset.getRowIndex(seriesKey);\n        for (int column = 0; column < dataset.getColumnCount(); column++) {\n            Number meanValue = statisticalDataset.getMeanValue(\n                    series, column);\n            if (meanValue != null) {\n                updateStatisticalBounds(bounds, meanValue,\n                        statisticalDataset.getStdDevValue(series, column));\n            }\n        }\n    }\n    return bounds;\n}\n\nprivate static double[] findCategoryBounds(CategoryDataset dataset,\n        List visibleSeriesKeys) {\n\n    double[] bounds = createEmptyBounds();\n    Iterator iterator = visibleSeriesKeys.iterator();\n    while (iterator.hasNext()) {\n        Comparable seriesKey = (Comparable) iterator.next();\n        int series = dataset.getRowIndex(seriesKey);\n        for (int column = 0; column < dataset.getColumnCount(); column++) {\n            Number value = dataset.getValue(series, column);\n            updateBounds(bounds, value, value, true);\n        }\n    }\n    return bounds;\n}\n\nprivate static void updateStatisticalBounds(double[] bounds,\n        Number meanValue, Number deviationValue) {\n\n    double mean = meanValue.doubleValue();\n    if (Double.isNaN(mean)) {\n        return;\n    }\n\n    double deviation = 0.0;\n    if (deviationValue != null) {\n        deviation = deviationValue.doubleValue();\n        if (Double.isNaN(deviation)) {\n            deviation = 0.0;\n        }\n    }\n\n    bounds[0] = Math.min(bounds[0], mean - deviation);\n    bounds[1] = Math.max(bounds[1], mean + deviation);\n}\n\nprivate static void updateBounds(double[] bounds, Number lower,\n        Number upper, boolean ignoreNaN) {\n\n    if (lower != null) {\n        double value = lower.doubleValue();\n        if (!ignoreNaN || !Double.isNaN(value)) {\n            bounds[0] = Math.min(bounds[0], value);\n        }\n    }\n    if (upper != null) {\n        double value = upper.doubleValue();\n        if (!ignoreNaN || !Double.isNaN(value)) {\n            bounds[1] = Math.max(bounds[1], value);\n        }\n    }\n}\n\nprivate static double[] createEmptyBounds() {\n    return new double[] {\n        Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY\n    };\n}\n\nprivate static Range createRange(double[] bounds) {\n    if (bounds[0] == Double.POSITIVE_INFINITY) {\n        return null;\n    }\n    return new Range(bounds[0], bounds[1]);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2039,
+  "completion_tokens": 1451,
+  "total_tokens": 3490,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2036,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 295,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

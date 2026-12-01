@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795131822-inoH5F1hP3B0r8DrcRdv",
+ "object": "chat.completion",
+ "created": 1795131822,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @throws BuildException if the task fails or is not configured\n *         correctly.\n */\npublic void execute() throws BuildException {\n    checkAttributes();\n\n    FTPClient ftp = null;\n\n    try {\n        ftp = establishConnection();\n        \n        if (this.isConfigurationSet) {\n            ftp = FTPConfigurator.configure(ftp, this);\n        }\n\n        ftp.setRemoteVerificationEnabled(enableRemoteVerification);\n        \n        if (!ftp.connect(server, port)) {\n            throw new BuildException(\"FTP connection failed: \" + ftp.getReplyString());\n        }\n\n        log(\"connected\", Project.MSG_VERBOSE);\n        \n        if (!loginToServer(ftp)) {\n            throw new BuildException(\"Could not login to FTP server\");\n        }\n\n        log(\"login succeeded\", Project.MSG_VERBOSE);\n\n        configureTransferType(ftp);\n        configurePassiveMode(ftp);\n        executeInitialCommands(ftp);\n        executeAction(ftp);\n\n    } catch (IOException ex) {\n        throw new BuildException(\"error during FTP transfer: \" + ex, ex);\n    } finally {\n        disconnectFTP(ftp);\n    }\n}\n\nprivate FTPClient establishConnection() throws BuildException {\n    log(\"Opening FTP connection to \" + server, Project.MSG_VERBOSE);\n    return new FTPClient();\n}\n\nprivate boolean loginToServer(FTPClient ftp) throws IOException {\n    log(\"logging in to FTP server\", Project.MSG_VERBOSE);\n    if (this.account != null) {\n        return ftp.login(userid, password, account);\n    } else {\n        return ftp.login(userid, password);\n    }\n}\n\nprivate void configureTransferType(FTPClient ftp) throws IOException, BuildException {\n    if (binary) {\n        ftp.setFileType(org.apache.commons.net.ftp.FTP.BINARY_FILE_TYPE);\n    } else {\n        ftp.setFileType(org.apache.commons.net.ftp.FTP.ASCII_FILE_TYPE);\n    }\n    \n    if (!FTPReply.isPositiveCompletion(ftp.getReplyCode())) {\n        throw new BuildException(\"could not set transfer type: \" + ftp.getReplyString());\n    }\n}\n\nprivate void configurePassiveMode(FTPClient ftp) throws IOException, BuildException {\n    if (passive) {\n        log(\"entering passive mode\", Project.MSG_VERBOSE);\n        ftp.enterLocalPassiveMode();\n        if (!FTPReply.isPositiveCompletion(ftp.getReplyCode())) {\n            throw new BuildException(\"could not enter into passive mode: \" + ftp.getReplyString());\n        }\n    }\n}\n\nprivate void executeInitialCommands(FTPClient ftp) throws IOException {\n    // Execute initial site command if configured\n    if (this.initialSiteCommand != null) {\n        RetryHandler h = new RetryHandler(this.retriesAllowed, this);\n        final FTPClient lftp = ftp;\n        executeRetryable(h, new Retryable() {\n            public void execute() throws IOException {\n                doSiteCommand(lftp, FTP.this.initialSiteCommand);\n            }\n        }, \"initial site command: \" + this.initialSiteCommand);\n    }\n\n    // Set umask if configured\n    if (umask != null) {\n        RetryHandler h = new RetryHandler(this.retriesAllowed, this);\n        final FTPClient lftp = ftp;\n        executeRetryable(h, new Retryable() {\n            public void execute() throws IOException {\n                doSiteCommand(lftp, \"umask \" + umask);\n            }\n        }, \"umask \" + umask);\n    }\n}\n\nprivate void executeAction(FTPClient ftp) throws IOException, BuildException {\n    if (action == MK_DIR) {\n        executeMakeDirectory(ftp);\n    } else if (action == SITE_CMD) {\n        executeSiteCommand(ftp);\n    } else {\n        executeFileTransfer(ftp);\n    }\n}\n\nprivate void executeMakeDirectory(FTPClient ftp) throws IOException {\n    RetryHandler h = new RetryHandler(this.retriesAllowed, this);\n    final FTPClient lftp = ftp;\n    executeRetryable(h, new Retryable() {\n        public void execute() throws IOException {\n            makeRemoteDir(lftp, remotedir);\n        }\n    }, remotedir);\n}\n\nprivate void executeSiteCommand(FTPClient ftp) throws IOException {\n    RetryHandler h = new RetryHandler(this.retriesAllowed, this);\n    final FTPClient lftp = ftp;\n    executeRetryable(h, new Retryable() {\n        public void execute() throws IOException {\n            doSiteCommand(lftp, FTP.this.siteCommand);\n        }\n    }, \"Site Command: \" + this.siteCommand);\n}\n\nprivate void executeFileTransfer(FTPClient ftp) throws IOException, BuildException {\n    if (remotedir != null) {\n        log(\"changing the remote directory to \" + remotedir, Project.MSG_VERBOSE);\n        ftp.changeWorkingDirectory(remotedir);\n        if (!FTPReply.isPositiveCompletion(ftp.getReplyCode())) {\n            throw new BuildException(\"could not change remote directory: \" + ftp.getReplyString());\n        }\n    }\n    \n    if (newerOnly && timeDiffAuto) {\n        timeDiffMillis = getTimeDiff(ftp);\n    }\n    \n    log(ACTION_STRS[action] + \" \" + ACTION_TARGET_STRS[action]);\n    transferFiles(ftp);\n}\n\nprivate void disconnectFTP(FTPClient ftp) {\n    if (ftp != null && ftp.isConnected()) {\n        try {\n            log(\"disconnecting\", Project.MSG_VERBOSE);\n            ftp.logout();\n            ftp.disconnect();\n        } catch (IOException ex) {\n            // ignore it\n        }\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2887,
+  "completion_tokens": 1125,
+  "total_tokens": 4012,
+  "cost": 0.00269795,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00269795,
+   "upstream_inference_prompt_cost": 0.00101045,
+   "upstream_inference_completions_cost": 0.0016875
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

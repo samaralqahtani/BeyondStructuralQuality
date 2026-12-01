@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795275991-luMM0xWdjk6ZbSmykWfv",
+ "object": "chat.completion",
+ "created": 1795275991,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n\tprivate Term runID3( ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values ) {\n\t\tMap<Term, ListTerm> partitions = this.partition(examples, labelIdx, values.get(labelIdx));\n\t\t\n\t\tPartitionResult partitionResult = processPartitions(partitions);\n\t\t\n\t\tif (attributes.isEmpty() || partitionResult.maxCount == examples.size()) {\n\t\t\tif (includeAllLeafes && partitionResult.leftovers.size() > 1) {\n\t\t\t\treturn Term.set(partitionResult.leftovers);\n\t\t\t}\n\t\t\treturn partitionResult.mostCommon;\n\t\t}\n\n\t\tint bestAttributeIndex = findBestAttribute(attributes, examples, labelIdx, values);\n\t\t\n\t\treturn buildDecisionTree(bestAttributeIndex, examples, labelIdx, attNames, values, attributes, partitionResult);\n\t}\n\t\n\tprivate static class PartitionResult {\n\t\tfinal Set<Term> leftovers;\n\t\tfinal Term mostCommon;\n\t\tfinal int maxCount;\n\t\t\n\t\tPartitionResult(Set<Term> leftovers, Term mostCommon, int maxCount) {\n\t\t\tthis.leftovers = leftovers;\n\t\t\tthis.mostCommon = mostCommon;\n\t\t\tthis.maxCount = maxCount;\n\t\t}\n\t}\n\t\n\tprivate PartitionResult processPartitions(Map<Term, ListTerm> partitions) {\n\t\tSet<Term> leftovers = new LinkedHashSet<>();\n\t\tint maxCount = 0;\n\t\tTerm mostCommon = null;\n\t\t\n\t\tfor (Term key : partitions.keySet()) {\n\t\t\tint size = partitions.get(key).size();\n\t\t\tif (size > maxCount) {\n\t\t\t\tmaxCount = size;\n\t\t\t\tmostCommon = key;\n\t\t\t}\n\t\t\tif (size > 0) {\n\t\t\t\tleftovers.add(key);\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn new PartitionResult(leftovers, mostCommon, maxCount);\n\t}\n\t\n\tprivate int findBestAttribute(List<Integer> attributes, ListTerm examples, int labelIdx, List<List<Term>> values) {\n\t\tdouble maxGain = -1.0;\n\t\tint bestIndex = -1;\n\t\t\n\t\tfor (Integer attIdx : attributes) {\n\t\t\tdouble gain = information_gain(examples, attIdx, labelIdx, values.get(attIdx));\n\t\t\tif (gain > maxGain) {\n\t\t\t\tmaxGain = gain;\n\t\t\t\tbestIndex = attIdx;\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn bestIndex;\n\t}\n\t\n\tprivate Term buildDecisionTree(int bestAttributeIndex, ListTerm examples, int labelIdx, \n\t\t\tList<Term> attNames, List<List<Term>> values, List<Integer> attributes, PartitionResult partitionResult) {\n\t\t\n\t\tList<TupleTerm> children = new ArrayList<>();\n\t\tMap<Term, ListTerm> attPartitions = partition(examples, bestAttributeIndex, values.get(bestAttributeIndex));\n\t\t\n\t\tList<Integer> remainingAttributes = new ArrayList<>();\n\t\tfor (Integer idx : attributes) {\n\t\t\tif (idx != bestAttributeIndex) {\n\t\t\t\tremainingAttributes.add(idx);\n\t\t\t}\n\t\t}\n\t\t\n\t\tfor (Term value : values.get(bestAttributeIndex)) {\n\t\t\tTerm condition = Term.tuple(Term.sym(\"=\"), attNames.get(bestAttributeIndex), value);\n\t\t\t\n\t\t\tif (attPartitions.get(value).size() == 0) {\n\t\t\t\tif (includeAllLeafes && partitionResult.leftovers.size() > 1) {\n\t\t\t\t\tchildren.add(Term.tuple(condition, Term.set(partitionResult.leftovers)));\n\t\t\t\t} else {\n\t\t\t\t\tchildren.add(Term.tuple(condition, partitionResult.mostCommon));\n\t\t\t\t}\n\t\t\t} else {\n\t\t\t\tTerm subTree = runID3(attPartitions.get(value), labelIdx, remainingAttributes, attNames, values);\n\t\t\t\tchildren.add(Term.tuple(condition, subTree));\n\t\t\t}\n\t\t}\n\t\t\n\t\treturn Term.list(children);\n\t}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1915,
+  "completion_tokens": 793,
+  "total_tokens": 2708,
+  "cost": 0.00154727,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1008,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00154727,
+   "upstream_inference_prompt_cost": 0.00035777,
+   "upstream_inference_completions_cost": 0.0011895
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

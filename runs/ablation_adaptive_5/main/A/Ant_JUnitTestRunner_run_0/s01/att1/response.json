@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ehi7p8yWyBkHPHhDmbQQtbxBLEkYH",
+ "object": "chat.completion",
+ "created": 1794086429,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "/**\n * Run the test.\n */\npublic void run() {\n    res = createTestResult();\n\n    ByteArrayOutputStream errStrm = new ByteArrayOutputStream();\n    ByteArrayOutputStream outStrm = new ByteArrayOutputStream();\n    setupIOStreams(outStrm, errStrm);\n\n    Test suite = null;\n    Throwable suiteCreationException = null;\n    boolean startTestSuiteSuccess = false;\n\n    try {\n        try {\n            suite = createTestSuite();\n        } catch (Throwable e) {\n            retCode = ERRORS;\n            suiteCreationException = e;\n        }\n\n        long start = System.currentTimeMillis();\n\n        fireStartTestSuite();\n        startTestSuiteSuccess = true;\n\n        if (suiteCreationException != null) {\n            reportSuiteCreationError(suiteCreationException);\n        } else {\n            runTestSuite(suite, start);\n        }\n    } finally {\n        restoreEnvironment();\n\n        systemError.close();\n        systemError = null;\n        systemOut.close();\n        systemOut = null;\n\n        if (startTestSuiteSuccess) {\n            sendOutAndErr(new String(outStrm.toByteArray()),\n                          new String(errStrm.toByteArray()));\n        }\n    }\n\n    fireEndTestSuite();\n    updateReturnCode();\n}\n\nprivate TestResult createTestResult() {\n    TestResult result = new TestResult();\n    result.addListener(wrapListener(this));\n\n    final int size = formatters.size();\n    for (int i = 0; i < size; i++) {\n        TestListener formatter = (TestListener) formatters.elementAt(i);\n        result.addListener(wrapListener(formatter));\n    }\n\n    return result;\n}\n\nprivate Test createTestSuite() throws Exception {\n    Class testClass = loadClass(junitTest.getName());\n    boolean testMethodsSpecified = methods != null;\n\n    Method suiteMethod = findSuiteMethod(testClass, testMethodsSpecified);\n    if (suiteMethod != null) {\n        return (Test) suiteMethod.invoke(null, new Object[0]);\n    }\n\n    Class adapterClass = findJUnit4Adapter(testClass, testMethodsSpecified);\n    junit4 = adapterClass != null;\n\n    if (junit4) {\n        return createJUnit4Suite(adapterClass, testClass,\n                                 testMethodsSpecified);\n    }\n\n    return createJUnit3Suite(testClass, testMethodsSpecified);\n}\n\nprivate Class loadClass(String className) throws ClassNotFoundException {\n    if (loader == null) {\n        return Class.forName(className);\n    }\n    return Class.forName(className, true, loader);\n}\n\nprivate Method findSuiteMethod(Class testClass,\n                               boolean testMethodsSpecified) {\n    if (testMethodsSpecified) {\n        return null;\n    }\n\n    try {\n        return testClass.getMethod(\"suite\", new Class[0]);\n    } catch (NoSuchMethodException e) {\n        return null;\n    }\n}\n\nprivate Class findJUnit4Adapter(Class testClass,\n                                boolean testMethodsSpecified) {\n    if (junit.framework.TestCase.class.isAssignableFrom(testClass)) {\n        return null;\n    }\n\n    try {\n        Class.forName(\"java.lang.annotation.Annotation\");\n\n        Class adapterClass = loadClass(JUNIT_4_TEST_ADAPTER);\n        if (testMethodsSpecified) {\n            adapterClass = loadClass(\n                \"org.apache.tools.ant.taskdefs.optional.junit.\"\n                + \"JUnit4TestMethodAdapter\");\n        }\n        return adapterClass;\n    } catch (ClassNotFoundException e) {\n        return null;\n    }\n}\n\nprivate Test createJUnit4Suite(Class adapterClass,\n                               Class testClass,\n                               boolean testMethodsSpecified)\n        throws Exception {\n    Class[] formalParameters;\n    Object[] actualParameters;\n\n    if (testMethodsSpecified) {\n        formalParameters = new Class[] {Class.class, String[].class};\n        actualParameters = new Object[] {testClass, methods};\n    } else {\n        formalParameters = new Class[] {Class.class};\n        actualParameters = new Object[] {testClass};\n    }\n\n    return (Test) adapterClass\n        .getConstructor(formalParameters)\n        .newInstance(actualParameters);\n}\n\nprivate Test createJUnit3Suite(Class testClass,\n                               boolean testMethodsSpecified) {\n    if (!testMethodsSpecified) {\n        return new TestSuite(testClass);\n    }\n\n    if (methods.length == 1) {\n        return TestSuite.createTest(testClass, methods[0]);\n    }\n\n    TestSuite suite = new TestSuite(testClass.getName());\n    for (int i = 0; i < methods.length; i++) {\n        suite.addTest(TestSuite.createTest(testClass, methods[i]));\n    }\n    return suite;\n}\n\nprivate void reportSuiteCreationError(Throwable exception) {\n    final int size = formatters.size();\n    for (int i = 0; i < size; i++) {\n        TestListener formatter = (TestListener) formatters.elementAt(i);\n        formatter.addError(null, exception);\n    }\n\n    junitTest.setCounts(1, 0, 1);\n    junitTest.setRunTime(0);\n}\n\nprivate void runTestSuite(Test suite, long start) {\n    try {\n        logTestListenerEvent(\"tests to run: \" + suite.countTestCases());\n        suite.run(res);\n    } finally {\n        updateTestCounts(suite);\n        junitTest.setRunTime(System.currentTimeMillis() - start);\n    }\n}\n\nprivate void updateTestCounts(Test suite) {\n    if (junit4\n            || suite.getClass().getName().equals(JUNIT_4_TEST_ADAPTER)) {\n        int[] counts = findJUnit4FailureErrorCount(res);\n        junitTest.setCounts(res.runCount(), counts[0], counts[1]);\n        return;\n    }\n\n    junitTest.setCounts(res.runCount(),\n                        res.failureCount(),\n                        res.errorCount());\n}\n\nprivate void restoreEnvironment() {\n    if (perm != null) {\n        perm.restoreSecurityManager();\n    }\n    if (savedOut != null) {\n        System.setOut(savedOut);\n    }\n    if (savedErr != null) {\n        System.setErr(savedErr);\n    }\n}\n\nprivate void updateReturnCode() {\n    if (retCode != SUCCESS || junitTest.errorCount() != 0) {\n        retCode = ERRORS;\n    } else if (junitTest.failureCount() != 0) {\n        retCode = FAILURES;\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1712,
+  "completion_tokens": 2182,
+  "total_tokens": 3894,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1709,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 858,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

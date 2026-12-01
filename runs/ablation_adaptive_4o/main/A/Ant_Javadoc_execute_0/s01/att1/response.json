@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgLoqXH48WHEhBb4Uwk5x3QLAzbjC",
+ "object": "chat.completion",
+ "created": 1793762356,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Execute the task.\n * @throws BuildException on error\n */\npublic void execute() throws BuildException {\n    checkTaskName();\n    checkPackageAndSourcePath();\n\n    Path sourceDirs = initializeSourceDirs();\n    Vector packagesToDoc = collectPackagesToDoc(sourceDirs);\n    Vector sourceFilesToDoc = prepareSourceFilesToDoc();\n\n    validateDocumentationInputs(packagesToDoc, sourceFilesToDoc);\n\n    log(\"Generating Javadoc\", Project.MSG_INFO);\n\n    Commandline toExecute = prepareCommandline();\n    configureJavadocArguments(toExecute, sourceDirs, packagesToDoc, sourceFilesToDoc);\n\n    File tmpList = null;\n    try (BufferedWriter srcListWriter = prepareExternalFile(toExecute)) {\n        tmpList = writeSourceAndPackageNames(toExecute, packagesToDoc, sourceFilesToDoc, srcListWriter);\n        executeJavadoc(toExecute, tmpList);\n    } catch (IOException e) {\n        handleIOException(tmpList, e);\n    } finally {\n        cleanupTemporaryFile(tmpList);\n    }\n}\n\nprivate Path initializeSourceDirs() {\n    Path sourceDirs = new Path(getProject());\n    if (sourcePath != null) {\n        sourceDirs.addExisting(sourcePath);\n    }\n    return sourceDirs;\n}\n\nprivate Vector collectPackagesToDoc(Path sourceDirs) {\n    Vector packagesToDoc = new Vector();\n    parsePackages(packagesToDoc, sourceDirs);\n    checkPackages(packagesToDoc, sourceDirs);\n    return packagesToDoc;\n}\n\nprivate Vector prepareSourceFilesToDoc() {\n    Vector sourceFilesToDoc = (Vector) sourceFiles.clone();\n    addSourceFiles(sourceFilesToDoc);\n    return sourceFilesToDoc;\n}\n\nprivate void validateDocumentationInputs(Vector packagesToDoc, Vector sourceFilesToDoc) {\n    checkPackagesToDoc(packagesToDoc, sourceFilesToDoc);\n}\n\nprivate Commandline prepareCommandline() {\n    Commandline toExecute = (Commandline) cmd.clone();\n    if (executable != null) {\n        toExecute.setExecutable(executable);\n    } else {\n        toExecute.setExecutable(JavaEnvUtils.getJdkExecutable(\"javadoc\"));\n    }\n    return toExecute;\n}\n\nprivate void configureJavadocArguments(Commandline toExecute, Path sourceDirs, Vector packagesToDoc, Vector sourceFilesToDoc) {\n    generalJavadocArguments(toExecute);\n    doSourcePath(toExecute, sourceDirs);\n    doDoclet(toExecute);\n    doBootPath(toExecute);\n    doLinks(toExecute);\n    doGroup(toExecute);\n    doGroups(toExecute);\n    doDocFilesSubDirs(toExecute);\n    doJava14(toExecute);\n\n    if (breakiterator && (doclet == null || JAVADOC_5)) {\n        toExecute.createArgument().setValue(\"-breakiterator\");\n    }\n\n    if (useExternalFile) {\n        writeExternalArgs(toExecute);\n    }\n\n    if (packageList != null) {\n        toExecute.createArgument().setValue(\"@\" + packageList);\n    }\n}\n\nprivate BufferedWriter prepareExternalFile(Commandline toExecute) throws IOException {\n    if (useExternalFile) {\n        File tmpList = FILE_UTILS.createTempFile(\"javadoc\", \"\", null, true, true);\n        toExecute.createArgument().setValue(\"@\" + tmpList.getAbsolutePath());\n        return new BufferedWriter(new FileWriter(tmpList.getAbsolutePath(), true));\n    }\n    return null;\n}\n\nprivate File writeSourceAndPackageNames(Commandline toExecute, Vector packagesToDoc, Vector sourceFilesToDoc, BufferedWriter srcListWriter) throws IOException {\n    File tmpList = null;\n    if (useExternalFile) {\n        tmpList = FILE_UTILS.createTempFile(\"javadoc\", \"\", null, true, true);\n        toExecute.createArgument().setValue(\"@\" + tmpList.getAbsolutePath());\n        doSourceAndPackageNames(toExecute, packagesToDoc, sourceFilesToDoc, useExternalFile, tmpList, srcListWriter);\n    }\n    return tmpList;\n}\n\nprivate void executeJavadoc(Commandline toExecute, File tmpList) throws IOException {\n    log(toExecute.describeCommand(), Project.MSG_VERBOSE);\n    log(\"Javadoc execution\", Project.MSG_INFO);\n\n    JavadocOutputStream out = new JavadocOutputStream(Project.MSG_INFO);\n    JavadocOutputStream err = new JavadocOutputStream(Project.MSG_WARN);\n    Execute exe = new Execute(new PumpStreamHandler(out, err));\n    exe.setAntRun(getProject());\n    exe.setWorkingDirectory(null);\n\n    try {\n        exe.setCommandline(toExecute.getCommandline());\n        int ret = exe.execute();\n        if (ret != 0 && failOnError) {\n            throw new BuildException(\"Javadoc returned \" + ret, getLocation());\n        }\n    } finally {\n        out.logFlush();\n        err.logFlush();\n        out.close();\n        err.close();\n    }\n}\n\nprivate void handleIOException(File tmpList, IOException e) throws BuildException {\n    if (tmpList != null) {\n        tmpList.delete();\n    }\n    throw new BuildException(\"Error creating temporary file\", e, getLocation());\n}\n\nprivate void cleanupTemporaryFile(File tmpList) {\n    if (tmpList != null) {\n        tmpList.delete();\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 943,
+  "completion_tokens": 1074,
+  "total_tokens": 2017,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

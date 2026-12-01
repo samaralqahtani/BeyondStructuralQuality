@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Efq1cN0ITOwVde1MQLLXoigg5OBTn",
+ "object": "chat.completion",
+ "created": 1793640140,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void executeMain() throws BuildException {\n    checkAttributesAndElements();\n    addingNewFiles = true;\n\n    processDoUpdate();\n    processGroupFilesets();\n\n    Vector vfss = collectFileSets();\n    ResourceCollection[] fss = convertToResourceCollections(vfss);\n\n    try {\n        ArchiveState state = getResourcesToAdd(fss, zipFile, false);\n\n        if (!state.isOutOfDate()) {\n            return;\n        }\n\n        prepareZipFileParentDirectory();\n\n        updatedFile = true;\n\n        if (handleEmptyZip(state)) {\n            return;\n        }\n\n        Resource[][] addThem = state.getResourcesToAdd();\n        File renamedFile = handleUpdateMode();\n\n        if (!skipWriting) {\n            log((doUpdate ? \"Updating \" : \"Building \") + archiveType + \": \" + zipFile.getAbsolutePath());\n        }\n\n        try (ZipOutputStream zOut = initializeZipOutputStream()) {\n            addResourcesToZip(fss, addThem, zOut);\n\n            if (doUpdate) {\n                addOldResourcesToZip(renamedFile, zOut);\n            }\n\n            finalizeZipOutputStream(zOut);\n            handleSuccessfulUpdate(renamedFile);\n        }\n    } catch (IOException ioe) {\n        handleIOException(ioe);\n    } finally {\n        cleanUp();\n    }\n}\n\nprivate Vector collectFileSets() {\n    Vector vfss = new Vector();\n    if (baseDir != null) {\n        FileSet fs = (FileSet) getImplicitFileSet().clone();\n        fs.setDir(baseDir);\n        vfss.addElement(fs);\n    }\n    for (int i = 0; i < resources.size(); i++) {\n        vfss.addElement(resources.elementAt(i));\n    }\n    return vfss;\n}\n\nprivate ResourceCollection[] convertToResourceCollections(Vector vfss) {\n    ResourceCollection[] fss = new ResourceCollection[vfss.size()];\n    vfss.copyInto(fss);\n    return fss;\n}\n\nprivate void prepareZipFileParentDirectory() throws BuildException {\n    File parent = zipFile.getParentFile();\n    if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {\n        throw new BuildException(\"Failed to create missing parent directory for \" + zipFile);\n    }\n}\n\nprivate boolean handleEmptyZip(ArchiveState state) throws BuildException {\n    if (!zipFile.exists() && state.isWithoutAnyResources()) {\n        createEmptyZip(zipFile);\n        return true;\n    }\n    return false;\n}\n\nprivate File handleUpdateMode() throws IOException {\n    if (doUpdate) {\n        return renameFile();\n    }\n    return null;\n}\n\nprivate ZipOutputStream initializeZipOutputStream() throws IOException {\n    if (skipWriting) {\n        return null;\n    }\n    ZipOutputStream zOut = new ZipOutputStream(zipFile);\n    zOut.setEncoding(encoding);\n    zOut.setUseLanguageEncodingFlag(useLanguageEncodingFlag);\n    zOut.setCreateUnicodeExtraFields(createUnicodeExtraFields.getPolicy());\n    zOut.setFallbackToUTF8(fallBackToUTF8);\n    zOut.setMethod(doCompress ? ZipOutputStream.DEFLATED : ZipOutputStream.STORED);\n    zOut.setLevel(level);\n    initZipOutputStream(zOut);\n    return zOut;\n}\n\nprivate void addResourcesToZip(ResourceCollection[] fss, Resource[][] addThem, ZipOutputStream zOut) throws IOException {\n    for (int i = 0; i < fss.length; i++) {\n        if (addThem[i].length != 0) {\n            addResources(fss[i], addThem[i], zOut);\n        }\n    }\n}\n\nprivate void addOldResourcesToZip(File renamedFile, ZipOutputStream zOut) throws IOException {\n    addingNewFiles = false;\n    ZipFileSet oldFiles = createOldFileSet(renamedFile);\n    DirectoryScanner ds = oldFiles.getDirectoryScanner(getProject());\n    ((ZipScanner) ds).setEncoding(encoding);\n\n    Resource[] resources = collectOldResources(ds);\n    addResources(oldFiles, resources, zOut);\n}\n\nprivate ZipFileSet createOldFileSet(File renamedFile) {\n    ZipFileSet oldFiles = new ZipFileSet();\n    oldFiles.setProject(getProject());\n    oldFiles.setSrc(renamedFile);\n    oldFiles.setDefaultexcludes(false);\n\n    for (int i = 0; i < addedFiles.size(); i++) {\n        PatternSet.NameEntry ne = oldFiles.createExclude();\n        ne.setName((String) addedFiles.elementAt(i));\n    }\n    return oldFiles;\n}\n\nprivate Resource[] collectOldResources(DirectoryScanner ds) {\n    String[] files = ds.getIncludedFiles();\n    Resource[] fileResources = new Resource[files.length];\n    for (int i = 0; i < files.length; i++) {\n        fileResources[i] = ds.getResource(files[i]);\n    }\n\n    if (!doFilesonly) {\n        String[] dirs = ds.getIncludedDirectories();\n        Resource[] dirResources = new Resource[dirs.length];\n        for (int i = 0; i < dirs.length; i++) {\n            dirResources[i] = ds.getResource(dirs[i]);\n        }\n        return mergeResources(fileResources, dirResources);\n    }\n    return fileResources;\n}\n\nprivate Resource[] mergeResources(Resource[] fileResources, Resource[] dirResources) {\n    Resource[] allResources = new Resource[fileResources.length + dirResources.length];\n    System.arraycopy(dirResources, 0, allResources, 0, dirResources.length);\n    System.arraycopy(fileResources, 0, allResources, dirResources.length, fileResources.length);\n    return allResources;\n}\n\nprivate void handleSuccessfulUpdate(File renamedFile) {\n    if (doUpdate && renamedFile != null && !renamedFile.delete()) {\n        log(\"Warning: unable to delete temporary file \" + renamedFile.getName(), Project.MSG_WARN);\n    }\n}\n\nprivate void handleIOException(IOException ioe) throws BuildException {\n    String msg = \"Problem creating \" + archiveType + \": \" + ioe.getMessage();\n    if ((!doUpdate || renamedFile != null) && !zipFile.delete()) {\n        msg += \" (and the archive is probably corrupt but I could not delete it)\";\n    }\n    if (doUpdate && renamedFile != null) {\n        try {\n            FILE_UTILS.rename(renamedFile, zipFile);\n        } catch (IOException e) {\n            msg += \" (and I couldn't rename the temporary file \" + renamedFile.getName() + \" back)\";\n        }\n    }\n    throw new BuildException(msg, ioe, getLocation());\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3145,
+  "completion_tokens": 1365,
+  "total_tokens": 4510,
+  "prompt_tokens_details": {
+   "cached_tokens": 2944,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

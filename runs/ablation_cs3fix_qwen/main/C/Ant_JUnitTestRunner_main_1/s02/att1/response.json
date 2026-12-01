@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795136026-HhPbKNBOWRy3PvSdsSsr",
+ "object": "chat.completion",
+ "created": 1795136026,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic static void main(String[] args) throws IOException {\n    if (args.length == 0) {\n        System.err.println(\"required argument TestClassName missing\");\n        System.exit(ERRORS);\n    }\n\n    Configuration config = parseArguments(args);\n    \n    // Add/overlay system properties on the properties from the Ant project\n    Hashtable p = System.getProperties();\n    for (Enumeration e = p.keys(); e.hasMoreElements();) {\n        Object key = e.nextElement();\n        config.props.put(key, p.get(key));\n    }\n\n    int returnCode = SUCCESS;\n    if (multipleTests) {\n        returnCode = runMultipleTests(args[0], config);\n    } else {\n        JUnitTest t = new JUnitTest(args[0]);\n        t.setProperties(config.props);\n        returnCode = launch(t, config.methods, config.haltError, config.stackfilter, \n                           config.haltFail, config.showOut, config.outputToFormat,\n                           config.logTestListenerEvents);\n    }\n\n    registerNonCrash();\n    System.exit(returnCode);\n}\n\nprivate static class Configuration {\n    String[] methods = null;\n    boolean haltError = false;\n    boolean haltFail = false;\n    boolean stackfilter = true;\n    Properties props = new Properties();\n    boolean showOut = false;\n    boolean outputToFormat = true;\n    boolean logFailedTests = true;\n    boolean logTestListenerEvents = false;\n}\n\nprivate static Configuration parseArguments(String[] args) {\n    Configuration config = new Configuration();\n    \n    if (args[0].startsWith(Constants.TESTSFILE)) {\n        multipleTests = true;\n        args[0] = args[0].substring(Constants.TESTSFILE.length());\n    }\n\n    for (int i = 1; i < args.length; i++) {\n        if (args[i].startsWith(Constants.METHOD_NAMES)) {\n            parseMethodNames(args[i], config);\n        } else if (args[i].startsWith(Constants.HALT_ON_ERROR)) {\n            config.haltError = Project.toBoolean(args[i].substring(Constants.HALT_ON_ERROR.length()));\n        } else if (args[i].startsWith(Constants.HALT_ON_FAILURE)) {\n            config.haltFail = Project.toBoolean(args[i].substring(Constants.HALT_ON_FAILURE.length()));\n        } else if (args[i].startsWith(Constants.FILTERTRACE)) {\n            config.stackfilter = Project.toBoolean(args[i].substring(Constants.FILTERTRACE.length()));\n        } else if (args[i].startsWith(Constants.CRASHFILE)) {\n            handleCrashFile(args[i]);\n        } else if (args[i].startsWith(Constants.FORMATTER)) {\n            handleFormatter(args[i]);\n        } else if (args[i].startsWith(Constants.PROPSFILE)) {\n            handlePropsFile(args[i], config);\n        } else if (args[i].startsWith(Constants.SHOWOUTPUT)) {\n            config.showOut = Project.toBoolean(args[i].substring(Constants.SHOWOUTPUT.length()));\n        } else if (args[i].startsWith(Constants.LOGTESTLISTENEREVENTS)) {\n            config.logTestListenerEvents = Project.toBoolean(\n                args[i].substring(Constants.LOGTESTLISTENEREVENTS.length()));\n        } else if (args[i].startsWith(Constants.OUTPUT_TO_FORMATTERS)) {\n            config.outputToFormat = Project.toBoolean(\n                args[i].substring(Constants.OUTPUT_TO_FORMATTERS.length()));\n        } else if (args[i].startsWith(Constants.LOG_FAILED_TESTS)) {\n            config.logFailedTests = Project.toBoolean(\n                args[i].substring(Constants.LOG_FAILED_TESTS.length()));\n        }\n    }\n    \n    return config;\n}\n\nprivate static void parseMethodNames(String arg, Configuration config) {\n    try {\n        String methodsList = arg.substring(Constants.METHOD_NAMES.length());\n        config.methods = JUnitTest.parseTestMethodNamesList(methodsList);\n    } catch (IllegalArgumentException ex) {\n        System.err.println(\"Invalid specification of test method names: \" + arg);\n        System.exit(ERRORS);\n    }\n}\n\nprivate static void handleCrashFile(String arg) {\n    crashFile = arg.substring(Constants.CRASHFILE.length());\n    registerTestCase(Constants.BEFORE_FIRST_TEST);\n}\n\nprivate static void handleFormatter(String arg) {\n    try {\n        createAndStoreFormatter(arg.substring(Constants.FORMATTER.length()));\n    } catch (BuildException be) {\n        System.err.println(be.getMessage());\n        System.exit(ERRORS);\n    }\n}\n\nprivate static void handlePropsFile(String arg, Configuration config) {\n    try {\n        FileInputStream in = new FileInputStream(arg.substring(Constants.PROPSFILE.length()));\n        config.props.load(in);\n        in.close();\n    } catch (IOException e) {\n        e.printStackTrace();\n    }\n}\n\nprivate static int runMultipleTests(String fileName, Configuration config) {\n    int returnCode = SUCCESS;\n    try {\n        BufferedReader reader = new BufferedReader(new java.io.FileReader(fileName));\n        String line;\n        while ((line = reader.readLine()) != null) {\n            TestExecutionResult result = executeTestLine(line, config);\n            if (result.errorOccurred || result.failureOccurred) {\n                if (shouldHalt(result, config)) {\n                    registerNonCrash();\n                    System.exit(result.code);\n                } else {\n                    if (result.code > returnCode) {\n                        returnCode = result.code;\n                    }\n                    if (config.logFailedTests) {\n                        System.out.println(\"TEST \" + result.test.getName() + \" FAILED\");\n                    }\n                }\n            }\n        }\n    } catch (IOException e) {\n        e.printStackTrace();\n    }\n    return returnCode;\n}\n\nprivate static class TestExecutionResult {\n    JUnitTest test;\n    int code;\n    boolean errorOccurred;\n    boolean failureOccurred;\n}\n\nprivate static TestExecutionResult executeTestLine(String line, Configuration config) {\n    TestExecutionResult result = new TestExecutionResult();\n    StringTokenizer st = new StringTokenizer(line, \",\");\n    String testListSpec = st.nextToken();\n    \n    int colonIndex = testListSpec.indexOf(':');\n    String testCaseName;\n    String[] testMethodNames;\n    \n    if (colonIndex == -1) {\n        testCaseName = testListSpec;\n        testMethodNames = null;\n    } else {\n        testCaseName = testListSpec.substring(0, colonIndex);\n        testMethodNames = JUnitTest.parseTestMethodNamesList(\n            testListSpec.substring(colonIndex + 1).replace('+', ','));\n    }\n    \n    result.test = new JUnitTest(testCaseName);\n    result.test.setTodir(new File(st.nextToken()));\n    result.test.setOutfile(st.nextToken());\n    result.test.setProperties(config.props);\n    \n    result.code = launch(result.test, testMethodNames, config.haltError, config.stackfilter,\n                        config.haltFail, config.showOut, config.outputToFormat,\n                        config.logTestListenerEvents);\n    \n    result.errorOccurred = (result.code == ERRORS);\n    result.failureOccurred = (result.code != SUCCESS);\n    \n    return result;\n}\n\nprivate static boolean shouldHalt(TestExecutionResult result, Configuration config) {\n    return (result.errorOccurred && config.haltError) || \n           (result.failureOccurred && config.haltFail);\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2113,
+  "completion_tokens": 1436,
+  "total_tokens": 3549,
+  "cost": 0.00289355,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00289355,
+   "upstream_inference_prompt_cost": 0.00073955,
+   "upstream_inference_completions_cost": 0.002154
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

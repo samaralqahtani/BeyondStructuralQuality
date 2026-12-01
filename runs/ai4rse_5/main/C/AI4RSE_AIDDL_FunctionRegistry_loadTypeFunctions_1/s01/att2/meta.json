@@ -1,0 +1,28 @@
+{
+ "att": 2,
+ "model_returned": "gpt-5.6-sol",
+ "finish_reason": "stop",
+ "prompt_tokens": 1788,
+ "completion_tokens": 3199,
+ "seconds": 40.53,
+ "timestamp_utc": "2026-11-11T20:56:13.712980+00:00",
+ "request_sha": "e61d3ada1c14575a",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 1.73916872138075,
+ "metrics": {
+  "wmc": 9.0,
+  "cbo": 14.0,
+  "loc": 64.0,
+  "cc": 1,
+  "SR": 38.28,
+  "SQ_pre": 88.9644240929905,
+  "dsq_as_run": 6.480676566577543,
+  "dsq_per_system": 1.73916872138075
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=1, CBO=14.0). Please improve further.\nPrevious attempt:\n```java\npublic void loadTypeFunctions(Container container) {\n    final Evaluator evaluator = (Evaluator) getFunction(Uri.EVAL);\n    List<Term> modules = new ArrayList<Term>(container.getModuleNames());\n    Collections.reverse(modules);\n\n    modules.forEach(module -> {\n        if (verbose) {\n            Logger.msg(\"FunReg\", \"Looking for types in module: \" + module);\n            Logger.incDepth();\n        }\n\n        try {\n            Collection<Entry> entries = container.getMatchingEntries(\n                    module,\n                    Term.sym(\"#type\"),\n                    Term.anonymousVar());\n\n            entries.forEach(entry -> {\n                Term name = entry.getName();\n                SymbolicTerm typeUri;\n                boolean generic;\n                String registrationMessage;\n\n                if (name instanceof SymbolicTerm) {\n                    typeUri = module.asSym().concat(name.asSym());\n                    generic = false;\n                    registrationMessage = \"Registered type: \";\n                } else if (name instanceof TupleTerm) {\n                    typeUri = module.asSym().concat(name.get(0).asSym());\n                    generic = true;\n                    registrationMessage = \"Registered generic type: \";\n                } else {\n                    throw new IllegalArgumentException(\n                            \"#type entry name not symbolic or tuple: \" + name);\n                }\n\n                Term typeDefinition;\n                evaluator.setEvalAllReferences(true);\n                try {\n                    typeDefinition = evaluator.apply(entry.getValue());\n                } finally {\n                    evaluator.setEvalAllReferences(false);\n                }\n\n                Function typeFunction;\n                if (generic) {\n                    LockableList arguments = new LockableList();\n                    for (int i = 1; i < name.size(); i++) {\n                        arguments.add(name.get(i));\n                    }\n\n                    Term genericArguments = arguments.size() == 1\n                            ? arguments.get(0)\n                            : Term.tuple(arguments);\n\n                    typeFunction = new GenericTypeChecker(\n                            typeUri,\n                            genericArguments,\n                            typeDefinition,\n                            evaluator,\n                            this);\n                } else {\n                    typeFunction = new TypeChecker(typeDefinition, evaluator);\n                }\n\n                if (verbose) {\n                    Logger.msg(\"FunReg\", registrationMessage + typeUri);\n                }\n                addFunction(typeUri, typeFunction);\n            });\n        } finally {\n            if (verbose) {\n                Logger.decDepth();\n            }\n        }\n    });\n}\n```"
+}

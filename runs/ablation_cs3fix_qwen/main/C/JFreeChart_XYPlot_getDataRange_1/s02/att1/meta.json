@@ -1,0 +1,30 @@
+{
+ "att": 1,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 2578,
+ "completion_tokens": 966,
+ "seconds": 14.59,
+ "timestamp_utc": "2026-11-20T06:28:39.615336+00:00",
+ "request_sha": "68837f7ea2da8551",
+ "metric": "as_run",
+ "prompt_text": "corrected",
+ "dsq": 43.05305305305305,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 0.0,
+  "loc": 3.0,
+  "cc": 1,
+  "SR": 1.06,
+  "SQ_pre": 56.94694694694695,
+  "dsq_as_run": 43.05305305305305,
+  "dsq_per_system": 43.023023023023114
+ },
+ "gate": "FAIL",
+ "gate_reasons": [
+  "C2 placeholders: TODO/FIXME",
+  "C4 does not parse: JavaSyntaxError: "
+ ],
+ "stage_failed": "completeness",
+ "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C2 placeholders: TODO/FIXME\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\npublic Range getDataRange(ValueAxis axis) {\n    Range result = null;\n    List mappedDatasets = new ArrayList();\n    List includedAnnotations = new ArrayList();\n    \n    // Determine axis type and populate datasets/annotations\n    AxisInfo axisInfo = determineAxisTypeAndPopulate(axis, mappedDatasets, includedAnnotations);\n    boolean isDomainAxis = axisInfo.isDomainAxis;\n    \n    // Process datasets\n    result = processDatasetsForRange(mappedDatasets, isDomainAxis, result);\n    \n    // Process annotations\n    result = processAnnotationsForRange(includedAnnotations, isDomainAxis, result);\n    \n    return result;\n}\n\nprivate AxisInfo determineAxisTypeAndPopulate(ValueAxis axis, List mappedDatasets, List includedAnnotations) {\n    boolean isDomainAxis = false;\n    \n    // Check if it's a domain axis\n    int domainIndex = getDomainAxisIndex(axis);\n    if (domainIndex >= 0) {\n        isDomainAxis = true;\n        mappedDatasets.addAll(getDatasetsMappedToDomainAxis(new Integer(domainIndex)));\n        collectAnnotationsForAxis(domainIndex, includedAnnotations);\n    }\n    \n    // Check if it's a range axis\n    int rangeIndex = getRangeAxisIndex(axis);\n    if (rangeIndex >= 0) {\n        isDomainAxis = false;\n        mappedDatasets.addAll(getDatasetsMappedToRangeAxis(new Integer(rangeIndex)));\n        collectAnnotationsForAxis(rangeIndex, includedAnnotations);\n    }\n    \n    return new AxisInfo(isDomainAxis);\n}\n\nprivate void collectAnnotationsForAxis(int axisIndex, List includedAnnotations) {\n    if (axisIndex == 0) {\n        Iterator iterator = this.annotations.iterator();\n        while (iterator.hasNext()) {\n            XYAnnotation annotation = (XYAnnotation) iterator.next();\n            if (annotation instanceof XYAnnotationBoundsInfo) {\n                includedAnnotations.add(annotation);\n            }\n        }\n    }\n}\n\nprivate Range processDatasetsForRange(List mappedDatasets, boolean isDomainAxis, Range currentRange) {\n    Range result = currentRange;\n    \n    Iterator iterator = mappedDatasets.iterator();\n    while (iterator.hasNext()) {\n        XYDataset d = (XYDataset) iterator.next();\n        if (d != null) {\n            result = combineDatasetBounds(d, isDomainAxis, result);\n            result = combineAnnotationBoundsFromRenderer(d, isDomainAxis, result);\n        }\n    }\n    \n    return result;\n}\n\nprivate Range combineDatasetBounds(XYDataset dataset, boolean isDomainAxis, Range currentRange) {\n    Range result = currentRange;\n    XYItemRenderer renderer = getRendererForDataset(dataset);\n    \n    if (isDomainAxis) {\n        if (renderer != null) {\n            result = Range.combine(result, renderer.findDomainBounds(dataset));\n        } else {\n            result = Range.combine(result, DatasetUtilities.findDomainBounds(dataset));\n        }\n    } else {\n        if (renderer != null) {\n            result = Range.combine(result, renderer.findRangeBounds(dataset));\n        } else {\n            result = Range.combine(result, DatasetUtilities.findRangeBounds(dataset));\n        }\n    }\n    \n    return result;\n}\n\nprivate Range combineAnnotationBoundsFromRenderer(XYDataset dataset, boolean isDomainAxis, Range currentRange) {\n    Range result = currentRange;\n    XYItemRenderer renderer = getRendererForDataset(dataset);\n    \n    // FIXME: the XYItemRenderer interface doesn't specify the\n    // getAnnotations() method but it should\n    if (renderer instanceof AbstractXYItemRenderer) {\n        AbstractXYItemRenderer rr = (AbstractXYItemRenderer) renderer;\n        Collection annotations = rr.getAnnotations();\n        Iterator i = annotations.iterator();\n        while (i.hasNext()) {\n            XYAnnotation a = (XYAnnotation) i.next();\n            if (a instanceof XYAnnotationBoundsInfo) {\n                // Note: These annotations are collected but processed later\n            }\n        }\n    }\n    \n    return result;\n}\n\nprivate Range processAnnotationsForRange(List includedAnnotations, boolean isDomainAxis, Range currentRange) {\n    Range result = currentRange;\n    \n    Iterator it = includedAnnotations.iterator();\n    while (it.hasNext()) {\n        XYAnnotationBoundsInfo xyabi = (XYAnnotationBoundsInfo) it.next();\n        if (xyabi.getIncludeInDataBounds()) {\n            if (isDomainAxis) {\n                result = Range.combine(result, xyabi.getXRange());\n            } else {\n                result = Range.combine(result, xyabi.getYRange());\n            }\n        }\n    }\n    \n    return result;\n}\n\nprivate static class AxisInfo {\n    public final boolean isDomainAxis;\n    \n    public AxisInfo(boolean isDomainAxis) {\n        this.isDomainAxis = isDomainAxis;\n    }\n}\n```"
+}

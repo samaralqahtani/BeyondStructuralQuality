@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794930893-TR6n1fWcvIHqVC410XPa",
+ "object": "chat.completion",
+ "created": 1794930893,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Term apply(Term args) {\n    SetTerm g = args.get(PlanningTerm.Goal).asSet();\n    SetTerm Q = args.get(Term.sym(\"query\")).asSet();\n    Term KB = args.get(Term.sym(\"kb\"));\n    \n    SetTerm new_goals = g;\n    boolean sat = true;\n    Set<Term> inferredGoals = new HashSet<>();\n    \n    for (Term q : Q) {\n        if (verbose >= 1) {\n            Logger.msg(name, \"Query: \" + q);\n            Logger.incDepth();\n        }\n        \n        QueryResult queryResult = processQuery(q, KB);\n        sat &= queryResult.isReachable();\n        \n        if (verbose >= 1) {\n            Logger.decDepth();\n            if (queryResult.isReachable()) {\n                Logger.msg(name, \"Usable goal: \" + queryResult.getResult());\n            }\n        }\n        \n        if (queryResult.isReachable() && queryResult.getResult() != null) {\n            inferredGoals.add(queryResult.getResult());\n            new_goals = (SetTerm) new_goals.remove(queryResult.getOriginalGoal()).add(queryResult.getResult());\n        }\n        \n        if (!queryResult.isReachable()) {\n            break;\n        }\n    }\n    \n    if (verbose >= 1) {\n        Logger.msg(name, \"New set of goals: \" + new_goals);\n    }\n    \n    LockableList rList = new LockableList();\n    rList.add(Term.keyVal(LogicTerm.SAT, Term.bool(sat)));\n    rList.add(Term.keyVal(PlanningTerm.Goal, new_goals));\n    return Term.list(rList);\n}\n\nprivate QueryResult processQuery(Term q, Term KB) {\n    Term goal = q.get(0);\n    Term sig = q.get(1);\n    \n    boolean isKeyValuePair = (goal instanceof KeyValueTerm);\n    TupleTerm t_goal = isKeyValuePair ? goal.getKey().asTuple() : goal.asTuple();\n    TupleTerm t_sig = isKeyValuePair ? sig.getKey().asTuple() : sig.asTuple();\n    \n    List<Term> tuple_result = new ArrayList<>();\n    \n    // Process tuple elements\n    for (int i = 0; i < t_goal.size(); i++) {\n        Term r = infer(t_goal.get(i), t_sig.get(i), KB);\n        if (r != null) {\n            tuple_result.add(r);\n        } else {\n            if (verbose >= 1) Logger.msg(name, \"Goal unreachable: \" + goal);\n            return new QueryResult(false, null, goal);\n        }\n    }\n    \n    Term result = buildResult(tuple_result, goal, sig, KB, isKeyValuePair);\n    if (result == null) {\n        return new QueryResult(false, null, goal);\n    }\n    \n    return new QueryResult(true, result, goal);\n}\n\nprivate Term buildResult(List<Term> tuple_result, Term goal, Term sig, Term KB, boolean isKeyValuePair) {\n    if (isKeyValuePair) {\n        Term r = infer(goal.getValue(), sig.getValue(), KB);\n        if (r != null) {\n            return Term.keyVal(Term.tuple(tuple_result), r);\n        } else {\n            if (verbose >= 1) Logger.msg(name, \"Goal unreachable: \" + goal);\n            return null;\n        }\n    } else {\n        return Term.tuple(tuple_result);\n    }\n}\n\nprivate static class QueryResult {\n    private final boolean reachable;\n    private final Term result;\n    private final Term originalGoal;\n    \n    QueryResult(boolean reachable, Term result, Term originalGoal) {\n        this.reachable = reachable;\n        this.result = result;\n        this.originalGoal = originalGoal;\n    }\n    \n    boolean isReachable() {\n        return reachable;\n    }\n    \n    Term getResult() {\n        return result;\n    }\n    \n    Term getOriginalGoal() {\n        return originalGoal;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1598,
+  "completion_tokens": 802,
+  "total_tokens": 2400,
+  "cost": 0.00146966,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 944,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00146966,
+   "upstream_inference_prompt_cost": 0.00026666,
+   "upstream_inference_completions_cost": 0.001203
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

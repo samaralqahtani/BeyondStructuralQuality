@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795205428-eu9HzqHP2oyhBwyrJ8cT",
+ "object": "chat.completion",
+ "created": 1795205428,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     CategoryItemRendererState state,\n                     Rectangle2D dataArea,\n                     CategoryPlot plot,\n                     CategoryAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     CategoryDataset dataset,\n                     int row,\n                     int column,\n                     int pass) {\n\n    // check the value we are plotting...\n    Number dataValue = dataset.getValue(row, column);\n    if (dataValue == null) {\n        return;\n    }\n\n    double value = dataValue.doubleValue();\n\n    Rectangle2D adjusted = new Rectangle2D.Double(dataArea.getX(),\n            dataArea.getY() + getYOffset(),\n            dataArea.getWidth() - getXOffset(),\n            dataArea.getHeight() - getYOffset());\n\n    PlotOrientation orientation = plot.getOrientation();\n\n    double barW0 = calculateBarW0(plot, orientation, adjusted, domainAxis,\n            state, row, column);\n    double[] barL0L1 = calculateBarL0L1(value);\n    if (barL0L1 == null) {\n        return;  // the bar is not visible\n    }\n\n    RectangleEdge edge = plot.getRangeAxisEdge();\n    double transL0 = rangeAxis.valueToJava2D(barL0L1[0], adjusted, edge);\n    double transL1 = rangeAxis.valueToJava2D(barL0L1[1], adjusted, edge);\n    double barL0 = Math.min(transL0, transL1);\n    double barLength = Math.abs(transL1 - transL0);\n\n    // draw the bar...\n    Rectangle2D bar = createBar(orientation, barL0, barW0, barLength, state);\n    Paint itemPaint = getItemPaint(row, column);\n    g2.setPaint(itemPaint);\n    g2.fill(bar);\n\n    // Draw 3D effects\n    double[] coordinates = calculate3DCoordinates(bar);\n    GeneralPath bar3dRight = draw3DRightFace(g2, coordinates, itemPaint, barLength);\n    GeneralPath bar3dTop = draw3DTopFace(g2, coordinates, itemPaint);\n\n    // Draw outlines\n    if (isDrawBarOutline() && state.getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {\n        drawOutlines(g2, row, column, bar, bar3dRight, bar3dTop);\n    }\n\n    // Draw labels\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar,\n                (value < 0.0));\n    }\n\n    // Add entity collection\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addEntity(entities, coordinates, dataset, row, column);\n    }\n}\n\nprivate Rectangle2D createBar(PlotOrientation orientation, double barL0, \n                             double barW0, double barLength, \n                             CategoryItemRendererState state) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return new Rectangle2D.Double(barL0, barW0, barLength,\n                state.getBarWidth());\n    } else {\n        return new Rectangle2D.Double(barW0, barL0, state.getBarWidth(),\n                barLength);\n    }\n}\n\nprivate double[] calculate3DCoordinates(Rectangle2D bar) {\n    double[] coords = new double[8];\n    coords[0] = bar.getMinX();          // x0\n    coords[1] = bar.getMinX() + getXOffset();  // x1\n    coords[2] = bar.getMaxX();          // x2\n    coords[3] = bar.getMaxX() + getXOffset();  // x3\n    coords[4] = bar.getMinY() - getYOffset();  // y0\n    coords[5] = bar.getMinY();          // y1\n    coords[6] = bar.getMaxY() - getYOffset();  // y2\n    coords[7] = bar.getMaxY();         // y3\n    return coords;\n}\n\nprivate GeneralPath draw3DRightFace(Graphics2D g2, double[] coords, \n                                   Paint itemPaint, double barLength) {\n    GeneralPath bar3dRight = null;\n    if (barLength > 0.0) {\n        bar3dRight = new GeneralPath();\n        bar3dRight.moveTo((float) coords[2], (float) coords[7]);\n        bar3dRight.lineTo((float) coords[2], (float) coords[5]);\n        bar3dRight.lineTo((float) coords[3], (float) coords[4]);\n        bar3dRight.lineTo((float) coords[3], (float) coords[6]);\n        bar3dRight.closePath();\n\n        if (itemPaint instanceof Color) {\n            g2.setPaint(((Color) itemPaint).darker());\n        }\n        g2.fill(bar3dRight);\n    }\n    return bar3dRight;\n}\n\nprivate GeneralPath draw3DTopFace(Graphics2D g2, double[] coords, Paint itemPaint) {\n    GeneralPath bar3dTop = new GeneralPath();\n    bar3dTop.moveTo((float) coords[0], (float) coords[5]);\n    bar3dTop.lineTo((float) coords[1], (float) coords[4]);\n    bar3dTop.lineTo((float) coords[3], (float) coords[4]);\n    bar3dTop.lineTo((float) coords[2], (float) coords[5]);\n    bar3dTop.closePath();\n    g2.fill(bar3dTop);\n    return bar3dTop;\n}\n\nprivate void drawOutlines(Graphics2D g2, int row, int column, \n                         Rectangle2D bar, GeneralPath bar3dRight, \n                         GeneralPath bar3dTop) {\n    g2.setStroke(getItemOutlineStroke(row, column));\n    g2.setPaint(getItemOutlinePaint(row, column));\n    g2.draw(bar);\n    if (bar3dRight != null) {\n        g2.draw(bar3dRight);\n    }\n    if (bar3dTop != null) {\n        g2.draw(bar3dTop);\n    }\n}\n\nprivate void addEntity(EntityCollection entities, double[] coords, \n                      CategoryDataset dataset, int row, int column) {\n    GeneralPath barOutline = new GeneralPath();\n    barOutline.moveTo((float) coords[0], (float) coords[7]);\n    barOutline.lineTo((float) coords[0], (float) coords[5]);\n    barOutline.lineTo((float) coords[1], (float) coords[4]);\n    barOutline.lineTo((float) coords[3], (float) coords[4]);\n    barOutline.lineTo((float) coords[3], (float) coords[6]);\n    barOutline.lineTo((float) coords[2], (float) coords[7]);\n    barOutline.closePath();\n    addItemEntity(entities, dataset, row, column, barOutline);\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2987,
+  "completion_tokens": 1472,
+  "total_tokens": 4459,
+  "cost": 0.00325345,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00325345,
+   "upstream_inference_prompt_cost": 0.00104545,
+   "upstream_inference_completions_cost": 0.002208
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

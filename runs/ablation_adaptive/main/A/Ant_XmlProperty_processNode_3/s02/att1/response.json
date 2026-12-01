@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eb0SbaXJHt5dlAZhydN5DDki4h4FS",
+ "object": "chat.completion",
+ "created": 1792488613,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored Java code:\n\n```java\npublic Object processNode(Node node, String prefix, Object container) {\n    Object addedPath = null;\n    String id = processNodeAttributes(node, prefix, container, addedPath);\n    String nodeText = processNodeText(node, id, prefix, container);\n    return (addedPath != null ? addedPath : id);\n}\n\nprivate String processNodeAttributes(Node node, String prefix, Object container, Object addedPath) {\n    String id = null;\n    if (node.hasAttributes()) {\n        NamedNodeMap nodeAttributes = node.getAttributes();\n        id = getIdFromAttributes(nodeAttributes);\n        processEachAttribute(nodeAttributes, prefix, container, id, addedPath);\n    }\n    return id;\n}\n\nprivate String getIdFromAttributes(NamedNodeMap nodeAttributes) {\n    Node idNode = nodeAttributes.getNamedItem(ID);\n    return semanticAttributes && idNode != null ? idNode.getNodeValue() : null;\n}\n\nprivate void processEachAttribute(NamedNodeMap nodeAttributes, String prefix, Object container, String id, Object addedPath) {\n    for (int i = 0; i < nodeAttributes.getLength(); i++) {\n        Node attributeNode = nodeAttributes.item(i);\n        if (!semanticAttributes) {\n            addNonSemanticAttribute(attributeNode, prefix);\n        } else {\n            processSemanticAttribute(attributeNode, prefix, container, id, addedPath);\n        }\n    }\n}\n\nprivate void addNonSemanticAttribute(Node attributeNode, String prefix) {\n    String attributeName = getAttributeName(attributeNode);\n    String attributeValue = getAttributeValue(attributeNode);\n    addProperty(prefix + attributeName, attributeValue, null);\n}\n\nprivate void processSemanticAttribute(Node attributeNode, String prefix, Object container, String id, Object addedPath) {\n    String nodeName = attributeNode.getNodeName();\n    String attributeValue = getAttributeValue(attributeNode);\n    Path containingPath = getContainingPath(container);\n    if (nodeName.equals(ID)) {\n        return;\n    }\n    if (containingPath != null && nodeName.equals(PATH)) {\n        containingPath.setPath(attributeValue);\n    } else if (container instanceof Path && nodeName.equals(REF_ID)) {\n        containingPath.setPath(attributeValue);\n    } else if (container instanceof Path && nodeName.equals(LOCATION)) {\n        containingPath.setLocation(resolveFile(attributeValue));\n    } else if (nodeName.equals(PATHID)) {\n        processPathIdNode(container, attributeValue, addedPath);\n    } else {\n        addArbitraryAttribute(attributeNode, prefix, id);\n    }\n}\n\nprivate Path getContainingPath(Object container) {\n    return ((container != null) && (container instanceof Path)) ? (Path) container : null;\n}\n\nprivate void processPathIdNode(Object container, String attributeValue, Object addedPath) {\n    if (container != null) {\n        throw new BuildException(\"XmlProperty does not support nested paths\");\n    }\n    addedPath = new Path(getProject());\n    getProject().addReference(attributeValue, addedPath);\n}\n\nprivate void addArbitraryAttribute(Node attributeNode, String prefix, String id) {\n    String attributeName = getAttributeName(attributeNode);\n    addProperty(prefix + attributeName, attributeValue, id);\n}\n\nprivate String processNodeText(Node node, String id, String prefix, Object container) {\n    String nodeText = null;\n    boolean emptyNode = false;\n    boolean semanticEmptyOverride = checkSemanticEmptyOverride(node);\n    if (node.getNodeType() == Node.TEXT_NODE) {\n        nodeText = getAttributeValue(node);\n    } else if (node.getNodeType() == Node.ELEMENT_NODE) {\n        nodeText = processElementNode(node, semanticEmptyOverride);\n    }\n    if (nodeText != null) {\n        addNodeTextProperty(nodeText, id, prefix, container, emptyNode);\n    }\n    return nodeText;\n}\n\nprivate boolean checkSemanticEmptyOverride(Node node) {\n    return node.getNodeType() == Node.ELEMENT_NODE\n            && semanticAttributes\n            && node.hasAttributes()\n            && (node.getAttributes().getNamedItem(VALUE) != null\n            || node.getAttributes().getNamedItem(LOCATION) != null\n            || node.getAttributes().getNamedItem(REF_ID) != null\n            || node.getAttributes().getNamedItem(PATH) != null || node.getAttributes()\n            .getNamedItem(PATHID) != null);\n}\n\nprivate String processElementNode(Node node, boolean semanticEmptyOverride) {\n    String nodeText = null;\n    boolean emptyNode = false;\n    if (node.getChildNodes().getLength() == 1\n            && node.getFirstChild().getNodeType() == Node.CDATA_SECTION_NODE) {\n        nodeText = node.getFirstChild().getNodeValue();\n        emptyNode = \"\".equals(nodeText) && !semanticEmptyOverride;\n    } else if (node.getChildNodes().getLength() == 0\n            && !semanticEmptyOverride) {\n        nodeText = \"\";\n        emptyNode = true;\n    } else if (node.getChildNodes().getLength() == 1\n            && node.getFirstChild().getNodeType() == Node.TEXT_NODE\n            && \"\".equals(node.getFirstChild().getNodeValue())\n            && !semanticEmptyOverride) {\n        nodeText = \"\";\n        emptyNode = true;\n    }\n    return nodeText;\n}\n\nprivate void addNodeTextProperty(String nodeText, String id, String prefix, Object container, boolean emptyNode) {\n    if (semanticAttributes && id == null && container instanceof String) {\n        id = (String) container;\n    }\n    if (nodeText.trim().length() != 0 || emptyNode) {\n        addProperty(prefix, nodeText, id);\n    }\n}\n```\n\nThis refactoring breaks down the large `processNode` method into smaller, more manageable methods. Each new method has a single responsibility, making the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1176,
+  "completion_tokens": 1197,
+  "total_tokens": 2373,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

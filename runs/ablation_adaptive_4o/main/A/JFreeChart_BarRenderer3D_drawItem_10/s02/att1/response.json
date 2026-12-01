@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgWqvA7lwt6qLoGN7fiOKSMADGnvs",
+ "object": "chat.completion",
+ "created": 1793804769,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     CategoryItemRendererState state,\n                     Rectangle2D dataArea,\n                     CategoryPlot plot,\n                     CategoryAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     CategoryDataset dataset,\n                     int row,\n                     int column,\n                     int pass) {\n\n    Number dataValue = dataset.getValue(row, column);\n    if (dataValue == null) {\n        return;\n    }\n\n    double value = dataValue.doubleValue();\n    Rectangle2D adjusted = getAdjustedDataArea(dataArea);\n    PlotOrientation orientation = plot.getOrientation();\n\n    double barW0 = calculateBarW0(plot, orientation, adjusted, domainAxis, state, row, column);\n    double[] barL0L1 = calculateBarL0L1(value);\n    if (barL0L1 == null) {\n        return;\n    }\n\n    double barL0 = calculateBarL0(barL0L1, rangeAxis, adjusted, plot.getRangeAxisEdge());\n    double barLength = calculateBarLength(barL0L1, rangeAxis, adjusted, plot.getRangeAxisEdge());\n\n    Rectangle2D bar = createBarRectangle(orientation, barW0, barL0, barLength, state.getBarWidth());\n    drawBar(g2, bar, getItemPaint(row, column));\n\n    draw3DEffects(g2, bar, getItemPaint(row, column), barLength);\n\n    if (isDrawBarOutline() && state.getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {\n        drawBarOutline(g2, bar, row, column);\n    }\n\n    drawItemLabelIfNeeded(g2, dataset, row, column, plot, bar, value);\n\n    addEntityIfNeeded(state, dataset, row, column, bar);\n}\n\nprivate Rectangle2D getAdjustedDataArea(Rectangle2D dataArea) {\n    return new Rectangle2D.Double(\n        dataArea.getX(),\n        dataArea.getY() + getYOffset(),\n        dataArea.getWidth() - getXOffset(),\n        dataArea.getHeight() - getYOffset()\n    );\n}\n\nprivate double calculateBarL0(double[] barL0L1, ValueAxis rangeAxis, Rectangle2D adjusted, RectangleEdge edge) {\n    double transL0 = rangeAxis.valueToJava2D(barL0L1[0], adjusted, edge);\n    double transL1 = rangeAxis.valueToJava2D(barL0L1[1], adjusted, edge);\n    return Math.min(transL0, transL1);\n}\n\nprivate double calculateBarLength(double[] barL0L1, ValueAxis rangeAxis, Rectangle2D adjusted, RectangleEdge edge) {\n    double transL0 = rangeAxis.valueToJava2D(barL0L1[0], adjusted, edge);\n    double transL1 = rangeAxis.valueToJava2D(barL0L1[1], adjusted, edge);\n    return Math.abs(transL1 - transL0);\n}\n\nprivate Rectangle2D createBarRectangle(PlotOrientation orientation, double barW0, double barL0, double barLength, double barWidth) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return new Rectangle2D.Double(barL0, barW0, barLength, barWidth);\n    } else {\n        return new Rectangle2D.Double(barW0, barL0, barWidth, barLength);\n    }\n}\n\nprivate void drawBar(Graphics2D g2, Rectangle2D bar, Paint itemPaint) {\n    g2.setPaint(itemPaint);\n    g2.fill(bar);\n}\n\nprivate void draw3DEffects(Graphics2D g2, Rectangle2D bar, Paint itemPaint, double barLength) {\n    if (barLength <= 0.0) {\n        return;\n    }\n\n    double x0 = bar.getMinX();\n    double x1 = x0 + getXOffset();\n    double x2 = bar.getMaxX();\n    double x3 = x2 + getXOffset();\n\n    double y0 = bar.getMinY() - getYOffset();\n    double y1 = bar.getMinY();\n    double y2 = bar.getMaxY() - getYOffset();\n    double y3 = bar.getMaxY();\n\n    GeneralPath bar3dRight = create3DRightPath(x2, y3, x1, y0, x3, y2);\n    GeneralPath bar3dTop = create3DTopPath(x0, y1, x1, y0, x3, x2);\n\n    if (itemPaint instanceof Color) {\n        g2.setPaint(((Color) itemPaint).darker());\n    }\n    g2.fill(bar3dRight);\n    g2.fill(bar3dTop);\n}\n\nprivate GeneralPath create3DRightPath(double x2, double y3, double x1, double y0, double x3, double y2) {\n    GeneralPath path = new GeneralPath();\n    path.moveTo((float) x2, (float) y3);\n    path.lineTo((float) x2, (float) y1);\n    path.lineTo((float) x3, (float) y0);\n    path.lineTo((float) x3, (float) y2);\n    path.closePath();\n    return path;\n}\n\nprivate GeneralPath create3DTopPath(double x0, double y1, double x1, double y0, double x3, double x2) {\n    GeneralPath path = new GeneralPath();\n    path.moveTo((float) x0, (float) y1);\n    path.lineTo((float) x1, (float) y0);\n    path.lineTo((float) x3, (float) y0);\n    path.lineTo((float) x2, (float) y1);\n    path.closePath();\n    return path;\n}\n\nprivate void drawBarOutline(Graphics2D g2, Rectangle2D bar, int row, int column) {\n    g2.setStroke(getItemOutlineStroke(row, column));\n    g2.setPaint(getItemOutlinePaint(row, column));\n    g2.draw(bar);\n}\n\nprivate void drawItemLabelIfNeeded(Graphics2D g2, CategoryDataset dataset, int row, int column, CategoryPlot plot, Rectangle2D bar, double value) {\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, dataset, row, column, plot, generator, bar, (value < 0.0));\n    }\n}\n\nprivate void addEntityIfNeeded(CategoryItemRendererState state, CategoryDataset dataset, int row, int column, Rectangle2D bar) {\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        GeneralPath barOutline = createBarOutlinePath(bar);\n        addItemEntity(entities, dataset, row, column, barOutline);\n    }\n}\n\nprivate GeneralPath createBarOutlinePath(Rectangle2D bar) {\n    double x0 = bar.getMinX();\n    double x1 = x0 + getXOffset();\n    double x2 = bar.getMaxX();\n    double x3 = x2 + getXOffset();\n\n    double y0 = bar.getMinY() - getYOffset();\n    double y1 = bar.getMinY();\n    double y2 = bar.getMaxY() - getYOffset();\n    double y3 = bar.getMaxY();\n\n    GeneralPath path = new GeneralPath();\n    path.moveTo((float) x0, (float) y3);\n    path.lineTo((float) x0, (float) y1);\n    path.lineTo((float) x1, (float) y0);\n    path.lineTo((float) x3, (float) y0);\n    path.lineTo((float) x3, (float) y2);\n    path.lineTo((float) x2, (float) y3);\n    path.closePath();\n    return path;\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1194,
+  "completion_tokens": 1664,
+  "total_tokens": 2858,
+  "prompt_tokens_details": {
+   "cached_tokens": 1024,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_1b0710665f"
+}

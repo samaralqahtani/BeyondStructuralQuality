@@ -1,0 +1,78 @@
+{
+ "case": "AI4RSE_AIDDL_RandomSimCreator_apply_1",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 1226,
+   "completion_tokens": 1857,
+   "seconds": 20.0,
+   "timestamp_utc": "2026-11-11T21:25:57.427999+00:00",
+   "request_sha": "9f907d71a6f10178",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 3.787104934515966,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 2.0,
+    "loc": 6.0,
+    "cc": 21,
+    "SR": 6.12,
+    "SQ_pre": 90.66236510935347,
+    "dsq_as_run": 7.156179776376817,
+    "dsq_per_system": 3.787104934515966
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=21, CBO=2.0). Please improve further.\nPrevious attempt:\n```java\npublic Term apply(Term args) {\n\tRandom random = new Random();\n\tint lightCount = args.getIntValue();\n\n\tSet<Term> actions = new LinkedHashSet<>();\n\tList<Term> stateTransitions = new ArrayList<>();\n\n\tComboIterator<Term> stateCombinations =\n\t\t\tnew ComboIterator<>(createStateChoices(lightCount));\n\n\tfor (List<Term> combination : stateCombinations) {\n\t\tSetTerm state = createState(combination);\n\t\tlogState(state);\n\n\t\taddTransitions(state, lightCount, random, actions, stateTransitions);\n\t\tLogger.decDepth();\n\t}\n\n\tlogSummary(stateTransitions, actions);\n\treturn createResult(stateTransitions, actions);\n}\n\nprivate List<List<Term>> createStateChoices(int lightCount) {\n\tList<List<Term>> choices = new ArrayList<>();\n\tTerm trueValue = Term.sym(\"true\");\n\tTerm falseValue = Term.sym(\"false\");\n\n\tfor (int i = 0; i < lightCount; i++) {\n\t\tList<Term> stateChoice = new ArrayList<>();\n\t\tstateChoice.add(trueValue);\n\t\tstateChoice.add(falseValue);\n\t\tchoices.add(stateChoice);\n\t}\n\treturn choices;\n}\n\nprivate SetTerm createState(List<Term> combination) {\n\tSet<Term> state = new HashSet<>();\n\tTerm trueValue = Term.sym(\"true\");\n\n\tfor (int i = 0; i < combination.size(); i++) {\n\t\tTerm variable = createLightVariable(i + 1);\n\t\tboolean value = combination.get(i).equals(trueValue);\n\t\tstate.add(Term.keyVal(variable, Term.bool(value)));\n\t}\n\treturn Term.set(state);\n}\n\nprivate void addTransitions(\n\t\tSetTerm state,\n\t\tint lightCount,\n\t\tRandom random,\n\t\tSet<Term> actions,\n\t\tList<Term> stateTransitions) {\n\n\tfor (int i = 0; i < random.nextInt(3) + 1; i++) {\n\t\tSet<Integer> changedLights = selectChangedLights(lightCount, random);\n\t\tSet<Term> nextState = createNextState(state, lightCount, changedLights);\n\n\t\tTerm actionName = Term.tuple(\n\t\t\t\tTerm.sym(\"push\"),\n\t\t\t\tTerm.integer(random.nextInt(lightCount) + 1));\n\n\t\tactions.add(actionName);\n\t\tstateTransitions.add(Term.keyVal(\n\t\t\t\tTerm.tuple(actionName, state),\n\t\t\t\tTerm.set(nextState)));\n\n\t\tlogTransition(actionName, nextState);\n\t}\n}\n\nprivate Set<Integer> selectChangedLights(int lightCount, Random random) {\n\tint numberOfChanges = random.nextInt(2) + 1;\n\tSet<Integer> changedLights = new HashSet<>();\n\n\tdo {\n\t\tchangedLights.add(random.nextInt(lightCount) + 1);\n\t} while (changedLights.size() < numberOfChanges);\n\n\treturn changedLights;\n}\n\nprivate Set<Term> createNextState(\n\t\tSetTerm state,\n\t\tint lightCount,\n\t\tSet<Integer> changedLights) {\n\n\tSet<Term> nextState = new LinkedHashSet<>();\n\n\tfor (int i = 1; i <= lightCount; i++) {\n\t\tTerm variable = createLightVariable(i);\n\t\tTerm currentValue = state.get(variable);\n\t\tTerm nextValue = changedLights.contains(i)\n\t\t\t\t? Term.bool(!currentValue.getBooleanValue())\n\t\t\t\t: currentValue;\n\n\t\tnextState.add(Term.keyVal(variable, nextValue));\n\t}\n\treturn nextState;\n}\n\nprivate Term createLightVariable(int index) {\n\treturn Term.tuple(Term.sym(\"light\"), Term.integer(index));\n}\n\nprivate void logState(SetTerm state) {\n\tif (verbose) {\n\t\tLogger.msg(name, \"State: \" + state);\n\t\tLogger.incDepth();\n\t}\n}\n\nprivate void logTransition(Term actionName, Set<Term> nextState) {\n\tif (verbose) {\n\t\tLogger.msg(name, \"Action: \" + actionName);\n\t\tLogger.msg(name, \"Next state: \" + nextState);\n\t}\n}\n\nprivate void logSummary(List<Term> stateTransitions, Set<Term> actions) {\n\tif (verbose) {\n\t\tLogger.msg(name, \"Transitions: \" + stateTransitions.size());\n\t\tLogger.msg(name, \"Actions:\" + actions.size());\n\t}\n}\n\nprivate Term createResult(List<Term> stateTransitions, Set<Term> actions) {\n\tLockableList result = new LockableList();\n\tresult.add(Term.keyVal(TransKey, Term.list(stateTransitions)));\n\tresult.add(Term.keyVal(ActionsKey, Term.set(actions)));\n\treturn Term.list(result);\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 2177,
+   "completion_tokens": 2677,
+   "seconds": 31.2,
+   "timestamp_utc": "2026-11-11T21:26:31.893523+00:00",
+   "request_sha": "a6d2e02046ee9861",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 6.715232636331606,
+   "metrics": {
+    "wmc": 2.0,
+    "cbo": 0.0,
+    "loc": 5.0,
+    "cc": 12,
+    "SR": 2.1,
+    "SQ_pre": 90.66236510935347,
+    "dsq_as_run": 8.355492033503666,
+    "dsq_per_system": 6.715232636331606
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "tests": 0,
+  "evaluation": "compile-only",
+  "probe": "compile-only",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 8.355492033503666,
+  "dsq_per_system": 6.715232636331606,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eax19UmSpnoJkNQMjBIrWG1rRhvxH",
+ "object": "chat.completion",
+ "created": 1792475379,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored code:\n\n```java\nprivate void processArgs(String[] args) {\n    String searchForThis = null;\n    boolean searchForFile = false;\n    PrintStream logTo = null;\n\n    for (int i = 0; i < args.length; i++) {\n        String arg = args[i];\n        switch (arg) {\n            case \"-help\":\n            case \"-h\":\n                printUsage();\n                return;\n            case \"-version\":\n                printVersion(Project.MSG_VERBOSE);\n                return;\n            case \"-diagnostics\":\n                Diagnostics.doReport(System.out, msgOutputLevel);\n                return;\n            case \"-quiet\":\n            case \"-q\":\n                msgOutputLevel = Project.MSG_WARN;\n                break;\n            case \"-verbose\":\n            case \"-v\":\n                msgOutputLevel = Project.MSG_VERBOSE;\n                break;\n            case \"-debug\":\n            case \"-d\":\n                msgOutputLevel = Project.MSG_DEBUG;\n                break;\n            case \"-noinput\":\n                allowInput = false;\n                break;\n            case \"-logfile\":\n            case \"-l\":\n                i = handleLogFileArg(args, i);\n                break;\n            case \"-buildfile\":\n            case \"-file\":\n            case \"-f\":\n                i = handleArgBuildFile(args, i);\n                break;\n            case \"-listener\":\n                i = handleArgListener(args, i);\n                break;\n            case \"-D\":\n                i = handleArgDefine(args, i);\n                break;\n            case \"-logger\":\n                i = handleArgLogger(args, i);\n                break;\n            case \"-inputhandler\":\n                i = handleArgInputHandler(args, i);\n                break;\n            case \"-emacs\":\n            case \"-e\":\n                emacsMode = true;\n                break;\n            case \"-projecthelp\":\n            case \"-p\":\n                projectHelp = true;\n                break;\n            case \"-find\":\n            case \"-s\":\n                searchForFile = true;\n                if (i < args.length - 1) {\n                    searchForThis = args[++i];\n                }\n                break;\n            case \"-propertyfile\":\n                i = handleArgPropertyFile(args, i);\n                break;\n            case \"-k\":\n            case \"-keep-going\":\n                keepGoingMode = true;\n                break;\n            case \"-nice\":\n                i = handleArgNice(args, i);\n                break;\n            case \"-autoproxy\":\n                proxy = true;\n                break;\n            default:\n                handleDefaultArg(arg);\n        }\n    }\n\n    if (msgOutputLevel >= Project.MSG_VERBOSE) {\n        printVersion(msgOutputLevel);\n    }\n\n    handleBuildFile(searchForFile, searchForThis);\n\n    if (logTo != null) {\n        out = logTo;\n        err = logTo;\n        System.setOut(out);\n        System.setErr(err);\n    }\n    readyToRun = true;\n}\n\nprivate void handleDefaultArg(String arg) {\n    if (LAUNCH_COMMANDS.contains(arg)) {\n        throw new BuildException(\"Ant's Main method is being handed an option \" + arg + \" that is only for the launcher class.\\nThis can be caused by a version mismatch between the ant script/.bat file and Ant itself.\");\n    } else if (arg.startsWith(\"-\")) {\n        System.err.println(\"Unknown argument: \" + arg);\n        printUsage();\n        throw new BuildException(\"\");\n    } else {\n        targets.addElement(arg);\n    }\n}\n\nprivate int handleLogFileArg(String[] args, int i) {\n    try {\n        File logFile = new File(args[i + 1]);\n        i++;\n        PrintStream logTo = new PrintStream(new FileOutputStream(logFile));\n        isLogFileUsed = true;\n    } catch (IOException ioe) {\n        throw new BuildException(\"Cannot write on the specified log file. Make sure the path exists and you have write permissions.\");\n    } catch (ArrayIndexOutOfBoundsException aioobe) {\n        throw new BuildException(\"You must specify a log file when using the -log argument\");\n    }\n    return i;\n}\n\nprivate void handleBuildFile(boolean searchForFile, String searchForThis) {\n    if (buildFile == null) {\n        if (searchForFile) {\n            buildFile = findBuildFile(searchForThis);\n        } else {\n            buildFile = findDefaultBuildFile();\n        }\n    }\n\n    if (!buildFile.exists()) {\n        throw new BuildException(\"Buildfile: \" + buildFile + \" does not exist!\");\n    }\n\n    if (buildFile.isDirectory()) {\n        File whatYouMeant = new File(buildFile, \"build.xml\");\n        if (whatYouMeant.isFile()) {\n            buildFile = whatYouMeant;\n        } else {\n            throw new BuildException(\"What? Buildfile: \" + buildFile + \" is a dir!\");\n        }\n    }\n\n    buildFile = FileUtils.getFileUtils().normalize(buildFile.getAbsolutePath());\n    loadPropertyFiles();\n\n    if (msgOutputLevel >= Project.MSG_INFO) {\n        System.out.println(\"Buildfile: \" + buildFile);\n    }\n}\n\nprivate File findBuildFile(String searchForThis) {\n    File buildFile = findBuildFile(System.getProperty(\"user.dir\"), searchForThis);\n    if (buildFile == null) {\n        throw new BuildException(\"Could not locate a build file!\");\n    }\n    return buildFile;\n}\n\nprivate File findDefaultBuildFile() {\n    Iterator it = ProjectHelperRepository.getInstance().getHelpers();\n    do {\n        ProjectHelper helper = (ProjectHelper) it.next();\n        File buildFile = new File(helper.getDefaultBuildFile());\n        if (msgOutputLevel >= Project.MSG_VERBOSE) {\n            System.out.println(\"Trying the default build file: \" + buildFile);\n        }\n        if (buildFile.exists()) {\n            return buildFile;\n        }\n    } while (it.hasNext());\n    throw new BuildException(\"Could not locate a build file!\");\n}\n```\n\nThis refactoring reduces the complexity of the `processArgs` method by breaking it down into smaller, more manageable methods. It also replaces the long `if-else` chain with a `switch` statement, which is easier to read and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2271,
+  "completion_tokens": 1248,
+  "total_tokens": 3519,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

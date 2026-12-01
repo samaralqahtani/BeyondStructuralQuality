@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795179215-A60xk9FFuGbOTCJlvmF7",
+ "object": "chat.completion",
+ "created": 1795179215,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Execute the task.\n * @throws BuildException on error\n */\npublic void execute() throws BuildException {\n    checkTaskName();\n    \n    // Initialize core data structures\n    Vector packagesToDoc = new Vector();\n    Path sourceDirs = initializeSourceDirs();\n    \n    // Validate and prepare documentation targets\n    prepareDocumentationTargets(packagesToDoc, sourceDirs);\n    \n    // Setup command execution\n    Commandline toExecute = setupCommandExecution();\n    \n    // Process javadoc arguments\n    processJavadocArguments(toExecute, sourceDirs);\n    \n    // Handle external files and source/package names\n    File tmpList = null;\n    BufferedWriter srcListWriter = null;\n    \n    try {\n        tmpList = handleExternalFiles(toExecute);\n        srcListWriter = createSourceListWriter(tmpList);\n        \n        doSourceAndPackageNames(\n            toExecute, packagesToDoc, getSourceFilesToDoc(),\n            useExternalFile, tmpList, srcListWriter);\n            \n    } catch (IOException e) {\n        cleanupTempFile(tmpList);\n        throw new BuildException(\"Error creating temporary file\", e, getLocation());\n    } finally {\n        FileUtils.close(srcListWriter);\n    }\n    \n    // Add package list if specified\n    if (packageList != null) {\n        toExecute.createArgument().setValue(\"@\" + packageList);\n    }\n    \n    log(toExecute.describeCommand(), Project.MSG_VERBOSE);\n    log(\"Javadoc execution\", Project.MSG_INFO);\n    \n    // Execute the command\n    executeJavadocCommand(toExecute, tmpList);\n}\n\nprivate Path initializeSourceDirs() {\n    Path sourceDirs = new Path(getProject());\n    if (sourcePath != null) {\n        sourceDirs.addExisting(sourcePath);\n    }\n    return sourceDirs;\n}\n\nprivate void prepareDocumentationTargets(Vector packagesToDoc, Path sourceDirs) {\n    checkPackageAndSourcePath();\n    parsePackages(packagesToDoc, sourceDirs);\n    checkPackages(packagesToDoc, sourceDirs);\n    addSourceFiles(getSourceFilesToDoc());\n    checkPackagesToDoc(packagesToDoc, getSourceFilesToDoc());\n}\n\nprivate Vector getSourceFilesToDoc() {\n    return (Vector) sourceFiles.clone();\n}\n\nprivate Commandline setupCommandExecution() {\n    Commandline toExecute = (Commandline) cmd.clone();\n    if (executable != null) {\n        toExecute.setExecutable(executable);\n    } else {\n        toExecute.setExecutable(JavaEnvUtils.getJdkExecutable(\"javadoc\"));\n    }\n    return toExecute;\n}\n\nprivate void processJavadocArguments(Commandline toExecute, Path sourceDirs) {\n    generalJavadocArguments(toExecute);\n    doSourcePath(toExecute, sourceDirs);\n    doDoclet(toExecute);\n    doBootPath(toExecute);\n    doLinks(toExecute);\n    doGroup(toExecute);\n    doGroups(toExecute);\n    doDocFilesSubDirs(toExecute);\n    doJava14(toExecute);\n    \n    if (breakiterator && (doclet == null || JAVADOC_5)) {\n        toExecute.createArgument().setValue(\"-breakiterator\");\n    }\n    \n    if (useExternalFile) {\n        writeExternalArgs(toExecute);\n    }\n}\n\nprivate File handleExternalFiles(Commandline toExecute) throws IOException {\n    if (useExternalFile) {\n        File tmpList = FILE_UTILS.createTempFile(\"javadoc\", \"\", null, true, true);\n        toExecute.createArgument().setValue(\"@\" + tmpList.getAbsolutePath());\n        return tmpList;\n    }\n    return null;\n}\n\nprivate BufferedWriter createSourceListWriter(File tmpList) throws IOException {\n    if (useExternalFile && tmpList != null) {\n        return new BufferedWriter(new FileWriter(tmpList.getAbsolutePath(), true));\n    }\n    return null;\n}\n\nprivate void executeJavadocCommand(Commandline toExecute, File tmpList) throws BuildException {\n    JavadocOutputStream out = new JavadocOutputStream(Project.MSG_INFO);\n    JavadocOutputStream err = new JavadocOutputStream(Project.MSG_WARN);\n    Execute exe = new Execute(new PumpStreamHandler(out, err));\n    exe.setAntRun(getProject());\n    exe.setWorkingDirectory(null);\n    \n    try {\n        exe.setCommandline(toExecute.getCommandline());\n        int ret = exe.execute();\n        if (ret != 0 && failOnError) {\n            throw new BuildException(\"Javadoc returned \" + ret, getLocation());\n        }\n    } catch (IOException e) {\n        throw new BuildException(\"Javadoc failed: \" + e, e, getLocation());\n    } finally {\n        cleanupTempFile(tmpList);\n        flushAndCloseStreams(out, err);\n    }\n}\n\nprivate void cleanupTempFile(File tmpList) {\n    if (tmpList != null) {\n        tmpList.delete();\n    }\n}\n\nprivate void flushAndCloseStreams(JavadocOutputStream out, JavadocOutputStream err) {\n    out.logFlush();\n    err.logFlush();\n    try {\n        out.close();\n        err.close();\n    } catch (IOException e) {\n        // ignore\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2704,
+  "completion_tokens": 1022,
+  "total_tokens": 3726,
+  "cost": 0.0024794,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0024794,
+   "upstream_inference_prompt_cost": 0.0009464,
+   "upstream_inference_completions_cost": 0.001533
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

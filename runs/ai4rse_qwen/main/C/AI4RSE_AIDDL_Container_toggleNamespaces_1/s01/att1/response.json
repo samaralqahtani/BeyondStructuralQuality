@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794939384-Qw3OCDOPDvpSuky1QrTr",
+ "object": "chat.completion",
+ "created": 1794939384,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void toggleNamespaces(boolean flag) {\n    Map<Term, Substitution> subMap = buildSubstitutionMap(flag);\n    processModules(subMap);\n}\n\nprivate Map<Term, Substitution> buildSubstitutionMap(boolean flag) {\n    Map<Term, Substitution> subMap = new HashMap<>();\n    for (int i = moduleList.size() - 1; i >= 0; i--) {\n        Module m = moduleList.get(i);\n        Substitution nsSub = m.getNamespaceSubstitution();\n        if (!flag) {\n            nsSub = nsSub.inverse();\n        }\n        subMap.put(m.getName(), nsSub);\n    }\n    return subMap;\n}\n\nprivate void processModules(Map<Term, Substitution> subMap) {\n    for (int i = moduleList.size() - 1; i >= 0; i--) {\n        Module m = moduleList.get(i);\n        Collection<Entry> namespaces = getNamespaceEntries(m);\n        Substitution moduleSubstitution = createModuleSubstitution(m, namespaces, subMap);\n        m.substitute(moduleSubstitution);\n    }\n}\n\nprivate Collection<Entry> getNamespaceEntries(Module m) {\n    Collection<Entry> namespaces = this.getMatchingEntries(m.getName(), Term.sym(\"#namespace\"), null);\n    namespaces.addAll(this.getMatchingEntries(m.getName(), Term.sym(\"#nms\"), null));\n    return namespaces;\n}\n\nprivate Substitution createModuleSubstitution(Module m, Collection<Entry> namespaces, Map<Term, Substitution> subMap) {\n    Substitution s = new Substitution(true);\n    for (Entry ns : namespaces) {\n        processNamespaceEntry(m, ns, s, subMap);\n    }\n    return s;\n}\n\nprivate void processNamespaceEntry(Module m, Entry ns, Substitution s, Map<Term, Substitution> subMap) {\n    Term nsTerm = ns.getValue();\n    if (nsTerm instanceof TupleTerm) {\n        processTupleNamespace(m, ns, s, nsTerm);\n    } else if (nsTerm instanceof SymbolicTerm) {\n        processSymbolicNamespace(m, ns, s, subMap, nsTerm);\n    } else {\n        processDefaultNamespace(m, ns, s, nsTerm);\n    }\n}\n\nprivate void processTupleNamespace(Module m, Entry ns, Substitution s, Term nsTerm) {\n    Term nsName = nsTerm.get(0);\n    Term nsTable = this.resolveReference(nsTerm.get(1).asRef());\n    \n    Substitution nsSub = new Substitution();\n    for (Term entry : nsTable.asCollection()) {\n        nsSub.add(entry.get(nsName), entry.get(0));\n    }\n    \n    if (!s.add(nsSub)) {\n        handleNamespaceConflict(m, ns, s, nsSub, \"Name space conflict in module: \" + m.getName() + \"\\nConsider using #req instead of #namespace and use references.\");\n    }\n}\n\nprivate void processSymbolicNamespace(Module m, Entry ns, Substitution s, Map<Term, Substitution> subMap, Term nsTerm) {\n    System.out.println(\"[Warning] Deprecated #nms/#namespace usage: \" + ns + \". Use (reference to) set of key-values instead.\");\n    Term nsModName = this.resolveModuleAlias(m.getName(), ns.getName());\n    if (!s.add(subMap.get(nsModName))) {\n        handleNamespaceConflict(m, ns, s, subMap.get(nsModName), \"Name space conflict in module: \" + m.getName() + \"\\nConsider using #req instead of #namespace and use references.\");\n    }\n}\n\nprivate void processDefaultNamespace(Module m, Entry ns, Substitution s, Term nsTerm) {\n    Term resolvedNsTerm = nsTerm.resolve(this);\n    Substitution nsSub = new Substitution(resolvedNsTerm);\n    if (!s.add(nsSub)) {\n        handleNamespaceConflict(m, ns, s, nsSub, \"Name space \" + ns.getName() + \" creates conflict in module: \" + m.getName() + \"\\nConsider using #req instead of #namespace and use references or use a different namespace.\");\n    }\n}\n\nprivate void handleNamespaceConflict(Module m, Entry ns, Substitution s, Substitution conflictingSub, String message) {\n    System.err.println(\"Namespace term: \" + ns);\n    System.err.println(\"Substitution before: \" + s);\n    System.err.println(\"Substitution failed: \" + conflictingSub);\n    throw new IllegalStateException(message);\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1290,
+  "completion_tokens": 915,
+  "total_tokens": 2205,
+  "cost": 0.00180912,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 48,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00180912,
+   "upstream_inference_prompt_cost": 0.00043662,
+   "upstream_inference_completions_cost": 0.0013725
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

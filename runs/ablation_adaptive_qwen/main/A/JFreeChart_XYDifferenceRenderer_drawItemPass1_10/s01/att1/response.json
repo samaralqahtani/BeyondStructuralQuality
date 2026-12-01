@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794768529-hPYW7i4IeMTMfaEDxLE6",
+ "object": "chat.completion",
+ "created": 1794768529,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected void drawItemPass1(Graphics2D x_graphics,\n                             Rectangle2D x_dataArea,\n                             PlotRenderingInfo x_info,\n                             XYPlot x_plot,\n                             ValueAxis x_domainAxis,\n                             ValueAxis x_rangeAxis,\n                             XYDataset x_dataset,\n                             int x_series,\n                             int x_item,\n                             CrosshairState x_crosshairState) {\n\n    EntityCollection l_entities = getEntityCollection(x_info);\n    \n    configureGraphics(x_graphics, x_series, x_item);\n    \n    PlotDetails plotDetails = createPlotDetails(x_plot, x_domainAxis, x_rangeAxis, \n                                               x_dataArea, x_dataset, x_series, x_item);\n    \n    Shape l_entityArea = drawShapeIfNeeded(x_graphics, x_dataArea, plotDetails, \n                                          x_series, x_item, x_plot);\n    \n    addEntityIfNeeded(l_entities, l_entityArea, x_dataset, x_series, x_item, \n                      plotDetails.javaX, plotDetails.javaY);\n    \n    drawItemLabelIfNeeded(x_graphics, x_plot, x_dataset, x_series, x_item, \n                         plotDetails, plotDetails.javaX, plotDetails.javaY);\n    \n    updateCrosshairValues(x_crosshairState, plotDetails.dataX, plotDetails.dataY,\n                          x_plot.getDomainAxisIndex(x_domainAxis),\n                          x_plot.getRangeAxisIndex(x_rangeAxis),\n                          plotDetails.javaX, plotDetails.javaY, \n                          x_plot.getOrientation());\n    \n    if (x_item > 0) {\n        drawConnectingLine(x_graphics, x_dataArea, x_plot, x_domainAxis, x_rangeAxis,\n                          x_dataset, x_series, x_item, plotDetails);\n    }\n}\n\nprivate EntityCollection getEntityCollection(PlotRenderingInfo x_info) {\n    if (x_info != null) {\n        return x_info.getOwner().getEntityCollection();\n    }\n    return null;\n}\n\nprivate void configureGraphics(Graphics2D graphics, int series, int item) {\n    graphics.setPaint(getItemPaint(series, item));\n    graphics.setStroke(getItemStroke(series, item));\n}\n\nprivate static class PlotDetails {\n    final double dataX;\n    final double dataY;\n    final double javaX;\n    final double javaY;\n    final PlotOrientation orientation;\n    final RectangleEdge domainAxisLocation;\n    final RectangleEdge rangeAxisLocation;\n\n    PlotDetails(double dataX, double dataY, double javaX, double javaY,\n                 PlotOrientation orientation, RectangleEdge domainAxisLocation,\n                 RectangleEdge rangeAxisLocation) {\n        this.dataX = dataX;\n        this.dataY = dataY;\n        this.javaX = javaX;\n        this.javaY = javaY;\n        this.orientation = orientation;\n        this.domainAxisLocation = domainAxisLocation;\n        this.rangeAxisLocation = rangeAxisLocation;\n    }\n}\n\nprivate PlotDetails createPlotDetails(XYPlot plot, ValueAxis domainAxis, ValueAxis rangeAxis,\n                                     Rectangle2D dataArea, XYDataset dataset,\n                                     int series, int item) {\n    double dataX = dataset.getXValue(series, item);\n    double dataY = dataset.getYValue(series, item);\n    \n    PlotOrientation orientation = plot.getOrientation();\n    RectangleEdge domainAxisLocation = plot.getDomainAxisEdge();\n    RectangleEdge rangeAxisLocation = plot.getRangeAxisEdge();\n    \n    double javaX = domainAxis.valueToJava2D(dataX, dataArea, domainAxisLocation);\n    double javaY = rangeAxis.valueToJava2D(dataY, dataArea, rangeAxisLocation);\n    \n    return new PlotDetails(dataX, dataY, javaX, javaY, orientation, \n                          domainAxisLocation, rangeAxisLocation);\n}\n\nprivate Shape drawShapeIfNeeded(Graphics2D graphics, Rectangle2D dataArea,\n                               PlotDetails details, int series, int item, \n                               XYPlot plot) {\n    if (!getShapesVisible()) {\n        return null;\n    }\n    \n    Shape shape = getItemShape(series, item);\n    if (details.orientation == PlotOrientation.HORIZONTAL) {\n        shape = ShapeUtilities.createTranslatedShape(shape, details.javaY, details.javaX);\n    } else {\n        shape = ShapeUtilities.createTranslatedShape(shape, details.javaX, details.javaY);\n    }\n    \n    if (shape.intersects(dataArea)) {\n        graphics.setPaint(getItemPaint(series, item));\n        graphics.fill(shape);\n    }\n    \n    return shape;\n}\n\nprivate void addEntityIfNeeded(EntityCollection entities, Shape entityArea,\n                               XYDataset dataset, int series, int item,\n                               double javaX, double javaY) {\n    if (entities == null) {\n        return;\n    }\n    \n    if (entityArea == null) {\n        entityArea = new Rectangle2D.Double(javaX - 2, javaY - 2, 4, 4);\n    }\n    \n    String tip = generateToolTip(series, item);\n    String url = generateURL(dataset, series, item);\n    \n    XYItemEntity entity = new XYItemEntity(entityArea, dataset, series, item, tip, url);\n    entities.add(entity);\n}\n\nprivate String generateToolTip(int series, int item) {\n    XYToolTipGenerator tipGenerator = getToolTipGenerator(series, item);\n    return tipGenerator != null ? tipGenerator.generateToolTip(null, series, item) : null;\n}\n\nprivate String generateURL(XYDataset dataset, int series, int item) {\n    XYURLGenerator urlGenerator = getURLGenerator();\n    return urlGenerator != null ? urlGenerator.generateURL(dataset, series, item) : null;\n}\n\nprivate void drawItemLabelIfNeeded(Graphics2D graphics, XYPlot plot, XYDataset dataset,\n                                  int series, int item, PlotDetails details,\n                                  double javaX, double javaY) {\n    if (isItemLabelVisible(series, item)) {\n        drawItemLabel(graphics, plot.getOrientation(), dataset, series, item, \n                     javaX, javaY, javaY < 0.0);\n    }\n}\n\nprivate void drawConnectingLine(Graphics2D graphics, Rectangle2D dataArea,\n                                XYPlot plot, ValueAxis domainAxis, ValueAxis rangeAxis,\n                                XYDataset dataset, int series, int item,\n                                PlotDetails currentDetails) {\n    double prevDataX = dataset.getXValue(series, item - 1);\n    double prevDataY = dataset.getYValue(series, item - 1);\n    \n    double prevJavaX = domainAxis.valueToJava2D(prevDataX, dataArea, \n                                              currentDetails.domainAxisLocation);\n    double prevJavaY = rangeAxis.valueToJava2D(prevDataY, dataArea, \n                                              currentDetails.rangeAxisLocation);\n    \n    Line2D line = createLine(currentDetails.orientation, \n                            currentDetails.javaX, currentDetails.javaY,\n                            prevJavaX, prevJavaY);\n    \n    if (line != null && line.intersects(dataArea)) {\n        graphics.setPaint(getItemPaint(series, item));\n        graphics.setStroke(getItemStroke(series, item));\n        graphics.draw(line);\n    }\n}\n\nprivate Line2D createLine(PlotOrientation orientation, double x1, double y1, \n                         double x2, double y2) {\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        return new Line2D.Double(y1, x1, y2, x2);\n    } else if (orientation == PlotOrientation.VERTICAL) {\n        return new Line2D.Double(x1, y1, x2, y2);\n    }\n    return null;\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1080,
+  "completion_tokens": 1536,
+  "total_tokens": 2616,
+  "cost": 0.002682,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.002682,
+   "upstream_inference_prompt_cost": 0.000378,
+   "upstream_inference_completions_cost": 0.002304
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

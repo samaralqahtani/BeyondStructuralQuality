@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjAueGWt9ZZTpAIp415wKmei5qZLI",
+ "object": "chat.completion",
+ "created": 1794435416,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public CompletableFuture<Void> registerSamples(\n    Collection<SampleMetadata> sampleMetadata,\n    ProjectId projectId,\n    String batchLabel,\n    boolean batchIsPilot,\n    ExperimentReference experiment) throws RegistrationException {\n\n  var registration = batchRegistrationService.registerBatch(\n      batchLabel,\n      batchIsPilot,\n      projectId,\n      ExperimentId.parse(experiment.id()));\n\n  if (registration.isError()) {\n    throw new RegistrationException(\"Batch registration failed\");\n  }\n\n  var batchId = registration.getValue();\n\n  try {\n    registerSamplesAndAssignToBatch(sampleMetadata, projectId, experiment, batchId);\n    return CompletableFuture.completedFuture(null);\n  } catch (RuntimeException exception) {\n    log.error(exception.getMessage(), exception);\n    rollbackRegistration(sampleMetadata, projectId, batchId);\n    throw exception;\n  }\n}\n\nprivate void registerSamplesAndAssignToBatch(\n    Collection<SampleMetadata> sampleMetadata,\n    ProjectId projectId,\n    ExperimentReference experiment,\n    BatchId batchId) {\n\n  var registeredSamples = registerSamples(sampleMetadata, batchId, projectId);\n\n  registeredSamples.forEach((sample, metadata) ->\n      setConfoundingVariableLevels(projectId, experiment, sample, metadata));\n\n  var sampleIds = registeredSamples.keySet().stream()\n      .map(Sample::sampleId)\n      .collect(Collectors.toSet());\n\n  batchRegistrationService.addSamplesToBatch(sampleIds, batchId, projectId);\n}\n\nprivate void setConfoundingVariableLevels(\n    ProjectId projectId,\n    ExperimentReference experiment,\n    Sample sample,\n    SampleMetadata metadata) {\n\n  Map<VariableReference, String> levels = metadata.confoundingVariables().entrySet().stream()\n      .collect(Collectors.toMap(\n          entry -> entry.getKey().id(),\n          Map.Entry::getValue));\n\n  var sampleReference = new SampleReference(sample.sampleId().value());\n\n  confoundingVariableService.setVariableLevelsForSample(\n      projectId.value(),\n      experiment,\n      sampleReference,\n      levels);\n}\n\nprivate void rollbackRegistration(\n    Collection<SampleMetadata> sampleMetadata,\n    ProjectId projectId,\n    BatchId batchId) {\n\n  rollbackSampleRegistration(batchId);\n\n  var sampleIds = sampleMetadata.stream()\n      .map(SampleMetadata::sampleId)\n      .toList();\n\n  deletionService.deleteSamples(projectId, batchId, sampleIds);\n  deletionService.deleteBatch(projectId, batchId);\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 424,
+  "completion_tokens": 657,
+  "total_tokens": 1081,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 157,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

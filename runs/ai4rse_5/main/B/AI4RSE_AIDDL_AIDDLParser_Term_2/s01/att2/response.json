@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9USEDxorH6rlncJkLRn313kEXZi",
+ "object": "chat.completion",
+ "created": 1794429948,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private interface TermParser {\n    Term parse(AIDDLParser parser, Container db, FunctionRegistry freg)\n            throws ParseException;\n}\n\nprivate static final TermParser INVALID_BASE_TERM =\n        (parser, db, freg) -> parser.unexpectedTerm(2);\n\nprivate static final TermParser INVALID_STRUCTURED_TERM =\n        (parser, db, freg) -> parser.unexpectedTerm(1);\n\nprivate static final TermParser INVALID_REFERENCE_NAME =\n        (parser, db, freg) -> parser.unexpectedTerm(3);\n\nprivate static final java.util.Map<Integer, TermParser> BASE_TERM_PARSERS =\n        createBaseTermParsers();\n\nprivate static final java.util.Map<Integer, TermParser> STRUCTURED_TERM_PARSERS =\n        createStructuredTermParsers();\n\nprivate static final java.util.Map<Integer, TermParser> REFERENCE_NAME_PARSERS =\n        createReferenceNameParsers();\n\nprivate static java.util.Map<Integer, TermParser> createBaseTermParsers() {\n    java.util.Map<Integer, TermParser> parsers =\n            new java.util.HashMap<Integer, TermParser>();\n\n    parsers.put(RATIONAL, (parser, db, freg) -> parser.RationalTerm());\n    parsers.put(SCIREAL, (parser, db, freg) -> parser.RealTerm());\n    parsers.put(REAL, (parser, db, freg) -> parser.RealTerm());\n    parsers.put(INF, (parser, db, freg) -> parser.InfTerm());\n    parsers.put(NAN, (parser, db, freg) -> parser.NanTerm());\n    parsers.put(VARIABLE, (parser, db, freg) -> parser.VariableTerm());\n    parsers.put(STRING, (parser, db, freg) -> parser.StringTerm());\n    parsers.put(SYMBOL, (parser, db, freg) -> parser.SymbolicTerm());\n    parsers.put(SREF, (parser, db, freg) ->\n            parser.SelfReferenceTerm(db, freg));\n    parsers.put(FREF, (parser, db, freg) ->\n            parser.FunctionReferenceTerm(db, freg));\n\n    TermParser structuredParser =\n            (parser, db, freg) -> parser.parseStructuredTerm(db, freg);\n    parsers.put(OTUPLE, structuredParser);\n    parsers.put(OLIST, structuredParser);\n    parsers.put(OSET, structuredParser);\n    parsers.put(ANY, structuredParser);\n\n    return parsers;\n}\n\nprivate static java.util.Map<Integer, TermParser> createStructuredTermParsers() {\n    java.util.Map<Integer, TermParser> parsers =\n            new java.util.HashMap<Integer, TermParser>();\n\n    parsers.put(OLIST, (parser, db, freg) -> parser.ListTerm(db, freg));\n    parsers.put(OSET, (parser, db, freg) -> parser.SetTerm(db, freg));\n    parsers.put(ANY, (parser, db, freg) -> parser.AnonymousVariableTerm());\n\n    return parsers;\n}\n\nprivate static java.util.Map<Integer, TermParser> createReferenceNameParsers() {\n    java.util.Map<Integer, TermParser> parsers =\n            new java.util.HashMap<Integer, TermParser>();\n\n    parsers.put(SYMBOL, (parser, db, freg) -> parser.SymbolicTerm());\n    parsers.put(VARIABLE, (parser, db, freg) -> parser.VariableTerm());\n\n    return parsers;\n}\n\npublic final Term Term(Container db, FunctionRegistry freg)\n        throws ParseException {\n    Term term = parseBaseTerm(db, freg);\n    term = parseTermSuffix(term, db, freg);\n    printTerm(term);\n    return term;\n}\n\nprivate Term parseBaseTerm(Container db, FunctionRegistry freg)\n        throws ParseException {\n    if (jj_2_2(4)) {\n        return IntegerTerm();\n    }\n\n    return BASE_TERM_PARSERS\n            .getOrDefault(nextTokenKind(), INVALID_BASE_TERM)\n            .parse(this, db, freg);\n}\n\nprivate Term parseStructuredTerm(Container db, FunctionRegistry freg)\n        throws ParseException {\n    if (jj_2_1(6)) {\n        return TupleTerm(db, freg);\n    }\n\n    return STRUCTURED_TERM_PARSERS\n            .getOrDefault(nextTokenKind(), INVALID_STRUCTURED_TERM)\n            .parse(this, db, freg);\n}\n\nprivate Term parseTermSuffix(\n        Term term,\n        Container db,\n        FunctionRegistry freg) throws ParseException {\n    if (!jj_2_5(2)) {\n        return term;\n    }\n\n    if (jj_2_4(2)) {\n        return parseAssociation(term, db, freg);\n    }\n\n    return parseReference(term, db, freg);\n}\n\nprivate Term parseAssociation(\n        Term key,\n        Container db,\n        FunctionRegistry freg) throws ParseException {\n    jj_consume_token(ASSOC);\n    return Term.keyVal(key, Term(db, freg));\n}\n\nprivate Term parseReference(\n        Term term,\n        Container db,\n        FunctionRegistry freg) throws ParseException {\n    jj_consume_token(REF);\n\n    Term moduleName = REFERENCE_NAME_PARSERS\n            .getOrDefault(nextTokenKind(), INVALID_REFERENCE_NAME)\n            .parse(this, db, freg);\n\n    Term reference = createReference(term, moduleName, db);\n\n    if (jj_2_3(2)) {\n        return parseAssociation(reference, db, freg);\n    }\n\n    return reference;\n}\n\nprivate Term createReference(\n        Term term,\n        Term moduleName,\n        Container db) {\n    Term resolvedModuleName =\n            db.resolveModuleAlias(Parser.getCurrentModule(), moduleName);\n\n    if (resolvedModuleName == null) {\n        return Term.ref(term, moduleName);\n    }\n\n    return Term.ref(term, moduleName, resolvedModuleName);\n}\n\nprivate Term unexpectedTerm(int lookaheadIndex) throws ParseException {\n    jj_la1[lookaheadIndex] = jj_gen;\n    jj_consume_token(-1);\n    throw new ParseException();\n}\n\nprivate int nextTokenKind() {\n    return jj_ntk == -1 ? jj_ntk() : jj_ntk;\n}\n\nprivate void printTerm(Term term) {\n    if (verbose) {\n        System.out.println(term);\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2853,
+  "completion_tokens": 3252,
+  "total_tokens": 6105,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2850,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1951,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

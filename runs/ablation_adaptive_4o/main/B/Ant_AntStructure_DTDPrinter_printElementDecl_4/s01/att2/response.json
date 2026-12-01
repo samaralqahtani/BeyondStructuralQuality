@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eg6Pzap5ZE6AKuEKtVTu74B2PaezN",
+ "object": "chat.completion",
+ "created": 1793703155,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void printElementDecl(PrintWriter out, Project p, String name, Class element) {\n    if (visited.containsKey(name)) {\n        return;\n    }\n    visited.put(name, \"\");\n\n    IntrospectionHelper ih = getIntrospectionHelper(p, element);\n    if (ih == null) {\n        return;\n    }\n\n    printElementDefinition(out, name, element, ih);\n    printAttributeList(out, name, ih);\n\n    Vector nestedElements = getNestedElements(ih, element);\n    printNestedElements(out, p, nestedElements, ih);\n}\n\nprivate IntrospectionHelper getIntrospectionHelper(Project p, Class element) {\n    try {\n        return IntrospectionHelper.getHelper(p, element);\n    } catch (Throwable t) {\n        return null;\n    }\n}\n\nprivate void printElementDefinition(PrintWriter out, String name, Class element, IntrospectionHelper ih) {\n    StringBuffer sb = new StringBuffer(\"<!ELEMENT \").append(name).append(\" \");\n\n    if (Reference.class.equals(element)) {\n        sb.append(\"EMPTY>\").append(LINE_SEP)\n          .append(\"<!ATTLIST \").append(name).append(LINE_SEP)\n          .append(\"          id ID #IMPLIED\").append(LINE_SEP)\n          .append(\"          refid IDREF #IMPLIED\").append(\">\").append(LINE_SEP);\n        out.println(sb);\n        return;\n    }\n\n    Vector nestedElements = getNestedElements(ih, element);\n    if (nestedElements.isEmpty()) {\n        sb.append(\"EMPTY\");\n    } else {\n        sb.append(\"(\").append(String.join(\" | \", nestedElements)).append(\")\");\n        if (nestedElements.size() > 1 || !nestedElements.firstElement().equals(\"#PCDATA\")) {\n            sb.append(\"*\");\n        }\n    }\n    sb.append(\">\");\n    out.println(sb);\n}\n\nprivate Vector getNestedElements(IntrospectionHelper ih, Class element) {\n    Vector nestedElements = new Vector();\n    if (ih.supportsCharacters()) {\n        nestedElements.addElement(\"#PCDATA\");\n    }\n    if (TaskContainer.class.isAssignableFrom(element)) {\n        nestedElements.addElement(TASKS);\n    }\n    Enumeration e = ih.getNestedElements();\n    while (e.hasMoreElements()) {\n        nestedElements.addElement(e.nextElement());\n    }\n    return nestedElements;\n}\n\nprivate void printAttributeList(PrintWriter out, String name, IntrospectionHelper ih) {\n    StringBuffer sb = new StringBuffer(\"<!ATTLIST \").append(name).append(LINE_SEP)\n        .append(\"          id ID #IMPLIED\");\n\n    Enumeration attributes = ih.getAttributes();\n    while (attributes.hasMoreElements()) {\n        String attrName = (String) attributes.nextElement();\n        if (\"id\".equals(attrName)) {\n            continue;\n        }\n        sb.append(LINE_SEP).append(\"          \").append(attrName).append(\" \");\n        sb.append(getAttributeType(ih, attrName)).append(\"#IMPLIED\");\n    }\n    sb.append(\">\").append(LINE_SEP);\n    out.println(sb);\n}\n\nprivate String getAttributeType(IntrospectionHelper ih, String attrName) {\n    Class type = ih.getAttributeType(attrName);\n    if (type.equals(Boolean.class) || type.equals(Boolean.TYPE)) {\n        return BOOLEAN + \" \";\n    } else if (Reference.class.isAssignableFrom(type)) {\n        return \"IDREF \";\n    } else if (EnumeratedAttribute.class.isAssignableFrom(type)) {\n        return getEnumeratedAttributeType(type);\n    } else if (isEnumType(type)) {\n        return getEnumType(type);\n    } else {\n        return \"CDATA \";\n    }\n}\n\nprivate String getEnumeratedAttributeType(Class type) {\n    try {\n        EnumeratedAttribute ea = (EnumeratedAttribute) type.newInstance();\n        String[] values = ea.getValues();\n        if (values == null || values.length == 0 || !areNmtokens(values)) {\n            return \"CDATA \";\n        }\n        return \"(\" + String.join(\" | \", values) + \") \";\n    } catch (InstantiationException | IllegalAccessException e) {\n        return \"CDATA \";\n    }\n}\n\nprivate boolean isEnumType(Class type) {\n    return type.getSuperclass() != null && type.getSuperclass().getName().equals(\"java.lang.Enum\");\n}\n\nprivate String getEnumType(Class type) {\n    try {\n        Object[] values = (Object[]) type.getMethod(\"values\").invoke(null);\n        if (values.length == 0) {\n            return \"CDATA \";\n        }\n        StringBuilder sb = new StringBuilder(\"(\");\n        for (int i = 0; i < values.length; i++) {\n            if (i > 0) {\n                sb.append(\" | \");\n            }\n            sb.append(type.getMethod(\"name\").invoke(values[i]));\n        }\n        sb.append(\") \");\n        return sb.toString();\n    } catch (Exception e) {\n        return \"CDATA \";\n    }\n}\n\nprivate void printNestedElements(PrintWriter out, Project p, Vector nestedElements, IntrospectionHelper ih) {\n    for (Object nestedElement : nestedElements) {\n        String nestedName = (String) nestedElement;\n        if (!\"#PCDATA\".equals(nestedName) && !TASKS.equals(nestedName) && !TYPES.equals(nestedName)) {\n            printElementDecl(out, p, nestedName, ih.getElementType(nestedName));\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1408,
+  "completion_tokens": 1118,
+  "total_tokens": 2526,
+  "prompt_tokens_details": {
+   "cached_tokens": 1280,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_a2fb979583"
+}

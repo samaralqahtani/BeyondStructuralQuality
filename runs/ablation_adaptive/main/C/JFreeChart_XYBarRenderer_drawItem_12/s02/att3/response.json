@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eb9e1oTyMH250zM7D86394zEhmN8i",
+ "object": "chat.completion",
+ "created": 1792523917,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "The refactored code is as follows:\n\n```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    if (!getItemVisible(series, item)) {\n        return;\n    }\n\n    IntervalXYDataset intervalDataset = (IntervalXYDataset) dataset;\n\n    double[] yValues = calculateYValues(intervalDataset, series, item);\n    if (yValues == null) {\n        return;\n    }\n\n    double[] translatedYValues = translateValues(rangeAxis, dataArea, plot.getRangeAxisEdge(), yValues[0], yValues[1]);\n    double bottom = Math.min(translatedYValues[0], translatedYValues[1]);\n    double top = Math.max(translatedYValues[0], translatedYValues[1]);\n\n    double[] xValues = calculateXValues(intervalDataset, series, item);\n    if (xValues == null) {\n        return;\n    }\n\n    RectangleEdge location = plot.getDomainAxisEdge();\n    double[] translatedXValues = translateValues(domainAxis, dataArea, location, xValues[0], xValues[1]);\n\n    double translatedWidth = Math.max(1, Math.abs(translatedXValues[1] - translatedXValues[0]));\n    double left = Math.min(translatedXValues[0], translatedXValues[1]);\n    if (getMargin() > 0.0) {\n        double cut = translatedWidth * getMargin();\n        translatedWidth = translatedWidth - cut;\n        left = left + cut / 2;\n    }\n\n    Rectangle2D bar = createBar(plot, dataArea, bottom, top, left, translatedWidth);\n    if (bar == null) {\n        return;\n    }\n\n    RectangleEdge barBase = calculateBarBase(plot, rangeAxis, yValues[1]);\n    if (getShadowsVisible()) {\n        this.barPainter.paintBarShadow(g2, this, series, item, bar, barBase, !this.useYInterval);\n    }\n    this.barPainter.paintBar(g2, this, series, item, bar, barBase);\n\n    if (isItemLabelVisible(series, item)) {\n        XYItemLabelGenerator generator = getItemLabelGenerator(series, item);\n        drawItemLabel(g2, dataset, series, item, plot, generator, bar, yValues[1] < 0.0);\n    }\n\n    updateCrosshairValues(crosshairState, plot, domainAxis, rangeAxis, dataArea, xValues, dataset, series, item);\n    addEntityToCollection(state, bar, dataset, series, item);\n}\n\nprivate double[] calculateYValues(IntervalXYDataset dataset, int series, int item) {\n    double value0;\n    double value1;\n    if (this.useYInterval) {\n        value0 = dataset.getStartYValue(series, item);\n        value1 = dataset.getEndYValue(series, item);\n    } else {\n        value0 = this.base;\n        value1 = dataset.getYValue(series, item);\n    }\n    if (Double.isNaN(value0) || Double.isNaN(value1)) {\n        return null;\n    }\n    return new double[]{value0, value1};\n}\n\nprivate double[] translateValues(ValueAxis axis, Rectangle2D dataArea, RectangleEdge edge, double value0, double value1) {\n    double translatedValue0 = axis.valueToJava2D(value0, dataArea, edge);\n    double translatedValue1 = axis.valueToJava2D(value1, dataArea, edge);\n    return new double[]{translatedValue0, translatedValue1};\n}\n\nprivate double[] calculateXValues(IntervalXYDataset dataset, int series, int item) {\n    double startX = dataset.getStartXValue(series, item);\n    if (Double.isNaN(startX)) {\n        return null;\n    }\n    double endX = dataset.getEndXValue(series, item);\n    if (Double.isNaN(endX)) {\n        return null;\n    }\n    return new double[]{startX, endX};\n}\n\nprivate Rectangle2D createBar(XYPlot plot, Rectangle2D dataArea, double bottom, double top, double left, double translatedWidth) {\n    Rectangle2D bar = null;\n    PlotOrientation orientation = plot.getOrientation();\n    if (orientation == PlotOrientation.HORIZONTAL) {\n        bottom = Math.max(bottom, dataArea.getMinX());\n        top = Math.min(top, dataArea.getMaxX());\n        bar = new Rectangle2D.Double(bottom, left, top - bottom, translatedWidth);\n    } else if (orientation == PlotOrientation.VERTICAL) {\n        bottom = Math.max(bottom, dataArea.getMinY());\n        top = Math.min(top, dataArea.getMaxY());\n        bar = new Rectangle2D.Double(left, bottom, translatedWidth, top - bottom);\n    }\n    return bar;\n}\n\nprivate RectangleEdge calculateBarBase(XYPlot plot, ValueAxis rangeAxis, double value1) {\n    boolean positive = (value1 > 0.0);\n    boolean inverted = rangeAxis.isInverted();\n    RectangleEdge barBase;\n    if (plot.getOrientation() == PlotOrientation.HORIZONTAL) {\n        if (positive && inverted || !positive && !inverted) {\n            barBase = RectangleEdge.RIGHT;\n        } else {\n            barBase = RectangleEdge.LEFT;\n        }\n    } else {\n        if (positive && !inverted || !positive && inverted) {\n            barBase = RectangleEdge.BOTTOM;\n        } else {\n            barBase = RectangleEdge.TOP;\n        }\n    }\n    return barBase;\n}\n\nprivate void updateCrosshairValues(CrosshairState crosshairState, XYPlot plot, ValueAxis domainAxis, ValueAxis rangeAxis, Rectangle2D dataArea, double[] xValues, XYDataset dataset, int series, int item) {\n    double x1 = (xValues[0] + xValues[1]) / 2.0;\n    double y1 = dataset.getYValue(series, item);\n    double transX1 = domainAxis.valueToJava2D(x1, dataArea, plot.getDomainAxisEdge());\n    double transY1 = rangeAxis.valueToJava2D(y1, dataArea, plot.getRangeAxisEdge());\n    int domainAxisIndex = plot.getDomainAxisIndex(domainAxis);\n    int rangeAxisIndex = plot.getRangeAxisIndex(rangeAxis);\n    updateCrosshairValues(crosshairState, x1, y1, domainAxisIndex, rangeAxisIndex, transX1, transY1, plot.getOrientation());\n}\n\nprivate void addEntityToCollection(XYItemRendererState state, Rectangle2D bar, XYDataset dataset, int series, int item) {\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addEntity(entities, bar, dataset, series, item, 0.0, 0.0);\n    }\n}\n```\n\nThis refactoring breaks down the `drawItem` method into smaller, more manageable methods. Each new method is responsible for a specific part of the original method's functionality, making the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4678,
+  "completion_tokens": 1506,
+  "total_tokens": 6184,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

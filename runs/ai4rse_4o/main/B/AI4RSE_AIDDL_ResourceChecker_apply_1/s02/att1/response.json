@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh3SOrY4zkPjCiJ2PZwAD1FzAyVeH",
+ "object": "chat.completion",
+ "created": 1793930100,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Term apply(Term args) {\n    CollectionTerm r0 = args.get(0).asCollection();\n    ListTerm plan = args.get(1).asList();\n    Term constraints = args.get(2);\n    SetTerm O = args.get(3).asSet();\n\n    Map<Term, LinkedList<NumericalTerm>> resourceProfile = initializeResourceProfile(r0, constraints);\n    Map<Term, NumericalTerm> minValue = extractConstraintValues(constraints, \"min\");\n    Map<Term, NumericalTerm> maxValue = extractConstraintValues(constraints, \"max\");\n\n    boolean consistent = processPlan(plan, O, resourceProfile, minValue, maxValue);\n\n    if (verbose) {\n        logResourceProfileConsistency(consistent, r0, constraints, resourceProfile);\n    }\n\n    return Term.bool(consistent);\n}\n\nprivate Map<Term, LinkedList<NumericalTerm>> initializeResourceProfile(CollectionTerm r0, Term constraints) {\n    Map<Term, LinkedList<NumericalTerm>> resourceProfile = new HashMap<>();\n    for (Term r0Entry : r0.asCollection()) {\n        if (verbose) {\n            Logger.msg(name, \"Setting initial resource state: \" + r0Entry);\n        }\n        Term resource = r0Entry.getKey();\n        LinkedList<NumericalTerm> profile = new LinkedList<>();\n        profile.add(r0Entry.getValue().asNum());\n        resourceProfile.put(resource, profile);\n    }\n    return resourceProfile;\n}\n\nprivate Map<Term, NumericalTerm> extractConstraintValues(Term constraints, String key) {\n    Map<Term, NumericalTerm> values = new HashMap<>();\n    for (Term resource : constraints.asCollection()) {\n        NumericalTerm value = constraints.get(resource).get(Term.sym(key)).asNum();\n        values.put(resource, value);\n    }\n    return values;\n}\n\nprivate boolean processPlan(ListTerm plan, SetTerm O, Map<Term, LinkedList<NumericalTerm>> resourceProfile,\n                            Map<Term, NumericalTerm> minValue, Map<Term, NumericalTerm> maxValue) {\n    int step = 0;\n    boolean consistent = true;\n\n    for (Term action : plan) {\n        step++;\n        for (Term o : O) {\n            if (applyOperator(o, action, resourceProfile, minValue, maxValue, step)) {\n                break;\n            }\n        }\n    }\n    return consistent;\n}\n\nprivate boolean applyOperator(Term operator, Term action, Map<Term, LinkedList<NumericalTerm>> resourceProfile,\n                              Map<Term, NumericalTerm> minValue, Map<Term, NumericalTerm> maxValue, int step) {\n    Term operatorName = operator.get(PlanningTerm.Name);\n    Substitution substitution = operatorName.match(action);\n\n    if (substitution != null) {\n        Term substitutedOperator = operator.substitute(substitution);\n        updateResourceProfile(substitutedOperator, resourceProfile, minValue, maxValue);\n        advanceUnusedResources(resourceProfile, step);\n        return true;\n    }\n    return false;\n}\n\nprivate void updateResourceProfile(Term operator, Map<Term, LinkedList<NumericalTerm>> resourceProfile,\n                                   Map<Term, NumericalTerm> minValue, Map<Term, NumericalTerm> maxValue) {\n    for (Term resourceUsage : operator.getOrDefault(Term.sym(\"resource\"), Term.set()).asCollection()) {\n        Term resource = resourceUsage.getKey();\n        Term change = resourceUsage.getValue();\n\n        if (!resourceProfile.containsKey(resource)) {\n            throw new IllegalArgumentException(\"Resource \" + resource + \" used in action:\\n\" + operator +\n                    \"\\nnot part of initial resource setting.\");\n        }\n\n        NumericalTerm current = resourceProfile.get(resource).getLast();\n        current = applyResourceChange(current, change);\n\n        if (current.greaterThan(maxValue.get(resource)) || current.lessThan(minValue.get(resource))) {\n            throw new IllegalStateException(\"Resource constraint violated for resource: \" + resource);\n        }\n\n        resourceProfile.get(resource).addLast(current);\n    }\n}\n\nprivate NumericalTerm applyResourceChange(NumericalTerm current, Term change) {\n    switch (change.get(0).toString()) {\n        case \"+\":\n            return current.add(change.get(1).asNum());\n        case \"-\":\n            return current.sub(change.get(1).asNum());\n        case \"=\":\n            return change.get(1).asNum();\n        default:\n            throw new IllegalArgumentException(\"Unsupported resource change \" + change + \".\\n\"\n                    + \"\\tUse (= n), (+ n), or (- n) to set, increase, or decrease current value to/by numerical n.\");\n    }\n}\n\nprivate void advanceUnusedResources(Map<Term, LinkedList<NumericalTerm>> resourceProfile, int step) {\n    for (Term resource : resourceProfile.keySet()) {\n        LinkedList<NumericalTerm> profile = resourceProfile.get(resource);\n        if (profile.size() < step + 1) {\n            profile.add(profile.getLast());\n        }\n    }\n}\n\nprivate void logResourceProfileConsistency(boolean consistent, CollectionTerm r0, Term constraints,\n                                           Map<Term, LinkedList<NumericalTerm>> resourceProfile) {\n    Logger.msg(name, \"Profile consistent? \" + consistent);\n    Logger.incDepth();\n    for (Term r0Entry : r0) {\n        Logger.msg(name, r0Entry.getKey() + \" \" + constraints.get(r0Entry.getKey()) + resourceProfile.get(r0Entry.getKey()));\n    }\n    Logger.decDepth();\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1096,
+  "completion_tokens": 1146,
+  "total_tokens": 2242,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

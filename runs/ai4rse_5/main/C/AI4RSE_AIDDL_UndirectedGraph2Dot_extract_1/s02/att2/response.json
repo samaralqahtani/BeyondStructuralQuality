@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9a4PEZPuvh5OgckjzTegb4VnwFY",
+ "object": "chat.completion",
+ "created": 1794430296,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public String extract(Term graph) {\n\tStringBuilder dot = new StringBuilder(\"graph {\\n\");\n\tMap<Term, Integer> nodeIds = new HashMap<>();\n\n\tTerm weightsTerm = graph.get(GraphTerm.Weights);\n\tSetTerm weights = weightsTerm == null ? null : weightsTerm.asSet();\n\n\tTerm labelsTerm = graph.get(GraphTerm.Labels);\n\tSetTerm labels = labelsTerm == null ? null : labelsTerm.asSet();\n\n\tTerm attributes = graph.get(GraphTerm.Attributes);\n\tfor (Term node : graph.get(GraphTerm.Nodes).asCollection()) {\n\t\tint nodeId = nodeIds.size() + 1;\n\t\tnodeIds.put(node, nodeId);\n\t\tappendNode(dot, nodeId, node, attributes == null ? null : attributes.get(node));\n\t}\n\n\tfor (Term edge : graph.get(GraphTerm.Edges).asCollection()) {\n\t\tappendEdge(dot, edge, nodeIds, weights, labels);\n\t}\n\n\treturn dot.append('}').toString();\n}\n\nprivate void appendNode(\n\t\tStringBuilder dot,\n\t\tint nodeId,\n\t\tTerm node,\n\t\tTerm attributes) {\n\n\tTerm position = null;\n\tTerm labelAttribute = null;\n\tTerm shape = null;\n\n\tif (attributes != null) {\n\t\tposition = attributes.get(Term.sym(\"pos\"));\n\t\tlabelAttribute = attributes.get(Term.sym(\"label\"));\n\t\tshape = attributes.get(Term.sym(\"shape\"));\n\t}\n\n\tString label = node.toString();\n\tif (CommonTerm.NIL.equals(labelAttribute)) {\n\t\tlabel = \"\";\n\t} else if (labelAttribute != null) {\n\t\tlabel = labelAttribute.toString();\n\t}\n\n\tdot.append(\"  n\").append(nodeId)\n\t\t\t.append(\" [label=\\\"\").append(label).append('\"');\n\n\tif (position != null) {\n\t\tdot.append(\", pos=\\\"\")\n\t\t\t\t.append(position.get(0).getIntValue())\n\t\t\t\t.append(',')\n\t\t\t\t.append(position.get(1).getIntValue())\n\t\t\t\t.append(\"!\\\"\");\n\t}\n\n\tif (shape != null) {\n\t\tdot.append(\", shape=\\\"\").append(shape).append('\"');\n\t}\n\n\tdot.append(\"];\\n\");\n}\n\nprivate void appendEdge(\n\t\tStringBuilder dot,\n\t\tTerm edge,\n\t\tMap<Term, Integer> nodeIds,\n\t\tSetTerm weights,\n\t\tSetTerm labels) {\n\n\tListTerm endpoints = Term.list(edge.getSetCopy());\n\tStringBuilder edgeLabel = new StringBuilder();\n\n\tfor (SetTerm values : new SetTerm[] { weights, labels }) {\n\t\tif (values == null) {\n\t\t\tcontinue;\n\t\t}\n\n\t\tTerm value = values.get(edge);\n\t\tif (value != null) {\n\t\t\tedgeLabel.append(\", \").append(value);\n\t\t}\n\t}\n\n\tdot.append(\"  n\").append(nodeIds.get(endpoints.get(0)))\n\t\t\t.append(\" -- n\").append(nodeIds.get(endpoints.get(1)));\n\n\tif (edgeLabel.length() > 0) {\n\t\tdot.append(\"[label=\\\"\").append(edgeLabel.substring(2)).append(\"\\\"]\");\n\t}\n\n\tdot.append(\";\\n\");\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1776,
+  "completion_tokens": 2707,
+  "total_tokens": 4483,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1773,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2051,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

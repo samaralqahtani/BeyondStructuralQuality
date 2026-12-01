@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbIssfVi1aCSzkKZchMS9y5bVDt0V",
+ "object": "chat.completion",
+ "created": 1792559434,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored version of the provided Java method:\n\n```java\nprotected void tarResource(Resource resource, TarOutputStream tarOutputStream, String virtualPath, TarFileSet tarFileSet) throws IOException {\n    if (!resource.isExists()) {\n        return;\n    }\n\n    virtualPath = getVirtualPath(tarFileSet, virtualPath);\n    boolean preserveLeadingSlashes = getPreserveLeadingSlashes(tarFileSet, virtualPath);\n    virtualPath = adjustVirtualPath(resource, virtualPath);\n\n    if (virtualPath.length() >= TarConstants.NAMELEN) {\n        handleLongVirtualPath(virtualPath);\n    }\n\n    TarEntry tarEntry = createTarEntry(resource, virtualPath, preserveLeadingSlashes, tarFileSet);\n    writeTarEntry(resource, tarOutputStream, tarEntry);\n}\n\nprivate String getVirtualPath(TarFileSet tarFileSet, String virtualPath) {\n    if (tarFileSet != null) {\n        String fullpath = tarFileSet.getFullpath(this.getProject());\n        if (fullpath.length() > 0) {\n            return fullpath;\n        } else {\n            if (virtualPath.length() <= 0) {\n                return virtualPath;\n            }\n            String prefix = tarFileSet.getPrefix(this.getProject());\n            if (prefix.length() > 0 && !prefix.endsWith(\"/\")) {\n                prefix = prefix + \"/\";\n            }\n            return prefix + virtualPath;\n        }\n    }\n    return virtualPath;\n}\n\nprivate boolean getPreserveLeadingSlashes(TarFileSet tarFileSet, String virtualPath) {\n    if (tarFileSet != null) {\n        boolean preserveLeadingSlashes = tarFileSet.getPreserveLeadingSlashes();\n        if (virtualPath.startsWith(\"/\") && !preserveLeadingSlashes) {\n            int length = virtualPath.length();\n            if (length <= 1) {\n                return false;\n            }\n            virtualPath = virtualPath.substring(1, length);\n        }\n        return preserveLeadingSlashes;\n    }\n    return false;\n}\n\nprivate String adjustVirtualPath(Resource resource, String virtualPath) {\n    if (resource.isDirectory() && !virtualPath.endsWith(\"/\")) {\n        virtualPath += \"/\";\n    }\n    return virtualPath;\n}\n\nprivate void handleLongVirtualPath(String virtualPath) {\n    if (longFileMode.isOmitMode()) {\n        log(\"Omitting: \" + virtualPath, Project.MSG_INFO);\n    } else if (longFileMode.isWarnMode()) {\n        logLongVirtualPathWarning(virtualPath);\n    } else if (longFileMode.isFailMode()) {\n        throw new BuildException(\"Entry: \" + virtualPath + \" longer than \" + TarConstants.NAMELEN + \"characters.\", getLocation());\n    }\n}\n\nprivate void logLongVirtualPathWarning(String virtualPath) {\n    log(\"Entry: \" + virtualPath + \" longer than \" + TarConstants.NAMELEN + \" characters.\", Project.MSG_WARN);\n    if (!longWarningGiven) {\n        log(\"Resulting tar file can only be processed successfully by GNU compatible tar commands\", Project.MSG_WARN);\n        longWarningGiven = true;\n    }\n}\n\nprivate TarEntry createTarEntry(Resource resource, String virtualPath, boolean preserveLeadingSlashes, TarFileSet tarFileSet) {\n    TarEntry tarEntry = new TarEntry(virtualPath, preserveLeadingSlashes);\n    tarEntry.setModTime(resource.getLastModified());\n    if (resource instanceof ArchiveResource) {\n        setTarEntryDetailsFromArchiveResource(tarEntry, (ArchiveResource) resource);\n    }\n    if (!resource.isDirectory()) {\n        setTarEntryDetailsFromNonDirectoryResource(tarEntry, resource, tarFileSet);\n    } else if (tarFileSet != null && tarFileSet.hasDirModeBeenSet()) {\n        tarEntry.setMode(tarFileSet.getDirMode(this.getProject()));\n    }\n    if (tarFileSet != null) {\n        setTarEntryDetailsFromTarFileSet(tarEntry, tarFileSet);\n    }\n    return tarEntry;\n}\n\nprivate void setTarEntryDetailsFromArchiveResource(TarEntry tarEntry, ArchiveResource archiveResource) {\n    tarEntry.setMode(archiveResource.getMode());\n    if (archiveResource instanceof TarResource) {\n        TarResource tarResource = (TarResource) archiveResource;\n        tarEntry.setUserName(tarResource.getUserName());\n        tarEntry.setUserId(tarResource.getUid());\n        tarEntry.setGroupName(tarResource.getGroup());\n        tarEntry.setGroupId(tarResource.getGid());\n    }\n}\n\nprivate void setTarEntryDetailsFromNonDirectoryResource(TarEntry tarEntry, Resource resource, TarFileSet tarFileSet) {\n    if (resource.size() > TarConstants.MAXSIZE) {\n        throw new BuildException(\"Resource: \" + resource + \" larger than \" + TarConstants.MAXSIZE + \" bytes.\");\n    }\n    tarEntry.setSize(resource.getSize());\n    if (tarFileSet != null && tarFileSet.hasFileModeBeenSet()) {\n        tarEntry.setMode(tarFileSet.getMode());\n    }\n}\n\nprivate void setTarEntryDetailsFromTarFileSet(TarEntry tarEntry, TarFileSet tarFileSet) {\n    if (tarFileSet.hasUserNameBeenSet()) {\n        tarEntry.setUserName(tarFileSet.getUserName());\n    }\n    if (tarFileSet.hasGroupBeenSet()) {\n        tarEntry.setGroupName(tarFileSet.getGroup());\n    }\n    if (tarFileSet.hasUserIdBeenSet()) {\n        tarEntry.setUserId(tarFileSet.getUid());\n    }\n    if (tarFileSet.hasGroupIdBeenSet()) {\n        tarEntry.setGroupId(tarFileSet.getGid());\n    }\n}\n\nprivate void writeTarEntry(Resource resource, TarOutputStream tarOutputStream, TarEntry tarEntry) throws IOException {\n    InputStream inputStream = null;\n    try {\n        tarOutputStream.putNextEntry(tarEntry);\n        if (!resource.isDirectory()) {\n            inputStream = resource.getInputStream();\n            byte[] buffer = new byte[BUFFER_SIZE];\n            int count;\n            do {\n                tarOutputStream.write(buffer, 0, count);\n                count = inputStream.read(buffer, 0, buffer.length);\n            } while (count != -1);\n        }\n        tarOutputStream.closeEntry();\n    } finally {\n        FileUtils.close(inputStream);\n    }\n}\n```\n\nIn this refactoring, the original method is broken down into smaller, more manageable methods. Each new method has a single responsibility, which makes the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1026,
+  "completion_tokens": 1322,
+  "total_tokens": 2348,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

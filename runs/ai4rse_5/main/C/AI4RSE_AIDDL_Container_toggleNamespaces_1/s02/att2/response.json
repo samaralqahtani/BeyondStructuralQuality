@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EjAMGyfQ7qPpEE5KCQX0fG8fr2nO6",
+ "object": "chat.completion",
+ "created": 1794433284,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void toggleNamespaces(boolean flag) {\n\tList<Module> orderedModules = new ArrayList<>(moduleList);\n\tCollections.reverse(orderedModules);\n\n\tMap<Term, Substitution> moduleSubstitutions = new HashMap<>();\n\torderedModules.forEach(module -> {\n\t\tSubstitution substitution = module.getNamespaceSubstitution();\n\t\tmoduleSubstitutions.put(\n\t\t\t\tmodule.getName(),\n\t\t\t\tflag ? substitution : substitution.inverse());\n\t});\n\n\torderedModules.forEach(module -> {\n\t\tCollection<Entry> namespaces = new ArrayList<>();\n\t\tnamespaces.addAll(getMatchingEntries(\n\t\t\t\tmodule.getName(), Term.sym(\"#namespace\"), null));\n\t\tnamespaces.addAll(getMatchingEntries(\n\t\t\t\tmodule.getName(), Term.sym(\"#nms\"), null));\n\n\t\tSubstitution combined = new Substitution(true);\n\t\tnamespaces.forEach(namespace -> {\n\t\t\tTerm namespaceTerm = namespace.getValue();\n\t\t\tSubstitution namespaceSubstitution;\n\t\t\tString conflictMessage;\n\n\t\t\tif (namespaceTerm instanceof TupleTerm) {\n\t\t\t\tTerm namespaceName = namespaceTerm.get(0);\n\t\t\t\tTerm namespaceTable =\n\t\t\t\t\t\tresolveReference(namespaceTerm.get(1).asRef());\n\n\t\t\t\tnamespaceSubstitution = new Substitution();\n\t\t\t\tnamespaceTable.asCollection().forEach(entry ->\n\t\t\t\t\t\tnamespaceSubstitution.add(\n\t\t\t\t\t\t\t\tentry.get(namespaceName), entry.get(0)));\n\n\t\t\t\tconflictMessage =\n\t\t\t\t\t\t\"Name space conflict in module: \" + module.getName()\n\t\t\t\t\t\t+ \"\\nConsider using #req instead of #namespace \"\n\t\t\t\t\t\t+ \"and use references.\";\n\t\t\t} else if (namespaceTerm instanceof SymbolicTerm) {\n\t\t\t\tSystem.out.println(\n\t\t\t\t\t\t\"[Warning] Deprecated #nms/#namespace usage: \"\n\t\t\t\t\t\t+ namespace\n\t\t\t\t\t\t+ \". Use (reference to) set of key-values instead.\");\n\n\t\t\t\tTerm namespaceModule = resolveModuleAlias(\n\t\t\t\t\t\tmodule.getName(), namespace.getName());\n\t\t\t\tnamespaceSubstitution =\n\t\t\t\t\t\tmoduleSubstitutions.get(namespaceModule);\n\n\t\t\t\tconflictMessage =\n\t\t\t\t\t\t\"Name space conflict in module: \" + module.getName()\n\t\t\t\t\t\t+ \"\\nConsider using #req instead of #namespace \"\n\t\t\t\t\t\t+ \"and use references.\";\n\t\t\t} else {\n\t\t\t\tnamespaceSubstitution =\n\t\t\t\t\t\tnew Substitution(namespaceTerm.resolve(this));\n\t\t\t\tconflictMessage =\n\t\t\t\t\t\t\"Name space \" + namespace.getName()\n\t\t\t\t\t\t+ \" creates conflict in module: \" + module.getName()\n\t\t\t\t\t\t+ \"\\nConsider using #req instead of #namespace \"\n\t\t\t\t\t\t+ \"and use references or use a different namespace.\";\n\t\t\t}\n\n\t\t\tif (!combined.add(namespaceSubstitution)) {\n\t\t\t\tSystem.err.println(\"Namespace: \" + namespace);\n\t\t\t\tSystem.err.println(\"Substitution before: \" + combined);\n\t\t\t\tSystem.err.println(\n\t\t\t\t\t\t\"Substitution failed: \" + namespaceSubstitution);\n\t\t\t\tthrow new IllegalStateException(conflictMessage);\n\t\t\t}\n\t\t});\n\n\t\tmodule.substitute(combined);\n\t});\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2256,
+  "completion_tokens": 2150,
+  "total_tokens": 4406,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2253,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1536,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

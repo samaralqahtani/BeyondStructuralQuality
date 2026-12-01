@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794930808-hvSfSYUfBXDhZQfUnS2p",
+ "object": "chat.completion",
+ "created": 1794930808,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Term apply(Term args) {\n    SetTerm g = args.get(PlanningTerm.Goal).asSet();\n    SetTerm Q = args.get(Term.sym(\"query\")).asSet();\n    Term KB = args.get(Term.sym(\"kb\"));\n\n    SetTerm newGoals = g;\n    boolean sat = true;\n    Set<Term> inferredGoals = new HashSet<>();\n\n    for (Term q : Q) {\n        QueryResult queryResult = processQuery(q, KB);\n        \n        if (!queryResult.goalReachable) {\n            sat = false;\n            break;\n        }\n\n        if (verbose >= 1) {\n            Logger.decDepth();\n            Logger.msg(name, \"Usable goal: \" + queryResult.result);\n        }\n        \n        if (queryResult.result != null) {\n            inferredGoals.add(queryResult.result);\n            newGoals = (SetTerm) newGoals.remove(queryResult.originalGoal).add(queryResult.result);\n        }\n    }\n\n    if (verbose >= 1) {\n        Logger.msg(name, \"New set of goals: \" + newGoals);\n    }\n    \n    return createResult(sat, newGoals);\n}\n\nprivate QueryResult processQuery(Term q, Term KB) {\n    if (verbose >= 1) {\n        Logger.msg(name, \"Query: \" + q);\n        Logger.incDepth();\n    }\n\n    Term goal = q.get(0);\n    Term sig = q.get(1);\n\n    boolean isKeyValuePair = (goal instanceof KeyValueTerm);\n    TupleTerm tGoal = isKeyValuePair ? goal.getKey().asTuple() : goal.asTuple();\n    TupleTerm tSig = isKeyValuePair ? sig.getKey().asTuple() : sig.asTuple();\n\n    List<Term> tupleResult = new ArrayList<>();\n    for (int i = 0; i < tGoal.size(); i++) {\n        Term r = infer(tGoal.get(i), tSig.get(i), KB);\n        if (r != null) {\n            tupleResult.add(r);\n        } else {\n            if (verbose >= 1) Logger.msg(name, \"Goal unreachable: \" + goal);\n            return new QueryResult(false, null, goal);\n        }\n    }\n\n    return buildResultFromTuple(goal, sig, KB, isKeyValuePair, tupleResult);\n}\n\nprivate QueryResult buildResultFromTuple(Term goal, Term sig, Term KB, \n        boolean isKeyValuePair, List<Term> tupleResult) {\n    \n    if (isKeyValuePair) {\n        Term r = infer(goal.getValue(), sig.getValue(), KB);\n        if (r != null) {\n            tupleResult.add(r);\n            return new QueryResult(true, Term.keyVal(Term.tuple(tupleResult), r), goal);\n        } else {\n            if (verbose >= 1) Logger.msg(name, \"Goal unreachable: \" + goal);\n            return new QueryResult(false, null, goal);\n        }\n    } else {\n        return new QueryResult(true, Term.tuple(tupleResult), goal);\n    }\n}\n\nprivate Term createResult(boolean sat, SetTerm newGoals) {\n    LockableList rList = new LockableList();\n    rList.add(Term.keyVal(LogicTerm.SAT, Term.bool(sat)));\n    rList.add(Term.keyVal(PlanningTerm.Goal, newGoals));\n    return Term.list(rList);\n}\n\nprivate static class QueryResult {\n    final boolean goalReachable;\n    final Term result;\n    final Term originalGoal;\n\n    QueryResult(boolean goalReachable, Term result, Term originalGoal) {\n        this.goalReachable = goalReachable;\n        this.result = result;\n        this.originalGoal = originalGoal;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 971,
+  "completion_tokens": 749,
+  "total_tokens": 1720,
+  "cost": 0.00144847,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 48,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00144847,
+   "upstream_inference_prompt_cost": 0.00032497,
+   "upstream_inference_completions_cost": 0.0011235
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

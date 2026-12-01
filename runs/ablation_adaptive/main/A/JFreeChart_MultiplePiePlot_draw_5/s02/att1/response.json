@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbhLAIGGXvtANwrhy8MM2HOS18Gm2",
+ "object": "chat.completion",
+ "created": 1792653444,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored Java method. I've extracted several parts of the original method into their own methods to reduce complexity and improve maintainability.\n\n```java\npublic void draw(Graphics2D g2, Rectangle2D area, Point2D anchor, PlotState parentState, PlotRenderingInfo info) {\n    adjustDrawingArea(area);\n    checkDataAndDraw(g2, area);\n\n    int pieCount = getPieCount();\n    int[] displayDimensions = getDisplayDimensions(pieCount, area);\n    int displayCols = displayDimensions[0];\n    int displayRows = displayDimensions[1];\n\n    prefetchSectionPaints();\n\n    drawPies(g2, area, pieCount, displayCols, displayRows, info);\n}\n\nprivate void adjustDrawingArea(Rectangle2D area) {\n    RectangleInsets insets = getInsets();\n    insets.trim(area);\n    drawBackground(g2, area);\n    drawOutline(g2, area);\n}\n\nprivate void checkDataAndDraw(Graphics2D g2, Rectangle2D area) {\n    if (DatasetUtilities.isEmptyOrNull(this.dataset)) {\n        drawNoDataMessage(g2, area);\n        return;\n    }\n}\n\nprivate int getPieCount() {\n    return this.dataExtractOrder == TableOrder.BY_ROW ? this.dataset.getRowCount() : this.dataset.getColumnCount();\n}\n\nprivate int[] getDisplayDimensions(int pieCount, Rectangle2D area) {\n    int displayCols = (int) Math.ceil(Math.sqrt(pieCount));\n    int displayRows = (int) Math.ceil((double) pieCount / (double) displayCols);\n\n    if (displayCols > displayRows && area.getWidth() < area.getHeight()) {\n        int temp = displayCols;\n        displayCols = displayRows;\n        displayRows = temp;\n    }\n\n    return new int[]{displayCols, displayRows};\n}\n\nprivate void drawPies(Graphics2D g2, Rectangle2D area, int pieCount, int displayCols, int displayRows, PlotRenderingInfo info) {\n    int x = (int) area.getX();\n    int y = (int) area.getY();\n    int width = ((int) area.getWidth()) / displayCols;\n    int height = ((int) area.getHeight()) / displayRows;\n    int row = 0;\n    int column = 0;\n    int diff = (displayRows * displayCols) - pieCount;\n    int xoffset = 0;\n    Rectangle rect = new Rectangle();\n\n    for (int pieIndex = 0; pieIndex < pieCount; pieIndex++) {\n        drawSinglePie(g2, area, pieCount, displayCols, displayRows, info, x, y, width, height, row, column, diff, xoffset, rect, pieIndex);\n\n        ++column;\n        if (column == displayCols) {\n            column = 0;\n            ++row;\n\n            if (row == displayRows - 1 && diff != 0) {\n                xoffset = (diff * width) / 2;\n            }\n        }\n    }\n}\n\nprivate void drawSinglePie(Graphics2D g2, Rectangle2D area, int pieCount, int displayCols, int displayRows, PlotRenderingInfo info, int x, int y, int width, int height, int row, int column, int diff, int xoffset, Rectangle rect, int pieIndex) {\n    rect.setBounds(x + xoffset + (width * column), y + (height * row), width, height);\n\n    String title = this.dataExtractOrder == TableOrder.BY_ROW ? this.dataset.getRowKey(pieIndex).toString() : this.dataset.getColumnKey(pieIndex).toString();\n    this.pieChart.setTitle(title);\n\n    PieDataset piedataset = getPieDataset(pieIndex);\n    PiePlot piePlot = (PiePlot) this.pieChart.getPlot();\n    piePlot.setDataset(piedataset);\n    piePlot.setPieIndex(pieIndex);\n\n    updateSectionColors(piedataset, piePlot);\n\n    ChartRenderingInfo subinfo = null;\n    if (info != null) {\n        subinfo = new ChartRenderingInfo();\n    }\n    this.pieChart.draw(g2, rect, subinfo);\n    if (info != null) {\n        info.getOwner().getEntityCollection().addAll(subinfo.getEntityCollection());\n        info.addSubplotInfo(subinfo.getPlotInfo());\n    }\n}\n\nprivate PieDataset getPieDataset(int pieIndex) {\n    PieDataset piedataset = null;\n    PieDataset dd = new CategoryToPieDataset(this.dataset, this.dataExtractOrder, pieIndex);\n    if (this.limit > 0.0) {\n        piedataset = DatasetUtilities.createConsolidatedPieDataset(dd, this.aggregatedItemsKey, this.limit);\n    } else {\n        piedataset = dd;\n    }\n    return piedataset;\n}\n\nprivate void updateSectionColors(PieDataset piedataset, PiePlot piePlot) {\n    for (int i = 0; i < piedataset.getItemCount(); i++) {\n        Comparable key = piedataset.getKey(i);\n        Paint p = key.equals(this.aggregatedItemsKey) ? this.aggregatedItemsPaint : (Paint) this.sectionPaints.get(key);\n        piePlot.setSectionPaint(key, p);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 902,
+  "completion_tokens": 1077,
+  "total_tokens": 1979,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

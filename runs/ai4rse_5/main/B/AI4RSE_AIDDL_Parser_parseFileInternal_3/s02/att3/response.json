@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9mJLM8ozRXS9RUiIqYiICpw34iT",
+ "object": "chat.completion",
+ "created": 1794431055,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private static File resolveFile(String filename) throws FileNotFoundException {\n\tFile file = new File(filename);\n\tif (file.exists()) {\n\t\treturn file;\n\t}\n\n\tList<String> searchPaths = new ArrayList<>();\n\tsearchPaths.add(currentFolder);\n\n\tString aiddlPath = System.getenv(\"AIDDL_PATH\");\n\tif (aiddlPath != null) {\n\t\tCollections.addAll(searchPaths, aiddlPath.split(File.pathSeparator));\n\t}\n\n\tfor (String path : searchPaths) {\n\t\tFile candidate = new File(path, filename);\n\t\tif (candidate.exists()) {\n\t\t\treturn candidate;\n\t\t}\n\t}\n\n\tfor (String parsedFile : parsedFiles) {\n\t\tSystem.err.println(parsedFile);\n\t}\n\n\tthrow new FileNotFoundException(\n\t\t\t\"Could not find \" + filename\n\t\t\t\t\t+ \" locally or in AIDDL_PATH (\" + aiddlPath + \")\");\n}\n\nprivate static Term parseResolvedFile(\n\t\tFile file,\n\t\tContainer db,\n\t\tFunctionRegistry freg) throws IOException, ParseException {\n\tString resolvedFilename = file.getPath();\n\tparsedFiles.add(resolvedFilename);\n\n\tif (verbose) {\n\t\tSystem.out.println(\"Parsing: \" + resolvedFilename);\n\t}\n\n\tString previousFolder = currentFolder;\n\tcurrentFolder = file.getParent();\n\n\ttry (InputStream input = new FileInputStream(file)) {\n\t\tTerm moduleName = new AIDDLParser(input).DomainDefinition(db, freg);\n\t\tFile absoluteFile = file.getAbsoluteFile();\n\n\t\tmodulePathMap.put(moduleName, absoluteFile.getParent() + \"/\");\n\t\tmoduleFileMap.put(moduleName, absoluteFile.getPath());\n\t\tpathModuleMap.put(resolvedFilename, moduleName);\n\n\t\tif (open) {\n\t\t\tthrow new ParseException(\"Unclosed expression in: \" + file);\n\t\t}\n\n\t\treturn moduleName;\n\t} finally {\n\t\tcurrentFolder = previousFolder;\n\t}\n}\n\npublic static Term parseFileInternal(\n\t\tString filename,\n\t\tContainer db,\n\t\tFunctionRegistry freg) {\n\tif (moduleFileMap.isEmpty()) {\n\t\tloadAiddlPath();\n\t}\n\n\tString resolvedFilename = filename;\n\n\ttry {\n\t\tFile file = resolveFile(filename);\n\t\tresolvedFilename = file.getPath();\n\t\treturn parseResolvedFile(file, db, freg);\n\t} catch (ParseException exception) {\n\t\tSystem.err.println(\"In file \" + resolvedFilename);\n\t\texception.printStackTrace();\n\t\tSystem.exit(1);\n\t} catch (IOException exception) {\n\t\texception.printStackTrace();\n\t\tSystem.exit(1);\n\t}\n\n\treturn null;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1947,
+  "completion_tokens": 2080,
+  "total_tokens": 4027,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 1944,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1538,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

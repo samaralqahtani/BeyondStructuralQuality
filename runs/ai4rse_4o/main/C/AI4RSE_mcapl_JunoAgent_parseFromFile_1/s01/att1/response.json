@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh1x7WbDgYZT2uzaykc0WoeiGhxmi",
+ "object": "chat.completion",
+ "created": 1793924317,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void parseFromFile(String file) {\n    JSONParser parser = new JSONParser();\n    try {\n        String absFilename = MCAPLcontroller.getFilename(file);\n        JSONObject model = (JSONObject) parser.parse(new FileReader(absFilename));\n\n        parseJSONArrayToList(model, \"actions\", this.actions);\n        parseJSONObjectToHashMap(model, \"utilities\", this.utilities, () -> default_utilities = this.utilities);\n        parseJSONArrayToList(model, \"patients\", this.patients);\n        parseJSONArrayToList(model, \"consequences\", this.consequences);\n        parseMechanisms(model);\n        parseJSONArrayToList(model, \"goalbase\", this.goalbase, () -> default_goals = this.goalbase);\n        parseAffects(model);\n        parseContextSpecificData(model, \"context_background\", this.context_background, this::parseContextBackground);\n        parseContextSpecificData(model, \"context_utilities\", this.context_utilities, this::parseContextUtilities);\n        parseContextSpecificData(model, \"context_affects\", this.context_affects, this::parseContextAffects);\n        parseContextSpecificData(model, \"context_goals\", this.context_goals, this::parseContextGoals);\n\n    } catch (Exception e) {\n        System.err.println(e.getMessage());\n    }\n}\n\nprivate void parseJSONArrayToList(JSONObject model, String key, ArrayList<String> targetList) {\n    parseJSONArrayToList(model, key, targetList, null);\n}\n\nprivate void parseJSONArrayToList(JSONObject model, String key, ArrayList<String> targetList, Runnable postProcessing) {\n    try {\n        JSONArray array = (JSONArray) model.get(key);\n        if (array != null) {\n            JSONArraytoArrayListString(array, targetList);\n            if (postProcessing != null) postProcessing.run();\n        }\n    } catch (Exception ignored) {\n    }\n}\n\nprivate void parseJSONObjectToHashMap(JSONObject model, String key, HashMap<String, Double> targetMap, Runnable postProcessing) {\n    try {\n        JSONObject jsonObject = (JSONObject) model.get(key);\n        if (jsonObject != null) {\n            JSONObjecttoHashDouble(jsonObject, targetMap);\n            if (postProcessing != null) postProcessing.run();\n        }\n    } catch (Exception ignored) {\n    }\n}\n\nprivate void parseMechanisms(JSONObject model) {\n    try {\n        JSONObject mechanisms = (JSONObject) model.get(\"mechanisms\");\n        if (mechanisms != null) {\n            for (Object key : mechanisms.keySet()) {\n                String value = (String) mechanisms.get(key);\n                this.mechanisms.put((String) key, new FormulaString(\"tmp\").fromString(value));\n            }\n        }\n    } catch (Exception ignored) {\n    }\n}\n\nprivate void parseAffects(JSONObject model) {\n    try {\n        JSONObject affects = (JSONObject) model.get(\"affects\");\n        if (affects != null) {\n            for (Object key : affects.keySet()) {\n                JSONArray list = (JSONArray) affects.get(key);\n                ArrayList<Tuple<String, String>> tuples = new ArrayList<>();\n                for (Object item : list) {\n                    JSONArray tuple = (JSONArray) item;\n                    tuples.add(new Tuple<>((String) tuple.get(0), (String) tuple.get(1)));\n                }\n                this.affects.put((String) key, tuples);\n            }\n            default_affects = this.affects;\n        }\n    } catch (Exception ignored) {\n    }\n}\n\nprivate <T> void parseContextSpecificData(JSONObject model, String key, T target, ContextParser<T> parser) {\n    try {\n        JSONObject contextData = (JSONObject) model.get(key);\n        if (contextData != null) {\n            parser.parse(contextData, target);\n        }\n    } catch (Exception ignored) {\n    }\n}\n\nprivate void parseContextBackground(JSONObject contextData, ArrayList<Tuple<Formula, FormulaString>> target) {\n    for (Object key : contextData.keySet()) {\n        String value = (String) contextData.get(key);\n        target.add(new Tuple<>(\n                new FormulaString(\"tmp\").fromString((String) key),\n                new FormulaString(\"tmp\").fromString(value)\n        ));\n    }\n}\n\nprivate void parseContextUtilities(JSONObject contextData, VerifyMap<Formula, VerifyMap<String, Double>> target) {\n    for (Object key : contextData.keySet()) {\n        VerifyMap<String, Double> utilitiesForContext = new VerifyMap<>();\n        JSONObjecttoVerifyHashDouble((JSONObject) contextData.get(key), utilitiesForContext);\n        target.put(new FormulaString(\"tmp\").fromString((String) key), utilitiesForContext);\n    }\n}\n\nprivate void parseContextAffects(JSONObject contextData, VerifyMap<Formula, VerifyMap<String, ArrayList<Tuple<String, String>>>> target) {\n    for (Object key : contextData.keySet()) {\n        VerifyMap<String, ArrayList<Tuple<String, String>>> affectsForContext = new VerifyMap<>();\n        JSONObject affects = (JSONObject) contextData.get(key);\n        for (Object subKey : affects.keySet()) {\n            JSONArray list = (JSONArray) affects.get(subKey);\n            ArrayList<Tuple<String, String>> tuples = new ArrayList<>();\n            for (Object item : list) {\n                JSONArray tuple = (JSONArray) item;\n                tuples.add(new Tuple<>((String) tuple.get(0), (String) tuple.get(1)));\n            }\n            affectsForContext.put((String) subKey, tuples);\n        }\n        target.put(new FormulaString(\"tmp\").fromString((String) key), affectsForContext);\n    }\n}\n\nprivate void parseContextGoals(JSONObject contextData, HashMap<Formula, ArrayList<String>> target) {\n    for (Object key : contextData.keySet()) {\n        JSONArray goals = (JSONArray) contextData.get(key);\n        ArrayList<String> goalList = new ArrayList<>();\n        JSONArraytoArrayListString(goals, goalList);\n        target.put(new FormulaString(\"tmp\").fromString((String) key), goalList);\n    }\n}\n\n@FunctionalInterface\nprivate interface ContextParser<T> {\n    void parse(JSONObject contextData, T target);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3186,
+  "completion_tokens": 1258,
+  "total_tokens": 4444,
+  "prompt_tokens_details": {
+   "cached_tokens": 2944,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

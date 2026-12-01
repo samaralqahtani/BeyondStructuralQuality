@@ -1,0 +1,272 @@
+public Set<Message> generate_messages() {
+    Set<Message> messages = processPendingMessages();
+    
+    handleLocationUpdates(messages);
+    detectAndAvoidSensor(messages);
+    handleFlightPhaseRequest(messages);
+    handleFuelRequest(messages);
+    handlePositionRequest(messages);
+    handleATCCommunication(messages);
+    handleTaxiRouteRequest(messages);
+    handleRouteRequest(messages);
+    handleEmergencyAvoidRequest(messages);
+    handleEnactRouteRequest(messages);
+    handleApproachRequest(messages);
+    handleEnactApproachRequest(messages);
+    handleFlightPhaseUpdate(messages);
+    
+    AJPFLogger.info(logname, this.toString());
+    return messages;
+}
+
+private Set<Message> processPendingMessages() {
+    Set<Message> messages = new HashSet<>();
+    for (Message m : exec_pending_messages) {
+        messages.add(m);
+        AJPFLogger.fine(logname, "Sent Message: " + m);
+    }
+    exec_pending_messages.clear();
+    return messages;
+}
+
+private void handleLocationUpdates(Set<Message> messages) {
+    if ((vehicleStatus.equals("cruise") && !at_sumburgh) || (vehicleStatus.equals("approach") && !landed)) {
+        boolean result = random_bool_generator.nextBoolean();
+        logSumburghOrLanded(result);
+        
+        if (vehicleStatus.equals("cruise") && result && !at_sumburgh) {
+            at_sumburgh = true;
+            messages.add(createLocationMessage("sumburgh"));
+        } else if (vehicleStatus.equals("approach") && result && !landed) {
+            landed = true;
+            messages.add(createLandedMessage("sumburgh"));
+        }
+    }
+}
+
+private void logSumburghOrLanded(boolean result) {
+    if (result) {
+        AJPFLogger.info(logname, "At Sumburgh or Landed True");
+    } else {
+        AJPFLogger.info(logname, "At Sumburgh or Landed False");
+    }
+}
+
+private Message createLocationMessage(String location) {
+    Predicate s = new Predicate("veh");
+    s.addTerm(new Literal("location"));
+    s.addTerm(new Literal(location));
+    return new Message(1, "env", "exec", s);
+}
+
+private Message createLandedMessage(String location) {
+    Predicate s = new Predicate("veh");
+    s.addTerm(new Literal("landed"));
+    s.addTerm(new Literal(location));
+    return new Message(1, "env", "exec", s);
+}
+
+private void handleFlightPhaseRequest(Set<Message> messages) {
+    if (requesting_flight_phase) {
+        boolean message = true;
+        if (message) {
+            AJPFLogger.info(logname, "Flight Phase Returned");
+            Predicate s = new Predicate("veh");
+            s.addTerm(new Literal("status"));
+            s.addTerm(new Literal(vehicleStatus));
+            messages.add(new Message(1, "env", "exec", s));
+            requesting_flight_phase = false;
+        }
+    }
+}
+
+private void handleFuelRequest(Set<Message> messages) {
+    if (requesting_fuel) {
+        boolean message = true;
+        if (message) {
+            AJPFLogger.info(logname, "Fuel Returned");
+            Predicate s = new Predicate("fuel");
+            s.addTerm(new Literal("level"));
+            s.addTerm(new Literal("200"));
+            messages.add(new Message(1, "env", "exec", s));
+            requesting_fuel = false;
+        }
+    }
+}
+
+private void handlePositionRequest(Set<Message> messages) {
+    if (requesting_position) {
+        boolean message = true;
+        if (message) {
+            AJPFLogger.info(logname, "Position Returned");
+            Predicate s = new Predicate("position");
+            s.addTerm(new Literal("52"));
+            s.addTerm(new Literal("0"));
+            s.addTerm(new Literal("1"));
+            messages.add(new Message(1, "env", "exec", s));
+            requesting_position = false;
+        }
+    }
+}
+
+private void handleATCCommunication(Set<Message> messages) {
+    if (!atc.equals("")) {
+        boolean answer = random_bool_generator.nextBoolean();
+        if (answer) {
+            AJPFLogger.info(logname, "ATC Replies");
+            boolean choice = random_bool_generator.nextBoolean();
+            messages.add(createATCMessage(choice));
+            atc = "";
+        }
+    }
+}
+
+private Message createATCMessage(boolean approved) {
+    Predicate predFromLine = new Predicate("atc");
+    if (approved) {
+        if (atc.equals("requestTaxiClearance")) {
+            Predicate tcg = new Literal("taxiClearanceGiven");
+            tcg.addTerm(new Literal("rwy090"));
+            predFromLine.addTerm(tcg);
+        } else if (atc.equals("requestLineUpClearance")) {
+            predFromLine.addTerm(new Literal("lineUpClearanceGiven"));
+        } else {
+            predFromLine.addTerm(new Literal("takeOffClearanceGiven"));
+        }
+    } else {
+        if (atc.equals("requestTaxiClearance")) {
+            predFromLine.addTerm(new Literal("taxiClearanceDenied"));
+        } else if (atc.equals("requestLineUpClearance")) {
+            predFromLine.addTerm(new Literal("lineUpClearanceDenied"));
+        } else {
+            predFromLine.addTerm(new Literal("takeOffClearanceDenied"));
+        }
+    }
+    return new Message(1, "env", "exec", predFromLine);
+}
+
+private void handleTaxiRouteRequest(Set<Message> messages) {
+    if (requesting_taxi_route) {
+        boolean message = random_bool_generator.nextBoolean();
+        if (message) {
+            messages.add(createRouteMessage("taxi", "0", "5", "1", "90"));
+            requesting_taxi_route = false;
+        }
+    }
+}
+
+private void handleRouteRequest(Set<Message> messages) {
+    if (requesting_route) {
+        boolean message = random_bool_generator.nextBoolean();
+        if (message) {
+            messages.add(createRouteMessage("cruise", "0", "200", "100", "80"));
+            requesting_route = false;
+        }
+    }
+}
+
+private Message createRouteMessage(String type, String number, String time, String fuel, String safety) {
+    Predicate s = new Predicate("route");
+    s.addTerm(new Literal(type));
+    s.addTerm(new Literal(number));
+    s.addTerm(new Literal(time));
+    s.addTerm(new Literal(fuel));
+    s.addTerm(new Literal(safety));
+    return new Message(1, "env", "exec", s);
+}
+
+private void handleEmergencyAvoidRequest(Set<Message> messages) {
+    if (requesting_emergency_avoid) {
+        boolean message = random_bool_generator.nextBoolean();
+        if (message) {
+            Predicate s = new Predicate("enacting");
+            s.addTerm(new Literal("emergencyAvoid"));
+            messages.add(new Message(1, "env", "exec", s));
+            requesting_emergency_avoid = false;
+        }
+    }
+}
+
+private void handleEnactRouteRequest(Set<Message> messages) {
+    if (requesting_enact_route.getFunctor() != "none") {
+        boolean message = true;
+        if (message) {
+            Term type = requesting_enact_route.getTerm(0);
+            Term num = requesting_enact_route.getTerm(1);
+            Predicate s = new Predicate("enactRoute");
+            s.addTerm(type);
+            s.addTerm(num);
+            messages.add(new Message(1, "env", "exec", s));
+            requesting_enact_route = none_pred;
+        }
+    }
+}
+
+private void handleApproachRequest(Set<Message> messages) {
+    if (requesting_approach) {
+        boolean message = random_bool_generator.nextBoolean();
+        if (message) {
+            Predicate s = new Predicate("appr");
+            s.addTerm(new Literal("0"));
+            s.addTerm(new Literal("240"));
+            s.addTerm(new Literal("100"));
+            s.addTerm(new Literal("80"));
+            messages.add(new Message(1, "env", "exec", s));
+            requesting_approach = false;
+        }
+    }
+}
+
+private void handleEnactApproachRequest(Set<Message> messages) {
+    if (requesting_enact_approach.getFunctor() != "none") {
+        boolean message = true;
+        if (message) {
+            Predicate s = new Predicate("enactAppr");
+            s.addTerm(new Literal(requesting_enact_approach.getTerm(0).toString()));
+            messages.add(new Message(1, "env", "exec", s));
+            requesting_enact_approach = none_pred;
+        }
+    }
+}
+
+private void handleFlightPhaseUpdate(Set<Message> messages) {
+    if (updating_flight_phase != none_pred) {
+        if (isFlightPhaseTransition(updating_flight_phase)) {
+            boolean message = random_bool_generator.nextBoolean();
+            if (message) {
+                updateVehicleStatus(updating_flight_phase);
+                messages.add(createStatusMessage());
+                updating_flight_phase = none_pred;
+            }
+        } else {
+            updating_flight_phase = none_pred;
+        }
+    }
+}
+
+private boolean isFlightPhaseTransition(Predicate phase) {
+    String functor = phase.getTerm(0).getFunctor();
+    return functor.equals("taxying") || functor.equals("lineup") || functor.equals("takeOff");
+}
+
+private void updateVehicleStatus(Predicate phase) {
+    String phaseType = phase.getTerm(0).getFunctor();
+    if (phaseType.equals("taxying")) {
+        if (!at_sumburgh) {
+            setVehicleStatus("holding");
+        } else {
+            setVehicleStatus("waitingAtRamp");
+        }
+    } else if (phaseType.equals("lineup")) {
+        setVehicleStatus("linedup");
+    } else if (phaseType.equals("takeOff")) {
+        setVehicleStatus("cruise");
+    }
+}
+
+private Message createStatusMessage() {
+    Predicate s = new Predicate("veh");
+    s.addTerm(new Literal("status"));
+    s.addTerm(new Literal(vehicleStatus));
+    return new Message(1, "env", "exec", s);
+}

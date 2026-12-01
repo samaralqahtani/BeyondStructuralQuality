@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795152791-yNVNWyIZN0V5yg94sXIt",
+ "object": "chat.completion",
+ "created": 1795152791,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    PlotOrientation orientation = plot.getOrientation();\n    if (orientation != PlotOrientation.HORIZONTAL && orientation != PlotOrientation.VERTICAL) {\n        return;\n    }\n    boolean horiz = (orientation == PlotOrientation.HORIZONTAL);\n\n    // setup for collecting optional entity info...\n    EntityCollection entities = (info != null) ? info.getOwner().getEntityCollection() : null;\n\n    OHLCDataset highLowData = (OHLCDataset) dataset;\n\n    double x = highLowData.getXValue(series, item);\n    double yHigh = highLowData.getHighValue(series, item);\n    double yLow = highLowData.getLowValue(series, item);\n    double yOpen = highLowData.getOpenValue(series, item);\n    double yClose = highLowData.getCloseValue(series, item);\n\n    RectangleEdge domainEdge = plot.getDomainAxisEdge();\n    double xx = domainAxis.valueToJava2D(x, dataArea, domainEdge);\n\n    RectangleEdge edge = plot.getRangeAxisEdge();\n    double yyHigh = rangeAxis.valueToJava2D(yHigh, dataArea, edge);\n    double yyLow = rangeAxis.valueToJava2D(yLow, dataArea, edge);\n    double yyOpen = rangeAxis.valueToJava2D(yOpen, dataArea, edge);\n    double yyClose = rangeAxis.valueToJava2D(yClose, dataArea, edge);\n\n    double[] widths = calculateWidths(highLowData, domainAxis, dataArea, domainEdge, plot, series, item, horiz);\n    double volumeWidth = widths[0];\n    double stickWidth = widths[1];\n\n    Paint p = getItemPaint(series, item);\n    Paint outlinePaint = this.useOutlinePaint ? getItemOutlinePaint(series, item) : null;\n    Stroke s = getItemStroke(series, item);\n\n    g2.setStroke(s);\n\n    if (this.drawVolume) {\n        drawVolume(g2, highLowData, series, item, xx, volumeWidth, dataArea, horiz);\n    }\n\n    Paint currentPaint = (this.useOutlinePaint) ? outlinePaint : p;\n    g2.setPaint(currentPaint);\n\n    double yyMaxOpenClose = Math.max(yyOpen, yyClose);\n    double yyMinOpenClose = Math.min(yyOpen, yyClose);\n    double maxOpenClose = Math.max(yOpen, yClose);\n    double minOpenClose = Math.min(yOpen, yClose);\n\n    // draw the upper shadow\n    if (yHigh > maxOpenClose) {\n        if (horiz) {\n            g2.draw(new Line2D.Double(yyHigh, xx, yyMaxOpenClose, xx));\n        } else {\n            g2.draw(new Line2D.Double(xx, yyHigh, xx, yyMaxOpenClose));\n        }\n    }\n\n    // draw the lower shadow\n    if (yLow < minOpenClose) {\n        if (horiz) {\n            g2.draw(new Line2D.Double(yyLow, xx, yyMinOpenClose, xx));\n        } else {\n            g2.draw(new Line2D.Double(xx, yyLow, xx, yyMinOpenClose));\n        }\n    }\n\n    // draw the body\n    Rectangle2D body = null;\n    Rectangle2D hotspot = null;\n    double length = Math.abs(yyHigh - yyLow);\n    double base = Math.min(yyHigh, yyLow);\n    if (horiz) {\n        body = new Rectangle2D.Double(yyMinOpenClose, xx - stickWidth / 2,\n                yyMaxOpenClose - yyMinOpenClose, stickWidth);\n        hotspot = new Rectangle2D.Double(base, xx - stickWidth / 2,\n                length, stickWidth);\n    } else {\n        body = new Rectangle2D.Double(xx - stickWidth / 2, yyMinOpenClose,\n                stickWidth, yyMaxOpenClose - yyMinOpenClose);\n        hotspot = new Rectangle2D.Double(xx - stickWidth / 2,\n                base, stickWidth, length);\n    }\n    \n    drawCandleBody(g2, body, yClose, yOpen, p);\n\n    // add an entity for the item...\n    if (entities != null) {\n        addEntity(entities, hotspot, dataset, series, item, 0.0, 0.0);\n    }\n}\n\nprivate double[] calculateWidths(OHLCDataset highLowData, ValueAxis domainAxis, \n        Rectangle2D dataArea, RectangleEdge domainEdge, XYPlot plot, int series, int item, boolean horiz) {\n    double volumeWidth;\n    double stickWidth;\n    \n    if (this.candleWidth > 0) {\n        // These are deliberately not bounded to minimums/maxCandleWidth to\n        //  retain old behaviour.\n        volumeWidth = this.candleWidth;\n        stickWidth = this.candleWidth;\n    } else {\n        double xxWidth = calculateAutoWidth(highLowData, domainAxis, dataArea, domainEdge, plot, series, item, horiz);\n        xxWidth -= 2 * this.autoWidthGap;\n        xxWidth *= this.autoWidthFactor;\n        xxWidth = Math.min(xxWidth, this.maxCandleWidth);\n        volumeWidth = Math.max(Math.min(1, this.maxCandleWidth), xxWidth);\n        stickWidth = Math.max(Math.min(3, this.maxCandleWidth), xxWidth);\n    }\n    \n    return new double[]{volumeWidth, stickWidth};\n}\n\nprivate double calculateAutoWidth(OHLCDataset highLowData, ValueAxis domainAxis, \n        Rectangle2D dataArea, RectangleEdge domainEdge, XYPlot plot, int series, int item, boolean horiz) {\n    switch (this.autoWidthMethod) {\n        case WIDTHMETHOD_AVERAGE:\n            int itemCount = highLowData.getItemCount(series);\n            return horiz ? dataArea.getHeight() / itemCount : dataArea.getWidth() / itemCount;\n\n        case WIDTHMETHOD_SMALLEST:\n            return calculateSmallestWidth(highLowData, domainAxis, dataArea, domainEdge, series);\n\n        case WIDTHMETHOD_INTERVALDATA:\n            IntervalXYDataset intervalXYData = (IntervalXYDataset) highLowData;\n            double startPos = domainAxis.valueToJava2D(\n                    intervalXYData.getStartXValue(series, item), dataArea, plot.getDomainAxisEdge());\n            double endPos = domainAxis.valueToJava2D(\n                    intervalXYData.getEndXValue(series, item), dataArea, plot.getDomainAxisEdge());\n            return Math.abs(endPos - startPos);\n            \n        default:\n            return 0.0;\n    }\n}\n\nprivate double calculateSmallestWidth(OHLCDataset highLowData, ValueAxis domainAxis, \n        Rectangle2D dataArea, RectangleEdge domainEdge, int series) {\n    int itemCount = highLowData.getItemCount(series);\n    double lastPos = -1;\n    double xxWidth = dataArea.getWidth();\n    for (int i = 0; i < itemCount; i++) {\n        double pos = domainAxis.valueToJava2D(\n                highLowData.getXValue(series, i), dataArea, domainEdge);\n        if (lastPos != -1) {\n            xxWidth = Math.min(xxWidth, Math.abs(pos - lastPos));\n        }\n        lastPos = pos;\n    }\n    return xxWidth;\n}\n\nprivate void drawVolume(Graphics2D g2, OHLCDataset highLowData, int series, int item, \n        double xx, double volumeWidth, Rectangle2D dataArea, boolean horiz) {\n    int volume = (int) highLowData.getVolumeValue(series, item);\n    double volumeHeight = volume / this.maxVolume;\n\n    double min, max;\n    if (horiz) {\n        min = dataArea.getMinX();\n        max = dataArea.getMaxX();\n    } else {\n        min = dataArea.getMinY();\n        max = dataArea.getMaxY();\n    }\n\n    double zzVolume = volumeHeight * (max - min);\n\n    g2.setPaint(getVolumePaint());\n    Composite originalComposite = g2.getComposite();\n    g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.3f));\n\n    if (horiz) {\n        g2.fill(new Rectangle2D.Double(min, xx - volumeWidth / 2, zzVolume, volumeWidth));\n    } else {\n        g2.fill(new Rectangle2D.Double(xx - volumeWidth / 2, max - zzVolume, volumeWidth, zzVolume));\n    }\n\n    g2.setComposite(originalComposite);\n}\n\nprivate void drawCandleBody(Graphics2D g2, Rectangle2D body, double yClose, double yOpen, Paint defaultPaint) {\n    if (yClose > yOpen) {\n        if (this.upPaint != null) {\n            g2.setPaint(this.upPaint);\n        } else {\n            g2.setPaint(defaultPaint);\n        }\n        g2.fill(body);\n    } else {\n        if (this.downPaint != null) {\n            g2.setPaint(this.downPaint);\n        } else {\n            g2.setPaint(defaultPaint);\n        }\n        g2.fill(body);\n    }\n    \n    Paint outlinePaint = this.useOutlinePaint ? getItemOutlinePaint(0, 0) : defaultPaint;\n    g2.setPaint(outlinePaint);\n    g2.draw(body);\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3634,
+  "completion_tokens": 1999,
+  "total_tokens": 5633,
+  "cost": 0.0042704,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0042704,
+   "upstream_inference_prompt_cost": 0.0012719,
+   "upstream_inference_completions_cost": 0.0029985
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

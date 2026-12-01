@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgVgO6WrGCGMGNbhTLWZ2UpjBb6cZ",
+ "object": "chat.completion",
+ "created": 1793800272,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic static Range iterateToFindRangeBounds(CategoryDataset dataset,\n        List visibleSeriesKeys, boolean includeInterval) {\n\n    validateArguments(dataset, visibleSeriesKeys);\n\n    double minimum = Double.POSITIVE_INFINITY;\n    double maximum = Double.NEGATIVE_INFINITY;\n    int columnCount = dataset.getColumnCount();\n\n    if (includeInterval) {\n        if (dataset instanceof BoxAndWhiskerCategoryDataset) {\n            return calculateRangeForBoxAndWhiskerDataset(\n                    (BoxAndWhiskerCategoryDataset) dataset, visibleSeriesKeys, minimum, maximum);\n        } else if (dataset instanceof IntervalCategoryDataset) {\n            return calculateRangeForIntervalCategoryDataset(\n                    (IntervalCategoryDataset) dataset, visibleSeriesKeys, columnCount, minimum, maximum);\n        } else if (dataset instanceof StatisticalCategoryDataset) {\n            return calculateRangeForStatisticalCategoryDataset(\n                    (StatisticalCategoryDataset) dataset, visibleSeriesKeys, columnCount, minimum, maximum);\n        }\n    }\n\n    return calculateRangeForStandardCategoryDataset(dataset, visibleSeriesKeys, columnCount, minimum, maximum);\n}\n\nprivate static void validateArguments(CategoryDataset dataset, List visibleSeriesKeys) {\n    if (dataset == null) {\n        throw new IllegalArgumentException(\"Null 'dataset' argument.\");\n    }\n    if (visibleSeriesKeys == null) {\n        throw new IllegalArgumentException(\"Null 'visibleSeriesKeys' argument.\");\n    }\n}\n\nprivate static Range calculateRangeForBoxAndWhiskerDataset(\n        BoxAndWhiskerCategoryDataset dataset, List visibleSeriesKeys, double minimum, double maximum) {\n\n    for (Object key : visibleSeriesKeys) {\n        Comparable seriesKey = (Comparable) key;\n        int series = dataset.getRowIndex(seriesKey);\n        int itemCount = dataset.getColumnCount();\n\n        for (int item = 0; item < itemCount; item++) {\n            Number lvalue = dataset.getMinRegularValue(series, item);\n            if (lvalue == null) {\n                lvalue = dataset.getValue(series, item);\n            }\n            Number uvalue = dataset.getMaxRegularValue(series, item);\n            if (uvalue == null) {\n                uvalue = dataset.getValue(series, item);\n            }\n            minimum = updateMinimum(minimum, lvalue);\n            maximum = updateMaximum(maximum, uvalue);\n        }\n    }\n    return createRange(minimum, maximum);\n}\n\nprivate static Range calculateRangeForIntervalCategoryDataset(\n        IntervalCategoryDataset dataset, List visibleSeriesKeys, int columnCount, double minimum, double maximum) {\n\n    for (Object key : visibleSeriesKeys) {\n        Comparable seriesKey = (Comparable) key;\n        int series = dataset.getRowIndex(seriesKey);\n\n        for (int column = 0; column < columnCount; column++) {\n            Number lvalue = dataset.getStartValue(series, column);\n            Number uvalue = dataset.getEndValue(series, column);\n            minimum = updateMinimum(minimum, lvalue);\n            maximum = updateMaximum(maximum, uvalue);\n        }\n    }\n    return createRange(minimum, maximum);\n}\n\nprivate static Range calculateRangeForStatisticalCategoryDataset(\n        StatisticalCategoryDataset dataset, List visibleSeriesKeys, int columnCount, double minimum, double maximum) {\n\n    for (Object key : visibleSeriesKeys) {\n        Comparable seriesKey = (Comparable) key;\n        int series = dataset.getRowIndex(seriesKey);\n\n        for (int column = 0; column < columnCount; column++) {\n            Number meanN = dataset.getMeanValue(series, column);\n            if (meanN != null) {\n                double std = getStandardDeviation(dataset, series, column);\n                double mean = meanN.doubleValue();\n                if (!Double.isNaN(mean)) {\n                    minimum = Math.min(minimum, mean - std);\n                    maximum = Math.max(maximum, mean + std);\n                }\n            }\n        }\n    }\n    return createRange(minimum, maximum);\n}\n\nprivate static double getStandardDeviation(StatisticalCategoryDataset dataset, int series, int column) {\n    Number stdN = dataset.getStdDevValue(series, column);\n    if (stdN != null) {\n        double std = stdN.doubleValue();\n        return Double.isNaN(std) ? 0.0 : std;\n    }\n    return 0.0;\n}\n\nprivate static Range calculateRangeForStandardCategoryDataset(\n        CategoryDataset dataset, List visibleSeriesKeys, int columnCount, double minimum, double maximum) {\n\n    for (Object key : visibleSeriesKeys) {\n        Comparable seriesKey = (Comparable) key;\n        int series = dataset.getRowIndex(seriesKey);\n\n        for (int column = 0; column < columnCount; column++) {\n            Number value = dataset.getValue(series, column);\n            minimum = updateMinimum(minimum, value);\n            maximum = updateMaximum(maximum, value);\n        }\n    }\n    return createRange(minimum, maximum);\n}\n\nprivate static double updateMinimum(double currentMinimum, Number value) {\n    if (value != null && !Double.isNaN(value.doubleValue())) {\n        return Math.min(currentMinimum, value.doubleValue());\n    }\n    return currentMinimum;\n}\n\nprivate static double updateMaximum(double currentMaximum, Number value) {\n    if (value != null && !Double.isNaN(value.doubleValue())) {\n        return Math.max(currentMaximum, value.doubleValue());\n    }\n    return currentMaximum;\n}\n\nprivate static Range createRange(double minimum, double maximum) {\n    return (minimum == Double.POSITIVE_INFINITY) ? null : new Range(minimum, maximum);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2040,
+  "completion_tokens": 1149,
+  "total_tokens": 3189,
+  "prompt_tokens_details": {
+   "cached_tokens": 1920,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_4066e8bf11"
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbKLOHgMn2NMjIVbjso9PdsckZpM9",
+ "object": "chat.completion",
+ "created": 1792565046,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored version of the Java method. I have extracted some parts of the code into separate methods to reduce complexity and improve maintainability.\n\n```java\npublic void execute() throws BuildException {\n    Commandline toExecute = setupCommandline();\n\n    ExecuteStreamHandler streamhandler = setupStreamHandler();\n\n    Execute exe = getExecute(toExecute, streamhandler);\n    try {\n        log(\"Building the RPM based on the \" + specFile + \" file\");\n        int returncode = exe.execute();\n        if (Execute.isFailure(returncode)) {\n            handleExecuteFailure(toExecute, returncode);\n        }\n    } catch (IOException e) {\n        throw new BuildException(e, getLocation());\n    } finally {\n        FileUtils.close(outputstream);\n        FileUtils.close(errorstream);\n    }\n}\n\nprivate Commandline setupCommandline() {\n    Commandline toExecute = new Commandline();\n\n    toExecute.setExecutable(rpmBuildCommand == null\n                            ? guessRpmBuildCommand()\n                            : rpmBuildCommand);\n    if (topDir != null) {\n        toExecute.createArgument().setValue(\"--define\");\n        toExecute.createArgument().setValue(\"_topdir \" + topDir);\n    }\n\n    toExecute.createArgument().setLine(command);\n\n    if (cleanBuildDir) {\n        toExecute.createArgument().setValue(\"--clean\");\n    }\n    if (removeSpec) {\n        toExecute.createArgument().setValue(\"--rmspec\");\n    }\n    if (removeSource) {\n        toExecute.createArgument().setValue(\"--rmsource\");\n    }\n\n    toExecute.createArgument().setValue(\"SPECS/\" + specFile);\n\n    return toExecute;\n}\n\nprivate ExecuteStreamHandler setupStreamHandler() throws BuildException {\n    ExecuteStreamHandler streamhandler = null;\n    OutputStream outputstream = null;\n    OutputStream errorstream = null;\n    if (error == null && output == null) {\n        streamhandler = setupLogStreamHandler();\n    } else {\n        outputstream = setupOutputStream(output, Project.MSG_INFO);\n        errorstream = setupOutputStream(error, Project.MSG_WARN);\n        streamhandler = new PumpStreamHandler(outputstream, errorstream);\n    }\n    return streamhandler;\n}\n\nprivate LogStreamHandler setupLogStreamHandler() {\n    return !quiet ? new LogStreamHandler(this, Project.MSG_INFO, Project.MSG_WARN)\n                  : new LogStreamHandler(this, Project.MSG_DEBUG, Project.MSG_DEBUG);\n}\n\nprivate OutputStream setupOutputStream(File file, int logLevel) throws BuildException {\n    if (file != null) {\n        try {\n            BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(file));\n            return new PrintStream(bos);\n        } catch (IOException e) {\n            throw new BuildException(e, getLocation());\n        }\n    } else if (!quiet) {\n        return new LogOutputStream(this, logLevel);\n    } else {\n        return new LogOutputStream(this, Project.MSG_DEBUG);\n    }\n}\n\nprivate void handleExecuteFailure(Commandline toExecute, int returncode) throws BuildException {\n    String msg = \"'\" + toExecute.getExecutable() + \"' failed with exit code \" + returncode;\n    if (failOnError) {\n        throw new BuildException(msg);\n    }\n    log(msg, Project.MSG_ERR);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1464,
+  "completion_tokens": 652,
+  "total_tokens": 2116,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

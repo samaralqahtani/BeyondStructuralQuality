@@ -1,0 +1,107 @@
+{
+ "case": "Ant_JUnitTestRunner_main_1",
+ "cond": "C",
+ "sample": 1,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 2108,
+   "completion_tokens": 873,
+   "seconds": 19.21,
+   "timestamp_utc": "2026-10-21T00:01:49.024534+00:00",
+   "request_sha": "ba32d2d73f0ec567",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 40.50244839769418,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 4.0,
+    "loc": 14.0,
+    "cc": 21,
+    "SR": 11.28,
+    "SQ_pre": 54.01809954751131,
+    "dsq_as_run": 40.50244839769418,
+    "dsq_per_system": 26.324886877828064
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nJUnitTestRunner.java:797: error: cannot find symbol\nprivate static CommandLineArgs parseCommandLineArgs(String[] args) throws IOException {\n               ^\n  symbol:   class CommandLineArgs\nJUnitTestRunner.java:817: error: cannot find symbol\nprivate static Properties loadProperties(CommandLineArgs commandLineArgs) throws IOException {\n                                         ^\n  symbol:   class CommandLineArgs\nJUnitTestRunner.java:836: error: cannot find symbol\nprivate static int handleMultipleTests(CommandLineArgs commandLineArgs, Properties props) {\n                                       ^\n  symbol:   class CommandLineArgs\nJUnitTestRunner.java:874: error: cannot find symbol\nprivate static int launchSingleTest(CommandLineArgs commandLineArgs, Properties props) {\n                                    ^\n  symbol:   class CommandLineArgs\nJUnitTestRunner.java:783: error: cannot find symbol\n    CommandLineArgs commandLineArgs = parseCommandLineArgs(args);\n    ^\n  symbol:   class CommandLineArgs\nJUnitTestRunner.java:798: error: cannot find symbol\n    CommandLineArgs commandLineArgs = new CommandLineArgs();\n    ^\n  symbol:   class CommandLineArgs\nJUnitTestRunner.java:798: error: cannot find symbol\n    CommandLineArgs commandLineArgs = new CommandLineArgs();\n                                          ^\n  symbol:   class CommandLineArgs\nJUnitTestRunner.java:839: error: cannot find symbol\n        BufferedReader reader = new BufferedReader(new FileReader(commandLineArgs.getTestClassName()));\n                                                       ^\n  symbol:   class FileReader\nJUnitTestRunner.java:842: error: cannot find symbol\n            TestSpec testSpec = TestSpec.parse(line);\n            ^\n  symbol:   class TestSpec\nJUnitTestRunner.java:842: error: cannot find symbol\n            TestSpec testSpec = TestSpec.parse(line);\n                                ^\n  symbol:   variable TestSpec\nPlease fix these problems.\nPrevious attempt:\n```java\npublic static void main(String[] args) throws IOException {\n    CommandLineArgs commandLineArgs = parseCommandLineArgs(args);\n    Properties props = loadProperties(commandLineArgs);\n\n    int returnCode = SUCCESS;\n    if (commandLineArgs.isMultipleTests()) {\n        returnCode = handleMultipleTests(commandLineArgs, props);\n    } else {\n        returnCode = launchSingleTest(commandLineArgs, props);\n    }\n\n    registerNonCrash();\n    System.exit(returnCode);\n}\n\nprivate static CommandLineArgs parseCommandLineArgs(String[] args) throws IOException {\n    CommandLineArgs commandLineArgs = new CommandLineArgs();\n\n    if (args.length == 0) {\n        System.err.println(\"required argument TestClassName missing\");\n        System.exit(ERRORS);\n    }\n\n    if (args[0].startsWith(Constants.TESTSFILE)) {\n        commandLineArgs.setMultipleTests(true);\n        args[0] = args[0].substring(Constants.TESTSFILE.length());\n    }\n\n    for (int i = 1; i < args.length; i++) {\n        commandLineArgs.parseArg(args[i]);\n    }\n\n    return commandLineArgs;\n}\n\nprivate static Properties loadProperties(CommandLineArgs commandLineArgs) throws IOException {\n    Properties props = new Properties();\n\n    if (commandLineArgs.getPropsFile() != null) {\n        FileInputStream in = new FileInputStream(commandLineArgs.getPropsFile());\n        props.load(in);\n        in.close();\n    }\n\n    // Add/overlay system properties on the properties from the Ant project\n    Hashtable p = System.getProperties();\n    for (Enumeration e = p.keys(); e.hasMoreElements();) {\n        Object key = e.nextElement();\n        props.put(key, p.get(key));\n    }\n\n    return props;\n}\n\nprivate static int handleMultipleTests(CommandLineArgs commandLineArgs, Properties props) {\n    int returnCode = SUCCESS;\n    try {\n        BufferedReader reader = new BufferedReader(new FileReader(commandLineArgs.getTestClassName()));\n        String line;\n        while ((line = reader.readLine()) != null) {\n            TestSpec testSpec = TestSpec.parse(line);\n            JUnitTest t = new JUnitTest(testSpec.getTestCaseName());\n            t.setTodir(new File(testSpec.getToDir()));\n            t.setOutfile(testSpec.getOutFile());\n            t.setProperties(props);\n            int code = launch(t, testSpec.getTestMethodNames(), commandLineArgs.isHaltOnError(), commandLineArgs.isStackFilter(), commandLineArgs.isHaltOnFailure(),\n                    commandLineArgs.isShowOutput(), commandLineArgs.isOutputToFormat(),\n                    commandLineArgs.isLogTestListenerEvents());\n            boolean errorOccurred = (code == ERRORS);\n            boolean failureOccurred = (code != SUCCESS);\n            if (errorOccurred || failureOccurred) {\n                if ((errorOccurred && commandLineArgs.isHaltOnError())\n                        || (failureOccurred && commandLineArgs.isHaltOnFailure())) {\n                    registerNonCrash();\n                    System.exit(code);\n                } else {\n                    if (code > returnCode) {\n                        returnCode = code;\n                    }\n                    if (commandLineArgs.isLogFailedTests()) {\n                        System.out.println(\"TEST \" + t.getName()\n                                + \" FAILED\");\n                    }\n                }\n            }\n        }\n    } catch (IOException e) {\n        e.printStackTrace();\n    }\n    return returnCode;\n}\n\nprivate static int launchSingleTest(CommandLineArgs commandLineArgs, Properties props) {\n    JUnitTest t = new JUnitTest(commandLineArgs.getTestClassName());\n    t.setProperties(props);\n    return launch(\n            t, commandLineArgs.getMethods(), commandLineArgs.isHaltOnError(), commandLineArgs.isStackFilter(), commandLineArgs.isHaltOnFailure(),\n            commandLineArgs.isShowOutput(), commandLineArgs.isOutputToFormat(), commandLineArgs.isLogTestListenerEvents());\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 3266,
+   "completion_tokens": 871,
+   "seconds": 21.0,
+   "timestamp_utc": "2026-10-21T00:02:18.466897+00:00",
+   "request_sha": "4d80c6c370071f75",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 41.05039360317362,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 3.0,
+    "loc": 5.0,
+    "cc": 19,
+    "SR": 7.1,
+    "SQ_pre": 54.01809954751131,
+    "dsq_as_run": 41.05039360317362,
+    "dsq_per_system": 30.716742081447975
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nJUnitTestRunner.java:808: error: cannot find symbol\nprivate static Properties loadProperties(CommandLineArguments commandLineArguments) throws IOException {\n                                         ^\n  symbol:   class CommandLineArguments\nJUnitTestRunner.java:825: error: cannot find symbol\nprivate static int handleMultipleTests(CommandLineArguments commandLineArguments, Properties props) {\n                                       ^\n  symbol:   class CommandLineArguments\nJUnitTestRunner.java:863: error: cannot find symbol\nprivate static int launchSingleTest(CommandLineArguments commandLineArguments, Properties props) {\n                                    ^\n  symbol:   class CommandLineArguments\nJUnitTestRunner.java:794: error: cannot find symbol\n    CommandLineArguments commandLineArguments = new CommandLineArguments(args);\n    ^\n  symbol:   class CommandLineArguments\nJUnitTestRunner.java:794: error: cannot find symbol\n    CommandLineArguments commandLineArguments = new CommandLineArguments(args);\n                                                    ^\n  symbol:   class CommandLineArguments\nJUnitTestRunner.java:828: error: cannot find symbol\n        BufferedReader reader = new BufferedReader(new FileReader(commandLineArguments.getTestClassName()));\n                                                       ^\n  symbol:   class FileReader\nJUnitTestRunner.java:831: error: cannot find symbol\n            TestSpec testSpec = TestSpec.parse(line);\n            ^\n  symbol:   class TestSpec\nJUnitTestRunner.java:831: error: cannot find symbol\n            TestSpec testSpec = TestSpec.parse(line);\n                                ^\n  symbol:   variable TestSpec\nPlease fix these problems.\nPrevious attempt:\n```java\npublic static void main(String[] args) throws IOException {\n    if (args.length == 0) {\n        System.err.println(\"required argument TestClassName missing\");\n        System.exit(ERRORS);\n    }\n\n    boolean multipleTests = false;\n    if (args[0].startsWith(Constants.TESTSFILE)) {\n        multipleTests = true;\n        args[0] = args[0].substring(Constants.TESTSFILE.length());\n    }\n\n    CommandLineArguments commandLineArguments = new CommandLineArguments(args);\n    Properties props = loadProperties(commandLineArguments);\n\n    int returnCode = SUCCESS;\n    if (multipleTests) {\n        returnCode = handleMultipleTests(commandLineArguments, props);\n    } else {\n        returnCode = launchSingleTest(commandLineArguments, props);\n    }\n\n    registerNonCrash();\n    System.exit(returnCode);\n}\n\nprivate static Properties loadProperties(CommandLineArguments commandLineArguments) throws IOException {\n    Properties props = new Properties();\n    if (commandLineArguments.getPropsFile() != null) {\n        FileInputStream in = new FileInputStream(commandLineArguments.getPropsFile());\n        props.load(in);\n        in.close();\n    }\n\n    Hashtable p = System.getProperties();\n    for (Enumeration e = p.keys(); e.hasMoreElements();) {\n        Object key = e.nextElement();\n        props.put(key, p.get(key));\n    }\n\n    return props;\n}\n\nprivate static int handleMultipleTests(CommandLineArguments commandLineArguments, Properties props) {\n    int returnCode = SUCCESS;\n    try {\n        BufferedReader reader = new BufferedReader(new FileReader(commandLineArguments.getTestClassName()));\n        String line;\n        while ((line = reader.readLine()) != null) {\n            TestSpec testSpec = TestSpec.parse(line);\n            JUnitTest t = new JUnitTest(testSpec.getTestCaseName());\n            t.setTodir(new File(testSpec.getToDir()));\n            t.setOutfile(testSpec.getOutFile());\n            t.setProperties(props);\n            int code = launch(t, testSpec.getTestMethodNames(), commandLineArguments.isHaltOnError(), commandLineArguments.isStackFilter(), commandLineArguments.isHaltOnFailure(),\n                    commandLineArguments.isShowOutput(), commandLineArguments.isOutputToFormat(),\n                    commandLineArguments.isLogTestListenerEvents());\n            boolean errorOccurred = (code == ERRORS);\n            boolean failureOccurred = (code != SUCCESS);\n            if (errorOccurred || failureOccurred) {\n                if ((errorOccurred && commandLineArguments.isHaltOnError())\n                        || (failureOccurred && commandLineArguments.isHaltOnFailure())) {\n                    registerNonCrash();\n                    System.exit(code);\n                } else {\n                    if (code > returnCode) {\n                        returnCode = code;\n                    }\n                    if (commandLineArguments.isLogFailedTests()) {\n                        System.out.println(\"TEST \" + t.getName()\n                                + \" FAILED\");\n                    }\n                }\n            }\n        }\n    } catch (IOException e) {\n        e.printStackTrace();\n    }\n    return returnCode;\n}\n\nprivate static int launchSingleTest(CommandLineArguments commandLineArguments, Properties props) {\n    JUnitTest t = new JUnitTest(commandLineArguments.getTestClassName());\n    t.setProperties(props);\n    return launch(\n            t, commandLineArguments.getMethods(), commandLineArguments.isHaltOnError(), commandLineArguments.isStackFilter(), commandLineArguments.isHaltOnFailure(),\n            commandLineArguments.isShowOutput(), commandLineArguments.isOutputToFormat(), commandLineArguments.isLogTestListenerEvents());\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "gpt-4-0613",
+   "finish_reason": "stop",
+   "prompt_tokens": 3121,
+   "completion_tokens": 804,
+   "seconds": 19.36,
+   "timestamp_utc": "2026-10-21T00:02:46.352587+00:00",
+   "request_sha": "e3a25bdba40b9d6f",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 45.98190045248869,
+   "metrics": {
+    "wmc": 11.0,
+    "cbo": 6.0,
+    "loc": 35.0,
+    "cc": 1,
+    "SR": 23.7,
+    "SQ_pre": 54.01809954751131,
+    "dsq_as_run": 45.98190045248869,
+    "dsq_per_system": 28.535746606334854
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C1 target method 'main' not found in output"
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C1 target method 'main' not found in output\nPlease fix these problems.\nPrevious attempt:\n```java\nimport java.io.FileReader;\n\nclass CommandLineArguments {\n    // Implement this class to parse command line arguments\n}\n\nclass TestSpec {\n    // Implement this class to parse test specifications\n}\n\npublic static void main(String[] args) throws IOException {\n    if (args.length == 0) {\n        System.err.println(\"required argument TestClassName missing\");\n        System.exit(ERRORS);\n    }\n\n    boolean multipleTests = false;\n    if (args[0].startsWith(Constants.TESTSFILE)) {\n        multipleTests = true;\n        args[0] = args[0].substring(Constants.TESTSFILE.length());\n    }\n\n    CommandLineArguments commandLineArguments = new CommandLineArguments(args);\n    Properties props = loadProperties(commandLineArguments);\n\n    int returnCode = SUCCESS;\n    if (multipleTests) {\n        returnCode = handleMultipleTests(commandLineArguments, props);\n    } else {\n        returnCode = launchSingleTest(commandLineArguments, props);\n    }\n\n    registerNonCrash();\n    System.exit(returnCode);\n}\n\nprivate static Properties loadProperties(CommandLineArguments commandLineArguments) throws IOException {\n    Properties props = new Properties();\n    if (commandLineArguments.getPropsFile() != null) {\n        FileInputStream in = new FileInputStream(commandLineArguments.getPropsFile());\n        props.load(in);\n        in.close();\n    }\n\n    Hashtable p = System.getProperties();\n    for (Enumeration e = p.keys(); e.hasMoreElements();) {\n        Object key = e.nextElement();\n        props.put(key, p.get(key));\n    }\n\n    return props;\n}\n\nprivate static int handleMultipleTests(CommandLineArguments commandLineArguments, Properties props) {\n    int returnCode = SUCCESS;\n    try {\n        BufferedReader reader = new BufferedReader(new FileReader(commandLineArguments.getTestClassName()));\n        String line;\n        while ((line = reader.readLine()) != null) {\n            TestSpec testSpec = TestSpec.parse(line);\n            JUnitTest t = new JUnitTest(testSpec.getTestCaseName());\n            t.setTodir(new File(testSpec.getToDir()));\n            t.setOutfile(testSpec.getOutFile());\n            t.setProperties(props);\n            int code = launch(t, testSpec.getTestMethodNames(), commandLineArguments.isHaltOnError(), commandLineArguments.isStackFilter(), commandLineArguments.isHaltOnFailure(),\n                    commandLineArguments.isShowOutput(), commandLineArguments.isOutputToFormat(),\n                    commandLineArguments.isLogTestListenerEvents());\n            boolean errorOccurred = (code == ERRORS);\n            boolean failureOccurred = (code != SUCCESS);\n            if (errorOccurred || failureOccurred) {\n                if ((errorOccurred && commandLineArguments.isHaltOnError())\n                        || (failureOccurred && commandLineArguments.isHaltOnFailure())) {\n                    registerNonCrash();\n                    System.exit(code);\n                } else {\n                    if (code > returnCode) {\n                        returnCode = code;\n                    }\n                    if (commandLineArguments.isLogFailedTests()) {\n                        System.out.println(\"TEST \" + t.getName()\n                                + \" FAILED\");\n                    }\n                }\n            }\n        }\n    } catch (IOException e) {\n        e.printStackTrace();\n    }\n    return returnCode;\n}\n\nprivate static int launchSingleTest(CommandLineArguments commandLineArguments, Properties props) {\n    JUnitTest t = new JUnitTest(commandLineArguments.getTestClassName());\n    t.setProperties(props);\n    return launch(\n            t, commandLineArguments.getMethods(), commandLineArguments.isHaltOnError(), commandLineArguments.isStackFilter(), commandLineArguments.isHaltOnFailure(),\n            commandLineArguments.isShowOutput(), commandLineArguments.isOutputToFormat(), commandLineArguments.isLogTestListenerEvents());\n}\n```"
+  }
+ ],
+ "eval": {
+  "behavioral": "INVALID_RUN",
+  "tests": 0,
+  "gate": "FAIL",
+  "gate_reasons": [
+   "C1 target method 'main' not found in output"
+  ],
+  "balanced": true,
+  "dsq_as_run": 45.98190045248869,
+  "dsq_per_system": 28.535746606334854,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": false
+ }
+}

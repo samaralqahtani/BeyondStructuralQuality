@@ -1,0 +1,28 @@
+{
+ "att": 3,
+ "model_returned": "gpt-5.6-sol",
+ "finish_reason": "stop",
+ "prompt_tokens": 2431,
+ "completion_tokens": 4032,
+ "seconds": 45.92,
+ "timestamp_utc": "2026-11-11T19:05:27.288396+00:00",
+ "request_sha": "bafa1b0787c30b63",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 2.2550146259925157,
+ "metrics": {
+  "wmc": 4.0,
+  "cbo": 3.0,
+  "loc": 18.0,
+  "cc": 27,
+  "SR": 10.36,
+  "SQ_pre": 84.33023656396196,
+  "dsq_as_run": 12.404247267075306,
+  "dsq_per_system": 2.2550146259925157
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=27, CBO=3.0). Please improve further.\nPrevious attempt:\n```java\n@Override\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    switch (act.getFunctor()) {\n        case \"move_to\":\n            moveTo(agName, act);\n            break;\n        case \"lift_rubble\":\n            liftRubble(agName);\n            break;\n        case \"drop\":\n            dropRubble(agName);\n            break;\n        default:\n            break;\n    }\n\n    super.executeAction(agName, act);\n    publishPendingMessages();\n\n    return new Unifier();\n}\n\nprivate void moveTo(String agName, Action action) {\n    double destinationX = ((NumberTerm) action.getTerm(0)).solve();\n    double destinationY = ((NumberTerm) action.getTerm(1)).solve();\n\n    removePercept(agName, coordinatePredicate(\"at\", robot_x, robot_y));\n\n    robot_x = destinationX;\n    robot_y = destinationY;\n\n    addPercept(agName, coordinatePredicate(\"at\", robot_x, robot_y));\n\n    revealRubble(agName, rubble1_x, rubble1_y, robot_rubble1);\n    revealRubble(agName, rubble2_x, rubble2_y, robot_rubble2);\n    revealRubble(agName, rubble3_x, rubble3_y, robot_rubble3);\n    updateWarning(agName);\n}\n\nprivate void revealRubble(\n        String agName, double rubbleX, double rubbleY, boolean carried) {\n    if (!carried && isAt(rubbleX, rubbleY)) {\n        addPercept(\n                agName,\n                coordinatePredicate(\"rubble\", rubbleX, rubbleY));\n    }\n}\n\nprivate void updateWarning(String agName) {\n    if (isAt(siren_x, siren_y)) {\n        warning_message = true;\n        addPercept(agName, new Predicate(\"warning\"));\n    }\n\n    if (isAt(allclear_x, allclear_y)) {\n        nowarning_message = true;\n        removePercept(agName, new Predicate(\"warning\"));\n    }\n}\n\nprivate void liftRubble(String agName) {\n    if (robot_x == rubble1_x) {\n        robot_rubble1 = liftRubbleAt(\n                agName, rubble1_x, rubble1_y, robot_rubble1);\n    } else if (robot_x == rubble2_x) {\n        robot_rubble2 = liftRubbleAt(\n                agName, rubble2_x, rubble2_y, robot_rubble2);\n    }\n}\n\nprivate boolean liftRubbleAt(\n        String agName, double rubbleX, double rubbleY, boolean carried) {\n    if (carried || !isAt(rubbleX, rubbleY)) {\n        return carried;\n    }\n\n    removePercept(\n            agName,\n            coordinatePredicate(\"rubble\", rubbleX, rubbleY));\n    addPercept(agName, holdingRubblePredicate());\n    return true;\n}\n\nprivate void dropRubble(String agName) {\n    if (robot_rubble1) {\n        robot_rubble1 = false;\n        rubble1_x = robot_x;\n        rubble1_y = robot_y;\n        addDroppedRubblePercepts(agName, rubble1_x, rubble1_y);\n    } else if (robot_rubble2) {\n        robot_rubble2 = false;\n        rubble2_x = robot_x;\n        rubble2_y = robot_y;\n        addDroppedRubblePercepts(agName, rubble2_x, rubble2_y);\n    }\n}\n\nprivate void addDroppedRubblePercepts(\n        String agName, double rubbleX, double rubbleY) {\n    removePercept(agName, holdingRubblePredicate());\n    addPercept(\n            agName,\n            coordinatePredicate(\"rubble\", rubbleX, rubbleY));\n}\n\nprivate boolean isAt(double x, double y) {\n    return robot_x == x && robot_y == y;\n}\n\nprivate Predicate coordinatePredicate(\n        String functor, double x, double y) {\n    Predicate predicate = new Predicate(functor);\n    predicate.addTerm(new NumberTermImpl(x));\n    predicate.addTerm(new NumberTermImpl(y));\n    return predicate;\n}\n\nprivate Predicate holdingRubblePredicate() {\n    Predicate holding = new Predicate(\"holding\");\n    holding.addTerm(new Predicate(\"rubble\"));\n    return holding;\n}\n\nprivate void publishPendingMessages() {\n    if (warning_message) {\n        AJPFLogger.info(logname, \"Warning is Sounding\");\n        warning_message = false;\n    }\n\n    if (nowarning_message) {\n        AJPFLogger.info(logname, \"Warning Ceases\");\n        nowarning_message = false;\n    }\n}\n```"
+}

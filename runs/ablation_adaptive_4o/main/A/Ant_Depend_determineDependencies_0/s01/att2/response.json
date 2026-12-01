@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eg2rZqG6IRfe8k5AIj0PrfOo7Z3UL",
+ "object": "chat.completion",
+ "created": 1793689489,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprivate void determineDependencies() throws IOException {\n    initializeMaps();\n    boolean cacheDirty = false;\n\n    Hashtable<String, Vector<String>> dependencyMap = loadDependencyCache();\n    processClassFiles(dependencyMap);\n\n    if (cache != null && cacheDirty) {\n        writeCachedDependencies(dependencyMap);\n    }\n\n    determineClasspathDependencies(dependencyMap);\n}\n\nprivate void initializeMaps() {\n    affectedClassMap = new Hashtable<>();\n    classFileInfoMap = new Hashtable<>();\n}\n\nprivate Hashtable<String, Vector<String>> loadDependencyCache() throws IOException {\n    Hashtable<String, Vector<String>> dependencyMap = new Hashtable<>();\n    if (cache != null) {\n        File cacheFile = new File(cache, CACHE_FILE_NAME);\n        if (cacheFile.exists()) {\n            dependencyMap = readCachedDependencies(cacheFile);\n        }\n    }\n    return dependencyMap;\n}\n\nprivate void processClassFiles(Hashtable<String, Vector<String>> dependencyMap) throws IOException {\n    Enumeration<ClassFileInfo> classfileEnum = getClassFiles(destPath).elements();\n    while (classfileEnum.hasMoreElements()) {\n        ClassFileInfo info = classfileEnum.nextElement();\n        log(\"Adding class info for \" + info.className, Project.MSG_DEBUG);\n        classFileInfoMap.put(info.className, info);\n\n        Vector<String> dependencyList = getDependencyList(dependencyMap, info);\n        updateAffectedClassMap(info, dependencyList);\n    }\n}\n\nprivate Vector<String> getDependencyList(Hashtable<String, Vector<String>> dependencyMap, ClassFileInfo info) throws IOException {\n    Vector<String> dependencyList = null;\n    if (cache != null) {\n        File cacheFile = new File(cache, CACHE_FILE_NAME);\n        if (cacheFile.exists() && cacheFile.lastModified() > info.absoluteFile.lastModified()) {\n            dependencyList = dependencyMap.get(info.className);\n        }\n    }\n\n    if (dependencyList == null) {\n        dependencyList = analyzeDependencies(info);\n        dependencyMap.put(info.className, dependencyList);\n    }\n    return dependencyList;\n}\n\nprivate Vector<String> analyzeDependencies(ClassFileInfo info) throws IOException {\n    DependencyAnalyzer analyzer = new AntAnalyzer();\n    analyzer.addRootClass(info.className);\n    analyzer.addClassPath(destPath);\n    analyzer.setClosure(false);\n\n    Vector<String> dependencyList = new Vector<>();\n    Enumeration<String> depEnum = analyzer.getClassDependencies();\n    while (depEnum.hasMoreElements()) {\n        String dependency = depEnum.nextElement();\n        dependencyList.add(dependency);\n        log(\"Class \" + info.className + \" depends on \" + dependency, Project.MSG_DEBUG);\n    }\n    return dependencyList;\n}\n\nprivate void updateAffectedClassMap(ClassFileInfo info, Vector<String> dependencyList) {\n    for (String dependentClass : dependencyList) {\n        Hashtable<String, ClassFileInfo> affectedClasses = affectedClassMap.computeIfAbsent(dependentClass, k -> new Hashtable<>());\n        affectedClasses.put(info.className, info);\n        log(dependentClass + \" affects \" + info.className, Project.MSG_DEBUG);\n    }\n}\n\nprivate void determineClasspathDependencies(Hashtable<String, Vector<String>> dependencyMap) throws IOException {\n    classpathDependencies = null;\n    Path checkPath = getCheckClassPath();\n    if (checkPath == null) {\n        log(\"No classpath to check\", Project.MSG_DEBUG);\n        return;\n    }\n\n    classpathDependencies = new Hashtable<>();\n    try (AntClassLoader loader = getProject().createClassLoader(checkPath)) {\n        Hashtable<String, Object> classpathFileCache = new Hashtable<>();\n        Object nullFileMarker = new Object();\n\n        for (String className : dependencyMap.keySet()) {\n            log(\"Determining classpath dependencies for \" + className, Project.MSG_DEBUG);\n            Vector<String> dependencyList = dependencyMap.get(className);\n            Hashtable<File, File> dependencies = new Hashtable<>();\n            classpathDependencies.put(className, dependencies);\n\n            for (String dependency : dependencyList) {\n                processClasspathDependency(loader, classpathFileCache, nullFileMarker, className, dependency, dependencies);\n            }\n        }\n    }\n}\n\nprivate void processClasspathDependency(AntClassLoader loader, Hashtable<String, Object> classpathFileCache, Object nullFileMarker,\n                                         String className, String dependency, Hashtable<File, File> dependencies) throws IOException {\n    log(\"Looking for \" + dependency, Project.MSG_DEBUG);\n    Object classpathFileObject = classpathFileCache.getOrDefault(dependency, nullFileMarker);\n\n    if (classpathFileObject == nullFileMarker) {\n        classpathFileObject = resolveClasspathDependency(loader, dependency);\n        classpathFileCache.put(dependency, classpathFileObject);\n    }\n\n    if (classpathFileObject instanceof File) {\n        File jarFile = (File) classpathFileObject;\n        log(\"Adding a classpath dependency on \" + jarFile, Project.MSG_DEBUG);\n        dependencies.put(jarFile, jarFile);\n    }\n}\n\nprivate Object resolveClasspathDependency(AntClassLoader loader, String dependency) throws IOException {\n    if (dependency.startsWith(\"java.\") || dependency.startsWith(\"javax.\")) {\n        log(\"Ignoring base classlib dependency \" + dependency, Project.MSG_DEBUG);\n        return null;\n    }\n\n    URL classURL = loader.getResource(dependency.replace('.', '/') + \".class\");\n    log(\"URL is \" + classURL, Project.MSG_DEBUG);\n\n    if (classURL == null) {\n        return null;\n    }\n\n    if (\"jar\".equals(classURL.getProtocol())) {\n        return resolveJarDependency(classURL);\n    } else if (\"file\".equals(classURL.getProtocol())) {\n        return new File(FileUtils.getFileUtils().fromURI(classURL.toExternalForm()));\n    }\n\n    return null;\n}\n\nprivate File resolveJarDependency(URL classURL) throws IOException {\n    String jarFilePath = classURL.getFile();\n    int classMarker = jarFilePath.indexOf('!');\n    jarFilePath = jarFilePath.substring(0, classMarker);\n\n    if (jarFilePath.startsWith(\"file:\")) {\n        return new File(FileUtils.getFileUtils().fromURI(jarFilePath));\n    }\n\n    throw new IOException(\"Bizarre nested path in jar: protocol: \" + jarFilePath);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1384,
+  "completion_tokens": 1281,
+  "total_tokens": 2665,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

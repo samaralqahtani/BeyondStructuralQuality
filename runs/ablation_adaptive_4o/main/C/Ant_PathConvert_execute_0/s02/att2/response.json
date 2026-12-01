@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgM33CY2tChNO5mAatte1zTCOI5Pw",
+ "object": "chat.completion",
+ "created": 1793763237,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored code that adheres to Java 1.4 compatibility:\n\n```java\npublic void execute() throws BuildException {\n    Resources savedPath = path;\n    String savedPathSep = pathSep;\n    String savedDirSep = dirSep;\n\n    try {\n        if (isReference()) {\n            resolveReference();\n        }\n        validateSetup();\n\n        String fromDirSep = determineSourceDirSeparator();\n        StringBuffer result = new StringBuffer();\n\n        ResourceCollection resources = getResourceCollection();\n        List mappedPaths = mapResources(resources);\n\n        appendMappedPaths(result, mappedPaths, fromDirSep);\n\n        setPropertyOrLogResult(result);\n    } finally {\n        restoreOriginalState(savedPath, savedPathSep, savedDirSep);\n    }\n}\n\nprivate void resolveReference() throws BuildException {\n    Object referencedObject = refid.getReferencedObject(getProject());\n    if (!(referencedObject instanceof ResourceCollection)) {\n        throw new BuildException(\"refid '\" + refid.getRefId() + \"' does not refer to a resource collection.\");\n    }\n    getPath().add((ResourceCollection) referencedObject);\n}\n\nprivate String determineSourceDirSeparator() {\n    return onWindows ? \"\\\\\" : \"/\";\n}\n\nprivate ResourceCollection getResourceCollection() {\n    return isPreserveDuplicates() ? path : new Union(path);\n}\n\nprivate List mapResources(ResourceCollection resources) {\n    FileNameMapper mapperImpl = (mapper == null) ? new IdentityMapper() : mapper.getImplementation();\n    List mappedPaths = new ArrayList();\n    for (Iterator iter = resources.iterator(); iter.hasNext(); ) {\n        String[] mapped = mapperImpl.mapFileName(String.valueOf(iter.next()));\n        if (mapped != null) {\n            for (int i = 0; i < mapped.length; i++) {\n                mappedPaths.add(mapped[i]);\n            }\n        }\n    }\n    return mappedPaths;\n}\n\nprivate void appendMappedPaths(StringBuffer result, List mappedPaths, String fromDirSep) {\n    boolean first = true;\n    for (Iterator iter = mappedPaths.iterator(); iter.hasNext(); ) {\n        String path = (String) iter.next();\n        String element = mapElement(path);\n        if (!first) {\n            result.append(pathSep);\n        }\n        first = false;\n        convertPathSeparators(result, element, fromDirSep);\n    }\n}\n\nprivate void convertPathSeparators(StringBuffer result, String element, String fromDirSep) {\n    StringTokenizer tokenizer = new StringTokenizer(element, fromDirSep, true);\n    while (tokenizer.hasMoreTokens()) {\n        String token = tokenizer.nextToken();\n        result.append(fromDirSep.equals(token) ? dirSep : token);\n    }\n}\n\nprivate void setPropertyOrLogResult(StringBuffer result) {\n    if (setonempty || result.length() > 0) {\n        String value = result.toString();\n        if (property == null) {\n            log(value);\n        } else {\n            log(\"Set property \" + property + \" = \" + value, Project.MSG_VERBOSE);\n            getProject().setNewProperty(property, value);\n        }\n    }\n}\n\nprivate void restoreOriginalState(Resources savedPath, String savedPathSep, String savedDirSep) {\n    path = savedPath;\n    pathSep = savedPathSep;\n    dirSep = savedDirSep;\n}\n```\n\n### Key Changes:\n1. **Removed Generics**: Replaced `List<String>` with raw `List` and added explicit casting where necessary to maintain compatibility with Java 1.4.\n2. **Removed Enhanced For Loops**: Replaced enhanced `for-each` loops with traditional `for` and `Iterator` loops.\n3. **Removed Diamond Operator**: Explicitly specified the type in `new ArrayList()`.\n\nThis refactored code maintains compatibility with Java 1.4 while improving readability and reducing complexity.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2338,
+  "completion_tokens": 789,
+  "total_tokens": 3127,
+  "prompt_tokens_details": {
+   "cached_tokens": 1408,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

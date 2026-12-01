@@ -1,0 +1,79 @@
+{
+ "case": "JFreeChart_StackedXYAreaRenderer2_drawItem_12",
+ "cond": "C",
+ "sample": 1,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 3795,
+   "completion_tokens": 2496,
+   "seconds": 9.32,
+   "timestamp_utc": "2026-11-14T20:34:24.322168+00:00",
+   "request_sha": "e8f3aaaebde67c3c",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 40.390390390390394,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 0.0,
+    "loc": 4.0,
+    "cc": 1,
+    "SR": 1.08,
+    "SQ_pre": 59.609609609609606,
+    "dsq_as_run": 40.390390390390394,
+    "dsq_per_system": 40.345345345345436
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    // setup for collecting optional entity info...\n    Shape entityArea = null;\n    EntityCollection entities = null;\n    if (info != null) {\n        entities = info.getOwner().getEntityCollection();\n    }\n\n    TableXYDataset tdataset = (TableXYDataset) dataset;\n    PlotOrientation orientation = plot.getOrientation();\n\n    // get the data points and stack values...\n    DataPoint current = getDataPoint(dataset, series, item);\n    DataPoint previous = getDataPoint(dataset, series, Math.max(item - 1, 0));\n    DataPoint next = getDataPoint(dataset, series, \n                                  Math.min(item + 1, dataset.getItemCount(series) - 1));\n\n    double[] stack1 = getStackValues(tdataset, series, item);\n    double[] stack0 = getStackValues(tdataset, series, Math.max(item - 1, 0));\n    double[] stack2 = getStackValues(tdataset, series, Math.min(item + 1, \n                                   dataset.getItemCount(series) - 1));\n\n    // calculate averages and adjustments\n    double xleft = (previous.x + current.x) / 2.0;\n    double xright = (current.x + next.x) / 2.0;\n    double[] stackLeft = averageStackValues(stack0, stack1);\n    double[] stackRight = averageStackValues(stack1, stack2);\n    double[] adjStackLeft = adjustedStackValues(stack0, stack1);\n    double[] adjStackRight = adjustedStackValues(stack1, stack2);\n\n    // transform coordinates\n    RectangleEdge domainEdge = plot.getDomainAxisEdge();\n    float transX1 = (float) domainAxis.valueToJava2D(current.x, dataArea, domainEdge);\n    float transXLeft = (float) domainAxis.valueToJava2D(xleft, dataArea, domainEdge);\n    float transXRight = (float) domainAxis.valueToJava2D(xright, dataArea, domainEdge);\n\n    if (this.roundXCoordinates) {\n        transX1 = Math.round(transX1);\n        transXLeft = Math.round(transXLeft);\n        transXRight = Math.round(transXRight);\n    }\n\n    RectangleEdge rangeEdge = plot.getRangeAxisEdge();\n    float transY1;\n    GeneralPath left = new GeneralPath();\n    GeneralPath right = new GeneralPath();\n\n    if (current.y >= 0.0) {\n        drawPositiveValue(g2, dataArea, plot, domainAxis, rangeAxis, \n                          current, previous, next, \n                          transX1, transXLeft, transXRight,\n                          stack1, stack0, stack2, stackLeft, stackRight, \n                          adjStackLeft, adjStackRight,\n                          left, right, orientation, rangeEdge);\n    } else {\n        drawNegativeValue(g2, dataArea, plot, domainAxis, rangeAxis,\n                          current, previous, next,\n                          transX1, transXLeft, transXRight,\n                          stack1, stack0, stack2, stackLeft, stackRight,\n                          adjStackLeft, adjStackRight,\n                          left, right, orientation, rangeEdge);\n    }\n\n    // Get series Paint and Stroke\n    Paint itemPaint = getItemPaint(series, item);\n    if (pass == 0) {\n        g2.setPaint(itemPaint);\n        g2.fill(left);\n        g2.fill(right);\n    }\n\n    // add an entity for the item...\n    if (entities != null) {\n        GeneralPath gp = new GeneralPath(left);\n        gp.append(right, false);\n        entityArea = gp;\n        addEntity(entities, entityArea, dataset, series, item, transX1, transY1);\n    }\n}\n\nprivate DataPoint getDataPoint(XYDataset dataset, int series, int item) {\n    double x = dataset.getXValue(series, item);\n    double y = dataset.getYValue(series, item);\n    if (Double.isNaN(y)) {\n        y = 0.0;\n    }\n    return new DataPoint(x, y);\n}\n\nprivate void drawPositiveValue(Graphics2D g2, Rectangle2D dataArea, XYPlot plot,\n                                ValueAxis domainAxis, ValueAxis rangeAxis,\n                                DataPoint current, DataPoint previous, DataPoint next,\n                                float transX1, float transXLeft, float transXRight,\n                                double[] stack1, double[] stack0, double[] stack2,\n                                double[] stackLeft, double[] stackRight,\n                                double[] adjStackLeft, double[] adjStackRight,\n                                GeneralPath left, GeneralPath right,\n                                PlotOrientation orientation, RectangleEdge rangeEdge) {\n    \n    float transY1 = (float) rangeAxis.valueToJava2D(current.y + stack1[1], dataArea, rangeEdge);\n    float transStack1 = (float) rangeAxis.valueToJava2D(stack1[1], dataArea, rangeEdge);\n    float transStackLeft = (float) rangeAxis.valueToJava2D(adjStackLeft[1], dataArea, rangeEdge);\n\n    // LEFT POLYGON\n    if (previous.y >= 0.0) {\n        double yleft = (previous.y + current.y) / 2.0 + stackLeft[1];\n        float transYLeft = (float) rangeAxis.valueToJava2D(yleft, dataArea, rangeEdge);\n        if (orientation == PlotOrientation.VERTICAL) {\n            left.moveTo(transX1, transY1);\n            left.lineTo(transX1, transStack1);\n            left.lineTo(transXLeft, transStackLeft);\n            left.lineTo(transXLeft, transYLeft);\n        } else {\n            left.moveTo(transY1, transX1);\n            left.lineTo(transStack1, transX1);\n            left.lineTo(transStackLeft, transXLeft);\n            left.lineTo(transYLeft, transXLeft);\n        }\n        left.closePath();\n    } else {\n        if (orientation == PlotOrientation.VERTICAL) {\n            left.moveTo(transX1, transStack1);\n            left.lineTo(transX1, transY1);\n            left.lineTo(transXLeft, transStackLeft);\n        } else {\n            left.moveTo(transStack1, transX1);\n            left.lineTo(transY1, transX1);\n            left.lineTo(transStackLeft, transXLeft);\n        }\n        left.closePath();\n    }\n\n    float transStackRight = (float) rangeAxis.valueToJava2D(adjStackRight[1], dataArea, rangeEdge);\n    // RIGHT POLYGON\n    if (next.y >= 0.0) {\n        double yright = (current.y + next.y) / 2.0 + stackRight[1];\n        float transYRight = (float) rangeAxis.valueToJava2D(yright, dataArea, rangeEdge);\n        if (orientation == PlotOrientation.VERTICAL) {\n            right.moveTo(transX1, transStack1);\n            right.lineTo(transX1, transY1);\n            right.lineTo(transXRight, transYRight);\n            right.lineTo(transXRight, transStackRight);\n        } else {\n            right.moveTo(transStack1, transX1);\n            right.lineTo(transY1, transX1);\n            right.lineTo(transYRight, transXRight);\n            right.lineTo(transStackRight, transXRight);\n        }\n        right.closePath();\n    } else {\n        if (orientation == PlotOrientation.VERTICAL) {\n            right.moveTo(transX1, transStack1);\n            right.lineTo(transX1, transY1);\n            right.lineTo(transXRight, transStackRight);\n        } else {\n            right.moveTo(transStack1, transX1);\n            right.lineTo(transY1, transX1);\n            right.lineTo(transStackRight, transXRight);\n        }\n        right.closePath();\n    }\n}\n\nprivate void drawNegativeValue(Graphics2D g2, Rectangle2D dataArea, XYPlot plot,\n                               ValueAxis domainAxis, ValueAxis rangeAxis,\n                               DataPoint current, DataPoint previous, DataPoint next,\n                               float transX1, float transXLeft, float transXRight,\n                               double[] stack1, double[] stack0, double[] stack2,\n                               double[] stackLeft, double[] stackRight,\n                               double[] adjStackLeft, double[] adjStackRight,\n                               GeneralPath left, GeneralPath right,\n                               PlotOrientation orientation, RectangleEdge rangeEdge) {\n    \n    float transY1 = (float) rangeAxis.valueToJava2D(current.y + stack1[0], dataArea, rangeEdge);\n    float transStack1 = (float) rangeAxis.valueToJava2D(stack1[0], dataArea, rangeEdge);\n    float transStackLeft = (float) rangeAxis.valueToJava2D(adjStackLeft[0], dataArea, rangeEdge);\n\n    // LEFT POLYGON\n    if (previous.y >= 0.0) {\n        if (orientation == PlotOrientation.VERTICAL) {\n            left.moveTo(transX1, transStack1);\n            left.lineTo(transX1, transY1);\n            left.lineTo(transXLeft, transStackLeft);\n        } else {\n            left.moveTo(transStack1, transX1);\n            left.lineTo(transY1, transX1);\n            left.lineTo(transStackLeft, transXLeft);\n        }\n        left.closePath();\n    } else {\n        double yleft = (previous.y + current.y) / 2.0 + stackLeft[0];\n        float transYLeft = (float) rangeAxis.valueToJava2D(yleft, dataArea, rangeEdge);\n        if (orientation == PlotOrientation.VERTICAL) {\n            left.moveTo(transX1, transY1);\n            left.lineTo(transX1, transStack1);\n            left.lineTo(transXLeft, transStackLeft);\n            left.lineTo(transXLeft, transYLeft);\n        } else {\n            left.moveTo(transY1, transX1);\n            left.lineTo(transStack1, transX1);\n            left.lineTo(transStackLeft, transXLeft);\n            left.lineTo(transYLeft, transXLeft);\n        }\n        left.closePath();\n    }\n    \n    float transStackRight = (float) rangeAxis.valueToJava2D(adjStackRight[0], dataArea, rangeEdge);\n\n    // RIGHT POLYGON\n    if (next.y >= 0.0) {\n        if (orientation == PlotOrientation.VERTICAL) {\n            right.moveTo(transX1, transStack1);\n            right.lineTo(transX1, transY1);\n            right.lineTo(transXRight, transStackRight);\n        } else {\n            right.moveTo(transStack1, transX1);\n            right.lineTo(transY1, transX1);\n            right.lineTo(transStackRight, transXRight);\n        }\n        right.closePath();\n    } else {\n        double yright = (current.y + next.y) / 2.0 + stackRight[0];\n        float transYRight = (float) rangeAxis.valueToJava2D(yright, dataArea, rangeEdge);\n        if (orientation == PlotOrientation.VERTICAL) {\n            right.moveTo(transX1, transStack1);\n            right.lineTo(transX1, transY1);\n            right.lineTo(transXRight, transYRight);\n            right.lineTo(transXRight, transStackRight);\n        } else {\n            right.moveTo(transStack1, transX1);\n            right.lineTo(transY1, transX1);\n            right.lineTo(transYRight, transXRight);\n            right.lineTo(transStackRight, transXRight);\n        }\n        right.closePath();\n    }\n}\n\nprivate static class DataPoint {\n    final double x;\n    final double y;\n    \n    DataPoint(double x, double y) {\n        this.x = x;\n        this.y = y;\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 6320,
+   "completion_tokens": 2168,
+   "seconds": 8.23,
+   "timestamp_utc": "2026-11-14T20:34:35.266308+00:00",
+   "request_sha": "e77e8d5988e127a7",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 27.047196996103963,
+   "metrics": {
+    "wmc": 21.0,
+    "cbo": 16.0,
+    "loc": 191.0,
+    "cc": 21,
+    "SR": 56.82,
+    "SQ_pre": 59.609609609609606,
+    "dsq_as_run": 27.047196996103963,
+    "dsq_per_system": -16.316316316316303
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 27.047196996103963,
+  "dsq_per_system": -16.316316316316303,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": true
+ }
+}

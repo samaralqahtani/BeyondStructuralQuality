@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eh4wf4Snv2sXQWuDKPEomndOmeX2b",
+ "object": "chat.completion",
+ "created": 1793935821,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void run() {\n    ExporterConfig config = parseArguments();\n    if (config == null) return;\n\n    String outfile = determineOutputFile(config);\n    if (outfile == null) return;\n\n    File outputFile = new File(outfile);\n    if (!prepareOutputFile(outputFile, config)) return;\n\n    IMetadata metadata = initializeMetadata(config, outfile);\n    if (metadata == null) return;\n\n    LUT[] luts = extractLUTs(config);\n    configureMetadata(metadata, config, luts);\n\n    String[] outputFiles = generateOutputFileNames(outfile, config, metadata);\n    if (!validateOutputFiles(outputFiles, config)) return;\n\n    writeImageData(outputFiles, config, metadata, luts);\n}\n\nprivate ExporterConfig parseArguments() {\n    ExporterConfig config = new ExporterConfig();\n    if (plugin.arg != null) {\n        config.loadFromMacro(plugin.arg);\n        plugin.arg = null;\n    } else {\n        config.loadFromMacro(Macro.getOptions());\n    }\n    return config;\n}\n\nprivate String determineOutputFile(ExporterConfig config) {\n    if (config.windowless && (config.outfile == null || config.outfile.isEmpty())) {\n        return createTemporaryOutputFile(config);\n    }\n    if (config.outfile == null || config.outfile.isEmpty()) {\n        return promptForOutputFile();\n    }\n    return config.outfile;\n}\n\nprivate boolean prepareOutputFile(File outputFile, ExporterConfig config) {\n    if (outputFile.exists() && !config.windowless) {\n        int response = JOptionPane.showConfirmDialog(null,\n                \"The file \" + outputFile.getName() + \" already exists. Replace?\",\n                \"Replace?\", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);\n        if (response != JOptionPane.OK_OPTION) return false;\n    }\n    return true;\n}\n\nprivate IMetadata initializeMetadata(ExporterConfig config, String outfile) {\n    try {\n        OMEXMLService service = new ServiceFactory().getInstance(OMEXMLService.class);\n        IMetadata metadata = service.createOMEXMLMetadata(null);\n        configureInitialMetadata(metadata, config, outfile);\n        return metadata;\n    } catch (DependencyException | ServiceException e) {\n        IJ.error(\"OME-XML Java library not found.\");\n        return null;\n    }\n}\n\nprivate LUT[] extractLUTs(ExporterConfig config) {\n    LUT[] luts = new LUT[config.imp.getNChannels()];\n    if (config.imp instanceof CompositeImage) {\n        CompositeImage composite = (CompositeImage) config.imp;\n        for (int c = 0; c < config.imp.getNChannels(); c++) {\n            luts[c] = composite.getChannelLut(c + 1);\n        }\n    }\n    return luts;\n}\n\nprivate void configureMetadata(IMetadata metadata, ExporterConfig config, LUT[] luts) {\n    MetadataConfigurer configurer = new MetadataConfigurer(metadata, config, luts);\n    configurer.configure();\n}\n\nprivate String[] generateOutputFileNames(String outfile, ExporterConfig config, IMetadata metadata) {\n    OutputFileGenerator generator = new OutputFileGenerator(outfile, config, metadata);\n    return generator.generate();\n}\n\nprivate boolean validateOutputFiles(String[] outputFiles, ExporterConfig config) {\n    for (String file : outputFiles) {\n        if (new File(file).exists() && !config.windowless) {\n            int response = JOptionPane.showConfirmDialog(null,\n                    \"Some files already exist. Replace?\", \"Replace?\",\n                    JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);\n            if (response != JOptionPane.OK_OPTION) return false;\n        }\n    }\n    return true;\n}\n\nprivate void writeImageData(String[] outputFiles, ExporterConfig config, IMetadata metadata, LUT[] luts) {\n    try (IFormatWriter writer = new ImageWriter().getWriter(outputFiles[0])) {\n        writer.setMetadataRetrieve(metadata);\n        writer.setCompression(config.compression);\n        writer.setInterleaved(false);\n\n        ImageDataWriter dataWriter = new ImageDataWriter(writer, config, metadata, luts);\n        dataWriter.write(outputFiles);\n    } catch (FormatException | IOException e) {\n        WindowTools.reportException(e);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 7181,
+  "completion_tokens": 872,
+  "total_tokens": 8053,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_a2fb979583"
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ei42naW9DDOeE7mdtpjwqFBq6FD6b",
+ "object": "chat.completion",
+ "created": 1794170685,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "protected void tarResource(Resource resource, TarOutputStream output,\n                           String virtualPath, TarFileSet tarFileSet)\n    throws IOException {\n\n    if (!resource.isExists()) {\n        return;\n    }\n\n    boolean preserveLeadingSlashes = tarFileSet != null\n        && tarFileSet.getPreserveLeadingSlashes();\n\n    String archivePath = getArchivePath(virtualPath, tarFileSet,\n                                        preserveLeadingSlashes);\n    if (archivePath == null) {\n        return;\n    }\n\n    if (resource.isDirectory() && !archivePath.endsWith(\"/\")) {\n        archivePath += \"/\";\n    }\n\n    if (!isValidArchivePath(archivePath)) {\n        return;\n    }\n\n    TarEntry entry = createTarEntry(resource, archivePath,\n                                    preserveLeadingSlashes, tarFileSet);\n    writeEntry(resource, entry, output);\n}\n\nprivate String getArchivePath(String virtualPath, TarFileSet tarFileSet,\n                              boolean preserveLeadingSlashes) {\n    if (tarFileSet == null) {\n        return virtualPath;\n    }\n\n    String fullPath = tarFileSet.getFullpath(getProject());\n    if (fullPath.length() > 0) {\n        virtualPath = fullPath;\n    } else {\n        if (virtualPath.length() == 0) {\n            return null;\n        }\n\n        String prefix = tarFileSet.getPrefix(getProject());\n        if (prefix.length() > 0 && !prefix.endsWith(\"/\")) {\n            prefix += \"/\";\n        }\n        virtualPath = prefix + virtualPath;\n    }\n\n    if (virtualPath.startsWith(\"/\") && !preserveLeadingSlashes) {\n        if (virtualPath.length() == 1) {\n            return null;\n        }\n        virtualPath = virtualPath.substring(1);\n    }\n\n    return virtualPath;\n}\n\nprivate boolean isValidArchivePath(String archivePath) {\n    if (archivePath.length() < TarConstants.NAMELEN) {\n        return true;\n    }\n\n    if (longFileMode.isOmitMode()) {\n        log(\"Omitting: \" + archivePath, Project.MSG_INFO);\n        return false;\n    }\n\n    if (longFileMode.isWarnMode()) {\n        warnAboutLongPath(archivePath);\n    } else if (longFileMode.isFailMode()) {\n        throw new BuildException(\n            \"Entry: \" + archivePath + \" longer than \"\n            + TarConstants.NAMELEN + \" characters.\", getLocation());\n    }\n\n    return true;\n}\n\nprivate void warnAboutLongPath(String archivePath) {\n    log(\"Entry: \" + archivePath + \" longer than \"\n        + TarConstants.NAMELEN + \" characters.\", Project.MSG_WARN);\n\n    if (!longWarningGiven) {\n        log(\"Resulting tar file can only be processed successfully by \"\n            + \"GNU compatible tar commands\", Project.MSG_WARN);\n        longWarningGiven = true;\n    }\n}\n\nprivate TarEntry createTarEntry(Resource resource, String archivePath,\n                                boolean preserveLeadingSlashes,\n                                TarFileSet tarFileSet) {\n    TarEntry entry = new TarEntry(archivePath, preserveLeadingSlashes);\n    entry.setModTime(resource.getLastModified());\n\n    applyResourceMetadata(resource, entry);\n    applyFileSetMetadata(resource, entry, tarFileSet);\n\n    return entry;\n}\n\nprivate void applyResourceMetadata(Resource resource, TarEntry entry) {\n    if (!(resource instanceof ArchiveResource)) {\n        return;\n    }\n\n    ArchiveResource archiveResource = (ArchiveResource) resource;\n    entry.setMode(archiveResource.getMode());\n\n    if (resource instanceof TarResource) {\n        TarResource tarResource = (TarResource) resource;\n        entry.setUserName(tarResource.getUserName());\n        entry.setUserId(tarResource.getUid());\n        entry.setGroupName(tarResource.getGroup());\n        entry.setGroupId(tarResource.getGid());\n    }\n}\n\nprivate void applyFileSetMetadata(Resource resource, TarEntry entry,\n                                  TarFileSet tarFileSet) {\n    if (resource.isDirectory()) {\n        applyDirectoryMode(entry, tarFileSet);\n    } else {\n        applyFileSizeAndMode(resource, entry, tarFileSet);\n    }\n\n    if (tarFileSet == null) {\n        return;\n    }\n\n    if (tarFileSet.hasUserNameBeenSet()) {\n        entry.setUserName(tarFileSet.getUserName());\n    }\n    if (tarFileSet.hasGroupBeenSet()) {\n        entry.setGroupName(tarFileSet.getGroup());\n    }\n    if (tarFileSet.hasUserIdBeenSet()) {\n        entry.setUserId(tarFileSet.getUid());\n    }\n    if (tarFileSet.hasGroupIdBeenSet()) {\n        entry.setGroupId(tarFileSet.getGid());\n    }\n}\n\nprivate void applyFileSizeAndMode(Resource resource, TarEntry entry,\n                                  TarFileSet tarFileSet) {\n    if (resource.size() > TarConstants.MAXSIZE) {\n        throw new BuildException(\n            \"Resource: \" + resource + \" larger than \"\n            + TarConstants.MAXSIZE + \" bytes.\");\n    }\n\n    entry.setSize(resource.getSize());\n\n    if (tarFileSet != null && tarFileSet.hasFileModeBeenSet()) {\n        entry.setMode(tarFileSet.getMode());\n    }\n}\n\nprivate void applyDirectoryMode(TarEntry entry, TarFileSet tarFileSet) {\n    if (tarFileSet != null && tarFileSet.hasDirModeBeenSet()) {\n        entry.setMode(tarFileSet.getDirMode(getProject()));\n    }\n}\n\nprivate void writeEntry(Resource resource, TarEntry entry,\n                        TarOutputStream output) throws IOException {\n    InputStream input = null;\n    try {\n        output.putNextEntry(entry);\n\n        if (!resource.isDirectory()) {\n            input = resource.getInputStream();\n            copy(input, output);\n        }\n\n        output.closeEntry();\n    } finally {\n        FileUtils.close(input);\n    }\n}\n\nprivate void copy(InputStream input, TarOutputStream output)\n    throws IOException {\n    byte[] buffer = new byte[BUFFER_SIZE];\n    int count;\n\n    while ((count = input.read(buffer, 0, buffer.length)) != -1) {\n        output.write(buffer, 0, count);\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2348,
+  "completion_tokens": 1733,
+  "total_tokens": 4081,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 2345,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 439,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

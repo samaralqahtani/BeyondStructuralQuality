@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbZsCuTRFpQ0UJNLe3tvp4bmCq6Rk",
+ "object": "chat.completion",
+ "created": 1792624740,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void execute() throws BuildException {\n    checkTaskName();\n    Vector packagesToDoc = new Vector();\n    Path sourceDirs = setupSourceDirs();\n\n    parsePackages(packagesToDoc, sourceDirs);\n    checkPackages(packagesToDoc, sourceDirs);\n\n    Vector sourceFilesToDoc = setupSourceFilesToDoc();\n\n    checkPackagesToDoc(packagesToDoc, sourceFilesToDoc);\n\n    log(\"Generating Javadoc\", Project.MSG_INFO);\n\n    Commandline toExecute = setupCommandline();\n\n    if (useExternalFile) {\n        writeExternalArgs(toExecute);\n    }\n\n    File tmpList = null;\n    BufferedWriter srcListWriter = null;\n\n    try {\n        if (useExternalFile) {\n            tmpList = setupTempFile();\n            toExecute.createArgument().setValue(\"@\" + tmpList.getAbsolutePath());\n            srcListWriter = new BufferedWriter(new FileWriter(tmpList.getAbsolutePath(), true));\n        }\n\n        doSourceAndPackageNames(toExecute, packagesToDoc, sourceFilesToDoc, useExternalFile, tmpList, srcListWriter);\n    } catch (IOException e) {\n        if (tmpList != null) {\n            tmpList.delete();\n        }\n        throw new BuildException(\"Error creating temporary file\", e, getLocation());\n    } finally {\n        FileUtils.close(srcListWriter);\n    }\n\n    if (packageList != null) {\n        toExecute.createArgument().setValue(\"@\" + packageList);\n    }\n    log(toExecute.describeCommand(), Project.MSG_VERBOSE);\n\n    log(\"Javadoc execution\", Project.MSG_INFO);\n\n    executeJavadoc(toExecute);\n}\n\nprivate Path setupSourceDirs() {\n    Path sourceDirs = new Path(getProject());\n    checkPackageAndSourcePath();\n    if (sourcePath != null) {\n        sourceDirs.addExisting(sourcePath);\n    }\n    return sourceDirs;\n}\n\nprivate Vector setupSourceFilesToDoc() {\n    Vector sourceFilesToDoc = (Vector) sourceFiles.clone();\n    addSourceFiles(sourceFilesToDoc);\n    return sourceFilesToDoc;\n}\n\nprivate Commandline setupCommandline() {\n    Commandline toExecute = (Commandline) cmd.clone();\n    if (executable != null) {\n        toExecute.setExecutable(executable);\n    } else {\n        toExecute.setExecutable(JavaEnvUtils.getJdkExecutable(\"javadoc\"));\n    }\n\n    generalJavadocArguments(toExecute);\n    doSourcePath(toExecute, sourceDirs);\n    doDoclet(toExecute);\n    doBootPath(toExecute);\n    doLinks(toExecute);\n    doGroup(toExecute);\n    doGroups(toExecute);\n    doDocFilesSubDirs(toExecute);\n    doJava14(toExecute);\n\n    if (breakiterator && (doclet == null || JAVADOC_5)) {\n        toExecute.createArgument().setValue(\"-breakiterator\");\n    }\n    return toExecute;\n}\n\nprivate File setupTempFile() throws IOException {\n    File tmpList = FILE_UTILS.createTempFile(\"javadoc\", \"\", null, true, true);\n    return tmpList;\n}\n\nprivate void executeJavadoc(Commandline toExecute) throws BuildException {\n    JavadocOutputStream out = new JavadocOutputStream(Project.MSG_INFO);\n    JavadocOutputStream err = new JavadocOutputStream(Project.MSG_WARN);\n    Execute exe = new Execute(new PumpStreamHandler(out, err));\n    exe.setAntRun(getProject());\n    exe.setWorkingDirectory(null);\n\n    try {\n        exe.setCommandline(toExecute.getCommandline());\n        int ret = exe.execute();\n        if (ret != 0 && failOnError) {\n            throw new BuildException(\"Javadoc returned \" + ret, getLocation());\n        }\n    } catch (IOException e) {\n        throw new BuildException(\"Javadoc failed: \" + e, e, getLocation());\n    } finally {\n        out.logFlush();\n        err.logFlush();\n        try {\n            out.close();\n            err.close();\n        } catch (IOException e) {\n            // ignore\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2697,
+  "completion_tokens": 802,
+  "total_tokens": 3499,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

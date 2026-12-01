@@ -1,0 +1,78 @@
+{
+ "case": "Ant_IntrospectionHelper_IntrospectionHelper_1",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 1983,
+   "completion_tokens": 1740,
+   "seconds": 17.84,
+   "timestamp_utc": "2026-11-07T20:44:43.450931+00:00",
+   "request_sha": "c153ca248adc3cbe",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 42.48788198103267,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 0.0,
+    "loc": 7.0,
+    "cc": 36,
+    "SR": 4.14,
+    "SQ_pre": 47.92307692307692,
+    "dsq_as_run": 42.48788198103267,
+    "dsq_per_system": 29.088687782805437
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nIntrospectionHelper.java:294: error: cannot find symbol\n    return !File.class.equals(parameterType)\n            ^\n  symbol:   class File\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate IntrospectionHelper(final Class bean) {\n    this.bean = bean;\n\n    Method[] methods = bean.getMethods();\n    Method addTextMethod = null;\n\n    for (int i = 0; i < methods.length; i++) {\n        Method method = methods[i];\n\n        if (isAddTypeMethod(method)) {\n            insertAddTypeMethod(method);\n        } else if (!shouldIgnoreMethod(method)) {\n            if (isAddTextMethod(method)) {\n                addTextMethod = method;\n            } else {\n                inspectMethod(method);\n            }\n        }\n    }\n\n    addText = addTextMethod;\n}\n\nprivate boolean isAddTypeMethod(Method method) {\n    String name = method.getName();\n    Class[] parameterTypes = method.getParameterTypes();\n\n    return parameterTypes.length == 1\n            && Void.TYPE.equals(method.getReturnType())\n            && (\"add\".equals(name) || \"addConfigured\".equals(name));\n}\n\nprivate boolean shouldIgnoreMethod(Method method) {\n    String name = method.getName();\n    Class[] parameterTypes = method.getParameterTypes();\n\n    if (parameterTypes.length != 1) {\n        return false;\n    }\n\n    Class parameterType = parameterTypes[0];\n\n    if (ProjectComponent.class.isAssignableFrom(bean)\n            && isHiddenSetMethod(name, parameterType)) {\n        return true;\n    }\n\n    return isContainer()\n            && \"addTask\".equals(name)\n            && Task.class.equals(parameterType);\n}\n\nprivate boolean isAddTextMethod(Method method) {\n    Class[] parameterTypes = method.getParameterTypes();\n\n    return \"addText\".equals(method.getName())\n            && Void.TYPE.equals(method.getReturnType())\n            && parameterTypes.length == 1\n            && String.class.equals(parameterTypes[0]);\n}\n\nprivate void inspectMethod(Method method) {\n    String name = method.getName();\n    Class returnType = method.getReturnType();\n    Class[] parameterTypes = method.getParameterTypes();\n\n    if (isAttributeSetter(name, returnType, parameterTypes)) {\n        registerAttributeSetter(method, parameterTypes[0]);\n    } else if (isNestedCreator(name, returnType, parameterTypes)) {\n        registerNestedCreator(method, returnType);\n    } else if (isNestedAdder(name, returnType, parameterTypes,\n            \"addConfigured\")) {\n        registerNestedAdder(method, parameterTypes[0], \"addConfigured\",\n                AddNestedCreator.ADD_CONFIGURED, false);\n    } else if (isNestedAdder(name, returnType, parameterTypes, \"add\")) {\n        registerNestedAdder(method, parameterTypes[0], \"add\",\n                AddNestedCreator.ADD, true);\n    }\n}\n\nprivate boolean isAttributeSetter(String name, Class returnType,\n                                  Class[] parameterTypes) {\n    return name.startsWith(\"set\")\n            && Void.TYPE.equals(returnType)\n            && parameterTypes.length == 1\n            && !parameterTypes[0].isArray();\n}\n\nprivate void registerAttributeSetter(Method method, Class parameterType) {\n    String propertyName = getPropertyName(method.getName(), \"set\");\n    AttributeSetter current =\n            (AttributeSetter) attributeSetters.get(propertyName);\n\n    if (!shouldReplaceAttributeSetter(current, parameterType)) {\n        return;\n    }\n\n    AttributeSetter setter =\n            createAttributeSetter(method, parameterType, propertyName);\n\n    if (setter != null) {\n        attributeTypes.put(propertyName, parameterType);\n        attributeSetters.put(propertyName, setter);\n    }\n}\n\nprivate boolean shouldReplaceAttributeSetter(AttributeSetter current,\n                                             Class parameterType) {\n    if (current == null) {\n        return true;\n    }\n\n    if (String.class.equals(parameterType)) {\n        return false;\n    }\n\n    return !File.class.equals(parameterType)\n            || (!Resource.class.equals(current.type)\n                && !FileProvider.class.equals(current.type));\n}\n\nprivate boolean isNestedCreator(String name, Class returnType,\n                                Class[] parameterTypes) {\n    return name.startsWith(\"create\")\n            && !returnType.isArray()\n            && !returnType.isPrimitive()\n            && parameterTypes.length == 0;\n}\n\nprivate void registerNestedCreator(Method method, Class returnType) {\n    String propertyName = getPropertyName(method.getName(), \"create\");\n\n    if (nestedCreators.get(propertyName) == null) {\n        nestedTypes.put(propertyName, returnType);\n        nestedCreators.put(propertyName, new CreateNestedCreator(method));\n    }\n}\n\nprivate boolean isNestedAdder(String name, Class returnType,\n                              Class[] parameterTypes, String prefix) {\n    if (!name.startsWith(prefix)\n            || !Void.TYPE.equals(returnType)\n            || parameterTypes.length != 1) {\n        return false;\n    }\n\n    Class parameterType = parameterTypes[0];\n\n    return !String.class.equals(parameterType)\n            && !parameterType.isArray()\n            && !parameterType.isPrimitive();\n}\n\nprivate void registerNestedAdder(Method method, Class parameterType,\n                                 String prefix, int addType,\n                                 boolean preserveExisting) {\n    try {\n        Constructor constructor = getNestedConstructor(parameterType);\n        String propertyName = getPropertyName(method.getName(), prefix);\n\n        if (preserveExisting && nestedTypes.get(propertyName) != null) {\n            return;\n        }\n\n        nestedTypes.put(propertyName, parameterType);\n        nestedCreators.put(propertyName,\n                new AddNestedCreator(method, constructor, addType));\n    } catch (NoSuchMethodException ex) {\n        // The nested type cannot be instantiated by Ant.\n    }\n}\n\nprivate Constructor getNestedConstructor(Class nestedType)\n        throws NoSuchMethodException {\n    try {\n        return nestedType.getConstructor(new Class[0]);\n    } catch (NoSuchMethodException ex) {\n        return nestedType.getConstructor(new Class[] {Project.class});\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 3215,
+   "completion_tokens": 1411,
+   "seconds": 9.88,
+   "timestamp_utc": "2026-11-07T20:44:58.599157+00:00",
+   "request_sha": "c673bb046d04df43",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 42.48788198103267,
+   "metrics": {
+    "wmc": 4.0,
+    "cbo": 0.0,
+    "loc": 7.0,
+    "cc": 36,
+    "SR": 4.14,
+    "SQ_pre": 47.92307692307692,
+    "dsq_as_run": 42.48788198103267,
+    "dsq_per_system": 29.088687782805437
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 1637,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 42.48788198103267,
+  "dsq_per_system": 29.088687782805437,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

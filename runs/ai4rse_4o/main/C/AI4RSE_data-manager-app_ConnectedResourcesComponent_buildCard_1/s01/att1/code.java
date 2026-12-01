@@ -1,0 +1,152 @@
+private Component buildCard(ConnectedDatasetView view) {
+    var card = createCardContainer();
+    card.add(buildHeaderRow(view));
+    card.add(buildTitleBlock(view));
+    card.add(buildMetaRow(view));
+    card.add(buildDetailTier(view));
+    return card;
+}
+
+private Div createCardContainer() {
+    var card = new Div();
+    card.addClassNames("rounded-02");
+    card.getStyle().set("display", "flex");
+    card.getStyle().set("flex-direction", "column");
+    card.getStyle().set("padding", "0");
+    card.getStyle().set("overflow", "hidden");
+    card.getStyle().set("background-color", "var(--lumo-base-color)");
+    card.getStyle().set("border", "1px solid var(--lumo-contrast-20pct)");
+    return card;
+}
+
+private Div buildHeaderRow(ConnectedDatasetView view) {
+    var headerRow = createHeaderRowContainer();
+    addProviderTag(headerRow, view.resourceProvider());
+    addAccessBadge(headerRow, view.isPublic());
+    addResourceTypeBadge(headerRow, view.resourceType());
+    addAccessDetail(headerRow, view.accessDetail());
+    addSpacer(headerRow);
+    addPublicationDate(headerRow, view.publicationDate());
+    addRemoveButton(headerRow, view.id());
+    return headerRow;
+}
+
+private Div createHeaderRowContainer() {
+    var headerRow = new Div();
+    headerRow.addClassNames("flex-horizontal", "items-center", "gap-03");
+    headerRow.getStyle().set("padding", "var(--lumo-space-m) var(--lumo-space-m) var(--lumo-space-s) var(--lumo-space-m)");
+    headerRow.getStyle().set("flex-wrap", "wrap");
+    return headerRow;
+}
+
+private void addProviderTag(Div headerRow, String provider) {
+    if (provider != null && !provider.isBlank()) {
+        headerRow.add(DataSetTagFactory.create(TagType.PROVIDER, provider));
+    }
+}
+
+private void addAccessBadge(Div headerRow, boolean isPublic) {
+    headerRow.add(DataSetTagFactory.create(TagType.ACCESS_TYPE, isPublic));
+}
+
+private void addResourceTypeBadge(Div headerRow, String resourceType) {
+    if (resourceType != null && !resourceType.isBlank()) {
+        headerRow.add(DataSetTagFactory.create(TagType.DATA_SET_TYPE, resourceType));
+    }
+}
+
+private void addAccessDetail(Div headerRow, String accessDetail) {
+    if (accessDetail != null && !accessDetail.isBlank()) {
+        var detailNote = new Span(accessDetail);
+        detailNote.addClassName("extra-small-body-text");
+        detailNote.getStyle().set("color", SECONDARY_COLOR);
+        detailNote.getStyle().set("font-style", "italic");
+        headerRow.add(detailNote);
+    }
+}
+
+private void addSpacer(Div headerRow) {
+    var spacer = new Div();
+    spacer.getStyle().set("flex-grow", "1");
+    headerRow.add(spacer);
+}
+
+private void addPublicationDate(Div headerRow, LocalDate pubDate) {
+    if (pubDate != null) {
+        var dateSpan = new Span("Published: " + pubDate.format(DATE_FMT));
+        dateSpan.addClassName("extra-small-body-text");
+        dateSpan.getStyle().set("color", SECONDARY_COLOR);
+        headerRow.add(dateSpan);
+    }
+}
+
+private void addRemoveButton(Div headerRow, String datasetId) {
+    if (writeAllowed) {
+        var removeButton = new Button(VaadinIcon.TRASH.create());
+        removeButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_ERROR);
+        removeButton.getElement().setAttribute("title", "Remove dataset connection");
+        removeButton.getElement().setAttribute("aria-label", "Remove dataset connection");
+        removeButton.addClickListener(e -> fireRemoveDatasetClick(datasetId));
+        headerRow.add(removeButton);
+    }
+}
+
+private Div buildTitleBlock(ConnectedDatasetView view) {
+    var titleBlock = new Div();
+    titleBlock.getStyle().set("padding", "0 var(--lumo-space-m) var(--lumo-space-m) var(--lumo-space-m)");
+    titleBlock.getStyle().set("min-width", "0");
+
+    var titleSpan = new Span(view.title());
+    titleSpan.addClassNames("normal-body-text");
+    titleSpan.getStyle().set("font-weight", "600");
+    titleSpan.getStyle().set("line-height", "1.4");
+    titleBlock.add(titleSpan);
+
+    return titleBlock;
+}
+
+private Div buildMetaRow(ConnectedDatasetView view) {
+    var metaRow = createMetaRowContainer();
+    addPidLink(metaRow, view.pid());
+    addVersion(metaRow, view.version());
+    addAccessLink(metaRow, view.accessLink());
+    return metaRow;
+}
+
+private Div createMetaRowContainer() {
+    var metaRow = new Div();
+    metaRow.addClassNames("flex-horizontal", "items-center", "gap-03");
+    metaRow.getStyle().set("padding", "0 var(--lumo-space-m) var(--lumo-space-m) var(--lumo-space-m)");
+    metaRow.getStyle().set("flex-wrap", "wrap");
+    return metaRow;
+}
+
+private void addPidLink(Div metaRow, String pid) {
+    String pidHref = pid.startsWith("http") ? pid : "https://doi.org/" + pid;
+    var pidLink = new Anchor(pidHref, pid);
+    pidLink.setTarget(AnchorTarget.BLANK);
+    pidLink.addClassName("extra-small-body-text");
+    metaRow.add(pidLink);
+}
+
+private void addVersion(Div metaRow, String version) {
+    if (version != null && !version.isBlank()) {
+        String display = "v" + version.replaceFirst("^v", "");
+        var versionSpan = new Span(display);
+        versionSpan.addClassName("extra-small-body-text");
+        versionSpan.getStyle().set("color", SECONDARY_COLOR);
+        addMetaSeparator(metaRow);
+        metaRow.add(versionSpan);
+    }
+}
+
+private void addAccessLink(Div metaRow, String accessLink) {
+    if (accessLink != null && !accessLink.isBlank()) {
+        addMetaSeparator(metaRow);
+        var accessAnchor = new Anchor(accessLink, "Access ↗");
+        accessAnchor.setTarget(AnchorTarget.BLANK);
+        accessAnchor.addClassName("extra-small-body-text");
+        accessAnchor.getElement().setAttribute("title", accessLink);
+        metaRow.add(accessAnchor);
+    }
+}

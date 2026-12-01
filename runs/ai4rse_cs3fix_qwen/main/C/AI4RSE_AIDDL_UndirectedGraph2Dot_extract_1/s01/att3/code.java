@@ -1,0 +1,112 @@
+public String extract( Term G ) {
+	StringBuilder sB = new StringBuilder();
+	sB.append("graph {\n");
+	Map<Term, Integer> nodeMap = new HashMap<>();
+	int next_free = 0;
+	
+	SetTerm weights = getWeights(G);
+	SetTerm labels = getLabels(G);
+	Term attributes = G.get(GraphTerm.Attributes);
+	
+	appendNodes(sB, G, attributes, nodeMap, next_free);
+	appendEdges(sB, G, nodeMap, weights, labels);
+	
+	sB.append("}");
+	return sB.toString();
+}
+
+private SetTerm getWeights(Term G) {
+	return G.asTuple().containsKey(GraphTerm.Weights) ? 
+		G.get(GraphTerm.Weights).asSet() : null;
+}
+
+private SetTerm getLabels(Term G) {
+	return G.asTuple().containsKey(GraphTerm.Labels) ? 
+		G.get(GraphTerm.Labels).asSet() : null;
+}
+
+private void appendNodes(StringBuilder sB, Term G, Term attributes, Map<Term, Integer> nodeMap, int next_free) {
+	for (Term u : G.get(GraphTerm.Nodes).asCollection()) {
+		Term node_atts = attributes.get(u);
+		nodeMap.put(u, (++next_free));
+		
+		String additional = getNodeAttributes(node_atts);
+		String label = getNodeLabel(u, node_atts);
+		
+		sB.append(String.format("  n%d [label=\"%s\"%s];\n", next_free, label, additional));
+	}
+}
+
+private String getNodeAttributes(Term node_atts) {
+	StringBuilder additional = new StringBuilder();
+	
+	if (node_atts != null && node_atts.asCollection().containsKey(Term.sym("pos"))) {
+		Term pos = node_atts.get(Term.sym("pos")); 
+		additional.append(String.format(", pos=\"%d,%d!\"", pos.get(0).getIntValue(), pos.get(1).getIntValue()));
+	}
+	
+	if (node_atts != null && node_atts.asCollection().containsKey(Term.sym("shape"))) {
+		additional.append(String.format(", shape=\"%s\"", node_atts.get(Term.sym("shape")).toString()));
+	}
+	
+	return additional.toString();
+}
+
+private String getNodeLabel(Term u, Term node_atts) {
+	String label = u.toString();
+	
+	if (node_atts != null && node_atts.asCollection().containsKey(Term.sym("label"))) {
+		if (node_atts.get(Term.sym("label")).equals(CommonTerm.NIL)) {
+			label = "";
+		} else {
+			label = node_atts.get(Term.sym("label")).toString();
+		}
+	}
+	
+	return label;
+}
+
+private void appendEdges(StringBuilder sB, Term G, Map<Term, Integer> nodeMap, SetTerm weights, SetTerm labels) {
+	for (Term e : G.get(GraphTerm.Edges).asCollection()) {
+		ListTerm L = Term.list(e.getSetCopy());
+		Term source = L.get(0);
+		Term dest = L.get(1);
+		
+		String config = getEdgeConfig(e, weights, labels);
+		
+		sB.append(String.format("  n%d -- n%d%s;\n", nodeMap.get(source), nodeMap.get(dest), config));
+	}
+}
+
+private String getEdgeConfig(Term e, SetTerm weights, SetTerm labels) {
+	String labelStr = buildEdgeLabel(e, weights, labels);
+	
+	if (labelStr.isEmpty()) {
+		return "";
+	}
+	
+	return String.format("[label=\"%s\"]", labelStr);
+}
+
+private String buildEdgeLabel(Term e, SetTerm weights, SetTerm labels) {
+	StringBuilder labelStr = new StringBuilder();
+	
+	if (weights != null) {
+		Term weight = weights.get(e);
+		if (weight != null) {
+			labelStr.append(weight.toString());
+		}
+	}
+	
+	if (labels != null) {
+		Term label = labels.get(e);
+		if (label != null) {
+			if (labelStr.length() > 0) {
+				labelStr.append(", ");
+			}
+			labelStr.append(label.toString());
+		}
+	}
+	
+	return labelStr.toString();
+}

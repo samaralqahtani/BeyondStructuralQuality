@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794598415-mDkqnPJCjJkg7KoruR5y",
+ "object": "chat.completion",
+ "created": 1794598415,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * @param args the command line arguments.\n * @throws IOException on error.\n */\npublic static void main(String[] args) throws IOException {\n    if (args.length == 0) {\n        System.err.println(\"required argument TestClassName missing\");\n        System.exit(ERRORS);\n    }\n\n    TestConfiguration config = parseArguments(args);\n    \n    // Add/overlay system properties on the properties from the Ant project\n    mergeSystemProperties(config.props);\n\n    int returnCode = executeTests(args, config);\n\n    registerNonCrash();\n    System.exit(returnCode);\n}\n\nprivate static TestConfiguration parseArguments(String[] args) {\n    TestConfiguration config = new TestConfiguration();\n    \n    if (args[0].startsWith(Constants.TESTSFILE)) {\n        config.multipleTests = true;\n        args[0] = args[0].substring(Constants.TESTSFILE.length());\n    }\n\n    for (int i = 1; i < args.length; i++) {\n        parseArgument(args[i], config);\n    }\n    \n    return config;\n}\n\nprivate static void parseArgument(String arg, TestConfiguration config) {\n    try {\n        if (arg.startsWith(Constants.METHOD_NAMES)) {\n            String methodsList = arg.substring(Constants.METHOD_NAMES.length());\n            config.methods = JUnitTest.parseTestMethodNamesList(methodsList);\n        } else if (arg.startsWith(Constants.HALT_ON_ERROR)) {\n            config.haltError = Project.toBoolean(arg.substring(Constants.HALT_ON_ERROR.length()));\n        } else if (arg.startsWith(Constants.HALT_ON_FAILURE)) {\n            config.haltFail = Project.toBoolean(arg.substring(Constants.HALT_ON_FAILURE.length()));\n        } else if (arg.startsWith(Constants.FILTERTRACE)) {\n            config.stackfilter = Project.toBoolean(arg.substring(Constants.FILTERTRACE.length()));\n        } else if (arg.startsWith(Constants.CRASHFILE)) {\n            crashFile = arg.substring(Constants.CRASHFILE.length());\n            registerTestCase(Constants.BEFORE_FIRST_TEST);\n        } else if (arg.startsWith(Constants.FORMATTER)) {\n            createAndStoreFormatter(arg.substring(Constants.FORMATTER.length()));\n        } else if (arg.startsWith(Constants.PROPSFILE)) {\n            loadProperties(arg, config.props);\n        } else if (arg.startsWith(Constants.SHOWOUTPUT)) {\n            config.showOut = Project.toBoolean(arg.substring(Constants.SHOWOUTPUT.length()));\n        } else if (arg.startsWith(Constants.LOGTESTLISTENEREVENTS)) {\n            config.logTestListenerEvents = Project.toBoolean(\n                arg.substring(Constants.LOGTESTLISTENEREVENTS.length()));\n        } else if (arg.startsWith(Constants.OUTPUT_TO_FORMATTERS)) {\n            config.outputToFormat = Project.toBoolean(\n                arg.substring(Constants.OUTPUT_TO_FORMATTERS.length()));\n        } else if (arg.startsWith(Constants.LOG_FAILED_TESTS)) {\n            config.logFailedTests = Project.toBoolean(\n                arg.substring(Constants.LOG_FAILED_TESTS.length()));\n        }\n    } catch (IllegalArgumentException | BuildException ex) {\n        System.err.println(\"Invalid specification: \" + arg);\n        System.exit(ERRORS);\n    }\n}\n\nprivate static void loadProperties(String arg, Properties props) throws IOException {\n    String filename = arg.substring(Constants.PROPSFILE.length());\n    try (FileInputStream in = new FileInputStream(filename)) {\n        props.load(in);\n    }\n}\n\nprivate static void mergeSystemProperties(Properties props) {\n    Hashtable<Object, Object> systemProps = System.getProperties();\n    for (Enumeration<Object> e = systemProps.keys(); e.hasMoreElements();) {\n        Object key = e.nextElement();\n        props.put(key, systemProps.get(key));\n    }\n}\n\nprivate static int executeTests(String[] args, TestConfiguration config) {\n    if (config.multipleTests) {\n        return executeMultipleTests(args, config);\n    } else {\n        return executeSingleTest(args, config);\n    }\n}\n\nprivate static int executeMultipleTests(String[] args, TestConfiguration config) {\n    int returnCode = SUCCESS;\n    \n    try (BufferedReader reader = new BufferedReader(new FileReader(args[0]))) {\n        String line;\n        while ((line = reader.readLine()) != null) {\n            TestResult result = executeTestFromLine(line, config);\n            \n            if (result.errorOccurred || result.failureOccurred) {\n                if (shouldHalt(result, config)) {\n                    registerNonCrash();\n                    System.exit(result.code);\n                } else {\n                    returnCode = Math.max(returnCode, result.code);\n                    if (config.logFailedTests) {\n                        System.out.println(\"TEST \" + result.test.getName() + \" FAILED\");\n                    }\n                }\n            }\n        }\n    } catch (IOException e) {\n        e.printStackTrace();\n    }\n    \n    return returnCode;\n}\n\nprivate static TestResult executeTestFromLine(String line, TestConfiguration config) {\n    StringTokenizer st = new StringTokenizer(line, \",\");\n    String testListSpec = st.nextToken();\n    \n    TestSpec spec = parseTestSpec(testListSpec);\n    JUnitTest test = createTestFromSpec(spec, st);\n    test.setProperties(config.props);\n    \n    int code = launch(test, spec.methodNames, config.haltError, config.stackfilter, \n                      config.haltFail, config.showOut, config.outputToFormat,\n                      config.logTestListenerEvents);\n    \n    return new TestResult(test, code, code == ERRORS, code != SUCCESS);\n}\n\nprivate static TestSpec parseTestSpec(String testListSpec) {\n    int colonIndex = testListSpec.indexOf(':');\n    if (colonIndex == -1) {\n        return new TestSpec(testListSpec, null);\n    } else {\n        String testCaseName = testListSpec.substring(0, colonIndex);\n        String[] methodNames = JUnitTest.parseTestMethodNamesList(\n            testListSpec.substring(colonIndex + 1).replace('+', ','));\n        return new TestSpec(testCaseName, methodNames);\n    }\n}\n\nprivate static JUnitTest createTestFromSpec(TestSpec spec, StringTokenizer st) {\n    JUnitTest test = new JUnitTest(spec.testCaseName);\n    test.setTodir(new File(st.nextToken()));\n    test.setOutfile(st.nextToken());\n    return test;\n}\n\nprivate static boolean shouldHalt(TestResult result, TestConfiguration config) {\n    return (result.errorOccurred && config.haltError) || \n           (result.failureOccurred && config.haltFail);\n}\n\nprivate static int executeSingleTest(String[] args, TestConfiguration config) {\n    JUnitTest test = new JUnitTest(args[0]);\n    test.setProperties(config.props);\n    return launch(test, config.methods, config.haltError, config.stackfilter, \n                  config.haltFail, config.showOut, config.outputToFormat,\n                  config.logTestListenerEvents);\n}\n\n// Helper classes to encapsulate configuration and results\nprivate static class TestConfiguration {\n    String[] methods = null;\n    boolean haltError = false;\n    boolean haltFail = false;\n    boolean stackfilter = true;\n    Properties props = new Properties();\n    boolean showOut = false;\n    boolean outputToFormat = true;\n    boolean logFailedTests = true;\n    boolean logTestListenerEvents = false;\n    boolean multipleTests = false;\n}\n\nprivate static class TestResult {\n    final JUnitTest test;\n    final int code;\n    final boolean errorOccurred;\n    final boolean failureOccurred;\n    \n    TestResult(JUnitTest test, int code, boolean errorOccurred, boolean failureOccurred) {\n        this.test = test;\n        this.code = code;\n        this.errorOccurred = errorOccurred;\n        this.failureOccurred = failureOccurred;\n    }\n}\n\nprivate static class TestSpec {\n    final String testCaseName;\n    final String[] methodNames;\n    \n    TestSpec(String testCaseName, String[] methodNames) {\n        this.testCaseName = testCaseName;\n        this.methodNames = methodNames;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1249,
+  "completion_tokens": 1573,
+  "total_tokens": 2822,
+  "cost": 0.00241473,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1232,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00241473,
+   "upstream_inference_prompt_cost": 5.523e-05,
+   "upstream_inference_completions_cost": 0.0023595
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

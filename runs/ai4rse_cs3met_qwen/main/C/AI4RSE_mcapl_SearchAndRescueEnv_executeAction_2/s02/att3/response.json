@@ -1,0 +1,46 @@
+{
+ "id": "gen-1795323067-QnZmhlW4p26zIZlIRpg7",
+ "object": "chat.completion",
+ "created": 1795323067,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Unifier executeAction(String agName, Action act) throws AILexception {\n    Unifier u = new Unifier();\n    \n    switch (act.getFunctor()) {\n        case \"move_to\":\n            handleMoveTo(agName, act);\n            break;\n        case \"lift_rubble\":\n            handleLiftRubble(agName);\n            break;\n        case \"drop\":\n            handleDrop(agName);\n            break;\n    }\n    \n    super.executeAction(agName, act);\n    \n    logMessages();\n    \n    return u;\n}\n\nprivate void handleMoveTo(String agName, Action act) throws AILexception {\n    double x = ((NumberTerm) act.getTerm(0)).solve();\n    double y = ((NumberTerm) act.getTerm(1)).solve();\n    \n    updateRobotPosition(agName, x, y);\n    checkAndAddRubblePercepts(agName);\n    checkAndHandleWarning(agName, x, y);\n}\n\nprivate void updateRobotPosition(String agName, double x, double y) {\n    Predicate old_pos = new Predicate(\"at\");\n    old_pos.addTerm(new NumberTermImpl(robot_x));\n    old_pos.addTerm(new NumberTermImpl(robot_y));\n    removePercept(agName, old_pos);\n    \n    Predicate at = new Predicate(\"at\");\n    at.addTerm(new NumberTermImpl(x));\n    at.addTerm(new NumberTermImpl(y));\n    addPercept(agName, at);\n    \n    robot_x = x;\n    robot_y = y;\n}\n\nprivate void checkAndAddRubblePercepts(String agName) {\n    RubbleLocation[] locations = {\n        new RubbleLocation(rubble1_x, rubble1_y, robot_rubble1),\n        new RubbleLocation(rubble2_x, rubble2_y, robot_rubble2),\n        new RubbleLocation(rubble3_x, rubble3_y, robot_rubble3)\n    };\n    \n    for (RubbleLocation location : locations) {\n        if (robot_y == location.y && robot_x == location.x && !location.cleared) {\n            addRubblePercept(agName, location.x, location.y);\n        }\n    }\n}\n\nprivate void addRubblePercept(String agName, double x, double y) {\n    Predicate rubble = new Predicate(\"rubble\");\n    rubble.addTerm(new NumberTermImpl(x));\n    rubble.addTerm(new NumberTermImpl(y));\n    addPercept(agName, rubble);\n}\n\nprivate void checkAndHandleWarning(String agName, double x, double y) {\n    if (y == siren_y && x == siren_x) {\n        warning_message = true;\n        addPercept(agName, new Predicate(\"warning\"));\n    }\n    \n    if (y == allclear_y && x == allclear_x) {\n        nowarning_message = true;\n        removePercept(agName, new Predicate(\"warning\"));\n    }\n}\n\nprivate void handleLiftRubble(String agName) {\n    Rubble[] rubbles = {\n        new Rubble(rubble1_x, rubble1_y, robot_rubble1, 1),\n        new Rubble(rubble2_x, rubble2_y, robot_rubble2, 2)\n    };\n    \n    for (Rubble rubble : rubbles) {\n        if (!rubble.cleared && isAtLocation(rubble.x, rubble.y)) {\n            liftRubbleAtLocation(agName, rubble.x, rubble.y);\n            markRubbleAsCleared(rubble.id);\n            break;\n        }\n    }\n}\n\nprivate boolean isAtLocation(double targetX, double targetY) {\n    return robot_x == targetX && robot_y == targetY;\n}\n\nprivate void liftRubbleAtLocation(String agName, double x, double y) {\n    Predicate rubble = new Predicate(\"rubble\");\n    rubble.addTerm(new NumberTermImpl(x));\n    rubble.addTerm(new NumberTermImpl(y));\n    removePercept(agName, rubble);\n    \n    Predicate holding = new Predicate(\"holding\");\n    holding.addTerm(new Predicate(\"rubble\"));\n    addPercept(agName, holding);\n}\n\nprivate void markRubbleAsCleared(int rubbleId) {\n    switch (rubbleId) {\n        case 1: robot_rubble1 = true; break;\n        case 2: robot_rubble2 = true; break;\n        case 3: robot_rubble3 = true; break;\n    }\n}\n\nprivate void handleDrop(String agName) {\n    if (robot_rubble1) {\n        dropRubble(agName, 1);\n    } else if (robot_rubble2) {\n        dropRubble(agName, 2);\n    }\n}\n\nprivate void dropRubble(String agName, int rubbleNum) {\n    double x = robot_x;\n    double y = robot_y;\n    \n    updateRubblePosition(rubbleNum, x, y);\n    \n    Predicate holding = new Predicate(\"holding\");\n    holding.addTerm(new Predicate(\"rubble\"));\n    removePercept(agName, holding);\n    \n    Predicate rubble = new Predicate(\"rubble\");\n    rubble.addTerm(new NumberTermImpl(x));\n    rubble.addTerm(new NumberTermImpl(y));\n    addPercept(agName, rubble);\n}\n\nprivate void updateRubblePosition(int rubbleNum, double x, double y) {\n    switch (rubbleNum) {\n        case 1:\n            robot_rubble1 = false;\n            rubble1_x = x;\n            rubble1_y = y;\n            break;\n        case 2:\n            robot_rubble2 = false;\n            rubble2_x = x;\n            rubble2_y = y;\n            break;\n    }\n}\n\nprivate void logMessages() {\n    if (warning_message) {\n        AJPFLogger.info(logname, \"Warning is Sounding\");\n        warning_message = false;\n    }\n    \n    if (nowarning_message) {\n        AJPFLogger.info(logname, \"Warning Ceases\");\n        nowarning_message = false;\n    }\n}\n\nprivate static class RubbleLocation {\n    final double x;\n    final double y;\n    final boolean cleared;\n    \n    RubbleLocation(double x, double y, boolean cleared) {\n        this.x = x;\n        this.y = y;\n        this.cleared = cleared;\n    }\n}\n\nprivate static class Rubble {\n    final double x;\n    final double y;\n    final boolean cleared;\n    final int id;\n    \n    Rubble(double x, double y, boolean cleared, int id) {\n        this.x = x;\n        this.y = y;\n        this.cleared = cleared;\n        this.id = id;\n    }\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2609,
+  "completion_tokens": 1357,
+  "total_tokens": 3966,
+  "cost": 0.00251713,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 1392,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00251713,
+   "upstream_inference_prompt_cost": 0.00048163,
+   "upstream_inference_completions_cost": 0.0020355
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

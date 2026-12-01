@@ -1,0 +1,28 @@
+{
+ "att": 2,
+ "model_returned": "gpt-4o-2024-11-20",
+ "finish_reason": "stop",
+ "prompt_tokens": 2235,
+ "completion_tokens": 838,
+ "seconds": 4.05,
+ "timestamp_utc": "2026-11-06T02:09:47.260125+00:00",
+ "request_sha": "da9e4641aedd49f0",
+ "metric": "per_system",
+ "prompt_text": "corrected",
+ "dsq": 3.649385720537495,
+ "metrics": {
+  "wmc": 2.0,
+  "cbo": 1.0,
+  "loc": 5.0,
+  "cc": 26,
+  "SR": 4.1,
+  "SQ_pre": 90.23455762272246,
+  "dsq_as_run": 7.398799369253112,
+  "dsq_per_system": 3.649385720537495
+ },
+ "gate": "PASS",
+ "gate_reasons": [],
+ "compiles": true,
+ "stage_failed": "dSQ",
+ "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=26, CBO=1.0). Please improve further.\nPrevious attempt:\n```java\npublic static Term parseFileInternal(String filename, Container db, FunctionRegistry freg) {\n    ensureAiddlPathLoaded();\n\n    String separator = determinePathSeparator();\n    String resolvedFilename = resolveFilePath(filename, separator);\n\n    if (resolvedFilename == null) {\n        logParsedFiles();\n        throwUnchecked(new FileNotFoundException(\"Could not find \" + filename + \" locally or in AIDDL_PATH (\" + System.getenv(\"AIDDL_PATH\") + \")\"));\n        return null; // Unreachable, but required for compilation\n    }\n\n    if (parsedFiles.contains(resolvedFilename)) {\n        logVerbose(\"Already parsed: \" + resolvedFilename);\n        return pathModuleMap.get(resolvedFilename);\n    }\n\n    parsedFiles.add(resolvedFilename);\n    logVerbose(\"Parsing: \" + resolvedFilename);\n\n    try (Scanner scanner = new Scanner(new File(resolvedFilename))) {\n        scanner.useDelimiter(\"\\\\Z\");\n        String content = scanner.next();\n        return parseContent(content, resolvedFilename, db, freg);\n    } catch (IOException | ParseException e) {\n        handleParseException(resolvedFilename, e);\n    }\n    return null;\n}\n\nprivate static void ensureAiddlPathLoaded() {\n    if (moduleFileMap.isEmpty()) {\n        loadAiddlPath();\n    }\n}\n\nprivate static String determinePathSeparator() {\n    String os = System.getProperty(\"os.name\").toLowerCase();\n    return os.contains(\"win\") ? \";\" : \":\";\n}\n\nprivate static String resolveFilePath(String filename, String separator) {\n    File file = new File(filename);\n    if (file.exists()) {\n        return filename;\n    }\n\n    List<String> searchPaths = buildSearchPaths(separator);\n    for (String path : searchPaths) {\n        file = new File(path + \"/\" + filename);\n        if (file.exists()) {\n            return path + \"/\" + filename;\n        }\n    }\n    return null;\n}\n\nprivate static List<String> buildSearchPaths(String separator) {\n    List<String> paths = new ArrayList<>();\n    paths.add(currentFolder);\n    String aiddlPathStr = System.getenv(\"AIDDL_PATH\");\n    if (aiddlPathStr != null) {\n        Collections.addAll(paths, aiddlPathStr.split(separator));\n    }\n    return paths;\n}\n\nprivate static void logParsedFiles() {\n    parsedFiles.forEach(System.err::println);\n}\n\nprivate static void logVerbose(String message) {\n    if (verbose) {\n        System.out.println(message);\n    }\n}\n\nprivate static Term parseContent(String content, String filename, Container db, FunctionRegistry freg) throws ParseException {\n    String previousFolder = currentFolder;\n    currentFolder = new File(filename).getParent();\n\n    try (InputStream inStream = new ByteArrayInputStream(content.getBytes())) {\n        AIDDLParser aiddlParser = new AIDDLParser(inStream);\n        Term moduleName = aiddlParser.DomainDefinition(db, freg);\n\n        updateModuleMaps(moduleName, filename);\n        validateOpenExpression(filename);\n\n        return moduleName;\n    } catch (IOException e) {\n        throwUnchecked(e);\n        return null; // Unreachable, but required for compilation\n    } finally {\n        currentFolder = previousFolder;\n    }\n}\n\nprivate static void updateModuleMaps(Term moduleName, String filename) {\n    File file = new File(filename);\n    modulePathMap.put(moduleName, file.getAbsoluteFile().getParent() + \"/\");\n    moduleFileMap.put(moduleName, file.getAbsolutePath());\n    pathModuleMap.put(filename, moduleName);\n}\n\nprivate static void validateOpenExpression(String filename) throws ParseException {\n    if (open) {\n        throw new ParseException(\"Unclosed expression in: \" + filename);\n    }\n}\n\nprivate static void handleParseException(String filename, Exception e) {\n    System.err.println(\"In file \" + filename);\n    e.printStackTrace();\n    System.exit(1);\n}\n\n@SuppressWarnings(\"unchecked\")\nprivate static <T extends Throwable> void throwUnchecked(Throwable throwable) throws T {\n    throw (T) throwable;\n}\n```"
+}

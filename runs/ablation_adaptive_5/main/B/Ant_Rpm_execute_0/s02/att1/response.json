@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ei5Rgv7CP2HsTvRlfoojVkrE59Q5o",
+ "object": "chat.completion",
+ "created": 1794176072,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public void execute() throws BuildException {\n    Commandline commandline = createCommandline();\n    StreamConfiguration streams = createStreamConfiguration();\n    Execute executable = getExecute(commandline, streams.handler);\n\n    try {\n        log(\"Building the RPM based on the \" + specFile + \" file\");\n        handleResult(commandline, executable.execute());\n    } catch (IOException e) {\n        throw new BuildException(e, getLocation());\n    } finally {\n        streams.close();\n    }\n}\n\nprivate Commandline createCommandline() {\n    Commandline commandline = new Commandline();\n\n    commandline.setExecutable(rpmBuildCommand == null\n                              ? guessRpmBuildCommand()\n                              : rpmBuildCommand);\n\n    if (topDir != null) {\n        commandline.createArgument().setValue(\"--define\");\n        commandline.createArgument().setValue(\"_topdir \" + topDir);\n    }\n\n    commandline.createArgument().setLine(command);\n    addOption(commandline, cleanBuildDir, \"--clean\");\n    addOption(commandline, removeSpec, \"--rmspec\");\n    addOption(commandline, removeSource, \"--rmsource\");\n    commandline.createArgument().setValue(\"SPECS/\" + specFile);\n\n    return commandline;\n}\n\nprivate void addOption(Commandline commandline, boolean enabled,\n                       String option) {\n    if (enabled) {\n        commandline.createArgument().setValue(option);\n    }\n}\n\nprivate StreamConfiguration createStreamConfiguration()\n    throws BuildException {\n\n    if (output == null && error == null) {\n        int outputLevel = quiet ? Project.MSG_DEBUG : Project.MSG_INFO;\n        int errorLevel = quiet ? Project.MSG_DEBUG : Project.MSG_WARN;\n        ExecuteStreamHandler handler =\n            new LogStreamHandler(this, outputLevel, errorLevel);\n        return new StreamConfiguration(handler, null, null);\n    }\n\n    OutputStream outputStream = null;\n    OutputStream errorStream = null;\n\n    try {\n        outputStream = createOutputStream(\n            output, quiet ? Project.MSG_DEBUG : Project.MSG_INFO);\n        errorStream = createOutputStream(\n            error, quiet ? Project.MSG_DEBUG : Project.MSG_WARN);\n\n        ExecuteStreamHandler handler =\n            new PumpStreamHandler(outputStream, errorStream);\n        return new StreamConfiguration(handler, outputStream, errorStream);\n    } catch (IOException e) {\n        FileUtils.close(outputStream);\n        FileUtils.close(errorStream);\n        throw new BuildException(e, getLocation());\n    }\n}\n\nprivate OutputStream createOutputStream(File file, int logLevel)\n    throws IOException {\n\n    if (file == null) {\n        return new LogOutputStream(this, logLevel);\n    }\n\n    BufferedOutputStream buffered =\n        new BufferedOutputStream(new FileOutputStream(file));\n    return new PrintStream(buffered);\n}\n\nprivate void handleResult(Commandline commandline, int returnCode)\n    throws BuildException {\n\n    if (!Execute.isFailure(returnCode)) {\n        return;\n    }\n\n    String message = \"'\" + commandline.getExecutable()\n        + \"' failed with exit code \" + returnCode;\n\n    if (failOnError) {\n        throw new BuildException(message);\n    }\n\n    log(message, Project.MSG_ERR);\n}\n\nprivate static class StreamConfiguration {\n    private final ExecuteStreamHandler handler;\n    private final OutputStream outputStream;\n    private final OutputStream errorStream;\n\n    StreamConfiguration(ExecuteStreamHandler handler,\n                        OutputStream outputStream,\n                        OutputStream errorStream) {\n        this.handler = handler;\n        this.outputStream = outputStream;\n        this.errorStream = errorStream;\n    }\n\n    void close() {\n        FileUtils.close(outputStream);\n        FileUtils.close(errorStream);\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1500,
+  "completion_tokens": 1221,
+  "total_tokens": 2721,
+  "prompt_tokens_details": {
+   "cached_tokens": 1497,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 467,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

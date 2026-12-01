@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EgvPYWhF319GXxTfOaJ0D1KrBZOFJ",
+ "object": "chat.completion",
+ "created": 1793899172,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic Set<Message> generate_messages(String AgName, Action act) {\n    TreeSet<Message> messages = new TreeSet<>();\n\n    if (agName.equals(\"ag1\") && change_message_ag1) {\n        processAg1Messages(messages);\n        change_message_ag1 = false;\n    }\n\n    if (agName.equals(\"aglead\") && change_message_aglead) {\n        processAgLeadMessages(messages);\n        change_message_aglead = false;\n    }\n\n    return messages;\n}\n\nprivate void processAg1Messages(Set<Message> messages) {\n    boolean[] positionFlags = initializeFlags(8); // [middle, left, right, topleft, topright, bottomleft, bottomright, none]\n    boolean[] formationFlags = initializeFlags(4); // [startLine, startSquare, dropLine, dropSquare]\n\n    if (testing_movement) {\n        handleAg1Movement(positionFlags, formationFlags);\n    }\n\n    if (changing_formations) {\n        handleFormationChange(formationFlags, \"ag1\");\n    }\n\n    addMessages(messages, positionFlags, formationFlags, \"ag1\", \"aglead\");\n}\n\nprivate void processAgLeadMessages(Set<Message> messages) {\n    boolean[] maintenanceFlags = initializeFlags(4); // [ag1Maintain, ag2Maintain, ag3Maintain, ag4Maintain]\n    boolean[] brokenFlags = initializeFlags(4); // [ag1Broken, ag2Broken, ag3Broken, ag4Broken]\n    boolean[] sendPositionFlags = initializeFlags(4); // [ag1SendPos, ag2SendPos, ag3SendPos, ag4SendPos]\n\n    handleAgLeadMaintenance(maintenanceFlags);\n    handleAgLeadThrusters(brokenFlags);\n    handlePositionRequests(sendPositionFlags, \"aglead\");\n\n    addMessages(messages, maintenanceFlags, brokenFlags, sendPositionFlags, \"aglead\");\n}\n\nprivate boolean[] initializeFlags(int size) {\n    return new boolean[size];\n}\n\nprivate void handleAg1Movement(boolean[] positionFlags, boolean[] formationFlags) {\n    if (requesting_positions) {\n        handlePositionRequests(positionFlags, \"ag1\");\n    }\n    if (requesting_formation) {\n        formationFlags[0] = random_bool_generator.nextBoolean(); // startLine\n        logAction(\"assume_formation(line)\", \"ag1\", formationFlags[0]);\n        formationFlags[1] = random_bool_generator.nextBoolean(); // startSquare\n    }\n}\n\nprivate void handleFormationChange(boolean[] formationFlags, String agent) {\n    formationFlags[2] = random_bool_generator.nextBoolean(); // dropLine\n    logAction(\"drop_formation(line)\", agent, formationFlags[2]);\n    formationFlags[3] = random_bool_generator.nextBoolean(); // dropSquare\n    logAction(\"drop_formation(square)\", agent, formationFlags[3]);\n}\n\nprivate void handlePositionRequests(boolean[] positionFlags, String agent) {\n    if (formation_line) {\n        positionFlags[0] = random_bool_generator.nextBoolean(); // middle\n        logAction(\"position(middle)\", agent, positionFlags[0]);\n        if (allpositions) {\n            positionFlags[1] = random_bool_generator.nextBoolean(); // left\n            logAction(\"position(left)\", agent, positionFlags[1]);\n            positionFlags[2] = random_bool_generator.nextBoolean(); // right\n            logAction(\"position(right)\", agent, positionFlags[2]);\n        }\n    }\n    if (formation_square) {\n        positionFlags[3] = random_bool_generator.nextBoolean(); // topleft\n        if (allpositions) {\n            positionFlags[4] = random_bool_generator.nextBoolean(); // topright\n            positionFlags[5] = random_bool_generator.nextBoolean(); // bottomleft\n            positionFlags[6] = random_bool_generator.nextBoolean(); // bottomright\n        }\n    }\n}\n\nprivate void handleAgLeadMaintenance(boolean[] maintenanceFlags) {\n    for (int i = 0; i < maintenanceFlags.length; i++) {\n        maintenanceFlags[i] = random_bool_generator.nextBoolean();\n        logAction(\"maintaining(ag\" + (i + 1) + \")\", \"aglead\", maintenanceFlags[i]);\n    }\n}\n\nprivate void handleAgLeadThrusters(boolean[] brokenFlags) {\n    if (testing_thrusters) {\n        brokenFlags[0] = random_bool_generator.nextBoolean(); // ag1Broken\n        if (all_can_break) {\n            for (int i = 1; i < brokenFlags.length; i++) {\n                brokenFlags[i] = random_bool_generator.nextBoolean();\n            }\n        }\n    }\n}\n\nprivate void addMessages(Set<Message> messages, boolean[] positionFlags, boolean[] formationFlags, String sender, String receiver) {\n    Literal[] positions = {middle_pos, left_pos, right_pos, topleft_pos, topright_pos, bottomleft_pos, bottomright_pos, none_pos};\n    Literal[] formations = {assuming_formation_line, assuming_formation_square, drop_line, drop_square};\n\n    for (int i = 0; i < positionFlags.length; i++) {\n        if (positionFlags[i]) {\n            messages.add(new Message(1, receiver, sender, positions[i]));\n        }\n    }\n\n    for (int i = 0; i < formationFlags.length; i++) {\n        if (formationFlags[i]) {\n            messages.add(new Message(i < 2 ? EASSAgent.PERFORM : 2, receiver, sender, formations[i]));\n        }\n    }\n}\n\nprivate void addMessages(Set<Message> messages, boolean[] maintenanceFlags, boolean[] brokenFlags, boolean[] sendPositionFlags, String receiver) {\n    Literal[] maintenanceLiterals = {ag1_maintaining, ag2_maintaining, ag3_maintaining, ag4_maintaining};\n    Literal[] brokenLiterals = {ag1_ab_broken, ag2_ab_broken, ag3_ab_broken, ag4_ab_broken};\n    Literal[] sendPositionLiterals = {send_pos_ag1, send_pos_ag2, send_pos_ag3, send_pos_ag4};\n\n    for (int i = 0; i < maintenanceFlags.length; i++) {\n        if (maintenanceFlags[i]) {\n            messages.add(new Message(1, \"ag\" + (i + 1), receiver, maintenanceLiterals[i]));\n        }\n        if (brokenFlags[i]) {\n            messages.add(new Message(1, \"ag\" + (i + 1), receiver, brokenLiterals[i]));\n        }\n        if (sendPositionFlags[i]) {\n            messages.add(new Message(2, \"ag\" + (i + 1), receiver, sendPositionLiterals[i]));\n        }\n    }\n}\n\nprivate void logAction(String action, String agent, boolean result) {\n    AJPFLogger.info(\"eass.verification.leo.LEOVerificationEnvironment\", \"Random \" + agent + \" \" + action + \": \" + result);\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 4881,
+  "completion_tokens": 1448,
+  "total_tokens": 6329,
+  "prompt_tokens_details": {
+   "cached_tokens": 2944,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_98ef234a18"
+}

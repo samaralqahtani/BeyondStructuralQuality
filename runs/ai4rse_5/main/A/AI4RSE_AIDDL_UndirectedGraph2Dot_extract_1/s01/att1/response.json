@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9XPP1yneSHHfzPe0CwO1e8T4uCG",
+ "object": "chat.completion",
+ "created": 1794430131,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "public String extract(Term graph) {\n    StringBuilder dot = new StringBuilder(\"graph {\\n\");\n    Map<Term, Integer> nodeIds = new HashMap<>();\n\n    SetTerm weights = getOptionalSet(graph, GraphTerm.Weights);\n    SetTerm labels = getOptionalSet(graph, GraphTerm.Labels);\n    Term attributes = graph.get(GraphTerm.Attributes);\n\n    appendNodes(dot, graph, attributes, nodeIds);\n    appendEdges(dot, graph, weights, labels, nodeIds);\n\n    return dot.append('}').toString();\n}\n\nprivate SetTerm getOptionalSet(Term graph, Term key) {\n    return graph.asTuple().containsKey(key)\n            ? graph.get(key).asSet()\n            : null;\n}\n\nprivate void appendNodes(\n        StringBuilder dot,\n        Term graph,\n        Term attributes,\n        Map<Term, Integer> nodeIds) {\n\n    int nodeId = 0;\n    for (Term node : graph.get(GraphTerm.Nodes).asCollection()) {\n        nodeId++;\n        nodeIds.put(node, nodeId);\n\n        Term nodeAttributes = attributes.get(node);\n        String label = getNodeLabel(node, nodeAttributes);\n        String configuration = getNodeConfiguration(nodeAttributes);\n\n        dot.append(String.format(\n                \"  n%d [label=\\\"%s\\\"%s];\\n\",\n                nodeId,\n                label,\n                configuration));\n    }\n}\n\nprivate String getNodeLabel(Term node, Term attributes) {\n    Term label = getAttribute(attributes, \"label\");\n\n    if (label == null) {\n        return node.toString();\n    }\n\n    return label.equals(CommonTerm.NIL) ? \"\" : label.toString();\n}\n\nprivate String getNodeConfiguration(Term attributes) {\n    StringBuilder configuration = new StringBuilder();\n\n    Term position = getAttribute(attributes, \"pos\");\n    if (position != null) {\n        configuration.append(String.format(\n                \", pos=\\\"%d,%d!\\\"\",\n                position.get(0).getIntValue(),\n                position.get(1).getIntValue()));\n    }\n\n    Term shape = getAttribute(attributes, \"shape\");\n    if (shape != null) {\n        configuration.append(String.format(\n                \", shape=\\\"%s\\\"\",\n                shape));\n    }\n\n    return configuration.toString();\n}\n\nprivate Term getAttribute(Term attributes, String name) {\n    if (attributes == null) {\n        return null;\n    }\n\n    Term key = Term.sym(name);\n    return attributes.asCollection().containsKey(key)\n            ? attributes.get(key)\n            : null;\n}\n\nprivate void appendEdges(\n        StringBuilder dot,\n        Term graph,\n        SetTerm weights,\n        SetTerm labels,\n        Map<Term, Integer> nodeIds) {\n\n    for (Term edge : graph.get(GraphTerm.Edges).asCollection()) {\n        ListTerm endpoints = Term.list(edge.getSetCopy());\n        Term source = endpoints.get(0);\n        Term destination = endpoints.get(1);\n        String configuration = getEdgeConfiguration(edge, weights, labels);\n\n        dot.append(String.format(\n                \"  n%d -- n%d%s;\\n\",\n                nodeIds.get(source),\n                nodeIds.get(destination),\n                configuration));\n    }\n}\n\nprivate String getEdgeConfiguration(\n        Term edge,\n        SetTerm weights,\n        SetTerm labels) {\n\n    String label = joinEdgeLabels(\n            getSetValue(weights, edge),\n            getSetValue(labels, edge));\n\n    return label.isEmpty()\n            ? \"\"\n            : String.format(\"[label=\\\"%s\\\"]\", label);\n}\n\nprivate Term getSetValue(SetTerm values, Term key) {\n    return values == null ? null : values.get(key);\n}\n\nprivate String joinEdgeLabels(Term weight, Term label) {\n    StringBuilder result = new StringBuilder();\n\n    if (weight != null) {\n        result.append(weight);\n    }\n\n    if (label != null) {\n        if (result.length() > 0) {\n            result.append(\", \");\n        }\n        result.append(label);\n    }\n\n    return result.toString();\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 783,
+  "completion_tokens": 1080,
+  "total_tokens": 1863,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 252,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

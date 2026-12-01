@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eb2VLEYFS0VXz5juNFOxi1ct7gw9Z",
+ "object": "chat.completion",
+ "created": 1792496471,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "The given method is quite long and complex. It can be refactored by splitting it into smaller, more manageable methods. Here's a refactored version of the method:\n\n```java\npublic void run() {\n    setupTestResult();\n    setupIOStreams();\n    Test suite = null;\n    Throwable exception = null;\n    boolean startTestSuiteSuccess = false;\n\n    try {\n        suite = createTestSuite();\n        startTestSuiteSuccess = runTestSuite(suite);\n    } catch (Throwable e) {\n        handleSuiteCreationException(e);\n    } finally {\n        cleanupAfterTest(startTestSuiteSuccess);\n    }\n    updateRetCode();\n}\n\nprivate void setupTestResult() {\n    res = new TestResult();\n    res.addListener(wrapListener(this));\n    for (Object formatter : formatters) {\n        res.addListener(wrapListener((TestListener) formatter));\n    }\n}\n\nprivate void setupIOStreams() {\n    ByteArrayOutputStream errStrm = new ByteArrayOutputStream();\n    ByteArrayOutputStream outStrm = new ByteArrayOutputStream();\n    setupIOStreams(outStrm, errStrm);\n}\n\nprivate Test createTestSuite() throws Exception {\n    Class testClass = getTestClass();\n    Method suiteMethod = getSuiteMethod(testClass);\n    if (suiteMethod != null) {\n        return (Test) suiteMethod.invoke(null, new Class[0]);\n    } else {\n        return createTestSuiteFromTestClass(testClass);\n    }\n}\n\nprivate Class getTestClass() throws ClassNotFoundException {\n    if (loader == null) {\n        return Class.forName(junitTest.getName());\n    } else {\n        return Class.forName(junitTest.getName(), true, loader);\n    }\n}\n\nprivate Method getSuiteMethod(Class testClass) {\n    try {\n        return testClass.getMethod(\"suite\", new Class[0]);\n    } catch (NoSuchMethodException e) {\n        return null;\n    }\n}\n\nprivate Test createTestSuiteFromTestClass(Class testClass) throws Exception {\n    if (junit.framework.TestCase.class.isAssignableFrom(testClass)) {\n        return new TestSuite(testClass);\n    } else {\n        return createJUnit4TestSuite(testClass);\n    }\n}\n\nprivate Test createJUnit4TestSuite(Class testClass) throws Exception {\n    Class junit4TestAdapterClass = getJUnit4TestAdapterClass();\n    junit4 = junit4TestAdapterClass != null;\n    if (junit4) {\n        return createJUnit4TestAdapter(testClass, junit4TestAdapterClass);\n    } else {\n        return new TestSuite(testClass);\n    }\n}\n\nprivate Class getJUnit4TestAdapterClass() throws ClassNotFoundException {\n    try {\n        Class.forName(\"java.lang.annotation.Annotation\");\n        if (loader == null) {\n            return Class.forName(JUNIT_4_TEST_ADAPTER);\n        } else {\n            return Class.forName(JUNIT_4_TEST_ADAPTER, true, loader);\n        }\n    } catch (ClassNotFoundException e) {\n        return null;\n    }\n}\n\nprivate Test createJUnit4TestAdapter(Class testClass, Class junit4TestAdapterClass) throws Exception {\n    Class[] formalParams = new Class[] {Class.class};\n    Object[] actualParams = new Object[] {testClass};\n    return (Test) junit4TestAdapterClass.getConstructor(formalParams).newInstance(actualParams);\n}\n\nprivate boolean runTestSuite(Test suite) {\n    long start = System.currentTimeMillis();\n    fireStartTestSuite();\n    if (suite != null) {\n        logTestListenerEvent(\"tests to run: \" + suite.countTestCases());\n        suite.run(res);\n        updateTestCounts(start, suite);\n        return true;\n    }\n    return false;\n}\n\nprivate void updateTestCounts(long start, Test suite) {\n    if (junit4 || suite.getClass().getName().equals(JUNIT_4_TEST_ADAPTER)) {\n        int[] cnts = findJUnit4FailureErrorCount(res);\n        junitTest.setCounts(res.runCount(), cnts[0], cnts[1]);\n    } else {\n        junitTest.setCounts(res.runCount(), res.failureCount(), res.errorCount());\n    }\n    junitTest.setRunTime(System.currentTimeMillis() - start);\n}\n\nprivate void handleSuiteCreationException(Throwable e) {\n    retCode = ERRORS;\n    for (Object formatter : formatters) {\n        ((TestListener) formatter).addError(null, e);\n    }\n    junitTest.setCounts(1, 0, 1);\n    junitTest.setRunTime(0);\n}\n\nprivate void cleanupAfterTest(boolean startTestSuiteSuccess) {\n    if (perm != null) {\n        perm.restoreSecurityManager();\n    }\n    if (savedOut != null) {\n        System.setOut(savedOut);\n    }\n    if (savedErr != null) {\n        System.setErr(savedErr);\n    }\n\n    systemError.close();\n    systemError = null;\n    systemOut.close();\n    systemOut = null;\n    if (startTestSuiteSuccess) {\n        sendOutAndErr(new String(outStrm.toByteArray()), new String(errStrm.toByteArray()));\n    }\n    fireEndTestSuite();\n}\n\nprivate void updateRetCode() {\n    if (retCode != SUCCESS || junitTest.errorCount() != 0) {\n        retCode = ERRORS;\n    } else if (junitTest.failureCount() != 0) {\n        retCode = FAILURES;\n    }\n}\n```\n\nThis refactoring reduces the complexity of the original method by breaking it down into smaller, more manageable methods. Each new method has a single responsibility, which makes the code easier to understand and maintain.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2529,
+  "completion_tokens": 1114,
+  "total_tokens": 3643,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

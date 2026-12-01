@@ -1,0 +1,99 @@
+{
+ "case": "AI4RSE_mcapl_MCAPLmodel_toString_0",
+ "cond": "A",
+ "sample": 2,
+ "final_att": 3,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 1319,
+   "completion_tokens": 1781,
+   "seconds": 16.23,
+   "timestamp_utc": "2026-11-11T15:21:44.416837+00:00",
+   "request_sha": "bda0a653311f3f12",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": -1.2639380102534687,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 0.0,
+    "loc": 9.0,
+    "cc": 43,
+    "SR": 3.18,
+    "SQ_pre": 80.60688950495856,
+    "dsq_as_run": 15.627591246862806,
+    "dsq_per_system": -1.2639380102534687
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=43, CBO=0.0). Please improve further.\nPrevious attempt:\n```java\n@Override\npublic String toString() {\n    configureOutputFormat();\n\n    switch (output) {\n        case Prism:\n            return buildPrismModel();\n        case Promela:\n            return buildPromelaModel();\n        case Default:\n        default:\n            return buildDefaultModel();\n    }\n}\n\nprivate void configureOutputFormat() {\n    String targetModelChecker = config.getProperty(\"ajpf.target_modelchecker\");\n\n    if (\"spin\".equals(targetModelChecker)) {\n        output = OutputFormat.Promela;\n    } else if (\"prism\".equals(targetModelChecker)) {\n        output = OutputFormat.Prism;\n    }\n}\n\nprivate String buildPrismModel() {\n    StringBuilder model = new StringBuilder(\"dtmc\\n\\n module jpfModel\\n\");\n\n    higheststatenum = states_by_num.size() - 1;\n    model.append(\"state : [0 ..\")\n         .append(higheststatenum)\n         .append(\"] init 0;\\n\");\n\n    appendPrismPropositionDeclarations(model);\n\n    for (ModelState state : states_by_num.values()) {\n        appendPrismTransitions(model, state);\n    }\n\n    return model.append(\"endmodule\").toString();\n}\n\nprivate void appendPrismPropositionDeclarations(StringBuilder model) {\n    if (props.isEmpty()) {\n        return;\n    }\n\n    ModelState initialState = states_by_num.get(0);\n    for (Proposition proposition : props) {\n        model.append(convertPropForSpin(proposition.toString()))\n             .append(\": bool init \")\n             .append(initialState.getProps().contains(proposition))\n             .append(\";\\n\");\n    }\n}\n\nprivate void appendPrismTransitions(StringBuilder model, ModelState state) {\n    int from = state.getNum();\n    Set<Integer> edges = model_edges.get(from);\n\n    if (edges == null) {\n        return;\n    }\n\n    model.append(\"[] state = \").append(from).append(\" -> \");\n\n    boolean firstEdge = true;\n    for (int to : edges) {\n        if (!firstEdge) {\n            model.append(\" + \");\n        }\n        firstEdge = false;\n\n        model.append(printEdge(from, to, output));\n        appendPrismPropositionUpdates(model, states_by_num.get(to));\n    }\n\n    model.append(\";\\n\");\n}\n\nprivate void appendPrismPropositionUpdates(\n        StringBuilder model, ModelState destinationState) {\n    for (Proposition proposition : props) {\n        String propositionName = convertPropForSpin(proposition.toString());\n        boolean value = destinationState.getProps().contains(proposition);\n\n        model.append(\" & (\")\n             .append(propositionName)\n             .append(\"'= \")\n             .append(value)\n             .append(')');\n    }\n}\n\nprivate String buildPromelaModel() {\n    StringBuilder model = new StringBuilder();\n    HashMap<Proposition, String> propositionNames =\n            createPromelaPropositionNames();\n\n    appendPromelaPropositionDeclarations(model, propositionNames);\n    model.append(\"active proctype JPFModel()\\n{\\n\");\n\n    for (ModelState state : states_by_num.values()) {\n        appendPromelaState(model, state, propositionNames);\n    }\n\n    return model.append('}').toString();\n}\n\nprivate HashMap<Proposition, String> createPromelaPropositionNames() {\n    HashMap<Proposition, String> propositionNames =\n            new HashMap<Proposition, String>();\n\n    for (Proposition proposition : props) {\n        propositionNames.put(\n                proposition,\n                convertPropForSpin(proposition.toString()));\n    }\n\n    return propositionNames;\n}\n\nprivate void appendPromelaPropositionDeclarations(\n        StringBuilder model,\n        HashMap<Proposition, String> propositionNames) {\n    if (props.isEmpty()) {\n        return;\n    }\n\n    model.append(\"bool \");\n\n    boolean first = true;\n    for (Proposition proposition : props) {\n        if (!first) {\n            model.append(\", \");\n        }\n        first = false;\n        model.append(propositionNames.get(proposition));\n    }\n\n    model.append(\"\\n\\n\");\n}\n\nprivate void appendPromelaState(\n        StringBuilder model,\n        ModelState state,\n        HashMap<Proposition, String> propositionNames) {\n    int stateNumber = state.getNum();\n\n    model.append(promelaStateLabel(stateNumber)).append(\":\\n\");\n    appendPromelaPropositionAssignments(model, state, propositionNames);\n    appendPromelaTransitions(model, stateNumber);\n}\n\nprivate void appendPromelaPropositionAssignments(\n        StringBuilder model,\n        ModelState state,\n        HashMap<Proposition, String> propositionNames) {\n    for (Proposition proposition : props) {\n        model.append('\\t')\n             .append(propositionNames.get(proposition))\n             .append(\" = \")\n             .append(state.getProps().contains(proposition))\n             .append(\";\\n\");\n    }\n}\n\nprivate void appendPromelaTransitions(StringBuilder model, int from) {\n    Set<Integer> edges = model_edges.get(from);\n\n    if (edges == null) {\n        model.append(\"\\tprintf(\\\"end state\\\\n\\\");\\n\");\n        return;\n    }\n\n    if (edges.size() > 1) {\n        model.append(\"\\tif\\n\");\n        for (int to : edges) {\n            model.append(\"\\t:: goto \")\n                 .append(promelaStateLabel(to))\n                 .append(\";\\n\");\n        }\n        model.append(\"\\tfi;\\n\");\n        return;\n    }\n\n    for (int to : edges) {\n        model.append(\"\\tgoto \")\n             .append(promelaStateLabel(to))\n             .append(\";\\n\");\n    }\n}\n\nprivate String promelaStateLabel(int stateNumber) {\n    return stateNumber < 0\n            ? \"end_state\" + Math.abs(stateNumber)\n            : \"state\" + stateNumber;\n}\n\nprivate String buildDefaultModel() {\n    StringBuilder model = new StringBuilder();\n\n    model.append(\"MODEL PRODUCED BY AJPF\\n\")\n         .append(\"Model States:\\n\")\n         .append(\"=============\\n\\n\");\n\n    for (ModelState state : states_by_num.values()) {\n        appendDefaultState(model, state);\n    }\n\n    model.append('\\n')\n         .append(\"Model Edges:\\n\")\n         .append(\"=============\\n\\n\");\n\n    appendDefaultEdges(model);\n    return model.toString();\n}\n\nprivate void appendDefaultState(StringBuilder model, ModelState state) {\n    model.append(state.toVerboseString()).append('\\n');\n\n    for (Proposition proposition : props) {\n        model.append('\\t')\n             .append(proposition)\n             .append(\" = \")\n             .append(state.getProps().contains(proposition))\n             .append(\";\\n\");\n    }\n}\n\nprivate void appendDefaultEdges(StringBuilder model) {\n    for (int from : model_edges.keySet()) {\n        for (int to : model_edges.get(from)) {\n            model.append(printEdge(from, to, output));\n        }\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 2779,
+   "completion_tokens": 3087,
+   "seconds": 36.99,
+   "timestamp_utc": "2026-11-11T15:22:24.312176+00:00",
+   "request_sha": "fd98a7cded537a93",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 4.431446393444332,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 1.0,
+    "loc": 10.0,
+    "cc": 31,
+    "SR": 5.2,
+    "SQ_pre": 80.60688950495856,
+    "dsq_as_run": 16.437779140617536,
+    "dsq_per_system": 4.431446393444332
+   },
+   "stage_failed": "dSQ",
+   "retry_context": "\n\nPrevious attempt did not meet the quality threshold (CC=31, CBO=1.0). Please improve further.\nPrevious attempt:\n```java\n@Override\npublic String toString() {\n    configureOutputFormat();\n\n    switch (output) {\n        case Prism:\n            return renderPrismModel();\n        case Promela:\n            return renderPromelaModel();\n        case Default:\n            return renderDefaultModel();\n        default:\n            return \"\";\n    }\n}\n\nprivate void configureOutputFormat() {\n    if (!config.containsKey(\"ajpf.target_modelchecker\")) {\n        return;\n    }\n\n    String target = config.getProperty(\"ajpf.target_modelchecker\");\n    if (\"spin\".equals(target)) {\n        output = OutputFormat.Promela;\n    } else if (\"prism\".equals(target)) {\n        output = OutputFormat.Prism;\n    }\n}\n\nprivate String renderPrismModel() {\n    higheststatenum = states_by_num.size() - 1;\n\n    return new StringBuilder(\"dtmc\\n\\n module jpfModel\\n\")\n            .append(\"state : [0 ..\")\n            .append(higheststatenum)\n            .append(\"] init 0;\\n\")\n            .append(renderPrismPropositionDeclarations())\n            .append(states_by_num.values().stream()\n                    .map(this::renderPrismTransitions)\n                    .collect(java.util.stream.Collectors.joining()))\n            .append(\"endmodule\")\n            .toString();\n}\n\nprivate String renderPrismPropositionDeclarations() {\n    ModelState initialState = states_by_num.get(0);\n\n    return props.stream()\n            .map(proposition -> renderPrismPropositionDeclaration(\n                    proposition, initialState))\n            .collect(java.util.stream.Collectors.joining());\n}\n\nprivate String renderPrismPropositionDeclaration(\n        Proposition proposition, ModelState initialState) {\n    return convertPropForSpin(proposition.toString())\n            + \": bool init \"\n            + initialState.getProps().contains(proposition)\n            + \";\\n\";\n}\n\nprivate String renderPrismTransitions(ModelState state) {\n    int from = state.getNum();\n    java.util.Set<Integer> destinations = model_edges.get(from);\n\n    if (destinations == null) {\n        return \"\";\n    }\n\n    String transitions = destinations.stream()\n            .map(to -> renderPrismTransition(from, to))\n            .collect(java.util.stream.Collectors.joining(\" + \"));\n\n    return \"[] state = \" + from + \" -> \" + transitions + \";\\n\";\n}\n\nprivate String renderPrismTransition(int from, int to) {\n    return printEdge(from, to, output)\n            + renderPrismPropositionUpdates(states_by_num.get(to));\n}\n\nprivate String renderPrismPropositionUpdates(ModelState destination) {\n    return props.stream()\n            .map(proposition -> renderPrismPropositionUpdate(\n                    proposition, destination))\n            .collect(java.util.stream.Collectors.joining());\n}\n\nprivate String renderPrismPropositionUpdate(\n        Proposition proposition, ModelState destination) {\n    return \" & (\"\n            + convertPropForSpin(proposition.toString())\n            + \"'= \"\n            + destination.getProps().contains(proposition)\n            + \")\";\n}\n\nprivate String renderPromelaModel() {\n    java.util.Map<Proposition, String> propositionNames =\n            createPropositionNames();\n\n    return new StringBuilder()\n            .append(renderPromelaPropositionDeclarations(propositionNames))\n            .append(\"active proctype JPFModel()\\n\")\n            .append(\"{\\n\")\n            .append(states_by_num.values().stream()\n                    .map(state -> renderPromelaState(state, propositionNames))\n                    .collect(java.util.stream.Collectors.joining()))\n            .append('}')\n            .toString();\n}\n\nprivate java.util.Map<Proposition, String> createPropositionNames() {\n    return props.stream().collect(java.util.stream.Collectors.toMap(\n            proposition -> proposition,\n            proposition -> convertPropForSpin(proposition.toString()),\n            (existing, replacement) -> replacement,\n            java.util.HashMap::new));\n}\n\nprivate String renderPromelaPropositionDeclarations(\n        java.util.Map<Proposition, String> propositionNames) {\n    if (props.isEmpty()) {\n        return \"\";\n    }\n\n    return props.stream()\n            .map(propositionNames::get)\n            .collect(java.util.stream.Collectors.joining(\n                    \", \", \"bool \", \"\\n\\n\"));\n}\n\nprivate String renderPromelaState(\n        ModelState state,\n        java.util.Map<Proposition, String> propositionNames) {\n    return new StringBuilder()\n            .append(promelaStateLabel(state.getNum()))\n            .append(\":\\n\")\n            .append(renderPromelaAssignments(state, propositionNames))\n            .append(renderPromelaTransitions(state.getNum()))\n            .toString();\n}\n\nprivate String renderPromelaAssignments(\n        ModelState state,\n        java.util.Map<Proposition, String> propositionNames) {\n    return props.stream()\n            .map(proposition -> \"\\t\"\n                    + propositionNames.get(proposition)\n                    + \" = \"\n                    + state.getProps().contains(proposition)\n                    + \";\\n\")\n            .collect(java.util.stream.Collectors.joining());\n}\n\nprivate String renderPromelaTransitions(int from) {\n    java.util.Set<Integer> destinations = model_edges.get(from);\n\n    if (destinations == null) {\n        return \"\\tprintf(\\\"end state\\\\n\\\");\\n\";\n    }\n\n    if (destinations.size() > 1) {\n        return destinations.stream()\n                .map(to -> \"\\t:: goto \" + promelaStateLabel(to) + \";\\n\")\n                .collect(java.util.stream.Collectors.joining(\n                        \"\", \"\\tif\\n\", \"\\tfi;\\n\"));\n    }\n\n    return destinations.stream()\n            .map(to -> \"\\tgoto \" + promelaStateLabel(to) + \";\\n\")\n            .collect(java.util.stream.Collectors.joining());\n}\n\nprivate String promelaStateLabel(int stateNumber) {\n    return stateNumber < 0\n            ? \"end_state\" + Math.abs(stateNumber)\n            : \"state\" + stateNumber;\n}\n\nprivate String renderDefaultModel() {\n    return new StringBuilder()\n            .append(\"MODEL PRODUCED BY AJPF\\n\")\n            .append(\"Model States:\\n\")\n            .append(\"=============\\n\\n\")\n            .append(states_by_num.values().stream()\n                    .map(this::renderDefaultState)\n                    .collect(java.util.stream.Collectors.joining()))\n            .append('\\n')\n            .append(\"Model Edges:\\n\")\n            .append(\"=============\\n\\n\")\n            .append(renderDefaultEdges())\n            .toString();\n}\n\nprivate String renderDefaultState(ModelState state) {\n    return new StringBuilder()\n            .append(state.toVerboseString())\n            .append('\\n')\n            .append(props.stream()\n                    .map(proposition -> renderDefaultProposition(\n                            state, proposition))\n                    .collect(java.util.stream.Collectors.joining()))\n            .toString();\n}\n\nprivate String renderDefaultProposition(\n        ModelState state, Proposition proposition) {\n    return \"\\t\"\n            + proposition\n            + \" = \"\n            + state.getProps().contains(proposition)\n            + \";\\n\";\n}\n\nprivate String renderDefaultEdges() {\n    return model_edges.entrySet().stream()\n            .flatMap(entry -> entry.getValue().stream()\n                    .map(to -> printEdge(entry.getKey(), to, output)))\n            .collect(java.util.stream.Collectors.joining());\n}\n```"
+  },
+  {
+   "att": 3,
+   "model_returned": "gpt-5.6-sol",
+   "finish_reason": "stop",
+   "prompt_tokens": 2840,
+   "completion_tokens": 3682,
+   "seconds": 46.91,
+   "timestamp_utc": "2026-11-11T15:23:13.716241+00:00",
+   "request_sha": "fa18654b702fb245",
+   "metric": "per_system",
+   "prompt_text": "corrected",
+   "dsq": 14.50610520522261,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 3.0,
+    "loc": 18.0,
+    "cc": 10,
+    "SR": 7.36,
+    "SQ_pre": 80.60688950495856,
+    "dsq_as_run": 18.033432673401947,
+    "dsq_per_system": 14.50610520522261
+   },
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 255,
+  "evaluation": "module-tests",
+  "probe": "compile-only",
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 18.033432673401947,
+  "dsq_per_system": 14.50610520522261,
+  "structural_as_run": "PASS",
+  "structural_per_system": "PASS",
+  "acceptable": true
+ }
+}

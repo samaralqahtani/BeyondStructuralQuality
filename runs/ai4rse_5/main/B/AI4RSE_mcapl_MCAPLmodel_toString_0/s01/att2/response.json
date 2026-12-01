@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej3ForbR4nQ7d5I4TpMoo1x961zfJ",
+ "object": "chat.completion",
+ "created": 1794405976,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "@Override\npublic String toString() {\n    applyConfiguredOutputFormat();\n\n    switch (output) {\n        case Prism:\n            return renderPrismModel();\n        case Promela:\n            return renderPromelaModel();\n        case Default:\n            return renderDefaultModel();\n        default:\n            throw new IllegalStateException(\"Unsupported output format: \" + output);\n    }\n}\n\nprivate void applyConfiguredOutputFormat() {\n    Map<String, OutputFormat> formats = new HashMap<>();\n    formats.put(\"spin\", OutputFormat.Promela);\n    formats.put(\"prism\", OutputFormat.Prism);\n\n    output = formats.getOrDefault(\n        config.getProperty(\"ajpf.target_modelchecker\"),\n        output\n    );\n}\n\nprivate String renderPrismModel() {\n    higheststatenum = states_by_num.size() - 1;\n\n    return new StringBuilder()\n        .append(\"dtmc\\n\\n module jpfModel\\n\")\n        .append(\"state : [0 ..\")\n        .append(higheststatenum)\n        .append(\"] init 0;\\n\")\n        .append(renderPrismPropertyDeclarations())\n        .append(states_by_num.values().stream()\n            .map(this::renderPrismState)\n            .collect(java.util.stream.Collectors.joining()))\n        .append(\"endmodule\")\n        .toString();\n}\n\nprivate String renderPrismPropertyDeclarations() {\n    return props.stream()\n        .map(proposition -> convertPropForSpin(proposition.toString())\n            + \": bool init \"\n            + states_by_num.get(0).getProps().contains(proposition)\n            + \";\\n\")\n        .collect(java.util.stream.Collectors.joining());\n}\n\nprivate String renderPrismState(ModelState state) {\n    int from = state.getNum();\n\n    return java.util.Optional.ofNullable(model_edges.get(from))\n        .map(edges -> \"[] state = \" + from + \" -> \"\n            + edges.stream()\n                .map(to -> renderPrismEdge(from, to))\n                .collect(java.util.stream.Collectors.joining(\" + \"))\n            + \";\\n\")\n        .orElse(\"\");\n}\n\nprivate String renderPrismEdge(int from, int to) {\n    ModelState target = states_by_num.get(to);\n\n    return printEdge(from, to, OutputFormat.Prism)\n        + props.stream()\n            .map(proposition -> \" & (\"\n                + convertPropForSpin(proposition.toString())\n                + \"'= \"\n                + target.getProps().contains(proposition)\n                + \")\")\n            .collect(java.util.stream.Collectors.joining());\n}\n\nprivate String renderPromelaModel() {\n    return new StringBuilder()\n        .append(renderPromelaPropertyDeclarations())\n        .append(\"active proctype JPFModel()\\n\")\n        .append(\"{\\n\")\n        .append(states_by_num.values().stream()\n            .map(this::renderPromelaState)\n            .collect(java.util.stream.Collectors.joining()))\n        .append('}')\n        .toString();\n}\n\nprivate String renderPromelaPropertyDeclarations() {\n    return props.isEmpty()\n        ? \"\"\n        : props.stream()\n            .map(proposition -> convertPropForSpin(proposition.toString()))\n            .collect(java.util.stream.Collectors.joining(\n                \", \",\n                \"bool \",\n                \"\\n\\n\"\n            ));\n}\n\nprivate String renderPromelaState(ModelState state) {\n    int stateNumber = state.getNum();\n\n    return new StringBuilder()\n        .append(promelaStateLabel(stateNumber))\n        .append(\":\\n\")\n        .append(renderPromelaPropertyAssignments(state))\n        .append(java.util.Optional.ofNullable(model_edges.get(stateNumber))\n            .map(this::renderPromelaTransitions)\n            .orElse(\"\\tprintf(\\\"end state\\\\n\\\");\\n\"))\n        .toString();\n}\n\nprivate String renderPromelaPropertyAssignments(ModelState state) {\n    return props.stream()\n        .map(proposition -> \"\\t\"\n            + convertPropForSpin(proposition.toString())\n            + \" = \"\n            + state.getProps().contains(proposition)\n            + \";\\n\")\n        .collect(java.util.stream.Collectors.joining());\n}\n\nprivate String renderPromelaTransitions(Set<Integer> edges) {\n    if (edges.size() > 1) {\n        return edges.stream()\n            .map(target -> \"\\t:: goto \" + promelaStateLabel(target) + \";\\n\")\n            .collect(java.util.stream.Collectors.joining(\n                \"\",\n                \"\\tif\\n\",\n                \"\\tfi;\\n\"\n            ));\n    }\n\n    return edges.stream()\n        .map(target -> \"\\tgoto \" + promelaStateLabel(target) + \";\\n\")\n        .collect(java.util.stream.Collectors.joining());\n}\n\nprivate String promelaStateLabel(int stateNumber) {\n    return stateNumber < 0\n        ? \"end_state\" + Math.abs(stateNumber)\n        : \"state\" + stateNumber;\n}\n\nprivate String renderDefaultModel() {\n    return new StringBuilder()\n        .append(\"MODEL PRODUCED BY AJPF\\n\")\n        .append(\"Model States:\\n\")\n        .append(\"=============\\n\\n\")\n        .append(states_by_num.values().stream()\n            .map(this::renderDefaultState)\n            .collect(java.util.stream.Collectors.joining()))\n        .append(\"\\n\")\n        .append(\"Model Edges:\\n\")\n        .append(\"=============\\n\\n\")\n        .append(model_edges.entrySet().stream()\n            .flatMap(entry -> entry.getValue().stream()\n                .map(target -> printEdge(\n                    entry.getKey(),\n                    target,\n                    OutputFormat.Default\n                )))\n            .collect(java.util.stream.Collectors.joining()))\n        .toString();\n}\n\nprivate String renderDefaultState(ModelState state) {\n    return new StringBuilder()\n        .append(state.toVerboseString())\n        .append('\\n')\n        .append(props.stream()\n            .map(proposition -> \"\\t\"\n                + proposition\n                + \" = \"\n                + state.getProps().contains(proposition)\n                + \";\\n\")\n            .collect(java.util.stream.Collectors.joining()))\n        .toString();\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3199,
+  "completion_tokens": 3374,
+  "total_tokens": 6573,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 3196,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2105,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

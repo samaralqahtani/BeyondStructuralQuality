@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EfrSeJkJcNrYdtbzuyPivO0Ucg0LZ",
+ "object": "chat.completion",
+ "created": 1793645660,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\n/**\n * Run the test.\n */\npublic void run() {\n    res = new TestResult();\n    addListenersToResult();\n\n    ByteArrayOutputStream errStrm = new ByteArrayOutputStream();\n    ByteArrayOutputStream outStrm = new ByteArrayOutputStream();\n    setupIOStreams(outStrm, errStrm);\n\n    Test suite = null;\n    Throwable exception = null;\n    boolean startTestSuiteSuccess = false;\n\n    try {\n        suite = createTestSuite();\n        if (suite == null && exception == null) {\n            exception = new BuildException(\"Failed to create test suite.\");\n        }\n\n        long start = System.currentTimeMillis();\n        fireStartTestSuite();\n        startTestSuiteSuccess = true;\n\n        if (exception != null) {\n            handleSuiteCreationError(exception);\n        } else {\n            executeTestSuite(suite, start);\n        }\n    } catch (Throwable e) {\n        retCode = ERRORS;\n        exception = e;\n    } finally {\n        restoreSystemStreams();\n        closeStreams();\n        if (startTestSuiteSuccess) {\n            sendOutAndErr(new String(outStrm.toByteArray()), new String(errStrm.toByteArray()));\n        }\n    }\n\n    fireEndTestSuite();\n    updateReturnCode();\n}\n\nprivate void addListenersToResult() {\n    res.addListener(wrapListener(this));\n    for (int i = 0; i < formatters.size(); i++) {\n        res.addListener(wrapListener((TestListener) formatters.elementAt(i)));\n    }\n}\n\nprivate Test createTestSuite() throws Throwable {\n    try {\n        Class testClass = loadTestClass();\n        if (methods != null) {\n            return createTestSuiteForMethods(testClass);\n        }\n        Method suiteMethod = findSuiteMethod(testClass);\n        if (suiteMethod != null) {\n            return (Test) suiteMethod.invoke(null, new Object[0]);\n        }\n        return createTestSuiteForClass(testClass);\n    } catch (Throwable e) {\n        retCode = ERRORS;\n        throw e;\n    }\n}\n\nprivate Class loadTestClass() throws ClassNotFoundException {\n    if (loader == null) {\n        return Class.forName(junitTest.getName());\n    }\n    return Class.forName(junitTest.getName(), true, loader);\n}\n\nprivate Method findSuiteMethod(Class testClass) {\n    try {\n        return testClass.getMethod(\"suite\", new Class[0]);\n    } catch (NoSuchMethodException e) {\n        return null;\n    }\n}\n\nprivate Test createTestSuiteForMethods(Class testClass) throws Exception {\n    if (methods.length == 1) {\n        return TestSuite.createTest(testClass, methods[0]);\n    }\n    TestSuite testSuite = new TestSuite(testClass.getName());\n    for (String method : methods) {\n        testSuite.addTest(TestSuite.createTest(testClass, method));\n    }\n    return testSuite;\n}\n\nprivate Test createTestSuiteForClass(Class testClass) throws Exception {\n    if (junit.framework.TestCase.class.isAssignableFrom(testClass)) {\n        return new TestSuite(testClass);\n    }\n    return createJUnit4TestSuite(testClass);\n}\n\nprivate Test createJUnit4TestSuite(Class testClass) throws Exception {\n    Class junit4TestAdapterClass = loadJUnit4AdapterClass();\n    if (junit4TestAdapterClass != null) {\n        junit4 = true;\n        return instantiateJUnit4Adapter(junit4TestAdapterClass, testClass);\n    }\n    return new TestSuite(testClass);\n}\n\nprivate Class loadJUnit4AdapterClass() {\n    try {\n        Class.forName(\"java.lang.annotation.Annotation\");\n        if (loader == null) {\n            return Class.forName(JUNIT_4_TEST_ADAPTER);\n        }\n        return Class.forName(JUNIT_4_TEST_ADAPTER, true, loader);\n    } catch (ClassNotFoundException e) {\n        return null;\n    }\n}\n\nprivate Test instantiateJUnit4Adapter(Class adapterClass, Class testClass) throws Exception {\n    if (methods != null) {\n        return (Test) adapterClass.getConstructor(Class.class, String[].class)\n                .newInstance(testClass, methods);\n    }\n    return (Test) adapterClass.getConstructor(Class.class).newInstance(testClass);\n}\n\nprivate void handleSuiteCreationError(Throwable exception) {\n    for (int i = 0; i < formatters.size(); i++) {\n        ((TestListener) formatters.elementAt(i)).addError(null, exception);\n    }\n    junitTest.setCounts(1, 0, 1);\n    junitTest.setRunTime(0);\n}\n\nprivate void executeTestSuite(Test suite, long start) {\n    try {\n        logTestListenerEvent(\"tests to run: \" + suite.countTestCases());\n        suite.run(res);\n    } finally {\n        updateTestCounts(suite);\n        junitTest.setRunTime(System.currentTimeMillis() - start);\n    }\n}\n\nprivate void updateTestCounts(Test suite) {\n    if (junit4 || suite.getClass().getName().equals(JUNIT_4_TEST_ADAPTER)) {\n        int[] counts = findJUnit4FailureErrorCount(res);\n        junitTest.setCounts(res.runCount(), counts[0], counts[1]);\n    } else {\n        junitTest.setCounts(res.runCount(), res.failureCount(), res.errorCount());\n    }\n}\n\nprivate void restoreSystemStreams() {\n    if (perm != null) {\n        perm.restoreSecurityManager();\n    }\n    if (savedOut != null) {\n        System.setOut(savedOut);\n    }\n    if (savedErr != null) {\n        System.setErr(savedErr);\n    }\n}\n\nprivate void closeStreams() {\n    if (systemError != null) {\n        systemError.close();\n        systemError = null;\n    }\n    if (systemOut != null) {\n        systemOut.close();\n        systemOut = null;\n    }\n}\n\nprivate void updateReturnCode() {\n    if (retCode != SUCCESS || junitTest.errorCount() != 0) {\n        retCode = ERRORS;\n    } else if (junitTest.failureCount() != 0) {\n        retCode = FAILURES;\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2614,
+  "completion_tokens": 1273,
+  "total_tokens": 3887,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

@@ -1,0 +1,91 @@
+public void execute() throws BuildException {
+    try {
+        compileList.clear();
+
+        File outputDir = validateOutputDir();
+
+        RmicAdapter adapter = getRmicAdapter();
+
+        adapter.setRmic(this);
+
+        Path classpath = adapter.getClasspath();
+        loader = getProject().createClassLoader(classpath);
+
+        populateCompileList(adapter);
+
+        int fileCount = compileList.size();
+        if (fileCount > 0) {
+            logCompileInfo(outputDir, fileCount);
+
+            executeCompiler(adapter);
+
+            moveGeneratedFiles(outputDir, fileCount, adapter);
+        }
+    } finally {
+        cleanup();
+    }
+}
+
+private File validateOutputDir() throws BuildException {
+    File outputDir = getOutputDir();
+    if (outputDir == null) {
+        throw new BuildException(ERROR_BASE_NOT_SET, getLocation());
+    }
+    if (!outputDir.exists()) {
+        throw new BuildException(ERROR_NO_BASE_EXISTS + outputDir, getLocation());
+    }
+    if (!outputDir.isDirectory()) {
+        throw new BuildException(ERROR_NOT_A_DIR + outputDir, getLocation());
+    }
+    return outputDir;
+}
+
+private RmicAdapter getRmicAdapter() {
+    return nestedAdapter != null ? nestedAdapter :
+            RmicAdapterFactory.getRmic(getCompiler(), this, createCompilerClasspath());
+}
+
+private void populateCompileList(RmicAdapter adapter) {
+    if (classname == null) {
+        DirectoryScanner ds = this.getDirectoryScanner(baseDir);
+        String[] files = ds.getIncludedFiles();
+        scanDir(baseDir, files, adapter.getMapper());
+    } else {
+        String path = classname.replace('.', File.separatorChar) + ".class";
+        File f = new File(baseDir, path);
+        if (f.isFile()) {
+            scanDir(baseDir, new String[]{path}, adapter.getMapper());
+        } else {
+            compileList.add(classname);
+        }
+    }
+}
+
+private void logCompileInfo(File outputDir, int fileCount) {
+    log("RMI Compiling " + fileCount + " class" + (fileCount > 1 ? "es" : "") + " to " + outputDir, Project.MSG_INFO);
+
+    if (listFiles) {
+        for (int i = 0; i < fileCount; i++) {
+            log(compileList.get(i).toString());
+        }
+    }
+}
+
+private void executeCompiler(RmicAdapter adapter) throws BuildException {
+    if (!adapter.execute()) {
+        throw new BuildException(ERROR_RMIC_FAILED, getLocation());
+    }
+}
+
+private void moveGeneratedFiles(File outputDir, int fileCount, RmicAdapter adapter) {
+    if (null != sourceBase && !outputDir.equals(sourceBase) && fileCount > 0) {
+        if (idl) {
+            log("Cannot determine sourcefiles in idl mode, ", Project.MSG_WARN);
+            log("sourcebase attribute will be ignored.", Project.MSG_WARN);
+        } else {
+            for (int j = 0; j < fileCount; j++) {
+                moveGeneratedFile(outputDir, sourceBase, (String) compileList.elementAt(j), adapter);
+            }
+        }
+    }
+}

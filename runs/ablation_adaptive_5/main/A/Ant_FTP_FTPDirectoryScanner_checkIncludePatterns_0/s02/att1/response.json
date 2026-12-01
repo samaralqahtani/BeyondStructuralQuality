@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ei2r5udcQL2JgGwMLJBI873Y4yV2W",
+ "object": "chat.completion",
+ "created": 1794166115,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private void checkIncludePatterns() {\n    Map<String, String> roots = collectIncludeRoots();\n    AntFTPFile baseFile = createBaseFile();\n\n    if (roots.containsKey(\"\")) {\n        scandir(rootPath, \"\", true);\n        return;\n    }\n\n    for (Map.Entry<String, String> root : roots.entrySet()) {\n        processIncludeRoot(baseFile, root.getKey(), root.getValue());\n    }\n}\n\nprivate Map<String, String> collectIncludeRoots() {\n    Map<String, String> roots = new HashMap<String, String>();\n\n    for (String include : includes) {\n        roots.put(SelectorUtils.rtrimWildcardTokens(include), include);\n    }\n\n    return roots;\n}\n\nprivate AntFTPFile createBaseFile() {\n    if (remotedir == null) {\n        remotedir = readWorkingDirectory();\n    }\n\n    AntFTPFile baseFile = new AntFTPRootFile(ftp, remotedir);\n    rootPath = baseFile.getAbsolutePath();\n    return baseFile;\n}\n\nprivate String readWorkingDirectory() {\n    try {\n        return ftp.printWorkingDirectory();\n    } catch (IOException e) {\n        throw new BuildException(\n            \"could not read current ftp directory\",\n            getLocation()\n        );\n    }\n}\n\nprivate void processIncludeRoot(AntFTPFile baseFile,\n                                String includeRoot,\n                                String originalPattern) {\n    AntFTPFile file = new AntFTPFile(baseFile, includeRoot);\n\n    if (!file.exists()) {\n        return;\n    }\n\n    ResolvedPath resolvedPath = resolvePath(file);\n    if (resolvedPath == null || shouldSkipSymlink(resolvedPath)) {\n        return;\n    }\n\n    String relativePath = normalizePath(resolvedPath.path);\n\n    if (file.isDirectory()) {\n        processDirectory(file, relativePath);\n    } else if (matchesOriginalPattern(originalPattern, relativePath)) {\n        accountForIncludedFile(relativePath);\n    }\n}\n\nprivate ResolvedPath resolvePath(AntFTPFile file) {\n    forceRemoteSensitivityCheck();\n\n    if (canUseFastRelativePath()) {\n        return new ResolvedPath(file.getFastRelativePath(), false);\n    }\n\n    try {\n        return new ResolvedPath(\n            file.getRelativePath(),\n            file.isTraverseSymlinks()\n        );\n    } catch (IOException e) {\n        throw new BuildException(e, getLocation());\n    } catch (BuildException e) {\n        return null;\n    }\n}\n\nprivate boolean canUseFastRelativePath() {\n    return remoteSensitivityChecked\n        && remoteSystemCaseSensitive\n        && isFollowSymlinks();\n}\n\nprivate boolean shouldSkipSymlink(ResolvedPath resolvedPath) {\n    return !isFollowSymlinks() && resolvedPath.traversesSymlinks;\n}\n\nprivate String normalizePath(String path) {\n    return path.replace(\n        remoteFileSep.charAt(0),\n        File.separatorChar\n    );\n}\n\nprivate void processDirectory(AntFTPFile directory, String relativePath) {\n    if (!relativePath.isEmpty() && isIncluded(relativePath)) {\n        accountForIncludedDir(relativePath, directory, true);\n        return;\n    }\n\n    scandir(\n        directory.getAbsolutePath(),\n        appendFileSeparator(relativePath),\n        true\n    );\n}\n\nprivate String appendFileSeparator(String path) {\n    if (path.isEmpty() || path.charAt(path.length() - 1) == File.separatorChar) {\n        return path;\n    }\n\n    return path + File.separatorChar;\n}\n\nprivate boolean matchesOriginalPattern(String pattern, String path) {\n    return isCaseSensitive\n        ? pattern.equals(path)\n        : pattern.equalsIgnoreCase(path);\n}\n\nprivate static final class ResolvedPath {\n    private final String path;\n    private final boolean traversesSymlinks;\n\n    private ResolvedPath(String path, boolean traversesSymlinks) {\n        this.path = path;\n        this.traversesSymlinks = traversesSymlinks;\n    }\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 825,
+  "completion_tokens": 1153,
+  "total_tokens": 1978,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 335,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

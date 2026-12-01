@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ebb9kxZbMB9ScwGWjVnb5ruDJ9k4s",
+ "object": "chat.completion",
+ "created": 1792629672,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Your previous attempt was almost correct. The only issue is that you forgot to return the new connection when handling redirection. Here is the corrected code:\n\n```java\nprivate URLConnection openConnection(URL aSource) throws IOException {\n    URLConnection connection = setupConnection(aSource);\n    connection = handleConnection(connection, aSource);\n    return connection;\n}\n\nprivate URLConnection setupConnection(URL aSource) throws IOException {\n    URLConnection connection = aSource.openConnection();\n    if (hasTimestamp) {\n        connection.setIfModifiedSince(timestamp);\n    }\n    setCredentials(connection);\n    setHttpURLConnectionProperties(connection);\n    connectToRemoteSite(connection);\n    return connection;\n}\n\nprivate void setCredentials(URLConnection connection) {\n    if (uname != null || pword != null) {\n        String up = uname + \":\" + pword;\n        Base64Converter encoder = new Base64Converter();\n        String encoding = encoder.encode(up.getBytes());\n        connection.setRequestProperty(\"Authorization\", \"Basic \" + encoding);\n    }\n}\n\nprivate void setHttpURLConnectionProperties(URLConnection connection) {\n    if (connection instanceof HttpURLConnection) {\n        ((HttpURLConnection) connection).setInstanceFollowRedirects(false);\n        ((HttpURLConnection) connection).setUseCaches(httpUseCaches);\n    }\n}\n\nprivate void connectToRemoteSite(URLConnection connection) throws BuildException {\n    try {\n        connection.connect();\n    } catch (NullPointerException e) {\n        throw new BuildException(\"Failed to parse \" + source.toString(), e);\n    }\n}\n\nprivate URLConnection handleConnection(URLConnection connection, URL aSource) throws IOException {\n    if (connection instanceof HttpURLConnection) {\n        HttpURLConnection httpConnection = (HttpURLConnection) connection;\n        int responseCode = httpConnection.getResponseCode();\n        connection = handleHttpResponses(httpConnection, responseCode, aSource);\n    }\n    return connection;\n}\n\nprivate URLConnection handleHttpResponses(HttpURLConnection httpConnection, int responseCode, URL aSource) throws IOException {\n    if (isRedirectionResponse(responseCode)) {\n        return handleRedirection(httpConnection, responseCode, aSource);\n    } else if (isNotModifiedResponse(httpConnection, responseCode)) {\n        log(\"Not modified - so not downloaded\", logLevel);\n        return null;\n    } else if (responseCode == HttpURLConnection.HTTP_UNAUTHORIZED) {\n        handleUnauthorizedResponse();\n    }\n    return httpConnection;\n}\n\nprivate boolean isRedirectionResponse(int responseCode) {\n    return responseCode == HttpURLConnection.HTTP_MOVED_PERM || \n            responseCode == HttpURLConnection.HTTP_MOVED_TEMP ||\n            responseCode == HttpURLConnection.HTTP_SEE_OTHER;\n}\n\nprivate URLConnection handleRedirection(HttpURLConnection httpConnection, int responseCode, URL aSource) throws IOException {\n    String newLocation = httpConnection.getHeaderField(\"Location\");\n    String message = aSource + (responseCode == HttpURLConnection.HTTP_MOVED_PERM ? \" permanently\" : \"\") + \" moved to \" + newLocation;\n    log(message, logLevel);\n    URL newURL = new URL(aSource, newLocation);\n    if (redirectionAllowed(aSource, newURL)) {\n        return openConnection(newURL);\n    }\n    return null;\n}\n\nprivate boolean isNotModifiedResponse(HttpURLConnection httpConnection, int responseCode) {\n    long lastModified = httpConnection.getLastModified();\n    return responseCode == HttpURLConnection.HTTP_NOT_MODIFIED || \n            (lastModified != 0 && hasTimestamp && timestamp >= lastModified);\n}\n\nprivate void handleUnauthorizedResponse() throws BuildException {\n    String message = \"HTTP Authorization failure\";\n    if (ignoreErrors) {\n        log(message, logLevel);\n    } else {\n        throw new BuildException(message);\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1883,
+  "completion_tokens": 734,
+  "total_tokens": 2617,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

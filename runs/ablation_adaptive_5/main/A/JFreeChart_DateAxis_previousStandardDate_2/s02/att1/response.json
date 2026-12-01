@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EiE8TZokSboUkmFIwG30COTYlyNzz",
+ "object": "chat.completion",
+ "created": 1794209477,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "/**\n * Returns the previous standard date for the supplied tick unit.\n *\n * @param date  the reference date.\n * @param unit  the tick unit.\n *\n * @return The previous standard date, or {@code null} for an unknown unit.\n */\nprotected Date previousStandardDate(Date date, DateTickUnit unit) {\n    Calendar calendar = Calendar.getInstance(this.timeZone, this.locale);\n    calendar.setTime(date);\n\n    int count = unit.getCount();\n    int current = calendar.get(unit.getCalendarField());\n    int value = count * (current / count);\n\n    switch (unit.getUnit()) {\n        case DateTickUnit.MILLISECOND:\n            return previousDate(calendar, date, Calendar.MILLISECOND, value);\n\n        case DateTickUnit.SECOND:\n            calendar.set(Calendar.MILLISECOND,\n                    positionValue(0, 500, 999));\n            return previousDate(calendar, date, Calendar.SECOND, value);\n\n        case DateTickUnit.MINUTE:\n            calendar.set(Calendar.MILLISECOND, 0);\n            calendar.set(Calendar.SECOND,\n                    positionValue(0, 30, 59));\n            return previousDate(calendar, date, Calendar.MINUTE, value);\n\n        case DateTickUnit.HOUR:\n            calendar.set(Calendar.MILLISECOND, 0);\n            calendar.set(Calendar.MINUTE,\n                    positionValue(0, 30, 59));\n            calendar.set(Calendar.SECOND,\n                    positionValue(0, 0, 59));\n            return previousDate(calendar, date, Calendar.HOUR_OF_DAY, value);\n\n        case DateTickUnit.DAY:\n            calendar.set(Calendar.MILLISECOND, 0);\n            calendar.set(Calendar.HOUR_OF_DAY,\n                    positionValue(0, 12, 23));\n            calendar.set(Calendar.MINUTE, 0);\n            calendar.set(Calendar.SECOND, 0);\n            return previousDate(calendar, date, Calendar.DATE, value);\n\n        case DateTickUnit.MONTH:\n            return previousMonthStandardDate(calendar, date, value);\n\n        case DateTickUnit.YEAR:\n            calendar.set(Calendar.MILLISECOND, 0);\n            calendar.set(Calendar.MONTH,\n                    positionValue(Calendar.JANUARY, Calendar.JULY,\n                            Calendar.DECEMBER));\n            calendar.set(Calendar.DATE,\n                    positionValue(1, 1, 31));\n            calendar.set(Calendar.HOUR_OF_DAY, 0);\n            calendar.set(Calendar.MINUTE, 0);\n            calendar.set(Calendar.SECOND, 0);\n            return previousDate(calendar, date, Calendar.YEAR, value);\n\n        default:\n            return null;\n    }\n}\n\nprivate Date previousDate(Calendar calendar, Date referenceDate,\n        int field, int value) {\n    calendar.set(field, value);\n    Date candidate = calendar.getTime();\n\n    if (!candidate.before(referenceDate)) {\n        calendar.set(field, value - 1);\n        candidate = calendar.getTime();\n    }\n    return candidate;\n}\n\nprivate Date previousMonthStandardDate(Calendar calendar, Date referenceDate,\n        int monthValue) {\n    int year = calendar.get(Calendar.YEAR);\n\n    calendar.set(Calendar.MILLISECOND, 0);\n    calendar.set(year, monthValue, 1, 0, 0, 0);\n\n    Month month = new Month(calendar.getTime(), this.timeZone, this.locale);\n    Date standardDate = calculateDateForPosition(\n            month, this.tickMarkPosition);\n\n    if (!standardDate.before(referenceDate)) {\n        month = (Month) month.previous();\n        month.peg(Calendar.getInstance(this.timeZone));\n        standardDate = calculateDateForPosition(\n                month, this.tickMarkPosition);\n    }\n    return standardDate;\n}\n\nprivate int positionValue(int start, int middle, int end) {\n    if (this.tickMarkPosition == DateTickMarkPosition.START) {\n        return start;\n    }\n    if (this.tickMarkPosition == DateTickMarkPosition.MIDDLE) {\n        return middle;\n    }\n    return end;\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1427,
+  "completion_tokens": 2113,
+  "total_tokens": 3540,
+  "prompt_tokens_details": {
+   "cached_tokens": 1424,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1299,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

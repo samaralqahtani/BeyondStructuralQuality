@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EfzvkziYmivGZupGflsZjv22MGgxt",
+ "object": "chat.completion",
+ "created": 1793678216,
+ "model": "gpt-4o-2024-11-20",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```java\npublic void execute() throws BuildException {\n    checkAttributes();\n\n    FTPClient ftp = null;\n\n    try {\n        ftp = initializeFTPConnection();\n\n        if (binary) {\n            setTransferType(ftp, org.apache.commons.net.ftp.FTP.BINARY_FILE_TYPE, \"binary\");\n        } else {\n            setTransferType(ftp, org.apache.commons.net.ftp.FTP.ASCII_FILE_TYPE, \"ASCII\");\n        }\n\n        if (passive) {\n            enterPassiveMode(ftp);\n        }\n\n        executeInitialCommands(ftp);\n\n        switch (action) {\n            case MK_DIR:\n                executeMkDir(ftp);\n                break;\n            case SITE_CMD:\n                executeSiteCommand(ftp);\n                break;\n            default:\n                handleDefaultActions(ftp);\n                break;\n        }\n    } catch (IOException ex) {\n        throw new BuildException(\"Error during FTP transfer: \" + ex, ex);\n    } finally {\n        disconnectFTP(ftp);\n    }\n}\n\nprivate FTPClient initializeFTPConnection() throws IOException, BuildException {\n    log(\"Opening FTP connection to \" + server, Project.MSG_VERBOSE);\n\n    FTPClient ftp = new FTPClient();\n    if (isConfigurationSet) {\n        ftp = FTPConfigurator.configure(ftp, this);\n    }\n\n    ftp.setRemoteVerificationEnabled(enableRemoteVerification);\n    ftp.connect(server, port);\n\n    if (!FTPReply.isPositiveCompletion(ftp.getReplyCode())) {\n        throw new BuildException(\"FTP connection failed: \" + ftp.getReplyString());\n    }\n\n    log(\"Connected\", Project.MSG_VERBOSE);\n    log(\"Logging in to FTP server\", Project.MSG_VERBOSE);\n\n    if ((account != null && !ftp.login(userid, password, account)) ||\n        (account == null && !ftp.login(userid, password))) {\n        throw new BuildException(\"Could not login to FTP server\");\n    }\n\n    log(\"Login succeeded\", Project.MSG_VERBOSE);\n    return ftp;\n}\n\nprivate void setTransferType(FTPClient ftp, int fileType, String typeName) throws IOException, BuildException {\n    ftp.setFileType(fileType);\n    if (!FTPReply.isPositiveCompletion(ftp.getReplyCode())) {\n        throw new BuildException(\"Could not set transfer type (\" + typeName + \"): \" + ftp.getReplyString());\n    }\n}\n\nprivate void enterPassiveMode(FTPClient ftp) throws IOException, BuildException {\n    log(\"Entering passive mode\", Project.MSG_VERBOSE);\n    ftp.enterLocalPassiveMode();\n    if (!FTPReply.isPositiveCompletion(ftp.getReplyCode())) {\n        throw new BuildException(\"Could not enter passive mode: \" + ftp.getReplyString());\n    }\n}\n\nprivate void executeInitialCommands(FTPClient ftp) throws IOException, BuildException {\n    if (initialSiteCommand != null) {\n        executeRetryableCommand(ftp, initialSiteCommand, \"initial site command\");\n    }\n\n    if (umask != null) {\n        executeRetryableCommand(ftp, \"umask \" + umask, \"umask \" + umask);\n    }\n}\n\nprivate void executeMkDir(FTPClient ftp) throws IOException, BuildException {\n    executeRetryableCommand(ftp, remotedir, () -> makeRemoteDir(ftp, remotedir));\n}\n\nprivate void executeSiteCommand(FTPClient ftp) throws IOException, BuildException {\n    executeRetryableCommand(ftp, siteCommand, () -> doSiteCommand(ftp, siteCommand));\n}\n\nprivate void handleDefaultActions(FTPClient ftp) throws IOException, BuildException {\n    if (remotedir != null) {\n        changeRemoteDirectory(ftp, remotedir);\n    }\n\n    if (newerOnly && timeDiffAuto) {\n        timeDiffMillis = getTimeDiff(ftp);\n    }\n\n    log(ACTION_STRS[action] + \" \" + ACTION_TARGET_STRS[action]);\n    transferFiles(ftp);\n}\n\nprivate void changeRemoteDirectory(FTPClient ftp, String directory) throws IOException, BuildException {\n    log(\"Changing the remote directory to \" + directory, Project.MSG_VERBOSE);\n    ftp.changeWorkingDirectory(directory);\n    if (!FTPReply.isPositiveCompletion(ftp.getReplyCode())) {\n        throw new BuildException(\"Could not change remote directory: \" + ftp.getReplyString());\n    }\n}\n\nprivate void executeRetryableCommand(FTPClient ftp, String command, String description) throws IOException, BuildException {\n    RetryHandler handler = new RetryHandler(retriesAllowed, this);\n    executeRetryable(handler, () -> doSiteCommand(ftp, command), description);\n}\n\nprivate void executeRetryableCommand(FTPClient ftp, String description, Retryable retryable) throws IOException, BuildException {\n    RetryHandler handler = new RetryHandler(retriesAllowed, this);\n    executeRetryable(handler, retryable, description);\n}\n\nprivate void disconnectFTP(FTPClient ftp) {\n    if (ftp != null && ftp.isConnected()) {\n        try {\n            log(\"Disconnecting\", Project.MSG_VERBOSE);\n            ftp.logout();\n            ftp.disconnect();\n        } catch (IOException ex) {\n            // Ignore\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2911,
+  "completion_tokens": 1037,
+  "total_tokens": 3948,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": "fp_185d88b6c5"
+}

@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Eb2Ms5saoBGJGpqtbTPcGENcTErxF",
+ "object": "chat.completion",
+ "created": 1792495946,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored code:\n\n```java\nprivate void checkIncludePatterns() {\n    ensureNonPatternSetsReady();\n    Map<TokenizedPath, String> newroots = getNewRoots();\n\n    if (newroots.containsKey(TokenizedPath.EMPTY_PATH) && basedir != null) {\n        scandir(basedir, \"\", true);\n    } else {\n        scanDirectories(newroots);\n    }\n}\n\nprivate Map<TokenizedPath, String> getNewRoots() {\n    Map<TokenizedPath, String> newroots = new HashMap<>();\n\n    for (TokenizedPath includePattern : includePatterns) {\n        String pattern = includePattern.toString();\n        if (!shouldSkipPattern(pattern)) {\n            newroots.put(includePattern.rtrimWildcardTokens(), pattern);\n        }\n    }\n\n    for (Map.Entry<String, TokenizedPath> entry : includeNonPatterns.entrySet()) {\n        String pattern = entry.getKey();\n        if (!shouldSkipPattern(pattern)) {\n            newroots.put(entry.getValue(), pattern);\n        }\n    }\n\n    return newroots;\n}\n\nprivate void scanDirectories(Map<TokenizedPath, String> newroots) {\n    File canonBase = null;\n    if (basedir != null) {\n        try {\n            canonBase = basedir.getCanonicalFile();\n        } catch (IOException ex) {\n            throw new BuildException(ex);\n        }\n    }\n\n    for (Map.Entry<TokenizedPath, String> entry : newroots.entrySet()) {\n        TokenizedPath currentPath = entry.getKey();\n        String currentelement = currentPath.toString();\n        if (basedir == null && !FileUtils.isAbsolutePath(currentelement)) {\n            continue;\n        }\n\n        File myfile = handleFileExistence(canonBase, currentPath, currentelement);\n\n        if ((myfile == null || !myfile.exists()) && !isCaseSensitive()) {\n            myfile = handleCaseInsensitiveFile(currentPath, currentelement);\n        }\n\n        if (myfile != null && myfile.exists()) {\n            handleSymlinksAndDirectories(myfile, currentPath, entry.getValue());\n        }\n    }\n}\n\nprivate File handleFileExistence(File canonBase, TokenizedPath currentPath, String currentelement) {\n    File myfile = new File(basedir, currentelement);\n\n    if (myfile.exists()) {\n        try {\n            String path = (basedir == null)\n                    ? myfile.getCanonicalPath()\n                    : FILE_UTILS.removeLeadingPath(canonBase, myfile.getCanonicalFile());\n            if (!path.equals(currentelement) || ON_VMS) {\n                myfile = adjustFileForVMS(currentPath, myfile, currentelement);\n            }\n        } catch (IOException ex) {\n            throw new BuildException(ex);\n        }\n    }\n    return myfile;\n}\n\nprivate File adjustFileForVMS(TokenizedPath currentPath, File myfile, String currentelement) {\n    myfile = currentPath.findFile(basedir, true);\n    if (myfile != null && basedir != null) {\n        currentelement = FILE_UTILS.removeLeadingPath(basedir, myfile);\n        if (!currentPath.toString().equals(currentelement)) {\n            currentPath = new TokenizedPath(currentelement);\n        }\n    }\n    return myfile;\n}\n\nprivate File handleCaseInsensitiveFile(TokenizedPath currentPath, String currentelement) {\n    File myfile;\n    File f = currentPath.findFile(basedir, false);\n    if (f != null && f.exists()) {\n        currentelement = (basedir == null)\n                ? f.getAbsolutePath()\n                : FILE_UTILS.removeLeadingPath(basedir, f);\n        myfile = f;\n        currentPath = new TokenizedPath(currentelement);\n    }\n    return myfile;\n}\n\nprivate void handleSymlinksAndDirectories(File myfile, TokenizedPath currentPath, String originalpattern) {\n    if (!followSymlinks && currentPath.isSymlink(basedir)) {\n        if (!isExcluded(currentPath)) {\n            notFollowedSymlinks.add(myfile.getAbsolutePath());\n        }\n    } else if (myfile.isDirectory()) {\n        handleDirectory(myfile, currentPath);\n    } else {\n        handleFile(myfile, currentPath, originalpattern);\n    }\n}\n\nprivate void handleDirectory(File myfile, TokenizedPath currentPath) {\n    String currentelement = currentPath.toString();\n    if (isIncluded(currentPath) && currentelement.length() > 0) {\n        accountForIncludedDir(currentPath, myfile, true);\n    } else {\n        scandir(myfile, currentPath, true);\n    }\n}\n\nprivate void handleFile(File myfile, TokenizedPath currentPath, String originalpattern) {\n    String currentelement = currentPath.toString();\n    boolean included = isCaseSensitive()\n            ? originalpattern.equals(currentelement)\n            : originalpattern.equalsIgnoreCase(currentelement);\n    if (included) {\n        accountForIncludedFile(currentPath, myfile);\n    }\n}\n```\n\nThis refactoring splits the original method into several smaller methods, each with a single responsibility. This makes the code easier to read, understand, and maintain. It also improves the cyclomatic complexity of the code.",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 940,
+  "completion_tokens": 1027,
+  "total_tokens": 1967,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

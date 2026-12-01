@@ -1,0 +1,117 @@
+private TestResultHolder executeInVM(JUnitTest arg) throws BuildException {
+    ensureDelegateInitialized();
+    JUnitTest test = prepareTest(arg);
+    logIgnoredAttributes();
+
+    CommandlineJava.SysProperties sysProperties = applySystemProperties();
+
+    try {
+        setupClassLoader();
+        initializeRunner(test);
+
+        if (summary) {
+            addSummaryFormatter();
+        }
+
+        addFormatters(test);
+
+        runner.run();
+        return createTestResultHolder();
+    } finally {
+        restoreSystemProperties(sysProperties);
+        resetClassLoader();
+    }
+}
+
+private void ensureDelegateInitialized() {
+    if (delegate == null) {
+        setupJUnitDelegate();
+    }
+}
+
+private JUnitTest prepareTest(JUnitTest arg) {
+    JUnitTest test = (JUnitTest) arg.clone();
+    test.setProperties(getProject().getProperties());
+    return test;
+}
+
+private void logIgnoredAttributes() {
+    if (dir != null) {
+        log("dir attribute ignored if running in the same VM", Project.MSG_WARN);
+    }
+    if (newEnvironment || env.getVariables() != null) {
+        log("Changes to environment variables are ignored if running in the same VM.", Project.MSG_WARN);
+    }
+    if (getCommandline().getBootclasspath() != null) {
+        log("bootclasspath is ignored if running in the same VM.", Project.MSG_WARN);
+    }
+}
+
+private CommandlineJava.SysProperties applySystemProperties() {
+    CommandlineJava.SysProperties sysProperties = getCommandline().getSystemProperties();
+    if (sysProperties != null) {
+        sysProperties.setSystem();
+    }
+    log("Using System properties " + System.getProperties(), Project.MSG_VERBOSE);
+    return sysProperties;
+}
+
+private void setupClassLoader() {
+    if (splitJunit) {
+        classLoader = (AntClassLoader) delegate.getClass().getClassLoader();
+    } else {
+        createClassLoader();
+    }
+    if (classLoader != null) {
+        classLoader.setThreadContextLoader();
+    }
+}
+
+private void initializeRunner(JUnitTest test) {
+    runner = delegate.newJUnitTestRunner(
+        test, test.getMethods(), test.getHaltonerror(),
+        test.getFiltertrace(), test.getHaltonfailure(), false,
+        getEnableTestListenerEvents(), classLoader
+    );
+    runner.setPermissions(perm);
+}
+
+private void addSummaryFormatter() {
+    JUnitTaskMirror.SummaryJUnitResultFormatterMirror formatter = delegate.newSummaryJUnitResultFormatter();
+    formatter.setWithOutAndErr(equalsWithOutAndErr(summaryValue));
+    formatter.setOutput(getDefaultOutput());
+    runner.addFormatter(formatter);
+}
+
+private void addFormatters(JUnitTest test) {
+    FormatterElement[] formatters = mergeFormatters(test);
+    for (FormatterElement formatter : formatters) {
+        if (formatter.shouldUse(this)) {
+            File outFile = getOutput(formatter, test);
+            if (outFile != null) {
+                formatter.setOutfile(outFile);
+            } else {
+                formatter.setOutput(getDefaultOutput());
+            }
+            runner.addFormatter(formatter.createFormatter(classLoader));
+        }
+    }
+}
+
+private TestResultHolder createTestResultHolder() {
+    TestResultHolder result = new TestResultHolder();
+    result.exitCode = runner.getRetCode();
+    return result;
+}
+
+private void restoreSystemProperties(CommandlineJava.SysProperties sysProperties) {
+    if (sysProperties != null) {
+        sysProperties.restoreSystem();
+    }
+}
+
+private void resetClassLoader() {
+    if (classLoader != null) {
+        classLoader.resetThreadContextLoader();
+    }
+}

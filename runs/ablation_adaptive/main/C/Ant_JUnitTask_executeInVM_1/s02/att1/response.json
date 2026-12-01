@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-EbWj5cWSKuzawJRUDKMtRKoi1JCKd",
+ "object": "chat.completion",
+ "created": 1792612643,
+ "model": "gpt-4-0613",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "Here is the refactored version of the `executeInVM` method. I have extracted some parts of the code into separate methods to reduce complexity and improve readability.\n\n```java\nprivate TestResultHolder executeInVM(JUnitTest arg) throws BuildException {\n    setupJUnitDelegateIfNeeded();\n\n    JUnitTest test = prepareTest(arg);\n    logIgnoredAttributes();\n\n    CommandlineJava.SysProperties sysProperties = getCommandline().getSystemProperties();\n    if (sysProperties != null) {\n        sysProperties.setSystem();\n    }\n\n    try {\n        log(\"Using System properties \" + System.getProperties(), Project.MSG_VERBOSE);\n        setupClassLoader();\n\n        runner = delegate.newJUnitTestRunner(test, test.getMethods(), test.getHaltonerror(),\n                test.getFiltertrace(),\n                test.getHaltonfailure(), false,\n                getEnableTestListenerEvents(),\n                classLoader);\n\n        addSummaryFormatterIfNeeded();\n        runner.setPermissions(perm);\n        addFormatters(test);\n\n        runner.run();\n        TestResultHolder result = new TestResultHolder();\n        result.exitCode = runner.getRetCode();\n        return result;\n    } finally {\n        if (sysProperties != null) {\n            sysProperties.restoreSystem();\n        }\n        if (classLoader != null) {\n            classLoader.resetThreadContextLoader();\n        }\n    }\n}\n\nprivate void setupJUnitDelegateIfNeeded() {\n    if (delegate == null) {\n        setupJUnitDelegate();\n    }\n}\n\nprivate JUnitTest prepareTest(JUnitTest arg) {\n    JUnitTest test = (JUnitTest) arg.clone();\n    test.setProperties(getProject().getProperties());\n    return test;\n}\n\nprivate void logIgnoredAttributes() {\n    if (dir != null) {\n        log(\"dir attribute ignored if running in the same VM\", Project.MSG_WARN);\n    }\n\n    if (newEnvironment || null != env.getVariables()) {\n        log(\"Changes to environment variables are ignored if running in the same VM.\", Project.MSG_WARN);\n    }\n\n    if (getCommandline().getBootclasspath() != null) {\n        log(\"bootclasspath is ignored if running in the same VM.\", Project.MSG_WARN);\n    }\n}\n\nprivate void setupClassLoader() {\n    if (splitJunit) {\n        classLoader = (AntClassLoader) delegate.getClass().getClassLoader();\n    } else {\n        createClassLoader();\n    }\n    if (classLoader != null) {\n        classLoader.setThreadContextLoader();\n    }\n}\n\nprivate void addSummaryFormatterIfNeeded() {\n    if (summary) {\n        JUnitTaskMirror.SummaryJUnitResultFormatterMirror f = delegate.newSummaryJUnitResultFormatter();\n        f.setWithOutAndErr(equalsWithOutAndErr(summaryValue));\n        f.setOutput(getDefaultOutput());\n        runner.addFormatter(f);\n    }\n}\n\nprivate void addFormatters(JUnitTest test) {\n    final FormatterElement[] feArray = mergeFormatters(test);\n    for (int i = 0; i < feArray.length; i++) {\n        FormatterElement fe = feArray[i];\n        if (fe.shouldUse(this)) {\n            File outFile = getOutput(fe, test);\n            if (outFile != null) {\n                fe.setOutfile(outFile);\n            } else {\n                fe.setOutput(getDefaultOutput());\n            }\n            runner.addFormatter(fe.createFormatter(classLoader));\n        }\n    }\n}\n```",
+    "refusal": null,
+    "annotations": []
+   },
+   "logprobs": null,
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 2403,
+  "completion_tokens": 671,
+  "total_tokens": 3074,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

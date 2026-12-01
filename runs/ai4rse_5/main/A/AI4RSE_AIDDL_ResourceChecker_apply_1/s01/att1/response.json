@@ -1,0 +1,36 @@
+{
+ "id": "chatcmpl-Ej9Ht1DIrb0iqduBHhy8an0dvDknR",
+ "object": "chat.completion",
+ "created": 1794429169,
+ "model": "gpt-5.6-sol",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "private static final Term RESOURCE = Term.sym(\"resource\");\nprivate static final Term MIN = Term.sym(\"min\");\nprivate static final Term MAX = Term.sym(\"max\");\nprivate static final Term ADD = Term.sym(\"+\");\nprivate static final Term SUBTRACT = Term.sym(\"-\");\nprivate static final Term ASSIGN = Term.sym(\"=\");\n\npublic Term apply(Term args) {\n\tCollectionTerm initialResources = args.get(0).asCollection();\n\tListTerm plan = args.get(1).asList();\n\tTerm constraints = args.get(2);\n\tSetTerm operators = args.get(3).asSet();\n\n\tMap<Term, ResourceState> resources = initializeResources(initialResources, constraints);\n\n\tboolean consistent = true;\n\tint step = 0;\n\n\tfor (Term action : plan) {\n\t\tstep++;\n\t\tif (!applyAction(action, operators, resources, step)) {\n\t\t\tconsistent = false;\n\t\t}\n\t}\n\n\tlogResult(consistent, initialResources, constraints, resources);\n\treturn Term.bool(consistent);\n}\n\nprivate Map<Term, ResourceState> initializeResources(\n\t\tCollectionTerm initialResources,\n\t\tTerm constraints) {\n\n\tMap<Term, ResourceState> resources = new HashMap<>();\n\n\tfor (Term entry : initialResources) {\n\t\tif (verbose) {\n\t\t\tLogger.msg(name, \"Setting initial resource state: \" + entry);\n\t\t}\n\n\t\tTerm resource = entry.getKey();\n\t\tNumericalTerm initialValue = entry.getValue().asNum();\n\t\tTerm resourceConstraints = constraints.get(resource);\n\n\t\tresources.put(\n\t\t\t\tresource,\n\t\t\t\tnew ResourceState(\n\t\t\t\t\t\tinitialValue,\n\t\t\t\t\t\tresourceConstraints.get(MIN).asNum(),\n\t\t\t\t\t\tresourceConstraints.get(MAX).asNum()));\n\t}\n\n\treturn resources;\n}\n\nprivate boolean applyAction(\n\t\tTerm action,\n\t\tSetTerm operators,\n\t\tMap<Term, ResourceState> resources,\n\t\tint step) {\n\n\tfor (Term operator : operators) {\n\t\tSubstitution substitution = operator.get(PlanningTerm.Name).match(action);\n\t\tif (substitution == null) {\n\t\t\tcontinue;\n\t\t}\n\n\t\tTerm substitutedOperator = operator.substitute(substitution);\n\t\tboolean consistent = applyResourceChanges(substitutedOperator, resources);\n\t\tadvanceUnusedResources(resources, step);\n\t\treturn consistent;\n\t}\n\n\treturn true;\n}\n\nprivate boolean applyResourceChanges(\n\t\tTerm operator,\n\t\tMap<Term, ResourceState> resources) {\n\n\tboolean consistent = true;\n\tCollectionTerm resourceChanges =\n\t\t\toperator.getOrDefault(RESOURCE, Term.set()).asCollection();\n\n\tfor (Term resourceUsage : resourceChanges) {\n\t\tTerm resource = resourceUsage.getKey();\n\t\tResourceState state = requireResource(resource, operator, resources);\n\t\tNumericalTerm newValue = calculateNewValue(\n\t\t\t\tstate.currentValue(),\n\t\t\t\tresourceUsage.getValue());\n\n\t\tstate.add(newValue);\n\n\t\tif (!state.isWithinBounds(newValue)) {\n\t\t\tconsistent = false;\n\t\t}\n\t}\n\n\treturn consistent;\n}\n\nprivate ResourceState requireResource(\n\t\tTerm resource,\n\t\tTerm operator,\n\t\tMap<Term, ResourceState> resources) {\n\n\tResourceState state = resources.get(resource);\n\tif (state == null) {\n\t\tthrow new IllegalArgumentException(\n\t\t\t\t\"Resource \" + resource + \" used in action:\\n\"\n\t\t\t\t\t\t+ operator\n\t\t\t\t\t\t+ \"\\nnot part of initial resource setting.\");\n\t}\n\treturn state;\n}\n\nprivate NumericalTerm calculateNewValue(NumericalTerm current, Term change) {\n\tTerm operation = change.get(0);\n\tNumericalTerm value = change.get(1).asNum();\n\n\tif (ADD.equals(operation)) {\n\t\treturn current.add(value);\n\t}\n\tif (SUBTRACT.equals(operation)) {\n\t\treturn current.sub(value);\n\t}\n\tif (ASSIGN.equals(operation)) {\n\t\treturn value;\n\t}\n\n\tthrow new IllegalArgumentException(\n\t\t\t\"Unsupported resource change \" + change + \".\\n\"\n\t\t\t\t\t+ \"\\tUse (= n), (+ n), or (- n) to set, increase, or decrease \"\n\t\t\t\t\t+ \"the current value to/by numerical n.\");\n}\n\nprivate void advanceUnusedResources(\n\t\tMap<Term, ResourceState> resources,\n\t\tint step) {\n\n\tint expectedProfileSize = step + 1;\n\tfor (ResourceState state : resources.values()) {\n\t\tif (state.profileSize() < expectedProfileSize) {\n\t\t\tstate.repeatCurrentValue();\n\t\t}\n\t}\n}\n\nprivate void logResult(\n\t\tboolean consistent,\n\t\tCollectionTerm initialResources,\n\t\tTerm constraints,\n\t\tMap<Term, ResourceState> resources) {\n\n\tif (!verbose) {\n\t\treturn;\n\t}\n\n\tLogger.msg(name, \"Profile consistent? \" + consistent);\n\tLogger.incDepth();\n\ttry {\n\t\tfor (Term entry : initialResources) {\n\t\t\tTerm resource = entry.getKey();\n\t\t\tLogger.msg(\n\t\t\t\t\tname,\n\t\t\t\t\tresource + \" \" + constraints.get(resource)\n\t\t\t\t\t\t\t+ resources.get(resource).profile());\n\t\t}\n\t} finally {\n\t\tLogger.decDepth();\n\t}\n}\n\nprivate static final class ResourceState {\n\tprivate final LinkedList<NumericalTerm> profile = new LinkedList<>();\n\tprivate final NumericalTerm minimum;\n\tprivate final NumericalTerm maximum;\n\n\tprivate ResourceState(\n\t\t\tNumericalTerm initialValue,\n\t\t\tNumericalTerm minimum,\n\t\t\tNumericalTerm maximum) {\n\t\tthis.minimum = minimum;\n\t\tthis.maximum = maximum;\n\t\tprofile.add(initialValue);\n\t}\n\n\tprivate NumericalTerm currentValue() {\n\t\treturn profile.getLast();\n\t}\n\n\tprivate void add(NumericalTerm value) {\n\t\tprofile.addLast(value);\n\t}\n\n\tprivate void repeatCurrentValue() {\n\t\tprofile.addLast(currentValue());\n\t}\n\n\tprivate boolean isWithinBounds(NumericalTerm value) {\n\t\treturn !value.greaterThan(maximum) && !value.lessThan(minimum);\n\t}\n\n\tprivate int profileSize() {\n\t\treturn profile.size();\n\t}\n\n\tprivate LinkedList<NumericalTerm> profile() {\n\t\treturn profile;\n\t}\n}",
+    "refusal": null,
+    "annotations": []
+   },
+   "finish_reason": "stop"
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 895,
+  "completion_tokens": 1839,
+  "total_tokens": 2734,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 621,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  }
+ },
+ "service_tier": "default",
+ "system_fingerprint": null
+}

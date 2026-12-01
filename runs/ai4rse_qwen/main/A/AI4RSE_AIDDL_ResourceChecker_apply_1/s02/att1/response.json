@@ -1,0 +1,46 @@
+{
+ "id": "gen-1794930231-vzTk0bnjVrlM24DUeeFY",
+ "object": "chat.completion",
+ "created": 1794930231,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n\tpublic Term apply( Term args ) {\n\t\tResourceState state = initializeResourceState(args);\n\t\tprocessPlanActions(state, args);\n\t\t\n\t\tif ( verbose ) {\n\t\t\tlogResourceProfiles(state);\n\t\t}\n\t\n\t\treturn Term.bool(state.isConsistent());\n\t}\n\t\n\tprivate ResourceState initializeResourceState(Term args) {\n\t\tCollectionTerm r0 = args.get(0).asCollection();\n\t\tTerm constraints = args.get(2);\n\t\tSetTerm O = args.get(3).asSet();\n\t\t\n\t\tResourceState state = new ResourceState();\n\t\t\n\t\tfor ( Term r0_entry : r0.asCollection() ) {\n\t\t\tif ( verbose ) {\n\t\t\t\tLogger.msg(name, \"Setting initial resource state: \" + r0_entry);\n\t\t\t}\n\t\t\tinitializeResourceEntry(state, r0_entry, constraints);\n\t\t}\n\t\t\n\t\treturn state;\n\t}\n\t\n\tprivate void initializeResourceEntry(ResourceState state, Term r0_entry, Term constraints) {\n\t\tTerm resource = r0_entry.getKey();\n\t\tNumericalTerm initialValue = (NumericalTerm)r0_entry.getValue();\n\t\t\n\t\tstate.addResourceProfile(resource, initialValue);\n\t\t\n\t\tNumericalTerm min = constraints.get(resource).get(Term.sym(\"min\")).asNum();\n\t\tNumericalTerm max = constraints.get(resource).get(Term.sym(\"max\")).asNum();\n\t\t\n\t\tstate.setResourceBounds(resource, min, max);\n\t}\n\t\n\tprivate void processPlanActions(ResourceState state, Term args) {\n\t\tListTerm plan = args.get(1).asList();\n\t\tSetTerm operators = args.get(3).asSet();\n\t\t\n\t\tint step = 0;\n\t\tfor ( Term action : plan ) {\n\t\t\tstep++;\n\t\t\tprocessAction(state, action, operators, step);\n\t\t}\n\t}\n\t\n\tprivate void processAction(ResourceState state, Term action, SetTerm operators, int step) {\n\t\tfor ( Term operator : operators ) {\n\t\t\tTerm operatorName = operator.get(PlanningTerm.Name);\n\t\t\tSubstitution substitution = operatorName.match(action);\n\t\t\t\n\t\t\tif ( substitution != null ) {\n\t\t\t\tTerm substitutedOperator = operator.substitute(substitution);\n\t\t\t\tupdateResourceUsage(state, substitutedOperator);\n\t\t\t\tadvanceUnusedResources(state, step);\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t}\n\t\n\tprivate void updateResourceUsage(ResourceState state, Term operator) {\n\t\tTerm resourceUsage = operator.getOrDefault(Term.sym(\"resource\"), Term.set()).asCollection();\n\t\t\n\t\tfor ( Term usageEntry : resourceUsage ) {\n\t\t\tTerm resource = usageEntry.getKey();\n\t\t\tTerm change = usageEntry.getValue();\n\t\t\t\n\t\t\tif ( !state.hasResource(resource) ) {\n\t\t\t\tthrow new IllegalArgumentException(\"Resource \" + resource + \" used in action:\\n\" + operator + \"\\nnot part of initial resource setting.\" );\n\t\t\t}\n\t\t\t\n\t\t\tNumericalTerm newValue = calculateNewValue(state.getCurrentValue(resource), change);\n\t\t\tstate.updateResourceValue(resource, newValue);\n\t\t\t\n\t\t\tif ( !state.isValueWithinBounds(resource, newValue) ) {\n\t\t\t\tstate.setInconsistent();\n\t\t\t}\n\t\t}\n\t}\n\t\n\tprivate NumericalTerm calculateNewValue(NumericalTerm current, Term change) {\n\t\tTerm operation = change.get(0);\n\t\t\n\t\tif ( operation.equals(Term.sym(\"+\")) ) {\n\t\t\treturn current.add((NumericalTerm)change.get(1));\n\t\t} else if ( operation.equals(Term.sym(\"-\")) ) {\n\t\t\treturn current.sub((NumericalTerm)change.get(1));\n\t\t} else if ( operation.equals(Term.sym(\"=\")) ) {\n\t\t\treturn (NumericalTerm)change.get(1);\n\t\t} else {\n\t\t\tthrow new IllegalArgumentException(\"Unsupported resource change \" + change + \".\\n\"\n\t\t\t\t\t+ \"\\tUse (= n), (+ n), or (- n) to set, increase, or decrese current value to/by numerical n.\");\n\t\t}\n\t}\n\t\n\tprivate void advanceUnusedResources(ResourceState state, int step) {\n\t\tstate.advanceUnusedResources(step);\n\t}\n\t\n\tprivate void logResourceProfiles(ResourceState state) {\n\t\tLogger.msg(name, \"Profile consistent? \" + state.isConsistent());\n\t\tLogger.incDepth();\n\t\tstate.logProfiles(name);\n\t\tLogger.decDepth();\n\t}\n\t\n\tprivate static class ResourceState {\n\t\tprivate Map<Term, LinkedList<NumericalTerm>> resourceProfiles = new HashMap<>();\n\t\tprivate Map<Term, NumericalTerm> minValue = new HashMap<>();\n\t\tprivate Map<Term, NumericalTerm> maxValue = new HashMap<>();\n\t\tprivate boolean consistent = true;\n\t\t\n\t\tpublic void addResourceProfile(Term resource, NumericalTerm initialValue) {\n\t\t\tLinkedList<NumericalTerm> profile = new LinkedList<>();\n\t\t\tprofile.add(initialValue);\n\t\t\tresourceProfiles.put(resource, profile);\n\t\t}\n\t\t\n\t\tpublic void setResourceBounds(Term resource, NumericalTerm min, NumericalTerm max) {\n\t\t\tminValue.put(resource, min);\n\t\t\tmaxValue.put(resource, max);\n\t\t}\n\t\t\n\t\tpublic boolean hasResource(Term resource) {\n\t\t\treturn resourceProfiles.containsKey(resource);\n\t\t}\n\t\t\n\t\tpublic NumericalTerm getCurrentValue(Term resource) {\n\t\t\treturn resourceProfiles.get(resource).getLast();\n\t\t}\n\t\t\n\t\tpublic void updateResourceValue(Term resource, NumericalTerm newValue) {\n\t\t\tresourceProfiles.get(resource).addLast(newValue);\n\t\t}\n\t\t\n\t\tpublic boolean isValueWithinBounds(Term resource, NumericalTerm value) {\n\t\t\treturn !value.greaterThan(maxValue.get(resource)) && \n\t\t\t\t   !value.lessThan(minValue.get(resource));\n\t\t}\n\t\t\n\t\tpublic void setInconsistent() {\n\t\t\tconsistent = false;\n\t\t}\n\t\t\n\t\tpublic boolean isConsistent() {\n\t\t\treturn consistent;\n\t\t}\n\t\t\n\t\tpublic void advanceUnusedResources(int step) {\n\t\t\tfor ( Term resource : resourceProfiles.keySet() ) {\n\t\t\t\tif ( resourceProfiles.get(resource).size() < step+1 ) {\n\t\t\t\t\tNumericalTerm lastValue = resourceProfiles.get(resource).getLast();\n\t\t\t\t\tresourceProfiles.get(resource).add(lastValue);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\t\n\t\tpublic void logProfiles(String name) {\n\t\t\tfor (Map.Entry<Term, LinkedList<NumericalTerm>> entry : resourceProfiles.entrySet()) {\n\t\t\t\tLogger.msg(name, entry.getKey() + \" \" + entry.getValue());\n\t\t\t}\n\t\t}\n\t}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 882,
+  "completion_tokens": 1309,
+  "total_tokens": 2191,
+  "cost": 0.0022722,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0022722,
+   "upstream_inference_prompt_cost": 0.0003087,
+   "upstream_inference_completions_cost": 0.0019635
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

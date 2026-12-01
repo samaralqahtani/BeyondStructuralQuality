@@ -1,0 +1,79 @@
+{
+ "case": "JFreeChart_CandlestickRenderer_drawItem_12",
+ "cond": "C",
+ "sample": 2,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 3634,
+   "completion_tokens": 2450,
+   "seconds": 14.55,
+   "timestamp_utc": "2026-11-14T11:50:53.035437+00:00",
+   "request_sha": "a21e262cdbb53f8d",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 43.84384384384384,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 5.0,
+    "loc": 27.0,
+    "cc": 1,
+    "SR": 13.54,
+    "SQ_pre": 56.15615615615616,
+    "dsq_as_run": 43.84384384384384,
+    "dsq_per_system": 34.444444444444514
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\npublic void drawItem(Graphics2D g2,\n                     XYItemRendererState state,\n                     Rectangle2D dataArea,\n                     PlotRenderingInfo info,\n                     XYPlot plot,\n                     ValueAxis domainAxis,\n                     ValueAxis rangeAxis,\n                     XYDataset dataset,\n                     int series,\n                     int item,\n                     CrosshairState crosshairState,\n                     int pass) {\n\n    boolean horiz = setupOrientation(plot);\n    if (!horiz && plot.getOrientation() != PlotOrientation.VERTICAL) {\n        return;\n    }\n\n    EntityCollection entities = getEntities(info);\n    OHLCDataset highLowData = (OHLCDataset) dataset;\n\n    CandlestickData candleData = extractCandleData(highLowData, series, item);\n    TransformedCoordinates coords = transformCoordinates(domainAxis, rangeAxis, dataArea, plot, candleData);\n\n    double stickWidth = calculateStickWidth(dataArea, domainAxis, plot, dataset, series, item, horiz);\n    \n    if (this.drawVolume) {\n        drawVolumeBars(g2, dataArea, highLowData, series, item, stickWidth, horiz);\n    }\n\n    drawCandlestick(g2, coords, stickWidth, horiz, candleData);\n    \n    Rectangle2D hotspot = createHotspot(coords, stickWidth, horiz);\n    \n    if (entities != null) {\n        addEntity(entities, hotspot, dataset, series, item, 0.0, 0.0);\n    }\n}\n\nprivate boolean setupOrientation(XYPlot plot) {\n    PlotOrientation orientation = plot.getOrientation();\n    return orientation == PlotOrientation.HORIZONTAL;\n}\n\nprivate EntityCollection getEntities(PlotRenderingInfo info) {\n    if (info != null) {\n        return info.getOwner().getEntityCollection();\n    }\n    return null;\n}\n\nprivate static class CandlestickData {\n    double x, yHigh, yLow, yOpen, yClose;\n    double xx, yyHigh, yyLow, yyOpen, yyClose;\n}\n\nprivate CandlestickData extractCandleData(OHLCDataset highLowData, int series, int item) {\n    CandlestickData data = new CandlestickData();\n    data.x = highLowData.getXValue(series, item);\n    data.yHigh = highLowData.getHighValue(series, item);\n    data.yLow = highLowData.getLowValue(series, item);\n    data.yOpen = highLowData.getOpenValue(series, item);\n    data.yClose = highLowData.getCloseValue(series, item);\n    return data;\n}\n\nprivate TransformedCoordinates transformCoordinates(ValueAxis domainAxis, ValueAxis rangeAxis, \n        Rectangle2D dataArea, XYPlot plot, CandlestickData data) {\n    \n    TransformedCoordinates coords = new TransformedCoordinates();\n    RectangleEdge domainEdge = plot.getDomainAxisEdge();\n    coords.xx = domainAxis.valueToJava2D(data.x, dataArea, domainEdge);\n\n    RectangleEdge edge = plot.getRangeAxisEdge();\n    coords.yyHigh = rangeAxis.valueToJava2D(data.yHigh, dataArea, edge);\n    coords.yyLow = rangeAxis.valueToJava2D(data.yLow, dataArea, edge);\n    coords.yyOpen = rangeAxis.valueToJava2D(data.yOpen, dataArea, edge);\n    coords.yyClose = rangeAxis.valueToJava2D(data.yClose, dataArea, edge);\n    \n    return coords;\n}\n\nprivate static class TransformedCoordinates {\n    double xx, yyHigh, yyLow, yyOpen, yyClose;\n}\n\nprivate double calculateStickWidth(Rectangle2D dataArea, ValueAxis domainAxis, XYPlot plot,\n        XYDataset dataset, int series, int item, boolean horiz) {\n    \n    if (this.candleWidth > 0) {\n        return this.candleWidth;\n    }\n\n    double xxWidth = calculateAutoWidth(dataArea, domainAxis, plot, dataset, series, item, horiz);\n    xxWidth -= 2 * this.autoWidthGap;\n    xxWidth *= this.autoWidthFactor;\n    xxWidth = Math.min(xxWidth, this.maxCandleWidth);\n    \n    return Math.max(Math.min(3, this.maxCandleWidth), xxWidth);\n}\n\nprivate double calculateAutoWidth(Rectangle2D dataArea, ValueAxis domainAxis, XYPlot plot,\n        XYDataset dataset, int series, int item, boolean horiz) {\n    \n    OHLCDataset highLowData = (OHLCDataset) dataset;\n    \n    switch (this.autoWidthMethod) {\n        case WIDTHMETHOD_AVERAGE:\n            int itemCount = highLowData.getItemCount(series);\n            return horiz ? dataArea.getHeight() / itemCount : dataArea.getWidth() / itemCount;\n\n        case WIDTHMETHOD_SMALLEST:\n            return calculateSmallestWidth(dataArea, domainAxis, plot, highLowData, series, horiz);\n\n        case WIDTHMETHOD_INTERVALDATA:\n            IntervalXYDataset intervalXYData = (IntervalXYDataset) dataset;\n            double startPos = domainAxis.valueToJava2D(\n                    intervalXYData.getStartXValue(series, item),\n                    dataArea, plot.getDomainAxisEdge());\n            double endPos = domainAxis.valueToJava2D(\n                    intervalXYData.getEndXValue(series, item),\n                    dataArea, plot.getDomainAxisEdge());\n            return Math.abs(endPos - startPos);\n\n        default:\n            return 0;\n    }\n}\n\nprivate double calculateSmallestWidth(Rectangle2D dataArea, ValueAxis domainAxis, XYPlot plot,\n        OHLCDataset highLowData, int series, boolean horiz) {\n    \n    int itemCount = highLowData.getItemCount(series);\n    RectangleEdge domainEdge = plot.getDomainAxisEdge();\n    double lastPos = -1;\n    double xxWidth = dataArea.getWidth();\n    \n    for (int i = 0; i < itemCount; i++) {\n        double pos = domainAxis.valueToJava2D(\n                highLowData.getXValue(series, i), dataArea, domainEdge);\n        if (lastPos != -1) {\n            xxWidth = Math.min(xxWidth, Math.abs(pos - lastPos));\n        }\n        lastPos = pos;\n    }\n    return xxWidth;\n}\n\nprivate void drawVolumeBars(Graphics2D g2, Rectangle2D dataArea, OHLCDataset highLowData,\n        int series, int item, double volumeWidth, boolean horiz) {\n    \n    int volume = (int) highLowData.getVolumeValue(series, item);\n    double volumeHeight = volume / this.maxVolume;\n\n    double min, max;\n    if (horiz) {\n        min = dataArea.getMinX();\n        max = dataArea.getMaxX();\n    } else {\n        min = dataArea.getMinY();\n        max = dataArea.getMaxY();\n    }\n\n    double zzVolume = volumeHeight * (max - min);\n\n    Paint originalPaint = g2.getPaint();\n    Composite originalComposite = g2.getComposite();\n    \n    g2.setPaint(getVolumePaint());\n    g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.3f));\n\n    double xx = domainAxis.valueToJava2D(highLowData.getXValue(series, item), dataArea, plot.getDomainAxisEdge());\n    \n    if (horiz) {\n        g2.fill(new Rectangle2D.Double(min, xx - volumeWidth / 2, zzVolume, volumeWidth));\n    } else {\n        g2.fill(new Rectangle2D.Double(xx - volumeWidth / 2, max - zzVolume, volumeWidth, zzVolume));\n    }\n\n    g2.setPaint(originalPaint);\n    g2.setComposite(originalComposite);\n}\n\nprivate void drawCandlestick(Graphics2D g2, TransformedCoordinates coords, double stickWidth, \n        boolean horiz, CandlestickData data) {\n    \n    Paint p = getItemPaint(0, 0); // Using dummy values as original didn't use actual series/item\n    Stroke s = getItemStroke(0, 0);\n    g2.setStroke(s);\n\n    drawShadows(g2, coords, horiz, data);\n    \n    Rectangle2D body = createCandleBody(coords, stickWidth, horiz, data);\n    fillCandleBody(g2, body, data);\n    drawCandleOutline(g2, body, p);\n}\n\nprivate void drawShadows(Graphics2D g2, TransformedCoordinates coords, boolean horiz, CandlestickData data) {\n    double yyMaxOpenClose = Math.max(coords.yyOpen, coords.yyClose);\n    double yyMinOpenClose = Math.min(coords.yyOpen, coords.yyClose);\n    double maxOpenClose = Math.max(data.yOpen, data.yClose);\n    double minOpenClose = Math.min(data.yOpen, data.yClose);\n\n    // Draw upper shadow\n    if (data.yHigh > maxOpenClose) {\n        if (horiz) {\n            g2.draw(new Line2D.Double(coords.yyHigh, coords.xx, yyMaxOpenClose, coords.xx));\n        } else {\n            g2.draw(new Line2D.Double(coords.xx, coords.yyHigh, coords.xx, yyMaxOpenClose));\n        }\n    }\n\n    // Draw lower shadow\n    if (data.yLow < minOpenClose) {\n        if (horiz) {\n            g2.draw(new Line2D.Double(coords.yyLow, coords.xx, yyMinOpenClose, coords.xx));\n        } else {\n            g2.draw(new Line2D.Double(coords.xx, coords.yyLow, coords.xx, yyMinOpenClose));\n        }\n    }\n}\n\nprivate Rectangle2D createCandleBody(TransformedCoordinates coords, double stickWidth, \n        boolean horiz, CandlestickData data) {\n    \n    double yyMaxOpenClose = Math.max(coords.yyOpen, coords.yyClose);\n    double yyMinOpenClose = Math.min(coords.yyOpen, coords.yyClose);\n    \n    if (horiz) {\n        return new Rectangle2D.Double(yyMinOpenClose, coords.xx - stickWidth / 2,\n                yyMaxOpenClose - yyMinOpenClose, stickWidth);\n    } else {\n        return new Rectangle2D.Double(coords.xx - stickWidth / 2, yyMinOpenClose,\n                stickWidth, yyMaxOpenClose - yyMinOpenClose);\n    }\n}\n\nprivate void fillCandleBody(Graphics2D g2, Rectangle2D body, CandlestickData data) {\n    Paint p = getItemPaint(0, 0);\n    \n    if (data.yClose > data.yOpen) {\n        if (this.upPaint != null) {\n            g2.setPaint(this.upPaint);\n        } else {\n            g2.setPaint(p);\n        }\n        g2.fill(body);\n    } else {\n        if (this.downPaint != null) {\n            g2.setPaint(this.downPaint);\n        } else {\n            g2.setPaint(p);\n        }\n        g2.fill(body);\n    }\n}\n\nprivate void drawCandleOutline(Graphics2D g2, Rectangle2D body, Paint defaultPaint) {\n    Paint outlinePaint = null;\n    if (this.useOutlinePaint) {\n        outlinePaint = getItemOutlinePaint(0, 0);\n    }\n    \n    if (this.useOutlinePaint) {\n        g2.setPaint(outlinePaint);\n    } else {\n        g2.setPaint(defaultPaint);\n    }\n    g2.draw(body);\n}\n\nprivate Rectangle2D createHotspot(TransformedCoordinates coords, double stickWidth, boolean horiz) {\n    double length = Math.abs(coords.yyHigh - coords.yyLow);\n    double base = Math.min(coords.yyHigh, coords.yyLow);\n    \n    if (horiz) {\n        return new Rectangle2D.Double(base, coords.xx - stickWidth / 2, length, stickWidth);\n    } else {\n        return new Rectangle2D.Double(coords.xx - stickWidth / 2, base, stickWidth, length);\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 6113,
+   "completion_tokens": 1818,
+   "seconds": 9.03,
+   "timestamp_utc": "2026-11-14T11:51:05.089213+00:00",
+   "request_sha": "ec9de145b7ea0b23",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 30.565821761525513,
+   "metrics": {
+    "wmc": 17.0,
+    "cbo": 16.0,
+    "loc": 95.0,
+    "cc": 27,
+    "SR": 50.9,
+    "SQ_pre": 56.15615615615616,
+    "dsq_as_run": 30.565821761525513,
+    "dsq_per_system": -12.862862862862848
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 30.565821761525513,
+  "dsq_per_system": -12.862862862862848,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": true
+ }
+}
