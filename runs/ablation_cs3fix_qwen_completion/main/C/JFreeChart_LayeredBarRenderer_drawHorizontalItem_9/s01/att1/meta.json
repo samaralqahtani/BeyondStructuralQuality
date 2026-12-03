@@ -1,0 +1,30 @@
+{
+ "att": 1,
+ "model_returned": "qwen/qwen3-coder",
+ "finish_reason": "stop",
+ "prompt_tokens": 2808,
+ "completion_tokens": 1169,
+ "seconds": 31.0,
+ "timestamp_utc": "2026-11-20T16:28:02.012896+00:00",
+ "request_sha": "50cdbe3850d2df89",
+ "metric": "as_run",
+ "prompt_text": "corrected",
+ "dsq": 38.75375375375375,
+ "metrics": {
+  "wmc": 1.0,
+  "cbo": 0.0,
+  "loc": 6.0,
+  "cc": 1,
+  "SR": 1.12,
+  "SQ_pre": 61.24624624624625,
+  "dsq_as_run": 38.75375375375375,
+  "dsq_per_system": 38.67867867867877
+ },
+ "gate": "FAIL",
+ "gate_reasons": [
+  "C3 unresolved calls: getDataset, getPlot, getState",
+  "C4 does not parse: JavaSyntaxError: "
+ ],
+ "stage_failed": "completeness",
+ "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C3 unresolved calls: getDataset, getPlot, getState\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\nprotected void drawHorizontalItem(Graphics2D g2,\n                                  CategoryItemRendererState state,\n                                  Rectangle2D dataArea,\n                                  CategoryPlot plot,\n                                  CategoryAxis domainAxis,\n                                  ValueAxis rangeAxis,\n                                  CategoryDataset dataset,\n                                  int row,\n                                  int column) {\n\n    // nothing is drawn for null values...\n    Number dataValue = dataset.getValue(row, column);\n    if (dataValue == null) {\n        return;\n    }\n\n    double value = dataValue.doubleValue();\n    double base = calculateBaseValue(value);\n    \n    RectangleEdge edge = plot.getRangeAxisEdge();\n    double transX1 = rangeAxis.valueToJava2D(base, dataArea, edge);\n    double transX2 = rangeAxis.valueToJava2D(value, dataArea, edge);\n    double rectX = Math.min(transX1, transX2);\n    double rectWidth = Math.abs(transX2 - transX1);\n\n    // Y\n    double rectY = domainAxis.getCategoryMiddle(column, getColumnCount(),\n            dataArea, plot.getDomainAxisEdge()) - state.getBarWidth() / 2.0;\n\n    // Calculate bar dimensions\n    BarDimensionInfo dimInfo = calculateBarDimensions(state, row);\n    rectY = adjustRectY(rectY, dimInfo);\n\n    Rectangle2D bar = new Rectangle2D.Double(rectX,\n            (rectY + ((dimInfo.seriesCount - 1 - row) * dimInfo.shift)), \n            rectWidth,\n            (dimInfo.rectHeight - (dimInfo.seriesCount - 1 - row) * dimInfo.shift * 2));\n\n    drawBar(g2, bar, row, column);\n    \n    // collect entity and tool tip information...\n    EntityCollection entities = state.getEntityCollection();\n    if (entities != null) {\n        addItemEntity(entities, dataset, row, column, bar);\n    }\n}\n\nprivate double calculateBaseValue(double value) {\n    double base = 0.0;\n    double lclip = getLowerClip();\n    double uclip = getUpperClip();\n    \n    if (uclip <= 0.0) {  // cases 1, 2, 3 and 4\n        if (value >= uclip) {\n            return Double.NaN; // bar is not visible\n        }\n        base = uclip;\n        if (value <= lclip) {\n            value = lclip;\n        }\n    }\n    else if (lclip <= 0.0) { // cases 5, 6, 7 and 8\n        if (value >= uclip) {\n            value = uclip;\n        }\n        else {\n            if (value <= lclip) {\n                value = lclip;\n            }\n        }\n    }\n    else { // cases 9, 10, 11 and 12\n        if (value <= lclip) {\n            return Double.NaN; // bar is not visible\n        }\n        base = lclip;\n        if (value >= uclip) {\n            value = uclip;\n        }\n    }\n    \n    return base;\n}\n\nprivate BarDimensionInfo calculateBarDimensions(CategoryItemRendererState state, int row) {\n    int seriesCount = getRowCount();\n    double shift = 0.0;\n    double rectHeight = 0.0;\n    double widthFactor = 1.0;\n    \n    double seriesBarWidth = getSeriesBarWidth(row);\n    if (!Double.isNaN(seriesBarWidth)) {\n        widthFactor = seriesBarWidth;\n    }\n    rectHeight = widthFactor * state.getBarWidth();\n    \n    if (seriesCount > 1) {\n        shift = rectHeight * 0.20 / (seriesCount - 1);\n    }\n    \n    return new BarDimensionInfo(seriesCount, shift, rectHeight, widthFactor);\n}\n\nprivate double adjustRectY(double rectY, BarDimensionInfo dimInfo) {\n    return rectY + (1 - dimInfo.widthFactor) * getState().getBarWidth() / 2.0;\n}\n\nprivate void drawBar(Graphics2D g2, Rectangle2D bar, int row, int column) {\n    Paint itemPaint = getItemPaint(row, column);\n    GradientPaintTransformer t = getGradientPaintTransformer();\n    if (t != null && itemPaint instanceof GradientPaint) {\n        itemPaint = t.transform((GradientPaint) itemPaint, bar);\n    }\n    g2.setPaint(itemPaint);\n    g2.fill(bar);\n\n    // draw the outline...\n    if (isDrawBarOutline()\n            && getState().getBarWidth() > BAR_OUTLINE_WIDTH_THRESHOLD) {\n        Stroke stroke = getItemOutlineStroke(row, column);\n        Paint paint = getItemOutlinePaint(row, column);\n        if (stroke != null && paint != null) {\n            g2.setStroke(stroke);\n            g2.setPaint(paint);\n            g2.draw(bar);\n        }\n    }\n\n    CategoryItemLabelGenerator generator = getItemLabelGenerator(row, column);\n    if (generator != null && isItemLabelVisible(row, column)) {\n        drawItemLabel(g2, getDataset(), row, column, getPlot(), generator, bar,\n                false); // orientation handled elsewhere\n    }\n}\n\n// Helper class to hold bar dimension information\nprivate static class BarDimensionInfo {\n    final int seriesCount;\n    final double shift;\n    final double rectHeight;\n    final double widthFactor;\n    \n    BarDimensionInfo(int seriesCount, double shift, double rectHeight, double widthFactor) {\n        this.seriesCount = seriesCount;\n        this.shift = shift;\n        this.rectHeight = rectHeight;\n        this.widthFactor = widthFactor;\n    }\n}\n```"
+}

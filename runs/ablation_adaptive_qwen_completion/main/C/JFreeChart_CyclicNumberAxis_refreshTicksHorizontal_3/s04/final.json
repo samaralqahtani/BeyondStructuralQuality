@@ -1,0 +1,79 @@
+{
+ "case": "JFreeChart_CyclicNumberAxis_refreshTicksHorizontal_3",
+ "cond": "C",
+ "sample": 4,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 2942,
+   "completion_tokens": 1319,
+   "seconds": 51.99,
+   "timestamp_utc": "2026-12-03T08:05:10.414670+00:00",
+   "request_sha": "d411655297f6ee8c",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 38.99399399399399,
+   "metrics": {
+    "wmc": 1.0,
+    "cbo": 0.0,
+    "loc": 2.0,
+    "cc": 1,
+    "SR": 1.04,
+    "SQ_pre": 61.00600600600601,
+    "dsq_as_run": 38.99399399399399,
+    "dsq_per_system": 38.978978978979065
+   },
+   "gate": "FAIL",
+   "gate_reasons": [
+    "C4 does not parse: JavaSyntaxError: "
+   ],
+   "stage_failed": "completeness",
+   "retry_context": "\n\nPrevious attempt was rejected by the completeness check:\n- C4 does not parse: JavaSyntaxError: \nPlease fix these problems.\nPrevious attempt:\n```java\nprotected List refreshTicksHorizontal(Graphics2D g2,\n                                      Rectangle2D dataArea,\n                                      RectangleEdge edge)\n{\n\n    List result = new java.util.ArrayList();\n\n    Font tickLabelFont = getTickLabelFont();\n    g2.setFont(tickLabelFont);\n\n    if (isAutoTickUnitSelection()) {\n        selectAutoTickUnit(g2, dataArea, edge);\n    }\n\n    double unit = getTickUnit().getSize();\n    double cycleBound = getCycleBound();\n    double currentTickValue = Math.ceil(cycleBound / unit) * unit;\n    double upperValue = getRange().getUpperBound();\n    boolean cycled = false;\n\n    boolean boundMapping = this.boundMappedToLastCycle;\n    this.boundMappedToLastCycle = false;\n\n    CycleBoundTick lastTick = null;\n    float lastX = 0.0f;\n\n    if (upperValue == cycleBound) {\n        currentTickValue = calculateLowestVisibleTickValue();\n        cycled = true;\n        this.boundMappedToLastCycle = true;\n    }\n\n    processTickLoop(result, dataArea, edge, unit, cycleBound, \n                   currentTickValue, upperValue, cycled, boundMapping, \n                   lastTick, lastX);\n\n    this.boundMappedToLastCycle = boundMapping;\n    return result;\n\n}\n\nprivate void processTickLoop(List result, Rectangle2D dataArea, \n                           RectangleEdge edge, double unit, double cycleBound,\n                           double currentTickValue, double upperValue, \n                           boolean cycled, boolean boundMapping,\n                           CycleBoundTick lastTick, float lastX) {\n    \n    while (currentTickValue <= upperValue) {\n\n        boolean cyclenow = shouldCycleNow(currentTickValue, unit, upperValue, cycled);\n        double xx = valueToJava2D(currentTickValue, dataArea, edge);\n        \n        String tickLabel = formatTickValue(currentTickValue);\n        float x = (float) xx;\n        \n        TickAnchors anchors = calculateTickAnchors(edge, lastTick, lastX, x, currentTickValue, cycleBound, result);\n        \n        CycleBoundTick tick = new CycleBoundTick(\n            this.boundMappedToLastCycle,\n            new Double(currentTickValue), tickLabel, anchors.anchor,\n            anchors.rotationAnchor, anchors.angle\n        );\n        \n        if (currentTickValue == cycleBound) {\n            this.internalMarkerCycleBoundTick = tick;\n        }\n        result.add(tick);\n        lastTick = tick;\n        lastX = x;\n\n        currentTickValue += unit;\n\n        if (cyclenow) {\n            currentTickValue = calculateLowestVisibleTickValue();\n            upperValue = cycleBound;\n            cycled = true;\n            this.boundMappedToLastCycle = true;\n        }\n    }\n}\n\nprivate boolean shouldCycleNow(double currentTickValue, double unit, \n                              double upperValue, boolean cycled) {\n    return (currentTickValue + unit > upperValue) && !cycled;\n}\n\nprivate String formatTickValue(double value) {\n    NumberFormat formatter = getNumberFormatOverride();\n    if (formatter != null) {\n        return formatter.format(value);\n    } else {\n        return getTickUnit().valueToString(value);\n    }\n}\n\nprivate static class TickAnchors {\n    final TextAnchor anchor;\n    final TextAnchor rotationAnchor;\n    final double angle;\n    \n    TickAnchors(TextAnchor anchor, TextAnchor rotationAnchor, double angle) {\n        this.anchor = anchor;\n        this.rotationAnchor = rotationAnchor;\n        this.angle = angle;\n    }\n}\n\nprivate TickAnchors calculateTickAnchors(RectangleEdge edge, CycleBoundTick lastTick, \n                                       float lastX, float x, double currentTickValue, \n                                       double cycleBound, List result) {\n    \n    double angle = 0.0;\n    TextAnchor anchor = null;\n    TextAnchor rotationAnchor = null;\n    \n    if (isVerticalTickLabels()) {\n        angle = (edge == RectangleEdge.TOP) ? Math.PI / 2.0 : -Math.PI / 2.0;\n        anchor = TextAnchor.CENTER_RIGHT;\n        rotationAnchor = anchor;\n        \n        if (shouldAdjustForOverlap(lastTick, lastX, x, currentTickValue, cycleBound)) {\n            anchor = isInverted() ? TextAnchor.TOP_RIGHT : TextAnchor.BOTTOM_RIGHT;\n            updatePreviousTick(result, lastTick, anchor);\n            this.internalMarkerWhenTicksOverlap = true;\n            anchor = isInverted() ? TextAnchor.BOTTOM_RIGHT : TextAnchor.TOP_RIGHT;\n            rotationAnchor = anchor;\n        }\n    } else {\n        if (edge == RectangleEdge.TOP) {\n            anchor = TextAnchor.BOTTOM_CENTER;\n            rotationAnchor = anchor;\n            \n            if (shouldAdjustForOverlap(lastTick, lastX, x, currentTickValue, cycleBound)) {\n                anchor = isInverted() ? TextAnchor.BOTTOM_LEFT : TextAnchor.BOTTOM_RIGHT;\n                updatePreviousTick(result, lastTick, anchor);\n                this.internalMarkerWhenTicksOverlap = true;\n                anchor = isInverted() ? TextAnchor.BOTTOM_RIGHT : TextAnchor.BOTTOM_LEFT;\n                rotationAnchor = anchor;\n            }\n        } else {\n            anchor = TextAnchor.TOP_CENTER;\n            rotationAnchor = anchor;\n            \n            if (shouldAdjustForOverlap(lastTick, lastX, x, currentTickValue, cycleBound)) {\n                anchor = isInverted() ? TextAnchor.TOP_LEFT : TextAnchor.TOP_RIGHT;\n                updatePreviousTick(result, lastTick, anchor);\n                this.internalMarkerWhenTicksOverlap = true;\n                anchor = isInverted() ? TextAnchor.TOP_RIGHT : TextAnchor.TOP_LEFT;\n                rotationAnchor = anchor;\n            }\n        }\n    }\n    \n    return new TickAnchors(anchor, rotationAnchor, angle);\n}\n\nprivate boolean shouldAdjustForOverlap(CycleBoundTick lastTick, float lastX, \n                                      float x, double currentTickValue, double cycleBound) {\n    return (lastTick != null) && (lastX == x) && (currentTickValue != cycleBound);\n}\n\nprivate void updatePreviousTick(List result, CycleBoundTick lastTick, TextAnchor anchor) {\n    result.remove(result.size() - 1);\n    result.add(new CycleBoundTick(\n        this.boundMappedToLastCycle, lastTick.getNumber(),\n        lastTick.getText(), anchor, anchor,\n        lastTick.getAngle())\n    );\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 4290,
+   "completion_tokens": 1039,
+   "seconds": 61.95,
+   "timestamp_utc": "2026-12-03T08:06:15.279118+00:00",
+   "request_sha": "4a223853847453b2",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 27.430752512137552,
+   "metrics": {
+    "wmc": 27.0,
+    "cbo": 8.0,
+    "loc": 98.0,
+    "cc": 27,
+    "SR": 44.96,
+    "SQ_pre": 61.00600600600601,
+    "dsq_as_run": 27.430752512137552,
+    "dsq_per_system": -13.253253253253234
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "PASS",
+  "new_or_worse": {},
+  "flaky": {},
+  "tests": 4257,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 27.430752512137552,
+  "dsq_per_system": -13.253253253253234,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": true
+ }
+}

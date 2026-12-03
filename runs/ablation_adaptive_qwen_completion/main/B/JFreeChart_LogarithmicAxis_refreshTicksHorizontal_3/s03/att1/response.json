@@ -1,0 +1,46 @@
+{
+ "id": "gen-1796280912-FULyudubyy2eG3QFYmJb",
+ "object": "chat.completion",
+ "created": 1796280912,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\nprotected List refreshTicksHorizontal(Graphics2D g2,\n                                      Rectangle2D dataArea,\n                                      RectangleEdge edge)\n{\n\n    List ticks = new java.util.ArrayList();\n    Range range = getRange();\n\n    //get lower bound value:\n    double lowerBoundVal = range.getLowerBound();\n          //if small log values and lower bound value too small\n          // then set to a small value (don't allow <= 0):\n    if (this.smallLogFlag && lowerBoundVal < SMALL_LOG_VALUE) {\n        lowerBoundVal = SMALL_LOG_VALUE;\n    }\n\n    //get upper bound value\n    double upperBoundVal = range.getUpperBound();\n\n    //get log10 version of lower bound and round to integer:\n    int iBegCount = (int) Math.rint(switchedLog10(lowerBoundVal));\n    //get log10 version of upper bound and round to integer:\n    int iEndCount = (int) Math.rint(switchedLog10(upperBoundVal));\n\n    if (iBegCount == iEndCount && iBegCount > 0\n            && Math.pow(10, iBegCount) > lowerBoundVal) {\n          //only 1 power of 10 value, it's > 0 and its resulting\n          // tick value will be larger than lower bound of data\n        --iBegCount;       //decrement to generate more ticks\n    }\n\n    double currentTickValue;\n    String tickLabel;\n    boolean zeroTickFlag = false;\n    for (int i = iBegCount; i <= iEndCount; i++) {\n        //for each power of 10 value; create ten ticks\n        for (int j = 0; j < 10; ++j) {\n            //for each tick to be displayed\n            if (this.smallLogFlag) {\n                //small log values in use; create numeric value for tick\n                currentTickValue = Math.pow(10, i) + (Math.pow(10, i) * j);\n                if (this.expTickLabelsFlag\n                    || (i < 0 && currentTickValue > 0.0\n                    && currentTickValue < 1.0)) {\n                    //showing \"1e#\"-style ticks or negative exponent\n                    // generating tick value between 0 & 1; show fewer\n                    if (j == 0 || (i > -4 && j < 2)\n                               || currentTickValue >= upperBoundVal) {\n                      //first tick of series, or not too small a value and\n                      // one of first 3 ticks, or last tick to be displayed\n                        // set exact number of fractional digits to be shown\n                        // (no effect if showing \"1e#\"-style ticks):\n                        this.numberFormatterObj\n                            .setMaximumFractionDigits(-i);\n                           //create tick label (force use of fmt obj):\n                        tickLabel = makeTickLabel(currentTickValue, true);\n                    }\n                    else {    //no tick label to be shown\n                        tickLabel = \"\";\n                    }\n                }\n                else {     //tick value not between 0 & 1\n                           //show tick label if it's the first or last in\n                           // the set, or if it's 1-5; beyond that show\n                           // fewer as the values get larger:\n                    tickLabel = (j < 1 || (i < 1 && j < 5) || (j < 4 - i)\n                                     || currentTickValue >= upperBoundVal)\n                                     ? makeTickLabel(currentTickValue) : \"\";\n                }\n            }\n            else { //not small log values in use; allow for values <= 0\n                if (zeroTickFlag) {   //if did zero tick last iter then\n                    --j;              //decrement to do 1.0 tick now\n                }     //calculate power-of-ten value for tick:\n                currentTickValue = (i >= 0)\n                    ? Math.pow(10, i) + (Math.pow(10, i) * j)\n                    : -(Math.pow(10, -i) - (Math.pow(10, -i - 1) * j));\n                if (!zeroTickFlag) {  // did not do zero tick last iteration\n                    if (Math.abs(currentTickValue - 1.0) < 0.0001\n                        && lowerBoundVal <= 0.0 && upperBoundVal >= 0.0) {\n                        //tick value is 1.0 and 0.0 is within data range\n                        currentTickValue = 0.0;     //set tick value to zero\n                        zeroTickFlag = true;        //indicate zero tick\n                    }\n                }\n                else {     //did zero tick last iteration\n                    zeroTickFlag = false;         //clear flag\n                }               //create tick label string:\n                           //show tick label if \"1e#\"-style and it's one\n                           // of the first two, if it's the first or last\n                           // in the set, or if it's 1-5; beyond that\n                           // show fewer as the values get larger:\n                tickLabel = ((this.expTickLabelsFlag && j < 2)\n                            || j < 1\n                            || (i < 1 && j < 5) || (j < 4 - i)\n                            || currentTickValue >= upperBoundVal)\n                               ? makeTickLabel(currentTickValue) : \"\";\n            }\n\n            if (currentTickValue > upperBoundVal) {\n                return ticks;   // if past highest data value then exit\n                                // method\n            }\n\n            if (currentTickValue >= lowerBoundVal - SMALL_LOG_VALUE) {\n                //tick value not below lowest data value\n                TextAnchor anchor = null;\n                TextAnchor rotationAnchor = null;\n                double angle = 0.0;\n                if (isVerticalTickLabels()) {\n                    anchor = TextAnchor.CENTER_RIGHT;\n                    rotationAnchor = TextAnchor.CENTER_RIGHT;\n                    if (edge == RectangleEdge.TOP) {\n                        angle = Math.PI / 2.0;\n                    }\n                    else {\n                        angle = -Math.PI / 2.0;\n                    }\n                }\n                else {\n                    if (edge == RectangleEdge.TOP) {\n                        anchor = TextAnchor.BOTTOM_CENTER;\n                        rotationAnchor = TextAnchor.BOTTOM_CENTER;\n                    }\n                    else {\n                        anchor = TextAnchor.TOP_CENTER;\n                        rotationAnchor = TextAnchor.TOP_CENTER;\n                    }\n                }\n\n                Tick tick = new NumberTick(new Double(currentTickValue),\n                        tickLabel, anchor, rotationAnchor, angle);\n                ticks.add(tick);\n            }\n        }\n    }\n    return ticks;\n\n}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 3335,
+  "completion_tokens": 1419,
+  "total_tokens": 4754,
+  "cost": 0.00329575,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00329575,
+   "upstream_inference_prompt_cost": 0.00116725,
+   "upstream_inference_completions_cost": 0.0021285
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

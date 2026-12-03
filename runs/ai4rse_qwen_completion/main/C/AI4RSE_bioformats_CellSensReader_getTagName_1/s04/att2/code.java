@@ -1,0 +1,230 @@
+private String getTagName(int tag) {
+    // Create a map for tag names to avoid a huge switch statement
+    java.util.Map<Integer, String> tagNames = createTagNamesMap();
+    
+    String tagName = tagNames.get(tag);
+    if (tagName == null) {
+        LOGGER.debug("Unhandled tag {}", tag);
+        return null;
+    }
+    return tagName;
+}
+
+private java.util.Map<Integer, String> createTagNamesMap() {
+    java.util.Map<Integer, String> tagNames = new java.util.HashMap<>();
+    
+    // Slide/Specimen tags
+    tagNames.put(Y_PLANE_DIMENSION_UNIT, "Image plane rectangle unit (Y dimension)");
+    tagNames.put(Y_DIMENSION_UNIT, "Y dimension unit");
+    tagNames.put(CHANNEL_OVERFLOW, "Channel under/overflow");
+    tagNames.put(SLIDE_SPECIMEN, "Specimen");
+    tagNames.put(SLIDE_TISSUE, "Tissue");
+    tagNames.put(SLIDE_PREPARATION, "Preparation");
+    tagNames.put(SLIDE_STAINING, "Staining");
+    tagNames.put(SLIDE_INFO, "Slide Info");
+    tagNames.put(SLIDE_NAME, "Slide Name");
+    
+    // Camera tags
+    tagNames.put(EXPOSURE_TIME, "Exposure time (microseconds)");
+    tagNames.put(CAMERA_GAIN, "Camera gain");
+    tagNames.put(CAMERA_OFFSET, "Camera offset");
+    tagNames.put(CAMERA_GAMMA, "Gamma");
+    tagNames.put(SHARPNESS, "Sharpness");
+    tagNames.put(RED_GAIN, "Red channel gain");
+    tagNames.put(GREEN_GAIN, "Green channel gain");
+    tagNames.put(BLUE_GAIN, "Blue channel gain");
+    tagNames.put(RED_OFFSET, "Red channel offset");
+    tagNames.put(GREEN_OFFSET, "Green channel offset");
+    tagNames.put(BLUE_OFFSET, "Blue channel offset");
+    tagNames.put(SHADING_SUB, "Shading sub");
+    tagNames.put(SHADING_MUL, "Shading mul");
+    tagNames.put(X_BINNING, "Binning (X)");
+    tagNames.put(Y_BINNING, "Binning (Y)");
+    tagNames.put(CLIPPING, "Clipping");
+    tagNames.put(MIRROR_H, "Mirror (horizontal)");
+    tagNames.put(MIRROR_V, "Mirror (vertical)");
+    tagNames.put(CLIPPING_STATE, "Clipping state");
+    tagNames.put(ICC_ENABLED, "ICC enabled");
+    tagNames.put(BRIGHTNESS, "Brightness");
+    tagNames.put(CONTRAST, "Contrast");
+    tagNames.put(CONTRAST_TARGET, "Contrast reference");
+    tagNames.put(ACCUMULATION, "Camera accumulation");
+    tagNames.put(AVERAGING, "Camera averaging");
+    tagNames.put(ISO_SENSITIVITY, "ISO sensitivity");
+    tagNames.put(ACCUMULATION_MODE, "Camera accumulation mode");
+    tagNames.put(AUTOEXPOSURE, "Autoexposure enabled");
+    tagNames.put(EXPOSURE_METERING_MODE, "Autoexposure metering mode");
+    tagNames.put(FRAME_SIZE, "Camera Maximum Frame Size");
+    tagNames.put(BIT_DEPTH, "Camera Actual Bit Depth");
+    tagNames.put(HDRI_ON, "Camera HDRI Enabled");
+    tagNames.put(HDRI_FRAMES, "Camera Images per HDRI image");
+    tagNames.put(HDRI_EXPOSURE_RANGE, "Camera HDRI Exposure Ratio");
+    tagNames.put(HDRI_MAP_MODE, "Camera HDRI Mapping Mode");
+    tagNames.put(CUSTOM_GRAYSCALE, "Camera Custom Grayscale Value");
+    tagNames.put(SATURATION, "Camera Saturation");
+    tagNames.put(WB_PRESET_ID, "Camera White Balance Preset ID");
+    tagNames.put(WB_PRESET_NAME, "Camera White Balance Preset Name");
+    tagNames.put(WB_MODE, "Camera White Balance Mode");
+    tagNames.put(CCD_SENSITIVITY, "Camera CCD Sensitivity");
+    tagNames.put(ENHANCED_DYNAMIC_RANGE, "Camera Enhanced Dynamic Range");
+    tagNames.put(PIXEL_CLOCK, "Camera Pixel Clock (MHz)");
+    tagNames.put(COLORSPACE, "Camera Colorspace");
+    tagNames.put(COOLING_ON, "Camera Cooling Enabled");
+    tagNames.put(FAN_SPEED, "Camera Cooling Fan Speed");
+    tagNames.put(TEMPERATURE_TARGET, "Camera Cooling Temperature Target");
+    tagNames.put(GAIN_UNIT, "Camera Gain Unit");
+    tagNames.put(EM_GAIN, "Camera EM Gain");
+    tagNames.put(PHOTON_IMAGING_MODE, "Camera Photon Imaging Mode");
+    tagNames.put(FRAME_TRANSFER, "Camera Frame Transfer Enabled");
+    tagNames.put(ANDOR_SHIFT_SPEED, "Camera iXon Shift Speed");
+    tagNames.put(VCLOCK_AMPLITUDE, "Camera Vertical Clock Amplitude");
+    tagNames.put(SPURIOUS_NOISE_REMOVAL, "Camera Spurious Noise Removal Enabled");
+    tagNames.put(SIGNAL_OUTPUT, "Camera Signal Output");
+    tagNames.put(BASELINE_OFFSET_CLAMP, "Camera Baseline Offset Clamp");
+    tagNames.put(DP80_FRAME_CENTERING, "Camera DP80 Frame Centering");
+    tagNames.put(HOT_PIXEL_CORRECTION, "Camera Hot Pixel Correction Enabled");
+    tagNames.put(NOISE_REDUCTION, "Camera Noise Reduction");
+    tagNames.put(WIDER, "Camera WiDER");
+    tagNames.put(PHOTOBLEACHING, "Camera Photobleaching Enabled");
+    tagNames.put(PREAMP_GAIN_VALUE, "Camera Preamp Gain");
+    tagNames.put(WIDER_ENABLED, "Camera WiDER Enabled");
+    
+    // Dimension/Z-stack/Timelapse tags
+    tagNames.put(Z_START, "Z stack start");
+    tagNames.put(Z_INCREMENT, "Z stack increment");
+    tagNames.put(Z_VALUE, "Z position");
+    tagNames.put(TIME_START, "Timelapse start");
+    tagNames.put(TIME_INCREMENT, "Timelapse increment");
+    tagNames.put(TIME_VALUE, "Timestamp");
+    tagNames.put(LAMBDA_START, "Lambda start");
+    tagNames.put(LAMBDA_INCREMENT, "Lambda increment");
+    tagNames.put(LAMBDA_VALUE, "Lambda value");
+    tagNames.put(DIMENSION_NAME, "Dimension name");
+    tagNames.put(DIMENSION_MEANING, "Dimension description");
+    tagNames.put(DIMENSION_START_ID, "Dimension start ID");
+    tagNames.put(DIMENSION_INCREMENT_ID, "Dimension increment ID");
+    tagNames.put(DIMENSION_VALUE_ID, "Dimension value ID");
+    
+    // Image/frame tags
+    tagNames.put(IMAGE_BOUNDARY, "Image size");
+    tagNames.put(TILE_SYSTEM, "Tile system");
+    tagNames.put(HAS_EXTERNAL_FILE, "External file present");
+    tagNames.put(EXTERNAL_DATA_VOLUME, "External file volume");
+    tagNames.put(TILE_ORIGIN, "Origin of tile coordinate system");
+    tagNames.put(DISPLAY_LIMITS, "Display limits");
+    tagNames.put(STACK_DISPLAY_LUT, "Stack display LUT");
+    tagNames.put(GAMMA_CORRECTION, "Gamma correction");
+    tagNames.put(FRAME_ORIGIN, "Frame origin (plane coordinates)");
+    tagNames.put(FRAME_SCALE, "Frame scale (plane coordinates)");
+    tagNames.put(DISPLAY_COLOR, "Display color");
+    tagNames.put(CREATION_TIME, "Creation time (UTC)");
+    tagNames.put(RWC_FRAME_ORIGIN, "Origin");
+    tagNames.put(RWC_FRAME_SCALE, "Calibration");
+    tagNames.put(RWC_FRAME_UNIT, "Calibration units");
+    tagNames.put(STACK_NAME, "Layer");
+    tagNames.put(CHANNEL_DIM, "Channel dimension");
+    tagNames.put(STACK_TYPE, "Image Type");
+    tagNames.put(LIVE_OVERFLOW, "Live overflow");
+    tagNames.put(IS_TRANSMISSION, "IS transmission mask");
+    tagNames.put(CONTRAST_BRIGHTNESS, "Contrast and brightness");
+    tagNames.put(ACQUISITION_PROPERTIES, "Acquisition properties");
+    tagNames.put(GRADIENT_LUT, "Gradient LUT");
+    tagNames.put(DISPLAY_PROCESSOR_TYPE, "Display processor type");
+    tagNames.put(RENDER_OPERATION_ID, "Render operation ID");
+    tagNames.put(DISPLAY_STACK_ID, "Displayed stack ID");
+    tagNames.put(TRANSPARENCY_ID, "Transparency ID");
+    tagNames.put(THIRD_ID, "Display third ID");
+    tagNames.put(DISPLAY_VISIBLE, "Display visible");
+    tagNames.put(TRANSPARENCY_VALUE, "Transparency value");
+    tagNames.put(DISPLAY_LUT, "Display LUT");
+    tagNames.put(DISPLAY_STACK_INDEX, "Display stack index");
+    tagNames.put(CHANNEL_TRANSPARENCY_VALUE, "Channel transparency value");
+    tagNames.put(CHANNEL_VISIBLE, "Channel visible");
+    tagNames.put(SELECTED_CHANNELS, "List of selected channels");
+    tagNames.put(DISPLAY_GAMMA_CORRECTION, "Display gamma correction");
+    tagNames.put(CHANNEL_GAMMA_CORRECTION, "Channel gamma correction");
+    tagNames.put(DISPLAY_CONTRAST_BRIGHTNESS, "Display contrast and brightness");
+    tagNames.put(CHANNEL_CONTRAST_BRIGHTNESS, "Channel contrast and brightness");
+    tagNames.put(ACTIVE_STACK_DIMENSION, "Active stack dimension");
+    tagNames.put(SELECTED_FRAMES, "Selected frames");
+    tagNames.put(DISPLAYED_LUT_ID, "Displayed LUT ID");
+    tagNames.put(HIDDEN_LAYER, "Hidden layer");
+    tagNames.put(LAYER_XY_FIXED, "Layer fixed in XY");
+    tagNames.put(ACTIVE_LAYER_VECTOR, "Active layer vector");
+    tagNames.put(ACTIVE_LAYER_INDEX_VECTOR, "Active layer index vector");
+    tagNames.put(CHAINED_LAYERS, "Chained layers");
+    tagNames.put(LAYER_SELECTION, "Layer selection");
+    tagNames.put(LAYER_SELECTION_INDEX, "Layer selection index");
+    tagNames.put(CANVAS_COLOR_1, "Canvas background color 1");
+    tagNames.put(CANVAS_COLOR_2, "Canvas background color 2");
+    tagNames.put(ORIGINAL_FRAME_RATE, "Original frame rate (ms)");
+    tagNames.put(USE_ORIGINAL_FRAME_RATE, "Use original frame rate");
+    tagNames.put(ACTIVE_CHANNEL, "Active channel");
+    tagNames.put(PLANE_UNIT, "Plane unit");
+    tagNames.put(PLANE_ORIGIN_RWC, "Origin");
+    tagNames.put(PLANE_SCALE_RWC, "Physical pixel size");
+    tagNames.put(MAGNIFICATION, "Original magnification");
+    
+    // Document tags
+    tagNames.put(DOCUMENT_NAME, "Document Name");
+    tagNames.put(DOCUMENT_NOTE, "Document Note");
+    tagNames.put(DOCUMENT_TIME, "Document Creation Time");
+    tagNames.put(DOCUMENT_AUTHOR, "Document Author");
+    tagNames.put(DOCUMENT_COMPANY, "Document Company");
+    tagNames.put(DOCUMENT_CREATOR_NAME, "Document creator name");
+    tagNames.put(DOCUMENT_CREATOR_MAJOR_VERSION, "Document creator major version");
+    tagNames.put(DOCUMENT_CREATOR_MINOR_VERSION, "Document creator minor version");
+    tagNames.put(DOCUMENT_CREATOR_SUB_VERSION, "Document creator sub version");
+    tagNames.put(DOCUMENT_CREATOR_BUILD_NUMBER, "Product Build Number");
+    tagNames.put(DOCUMENT_CREATOR_PACKAGE, "Document creator package");
+    tagNames.put(DOCUMENT_PRODUCT, "Document product");
+    tagNames.put(DOCUMENT_PRODUCT_NAME, "Document product name");
+    tagNames.put(DOCUMENT_PRODUCT_VERSION, "Document product version");
+    tagNames.put(DOCUMENT_TYPE_HINT, "Document type hint");
+    tagNames.put(DOCUMENT_THUMB, "Document thumbnail");
+    
+    // Other tags
+    tagNames.put(COARSE_PYRAMID_LEVEL, "Coarse pyramid level");
+    tagNames.put(EXTRA_SAMPLES, "Extra samples");
+    tagNames.put(DEFAULT_BACKGROUND_COLOR, "Default background color");
+    tagNames.put(VERSION_NUMBER, "Version number");
+    tagNames.put(CHANNEL_NAME, "Channel name");
+    tagNames.put(OBJECTIVE_MAG, "Magnification");
+    tagNames.put(NUMERICAL_APERTURE, "Numerical Aperture");
+    tagNames.put(WORKING_DISTANCE, "Objective Working Distance");
+    tagNames.put(OBJECTIVE_NAME, "Objective Name");
+    tagNames.put(OBJECTIVE_TYPE, "Objective Type");
+    tagNames.put(120065, "Objective Description");
+    tagNames.put(120066, "Objective Subtype");
+    tagNames.put(120069, "Brightness Correction");
+    tagNames.put(120070, "Objective Lens");
+    tagNames.put(120075, "Objective X Shift");
+    tagNames.put(120076, "Objective Y Shift");
+    tagNames.put(120077, "Objective Z Shift");
+    tagNames.put(120078, "Objective Gear Setting");
+    tagNames.put(120635, "Slide Bar Code");
+    tagNames.put(120638, "Tray No.");
+    tagNames.put(120637, "Slide No.");
+    tagNames.put(34, "Product Name");
+    tagNames.put(35, "Product Version");
+    tagNames.put(DEVICE_NAME, "Device Name");
+    tagNames.put(120001, "Device Position");
+    tagNames.put(120050, "TV Adapter Magnification");
+    tagNames.put(REFRACTIVE_INDEX, "Objective Refractive Index");
+    tagNames.put(120117, "Device Type");
+    tagNames.put(DEVICE_ID, "Device Unit ID");
+    tagNames.put(DEVICE_SUBTYPE, "Device Subtype");
+    tagNames.put(120132, "Device Model");
+    tagNames.put(DEVICE_MANUFACTURER, "Device Manufacturer");
+    tagNames.put(121102, "Stage Insert Position");
+    tagNames.put(121131, "Laser/Lamp Intensity");
+    tagNames.put(268435456, "Units");
+    tagNames.put(VALUE, "Value");
+    tagNames.put(175208, "Snapshot Count");
+    tagNames.put(175209, "Scanning Time (seconds)");
+    tagNames.put(120210, "Device Configuration Position");
+    tagNames.put(120211, "Device Configuration Index");
+    tagNames.put(124000, "Aperture Max Mode");
+    
+    return tagNames;
+}

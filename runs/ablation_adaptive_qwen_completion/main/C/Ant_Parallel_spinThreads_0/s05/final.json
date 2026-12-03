@@ -1,0 +1,83 @@
+{
+ "case": "Ant_Parallel_spinThreads_0",
+ "cond": "C",
+ "sample": 5,
+ "final_att": 2,
+ "attempts": [
+  {
+   "att": 1,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 1730,
+   "completion_tokens": 1158,
+   "seconds": 6.51,
+   "timestamp_utc": "2026-12-03T07:19:49.409476+00:00",
+   "request_sha": "6de685ff8d556cf2",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 33.688154713940364,
+   "metrics": {
+    "wmc": 3.0,
+    "cbo": 2.0,
+    "loc": 11.0,
+    "cc": 41,
+    "SR": 7.22,
+    "SQ_pre": 55.352941176470594,
+    "dsq_as_run": 33.688154713940364,
+    "dsq_per_system": 16.34841628959275
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": false,
+   "stage_failed": "compilation",
+   "retry_context": "\n\nPrevious attempt was rejected by the compilation check:\nParallel.java:398: error: cannot find symbol\n    processExceptions(daemons);\n                      ^\n  symbol:   variable daemons\nParallel.java:399: error: cannot find symbol\n    processExceptions(runnables);\n                      ^\n  symbol:   variable runnables\nPlease fix these problems.\nPrevious attempt:\n```java\nprivate void spinThreads() throws BuildException {\n    final int numTasks = nestedTasks.size();\n    TaskRunnable[] runnables = createRunnables(numTasks);\n    TaskRunnable[] running = initializeRunningArray(numTasks);\n    TaskRunnable[] daemons = initializeDaemons();\n    \n    prepareExecution();\n    \n    boolean interrupted = false;\n    int threadNumber = 0;\n    \n    synchronized (semaphore) {\n        startDaemonThreads(daemons, runnables, running, threadNumber);\n        threadNumber = startMainThreadBatch(running, runnables, threadNumber);\n        \n        if (timeout != 0) {\n            startTimeoutThread();\n        }\n\n        try {\n            threadNumber = processRemainingTasks(threadNumber, numTasks, running, runnables);\n            waitForAllThreadsToFinish(running);\n        } catch (InterruptedException ie) {\n            interrupted = true;\n        }\n\n        if (!timedOut && !failOnAny) {\n            killAll(running);\n        }\n    }\n\n    handleExecutionResults(interrupted);\n}\n\nprivate TaskRunnable[] createRunnables(int numTasks) {\n    TaskRunnable[] runnables = new TaskRunnable[numTasks];\n    int threadNumber = 0;\n    for (Enumeration e = nestedTasks.elements(); e.hasMoreElements(); threadNumber++) {\n        Task nestedTask = (Task) e.nextElement();\n        runnables[threadNumber] = new TaskRunnable(nestedTask);\n    }\n    return runnables;\n}\n\nprivate TaskRunnable[] initializeRunningArray(int numTasks) {\n    final int maxRunning = numTasks < numThreads ? numTasks : numThreads;\n    return new TaskRunnable[maxRunning];\n}\n\nprivate TaskRunnable[] initializeDaemons() {\n    if (daemonTasks != null && daemonTasks.tasks.size() != 0) {\n        return new TaskRunnable[daemonTasks.tasks.size()];\n    }\n    return null;\n}\n\nprivate void prepareExecution() {\n    stillRunning = true;\n    timedOut = false;\n    \n    synchronized (semaphore) {\n        // When we leave this block we can be sure all data is really\n        // stored in main memory before the new threads start, the new\n        // threads will for sure load the data from main memory.\n        //\n        // This probably is slightly paranoid.\n    }\n}\n\nprivate void startDaemonThreads(TaskRunnable[] daemons, TaskRunnable[] runnables, \n                               TaskRunnable[] running, int threadNumber) {\n    ThreadGroup group = new ThreadGroup(\"parallel\");\n    \n    if (daemons != null) {\n        for (int i = 0; i < daemons.length; ++i) {\n            daemons[i] = new TaskRunnable((Task) daemonTasks.tasks.get(i));\n            Thread daemonThread = new Thread(group, daemons[i]);\n            daemonThread.setDaemon(true);\n            daemonThread.start();\n        }\n    }\n}\n\nprivate int startMainThreadBatch(TaskRunnable[] running, TaskRunnable[] runnables, int threadNumber) {\n    ThreadGroup group = new ThreadGroup(\"parallel\");\n    int maxRunning = running.length;\n    \n    for (int i = 0; i < maxRunning; ++i) {\n        running[i] = runnables[threadNumber++];\n        Thread thread = new Thread(group, running[i]);\n        thread.start();\n    }\n    return threadNumber;\n}\n\nprivate void startTimeoutThread() {\n    Thread timeoutThread = new Thread() {\n        public synchronized void run() {\n            try {\n                wait(timeout);\n                synchronized (semaphore) {\n                    stillRunning = false;\n                    timedOut = true;\n                    semaphore.notifyAll();\n                }\n            } catch (InterruptedException e) {\n                // ignore\n            }\n        }\n    };\n    timeoutThread.start();\n}\n\nprivate int processRemainingTasks(int threadNumber, int numTasks, TaskRunnable[] running, \n                                 TaskRunnable[] runnables) throws InterruptedException {\n    outer: while (threadNumber < numTasks && stillRunning) {\n        for (int i = 0; i < running.length; i++) {\n            if (running[i] == null || running[i].isFinished()) {\n                running[i] = runnables[threadNumber++];\n                Thread thread = new Thread(new ThreadGroup(\"parallel\"), running[i]);\n                thread.start();\n                continue outer;\n            }\n        }\n        semaphore.wait();\n    }\n    return threadNumber;\n}\n\nprivate void waitForAllThreadsToFinish(TaskRunnable[] running) throws InterruptedException {\n    outer: while (stillRunning) {\n        for (int i = 0; i < running.length; ++i) {\n            if (running[i] != null && !running[i].isFinished()) {\n                semaphore.wait();\n                continue outer;\n            }\n        }\n        stillRunning = false;\n    }\n}\n\nprivate void handleExecutionResults(boolean interrupted) {\n    if (interrupted) {\n        throw new BuildException(\"Parallel execution interrupted.\");\n    }\n    if (timedOut) {\n        throw new BuildException(\"Parallel execution timed out\");\n    }\n\n    // now did any of the threads throw an exception\n    exceptionMessage = new StringBuffer();\n    numExceptions = 0;\n    firstException = null;\n    firstLocation = Location.UNKNOWN_LOCATION;\n    processExceptions(daemons);\n    processExceptions(runnables);\n\n    if (numExceptions == 1) {\n        if (firstException instanceof BuildException) {\n            throw (BuildException) firstException;\n        } else {\n            throw new BuildException(firstException);\n        }\n    } else if (numExceptions > 1) {\n        throw new BuildException(exceptionMessage.toString(), firstLocation);\n    }\n}\n```"
+  },
+  {
+   "att": 2,
+   "model_returned": "qwen/qwen3-coder",
+   "finish_reason": "stop",
+   "prompt_tokens": 2951,
+   "completion_tokens": 948,
+   "seconds": 6.31,
+   "timestamp_utc": "2026-12-03T07:20:00.279482+00:00",
+   "request_sha": "13797197730fd1b6",
+   "metric": "as_run",
+   "prompt_text": "corrected",
+   "dsq": 35.123030856811056,
+   "metrics": {
+    "wmc": 26.0,
+    "cbo": 3.0,
+    "loc": 105.0,
+    "cc": 31,
+    "SR": 34.1,
+    "SQ_pre": 55.352941176470594,
+    "dsq_as_run": 35.123030856811056,
+    "dsq_per_system": 1.5538461538461377
+   },
+   "gate": "PASS",
+   "gate_reasons": [],
+   "compiles": true,
+   "stage_failed": null,
+   "retry_context": null
+  }
+ ],
+ "eval": {
+  "behavioral": "FAIL",
+  "new_or_worse": {
+   "ParallelTest": [
+    1,
+    3
+   ]
+  },
+  "flaky": {},
+  "tests": 1637,
+  "gate": "PASS",
+  "gate_reasons": [],
+  "balanced": true,
+  "dsq_as_run": 35.123030856811056,
+  "dsq_per_system": 1.5538461538461377,
+  "structural_as_run": "PASS",
+  "structural_per_system": "FAIL",
+  "acceptable": false
+ }
+}

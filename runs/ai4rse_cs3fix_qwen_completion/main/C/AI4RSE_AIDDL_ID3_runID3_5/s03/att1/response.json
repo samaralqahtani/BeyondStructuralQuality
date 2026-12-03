@@ -1,0 +1,46 @@
+{
+ "id": "gen-1796294307-F79HdprigT1GdHRytlAV",
+ "object": "chat.completion",
+ "created": 1796294307,
+ "model": "qwen/qwen3-coder",
+ "provider": "Venice",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "stop",
+   "message": {
+    "role": "assistant",
+    "content": "```java\n\tprivate Term runID3( ListTerm examples, int labelIdx, List<Integer> attributes, List<Term> attNames, List<List<Term>> values ) {\n\t\tMap<Term, ListTerm> partitions = this.partition(examples, labelIdx, values.get(labelIdx));\n\t\t\n\t\tLabelInfo labelInfo = findMostCommonAndLeftovers(partitions);\n\t\t\n\t\tif ( shouldReturnLeaf(attributes, max, examples.size()) ) {\n\t\t\treturn createLeafNode(labelInfo);\n\t\t}\n\n\t\tAttributeSelectionResult bestAttribute = selectBestAttribute(examples, labelIdx, attributes, values);\n\t\t\n\t\treturn buildDecisionTree(examples, labelIdx, attributes, attNames, values, labelInfo, bestAttribute);\n\t}\n\t\n\tprivate LabelInfo findMostCommonAndLeftovers(Map<Term, ListTerm> partitions) {\n\t\tint max = 0;\n\t\tTerm mostCommon = null;\n\t\tSet<Term> leftovers = new LinkedHashSet<>();\n\t\t\n\t\tfor ( Term k : partitions.keySet() ) {\n\t\t\tint size = partitions.get(k).size();\n\t\t\tif ( size > max ) {\n\t\t\t\tmax = size;\n\t\t\t\tmostCommon = k;\n\t\t\t} \n\t\t\tif ( size > 0 ) {\n\t\t\t\tleftovers.add(k);\n\t\t\t} \n\t\t}\n\t\t\n\t\treturn new LabelInfo(mostCommon, leftovers, max);\n\t}\n\t\n\tprivate boolean shouldReturnLeaf(List<Integer> attributes, int max, int examplesSize) {\n\t\treturn attributes.isEmpty() || max == examplesSize;\n\t}\n\t\n\tprivate Term createLeafNode(LabelInfo labelInfo) {\n\t\tif ( includeAllLeafes && labelInfo.leftovers.size() > 1 ) {\n\t\t\treturn Term.set(labelInfo.leftovers);\n\t\t}\n\t\treturn labelInfo.mostCommon;\n\t}\n\t\n\tprivate AttributeSelectionResult selectBestAttribute(ListTerm examples, int labelIdx, List<Integer> attributes, List<List<Term>> values) {\n\t\tdouble max_gain = -1.0;\n\t\tint argMax = -1;\n\t\tfor ( Integer attIdx : attributes ) {\n\t\t\tdouble gain = information_gain(examples, attIdx, labelIdx, values.get(attIdx));\n\t\t\tif ( gain > max_gain ) {\n\t\t\t\tmax_gain = gain;\n\t\t\t\targMax = attIdx;\n\t\t\t}\n\t\t}\n\t\treturn new AttributeSelectionResult(argMax, max_gain);\n\t}\n\t\n\tprivate Term buildDecisionTree(ListTerm examples, int labelIdx, List<Integer> attributes, \n\t\t\tList<Term> attNames, List<List<Term>> values, LabelInfo labelInfo, AttributeSelectionResult bestAttribute) {\n\t\t\n\t\tList<TupleTerm> children = new ArrayList<TupleTerm>();\n\t\tMap<Term, ListTerm> attPartitions = partition(examples, bestAttribute.attributeIndex, values.get(bestAttribute.attributeIndex));\n\t\t\n\t\tfor ( Term v : values.get(bestAttribute.attributeIndex) ) {\n\t\t\tTerm condition = Term.tuple(Term.sym(\"=\"), attNames.get(bestAttribute.attributeIndex), v);\n\t\t\t\n\t\t\tif ( attPartitions.get(v).size() == 0 ) {\n\t\t\t\tTerm leafValue = (includeAllLeafes && labelInfo.leftovers.size() > 1) ? \n\t\t\t\t\t\tTerm.set(labelInfo.leftovers) : labelInfo.mostCommon;\n\t\t\t\tchildren.add( Term.tuple(condition, leafValue));\n\t\t\t} else {\n\t\t\t\tList<Integer> newAtts = createNewAttributesList(attributes, bestAttribute.attributeIndex);\n\t\t\t\tTerm subTree = runID3( attPartitions.get(v), labelIdx, newAtts, attNames, values );\n\t\t\t\tchildren.add( Term.tuple(condition, subTree) );\n\t\t\t}\n\t\t}\n\t\treturn Term.list(children);\n\t}\n\t\n\tprivate List<Integer> createNewAttributesList(List<Integer> attributes, int excludeIndex) {\n\t\tList<Integer> newAtts = new ArrayList<>();\n\t\tfor ( Integer idx : attributes ) {\n\t\t\tif ( idx != excludeIndex ) {\n\t\t\t\tnewAtts.add(idx);\n\t\t\t}\n\t\t}\n\t\treturn newAtts;\n\t}\n\t\n\tprivate static class LabelInfo {\n\t\tfinal Term mostCommon;\n\t\tfinal Set<Term> leftovers;\n\t\tfinal int maxCount;\n\t\t\n\t\tLabelInfo(Term mostCommon, Set<Term> leftovers, int maxCount) {\n\t\t\tthis.mostCommon = mostCommon;\n\t\t\tthis.leftovers = leftovers;\n\t\t\tthis.maxCount = maxCount;\n\t\t}\n\t}\n\t\n\tprivate static class AttributeSelectionResult {\n\t\tfinal int attributeIndex;\n\t\tfinal double maxGain;\n\t\t\n\t\tAttributeSelectionResult(int attributeIndex, double maxGain) {\n\t\t\tthis.attributeIndex = attributeIndex;\n\t\t\tthis.maxGain = maxGain;\n\t\t}\n\t}\n```",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 975,
+  "completion_tokens": 963,
+  "total_tokens": 1938,
+  "cost": 0.00178575,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00178575,
+   "upstream_inference_prompt_cost": 0.00034125,
+   "upstream_inference_completions_cost": 0.0014445
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}

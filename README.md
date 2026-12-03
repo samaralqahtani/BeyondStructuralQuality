@@ -38,3 +38,9 @@ Re-running the generation needs the project trees, JDKs as in the paper, and an 
 
 ## License
 Code: MIT. Data: CC BY 4.0.
+
+## Unchanged outputs (Section IV-F, Supplementary Section S3)
+
+    python3 scripts/unchanged.py runs
+
+Pairs left undecided when unchanged outputs count as unacceptable were completed with scripts/complete_stops.py under the plan runs/completion_plan.json (sha256 9950e63049bb68b490750f1f51f6fb011f0829ce38caa54be5340119697142a7), frozen before the further samples were drawn. The further samples are in runs/*_completion/; the original run folders were not modified.
